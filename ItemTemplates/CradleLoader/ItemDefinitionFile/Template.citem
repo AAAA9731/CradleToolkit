@@ -1,2 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<PItem Version="1" Id="local.item" NameKey="item.local.name" DescriptionKey="item.local.description" Icon="" Price="0" StackLimit="1" Category="Other" BehaviorType="" />
+<CItem Version="1" Id="local.item" NameKey="item.local.name" DescriptionKey="item.local.description" Icon="" Price="0" StackLimit="1" Category="Other" BehaviorType="" />

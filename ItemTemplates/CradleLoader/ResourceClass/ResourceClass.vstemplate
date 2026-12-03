@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
+  <TemplateData>
+    <Name>Resource Class</Name>
+    <Description>A static class whose [CLResource] fields CradleLoader fills from the mod's Res folder when the game starts.</Description>
+    <ProjectType>CSharp</ProjectType>
+    <TemplateID>CradleToolkit.Item.ResourceClass</TemplateID>
+    <DefaultName>Images.cs</DefaultName>
+    <SortOrder>30</SortOrder>
+  </TemplateData>
+  <TemplateContent>
+    <ProjectItem TargetFileName="$fileinputname$.cs" ReplaceParameters="true">ResourceClass.cs</ProjectItem>
+  </TemplateContent>
+</VSTemplate>

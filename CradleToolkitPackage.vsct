@@ -19,6 +19,14 @@
 			<Group guid="guidCradleToolkitPackageCmdSet" id="CradleToolkitMenuGroupId" priority="0x0100">
 				<Parent guid="guidCradleToolkitPackageCmdSet" id="CradleToolkitMenu"/>
 			</Group>
+			<!-- 菜单栏里的模组命令：作用于选中的模组项目。 -->
+			<Group guid="guidCradleToolkitPackageCmdSet" id="ModMenuGroupId" priority="0x0200">
+				<Parent guid="guidCradleToolkitPackageCmdSet" id="CradleToolkitMenu"/>
+			</Group>
+			<!-- 项目右键菜单里的模组命令：只在模组项目（有 About\About.xml）上显示。 -->
+			<Group guid="guidCradleToolkitPackageCmdSet" id="ProjectContextGroupId" priority="0x0800">
+				<Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_PROJNODE"/>
+			</Group>
 		</Groups>
 
 		<Buttons>
@@ -34,6 +42,34 @@
 					<ButtonText>CLang Localization Tool Window</ButtonText>
 				</Strings>
 			</Button>
+			<Button guid="guidCradleToolkitPackageCmdSet" id="ModSettingsMenuCommandId" priority="0x0100" type="Button">
+				<Parent guid="guidCradleToolkitPackageCmdSet" id="ModMenuGroupId"/>
+				<Strings>
+					<ButtonText>Mod Settings...</ButtonText>
+				</Strings>
+			</Button>
+			<Button guid="guidCradleToolkitPackageCmdSet" id="ExportCmodMenuCommandId" priority="0x0200" type="Button">
+				<Parent guid="guidCradleToolkitPackageCmdSet" id="ModMenuGroupId"/>
+				<Strings>
+					<ButtonText>Export .cmod...</ButtonText>
+				</Strings>
+			</Button>
+			<Button guid="guidCradleToolkitPackageCmdSet" id="ModSettingsContextCommandId" priority="0x0100" type="Button">
+				<Parent guid="guidCradleToolkitPackageCmdSet" id="ProjectContextGroupId"/>
+				<CommandFlag>DynamicVisibility</CommandFlag>
+				<CommandFlag>DefaultInvisible</CommandFlag>
+				<Strings>
+					<ButtonText>CradleLoader Mod Settings...</ButtonText>
+				</Strings>
+			</Button>
+			<Button guid="guidCradleToolkitPackageCmdSet" id="ExportCmodContextCommandId" priority="0x0200" type="Button">
+				<Parent guid="guidCradleToolkitPackageCmdSet" id="ProjectContextGroupId"/>
+				<CommandFlag>DynamicVisibility</CommandFlag>
+				<CommandFlag>DefaultInvisible</CommandFlag>
+				<Strings>
+					<ButtonText>Export .cmod...</ButtonText>
+				</Strings>
+			</Button>
 		</Buttons>
 	</Commands>
 
@@ -45,6 +81,12 @@
 			<IDSymbol name="CradleToolkitMenuGroupId" value="0x1010" />
 			<IDSymbol name="OpenCuiVisualEditorCommandId" value="0x0101" />
 			<IDSymbol name="ClangEditorWindowCommandId" value="0x0102" />
+			<IDSymbol name="ModMenuGroupId" value="0x1020" />
+			<IDSymbol name="ProjectContextGroupId" value="0x1030" />
+			<IDSymbol name="ModSettingsMenuCommandId" value="0x0110" />
+			<IDSymbol name="ExportCmodMenuCommandId" value="0x0111" />
+			<IDSymbol name="ModSettingsContextCommandId" value="0x0112" />
+			<IDSymbol name="ExportCmodContextCommandId" value="0x0113" />
 		</GuidSymbol>
 	</Symbols>
 </CommandTable>

@@ -1,2 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<PPlugin Version="1" Id="local.plugin" ItemId="local.item" TitleKey="plugin.local.title" DescriptionKey="plugin.local.description" Icon="" Cost="1" BehaviorType="" />
+<CPlugin Version="1" Id="local.plugin" ItemId="local.item" TitleKey="plugin.local.title" DescriptionKey="plugin.local.description" Icon="" Cost="1" BehaviorType="" />

@@ -9,7 +9,7 @@
       public static CradleLoader.Res.Pxls.PxlsCharacterHandle Helper;
   }
 -->
-<PNpc Version="1"
+<CNpc Version="1"
       Id="$rootnamespace$.$safeitemname$"
       CharacterResource="$rootnamespace$.NpcResources.Helper"
       InitialPose="stand"

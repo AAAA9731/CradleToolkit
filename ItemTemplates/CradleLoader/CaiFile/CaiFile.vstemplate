@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
-    <Name>CradleLoader AI Behavior</Name>
-    <Description>Versioned CradleLoader .cai behavior tree document.</Description>
+    <Name>AI Behavior (.cai)</Name>
+    <Description>A behavior tree for CradleLoader AI, edited as a node graph and embedded in the mod.</Description>
     <ProjectType>CSharp</ProjectType>
-    <DefaultName>Behavior.cai</DefaultName>
-    <SortOrder>120</SortOrder>
+    <TemplateID>CradleToolkit.Item.Cai</TemplateID>
+    <DefaultName>NewBehavior.cai</DefaultName>
+    <SortOrder>70</SortOrder>
   </TemplateData>
   <TemplateContent>
-    <ProjectItem ReplaceParameters="true" TargetFileName="$fileinputname$.cai">Behavior.cai</ProjectItem>
+    <ProjectItem TargetFileName="$fileinputname$.cai" ReplaceParameters="true">Behavior.cai</ProjectItem>
   </TemplateContent>
 </VSTemplate>

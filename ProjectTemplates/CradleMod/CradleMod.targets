@@ -1,0 +1,128 @@
+<Project>
+
+  <!--
+    CradleLoader 模组项目的构建规则（CradleToolkit 项目模板生成）。
+
+    游戏目录 AicGameDir 指含 AliceInCradle_Data 的那一层，按这个顺序找：
+      1. 命令行 -p:AicGameDir=...
+      2. Mod Settings 窗口里给这个项目填的（存在 <项目>.csproj.user，只对本机有效）
+      3. 项目目录或上层目录里的 aic_path.txt（单行，内容是游戏目录）
+      4. 本机默认：%LOCALAPPDATA%\CradleToolkit\aic_path.txt（Mod Settings 保存时会更新，新建的项目直接能用）
+    编译时引用游戏目录里的 CradleLoader、BepInEx 和游戏程序集，都不拷贝。
+
+    每次编译后打包，Id 取自 About\About.xml：
+      <输出目录>\cmod\<Id>\        包的文件夹形式：About\、Assemblies\、Res\、Data\<模块>\
+      <输出目录>\cmod\<Id>.cmod    打好的包
+    Debug 配置把 pdb 一起放进 Assemblies\，异常堆栈里有行号；其他配置不放。
+    CradleModDeploy 为 true 时（Mod Settings 里勾选），再把 <Id>.cmod 复制到游戏的 Mods\。
+  -->
+
+  <PropertyGroup>
+    <AicPathFile Condition="'$(AicPathFile)' == ''">$([MSBuild]::GetPathOfFileAbove('aic_path.txt', '$(MSBuildProjectDirectory)'))</AicPathFile>
+    <AicPathFile Condition="'$(AicPathFile)' == '' And '$(LOCALAPPDATA)' != '' And Exists('$(LOCALAPPDATA)\CradleToolkit\aic_path.txt')">$(LOCALAPPDATA)\CradleToolkit\aic_path.txt</AicPathFile>
+    <AicGameDirRaw Condition="'$(AicGameDir)' == '' And '$(AicPathFile)' != ''">$([System.IO.File]::ReadAllText('$(AicPathFile)'))</AicGameDirRaw>
+    <AicGameDir Condition="'$(AicGameDir)' == '' And '$(AicGameDirRaw)' != ''">$(AicGameDirRaw.Trim().Trim('"'))</AicGameDir>
+
+    <!-- 引用的 NuGet 包要跟着进包（游戏里没有的那些）。 -->
+    <CopyLocalLockFileAssemblies Condition="'$(CopyLocalLockFileAssemblies)' == ''">true</CopyLocalLockFileAssemblies>
+    <SatelliteResourceLanguages Condition="'$(SatelliteResourceLanguages)' == ''">en</SatelliteResourceLanguages>
+    <CradleModIncludeSymbols Condition="'$(CradleModIncludeSymbols)' == '' And '$(Configuration)' == 'Debug'">true</CradleModIncludeSymbols>
+    <!-- 打包和部署每次编译都要跑：About\、Res\ 的改动 VS 的快速最新检查看不到，跳过编译就会留下旧包。 -->
+    <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectCapability Include="CradleMod" />
+  </ItemGroup>
+
+  <!--
+    游戏目录可能来自 .csproj.user，而它在本文件之后才导入，所以这里只能在项（item）里用 $(AicGameDir)：
+    属性全部求值完才轮到项，项看到的是最终值。要多引用游戏里的程序集，在 .csproj 里照着加一行即可，例如
+      <Reference Include="spine-unity" HintPath="$(AicGameDir)\AliceInCradle_Data\Managed\spine-unity.dll" Private="false" />
+  -->
+  <ItemGroup>
+    <Reference Include="CradleLoader" HintPath="$(AicGameDir)\BepInEx\plugins\CradleLoader\CradleLoader.dll" Private="false" />
+    <Reference Include="BepInEx.Core" HintPath="$(AicGameDir)\BepInEx\core\BepInEx.Core.dll" Private="false" />
+    <Reference Include="BepInEx.Unity.Common" HintPath="$(AicGameDir)\BepInEx\core\BepInEx.Unity.Common.dll" Private="false" />
+    <Reference Include="BepInEx.Unity.Mono" HintPath="$(AicGameDir)\BepInEx\core\BepInEx.Unity.Mono.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(AicGameDir)\BepInEx\core\0Harmony.dll" Private="false" />
+    <Reference Include="Assembly-CSharp" HintPath="$(AicGameDir)\AliceInCradle_Data\Managed\Assembly-CSharp.dll" Private="false" />
+    <Reference Include="unsafeAssem" HintPath="$(AicGameDir)\AliceInCradle_Data\Managed\unsafeAssem.dll" Private="false" />
+    <Reference Include="better" HintPath="$(AicGameDir)\AliceInCradle_Data\Managed\better.dll" Private="false" />
+    <Reference Include="pixelliner" HintPath="$(AicGameDir)\AliceInCradle_Data\Managed\pixelliner.dll" Private="false" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(AicGameDir)\AliceInCradle_Data\Managed\Newtonsoft.Json.dll" Private="false" />
+    <Reference Include="$(AicGameDir)\AliceInCradle_Data\Managed\UnityEngine*.dll" Private="false" Condition="'$(AicGameDir)' != ''" />
+  </ItemGroup>
+
+  <Target Name="CradleModCheckGame" BeforeTargets="ResolveAssemblyReferences" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Error Condition="'$(AicGameDir)' == ''"
+           Text="The AliceInCradle folder is not set. Right-click the project and choose 'CradleLoader Mod Settings...' to pick it, or put the folder path in an aic_path.txt next to the project." />
+    <Error Condition="'$(AicGameDir)' != '' And !Exists('$(AicGameDir)\AliceInCradle_Data\Managed\Assembly-CSharp.dll')"
+           Text="'$(AicGameDir)' is not an AliceInCradle folder (AliceInCradle_Data\Managed\Assembly-CSharp.dll not found). Pick the folder that contains AliceInCradle.exe in 'CradleLoader Mod Settings...'." />
+    <Error Condition="'$(AicGameDir)' != '' And Exists('$(AicGameDir)\AliceInCradle_Data') And !Exists('$(AicGameDir)\BepInEx\plugins\CradleLoader\CradleLoader.dll')"
+           Text="CradleLoader is not installed in '$(AicGameDir)' (BepInEx\plugins\CradleLoader\CradleLoader.dll not found). Install CradleLoader into the game first." />
+  </Target>
+
+  <Target Name="CradleModPack" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_CradleModAbout>$(MSBuildProjectDirectory)\About\About.xml</_CradleModAbout>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(_CradleModAbout)')" Text="About\About.xml not found. Right-click the project and choose 'CradleLoader Mod Settings...' to create it." />
+
+    <XmlPeek XmlInputPath="$(_CradleModAbout)" Query="/Mod/@Id">
+      <Output TaskParameter="Result" PropertyName="CradleModId" />
+    </XmlPeek>
+    <XmlPeek XmlInputPath="$(_CradleModAbout)" Query="/Mod/GameVersion/text()">
+      <Output TaskParameter="Result" PropertyName="_CradleModGameVersion" />
+    </XmlPeek>
+    <Error Condition="'$(CradleModId)' == ''" Text="About\About.xml: the &lt;Mod&gt; element needs an Id attribute." />
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(CradleModId)', '^[A-Za-z0-9._-]*[A-Za-z0-9_-]$'))"
+           Text="About\About.xml: Id '$(CradleModId)' may only use letters, digits, '.', '_' and '-', and must not end with '.'." />
+
+    <!-- 包声明的游戏版本和引用的那份游戏对不上时，装进这份游戏也不会加载。 -->
+    <PropertyGroup>
+      <_CradleModGameVersion>$(_CradleModGameVersion.Trim())</_CradleModGameVersion>
+      <_CradleModGameManagers>$(AicGameDir)\AliceInCradle_Data\globalgamemanagers</_CradleModGameManagers>
+      <_CradleModInstalledVersion Condition="'$(AicGameDir)' != '' And Exists('$(_CradleModGameManagers)')">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(_CradleModGameManagers)')), '0\.\d{2}[a-z]?\d*').Value)</_CradleModInstalledVersion>
+    </PropertyGroup>
+    <Warning Condition="'$(_CradleModGameVersion)' != '' And '$(_CradleModInstalledVersion)' != '' And '$(_CradleModGameVersion)' != '$(_CradleModInstalledVersion)'"
+             Text="About\About.xml targets AliceInCradle $(_CradleModGameVersion), but the game in '$(AicGameDir)' is $(_CradleModInstalledVersion). The package will be ignored by that game." />
+
+    <PropertyGroup>
+      <CradleModStageDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(OutDir)', 'cmod', '$(CradleModId)'))</CradleModStageDir>
+      <CradleModFile>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(OutDir)', 'cmod', '$(CradleModId).cmod'))</CradleModFile>
+      <_CradleModJunk>**\.*;**\Thumbs.db;**\desktop.ini</_CradleModJunk>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <_CradleModAboutFile Include="About\**\*" Exclude="$(_CradleModJunk)" />
+      <_CradleModResFile Include="Res\**\*" Exclude="$(_CradleModJunk)" />
+      <!-- 只认 Data\<模块>\ 下的文件，直接放在 Data\ 下的加载器会忽略。 -->
+      <_CradleModDataFile Include="Data\*\**\*" Exclude="$(_CradleModJunk)" />
+      <_CradleModAssemblyFile Include="$(TargetPath)" />
+      <_CradleModAssemblyFile Include="$(TargetDir)$(TargetName).pdb" Condition="'$(CradleModIncludeSymbols)' == 'true' And Exists('$(TargetDir)$(TargetName).pdb')" />
+      <!-- 引用的 NuGet 包等需要随包发布的 dll；Assemblies\ 只认一层，子目录里的附属程序集不要。 -->
+      <_CradleModAssemblyFile Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.Extension)' == '.dll' And '%(ReferenceCopyLocalPaths.DestinationSubDirectory)' == ''" />
+    </ItemGroup>
+
+    <RemoveDir Directories="$(CradleModStageDir)" />
+    <Copy SourceFiles="@(_CradleModAboutFile)" DestinationFiles="@(_CradleModAboutFile->'$(CradleModStageDir)About\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(_CradleModResFile)" DestinationFiles="@(_CradleModResFile->'$(CradleModStageDir)Res\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(_CradleModDataFile)" DestinationFiles="@(_CradleModDataFile->'$(CradleModStageDir)Data\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(_CradleModAssemblyFile)" DestinationFolder="$(CradleModStageDir)Assemblies" />
+    <ZipDirectory SourceDirectory="$(CradleModStageDir)" DestinationFile="$(CradleModFile)" Overwrite="true" />
+    <Message Importance="high" Text="$(MSBuildProjectName) -> $(CradleModFile)" />
+  </Target>
+
+  <Target Name="CradleModDeploy" AfterTargets="CradleModPack" Condition="'$(CradleModDeploy)' == 'true' And '$(DesignTimeBuild)' != 'true'">
+    <Error Condition="'$(AicGameDir)' == '' Or !Exists('$(AicGameDir)\AliceInCradle_Data')" Text="Cannot deploy: the AliceInCradle folder is not set or not found ('$(AicGameDir)')." />
+    <MakeDir Directories="$(AicGameDir)\Mods" />
+    <Copy SourceFiles="$(CradleModFile)" DestinationFolder="$(AicGameDir)\Mods" />
+    <Message Importance="high" Text="$(MSBuildProjectName) -> $(AicGameDir)\Mods\$(CradleModId).cmod" />
+  </Target>
+
+  <Target Name="CradleModClean" AfterTargets="Clean">
+    <RemoveDir Directories="$(OutDir)cmod" />
+  </Target>
+
+</Project>

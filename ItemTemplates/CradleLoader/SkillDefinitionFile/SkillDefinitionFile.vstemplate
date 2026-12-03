@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
-    <Name>CradleLoader Skill Definition</Name>
-    <Description>Skill facet linked to a .citem root with generated registration code</Description>
-    <DefaultName>NewSkill.cskill</DefaultName>
+    <Name>Skill (.cskill)</Name>
+    <Description>A skill attached to a .citem item: mode, unlock rules and behavior.</Description>
     <ProjectType>CSharp</ProjectType>
-    <SortOrder>112</SortOrder>
-    <TemplateGroupID>CradleLoader</TemplateGroupID>
+    <TemplateID>CradleToolkit.Item.Cskill</TemplateID>
+    <DefaultName>NewSkill.cskill</DefaultName>
+    <SortOrder>110</SortOrder>
   </TemplateData>
   <TemplateContent>
     <ProjectItem TargetFileName="$fileinputname$.cskill" ReplaceParameters="true">Template.cskill</ProjectItem>

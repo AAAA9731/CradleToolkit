@@ -53,7 +53,7 @@
 
 	<!--
     从 CradleLoader（$(CradleLoaderDir)，见 Directory.Build.props）链接过来编译的源文件：编辑器存盘与游戏读取是同一份代码，
-    格式改动不会两边对不上。这些文件只用 BCL（AI 的另加 System.Text.Json，由 Microsoft.VisualStudio.SDK 带来，运行时用 VS 自带的），
+    格式改动不会两边对不上。这些文件只用 BCL（AI 的另加 Newtonsoft.Json，由 Microsoft.VisualStudio.SDK 带来，运行时用 VS 自带的），
     不引用 Unity、BepInEx 或原版程序集。
   -->
 	<ItemGroup>
@@ -68,44 +68,19 @@
 		<Compile Include="$(CradleLoaderDir)\AI\Authoring\**\*.cs" LinkBase="AI\Shared" />
 	</ItemGroup>
 
-	<!-- Item Templates -->
+	<!--
+    模板：VSIX 里按 VS 自己扩展包的布局放（<语言>\<分类>\<模板文件夹>\），"添加新项"里归在 Visual C# 下的 CradleLoader 分类，
+    "新建项目"里是 CradleLoader Mod。构建时 VSSDK 自动生成 .vstman 清单。模板里的 .cs 不参与本项目编译。
+  -->
 	<ItemGroup>
-		<!--
-      模板里的 .cs 是待展开的文本（含 $rootnamespace$ 之类的替换参数），不是本项目的源码。
-      SDK 风格项目默认把 **\*.cs 全部纳入编译，不排掉的话它们会被当成真源文件编译并因为
-      那些 $ 参数报一串 CS1056。
-    -->
-		<Compile Remove="ItemTemplates\**\*.cs" />
-		<None Include="ItemTemplates\**\*.*" />
-		<VSIXSourceItem Include="ItemTemplates\CradleLoader\CuiFile\**\*.*">
-			<VSIXSubPath>ItemTemplates\CradleLoader\CuiFile</VSIXSubPath>
+		<Compile Remove="ItemTemplates\**\*.cs;ProjectTemplates\**\*.cs" />
+		<None Remove="ItemTemplates\**;ProjectTemplates\**" />
+		<None Include="ItemTemplates\**\*.*;ProjectTemplates\**\*.*" />
+		<VSIXSourceItem Include="ItemTemplates\CradleLoader\**\*.*">
+			<VSIXSubPath>ItemTemplates\CSharp\CradleLoader\%(RecursiveDir)</VSIXSubPath>
 		</VSIXSourceItem>
-		<VSIXSourceItem Include="ItemTemplates\CradleLoader\ClangFile\**\*.*">
-			<VSIXSubPath>ItemTemplates\CradleLoader\ClangFile</VSIXSubPath>
-		</VSIXSourceItem>
-		<VSIXSourceItem Include="ItemTemplates\CradleLoader\CEffectFile\**\*.*">
-			<VSIXSubPath>ItemTemplates\CradleLoader\CEffectFile</VSIXSubPath>
-		</VSIXSourceItem>
-		<VSIXSourceItem Include="ItemTemplates\CradleLoader\MagicFile\**\*.*">
-			<VSIXSubPath>ItemTemplates\CradleLoader\MagicFile</VSIXSubPath>
-		</VSIXSourceItem>
-		<VSIXSourceItem Include="ItemTemplates\CradleLoader\CmapFile\**\*.*">
-			<VSIXSubPath>ItemTemplates\CradleLoader\CmapFile</VSIXSubPath>
-		</VSIXSourceItem>
-		<VSIXSourceItem Include="ItemTemplates\CradleLoader\CaiFile\**\*.*">
-			<VSIXSubPath>ItemTemplates\CradleLoader\CaiFile</VSIXSubPath>
-		</VSIXSourceItem>
-		<VSIXSourceItem Include="ItemTemplates\CradleLoader\CnpcFile\**\*.*">
-			<VSIXSubPath>ItemTemplates\CradleLoader\CnpcFile</VSIXSubPath>
-		</VSIXSourceItem>
-		<VSIXSourceItem Include="ItemTemplates\CradleLoader\ItemDefinitionFile\**\*.*">
-			<VSIXSubPath>ItemTemplates\CradleLoader\ItemDefinitionFile</VSIXSubPath>
-		</VSIXSourceItem>
-		<VSIXSourceItem Include="ItemTemplates\CradleLoader\PluginDefinitionFile\**\*.*">
-			<VSIXSubPath>ItemTemplates\CradleLoader\PluginDefinitionFile</VSIXSubPath>
-		</VSIXSourceItem>
-		<VSIXSourceItem Include="ItemTemplates\CradleLoader\SkillDefinitionFile\**\*.*">
-			<VSIXSubPath>ItemTemplates\CradleLoader\SkillDefinitionFile</VSIXSubPath>
+		<VSIXSourceItem Include="ProjectTemplates\CradleMod\**\*.*">
+			<VSIXSubPath>ProjectTemplates\CSharp\CradleLoader\CradleMod\%(RecursiveDir)</VSIXSubPath>
 		</VSIXSourceItem>
 	</ItemGroup>
 

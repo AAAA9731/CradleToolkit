@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    CradleLoader 模组。模组信息（Id、版本、名字、依赖……）在 About\About.xml，游戏目录等本机设置在
+    Mod Settings 窗口里改：右键项目 → CradleLoader Mod Settings。
+    引用游戏、编译后打包 .cmod、部署到游戏的规则见 CradleMod.targets。
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>$safeprojectname$</AssemblyName>
+    <RootNamespace>$safeprojectname$</RootNamespace>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <!-- 素材放在 Res\ 下，打包时原样放进包的 Res\。 -->
+  <ItemGroup>
+    <Folder Include="Res\" />
+  </ItemGroup>
+
+  <Import Project="CradleMod.targets" />
+
+</Project>

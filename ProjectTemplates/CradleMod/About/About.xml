@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 模组清单。右键项目 → CradleLoader Mod Settings 可以直接编辑。 -->
+<Mod Id="$safeprojectname$" Version="1.0.0">
+  <Name>$projectname$</Name>
+</Mod>

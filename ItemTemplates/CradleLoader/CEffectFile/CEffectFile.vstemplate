@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
-    <Name>CradleLoader Particle Effect File</Name>
-    <Description>Embedded CradleLoader particle/effect definition using the original .particle syntax (.ceffect)</Description>
-    <DefaultName>NewEffect.ceffect</DefaultName>
+    <Name>Particle Effect (.ceffect)</Name>
+    <Description>A particle effect in the game's .particle syntax, embedded in the mod and registered when the game starts.</Description>
     <ProjectType>CSharp</ProjectType>
-    <SortOrder>106</SortOrder>
-    <TemplateGroupID>CradleLoader</TemplateGroupID>
+    <TemplateID>CradleToolkit.Item.CEffect</TemplateID>
+    <DefaultName>NewEffect.ceffect</DefaultName>
+    <SortOrder>40</SortOrder>
   </TemplateData>
   <TemplateContent>
     <ProjectItem TargetFileName="$fileinputname$.ceffect" ReplaceParameters="true">Template.ceffect</ProjectItem>

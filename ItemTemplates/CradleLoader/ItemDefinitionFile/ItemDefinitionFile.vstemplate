@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
-    <Name>CradleLoader Item Definition</Name>
-    <Description>Custom item root with generated CradleLoader.Addons registration code</Description>
-    <DefaultName>NewItem.citem</DefaultName>
+    <Name>Item (.citem)</Name>
+    <Description>A custom item: identity, inventory, text, icon and behavior.</Description>
     <ProjectType>CSharp</ProjectType>
-    <SortOrder>110</SortOrder>
-    <TemplateGroupID>CradleLoader</TemplateGroupID>
+    <TemplateID>CradleToolkit.Item.Citem</TemplateID>
+    <DefaultName>NewItem.citem</DefaultName>
+    <SortOrder>90</SortOrder>
   </TemplateData>
   <TemplateContent>
     <ProjectItem TargetFileName="$fileinputname$.citem" ReplaceParameters="true">Template.citem</ProjectItem>

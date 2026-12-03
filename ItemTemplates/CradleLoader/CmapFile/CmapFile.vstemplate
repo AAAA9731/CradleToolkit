@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
-    <Name>CradleLoader Map Blueprint</Name>
-    <Description>XML high-level wrapper for a TMAP map with an asset-free visual editor</Description>
-    <DefaultName>NewMap.cmap</DefaultName>
+    <Name>Map (.cmap)</Name>
+    <Description>A map blueprint edited in the map editor; CradleLoader compiles it into the game's map format.</Description>
     <ProjectType>CSharp</ProjectType>
-    <SortOrder>108</SortOrder>
-    <TemplateGroupID>CradleLoader</TemplateGroupID>
+    <TemplateID>CradleToolkit.Item.Cmap</TemplateID>
+    <DefaultName>NewMap.cmap</DefaultName>
+    <SortOrder>50</SortOrder>
   </TemplateData>
   <TemplateContent>
     <ProjectItem TargetFileName="$fileinputname$.cmap" ReplaceParameters="true">Template.cmap</ProjectItem>
