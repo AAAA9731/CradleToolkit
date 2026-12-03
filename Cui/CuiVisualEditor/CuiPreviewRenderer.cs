@@ -200,6 +200,13 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 case CuiElementType.Image:
                     RenderImage(dc, elem, rect, isSelected);
                     break;
+                case CuiElementType.ListBegin:
+                case CuiElementType.ListEnd:
+                    RenderListMarker(dc, elem, rect, isSelected);
+                    break;
+                case CuiElementType.SearchBar:
+                    RenderSearchBar(dc, elem, rect, isSelected);
+                    break;
                 case CuiElementType.Custom:
                 {
                     // 真正的绘制内容来自后端 ICuiCustomControl，编辑器画布画不出来（不会加载/执行后端
@@ -264,7 +271,126 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private static readonly Color PillFrontColor = Color.FromArgb(0xFF, 0xF5, 0xEF, 0xDD);
         private static readonly Color PillTextColor = Color.FromArgb(0xFF, 0x41, 0x44, 0x5C);
 
+        private static readonly Color RowTextColor = Color.FromArgb(0xFF, 0x41, 0x44, 0x5C);
+        private static readonly Color DarkFillColor = Color.FromArgb(0xE0, 0x24, 0x26, 0x33);
+        private static readonly Color DarkTextColor = Color.FromArgb(0xFF, 0xEE, 0xEA, 0xDD);
+
+        // 按皮肤分开画：原版各皮肤类（ButtonSkinNelUi、ButtonSkinNelTab、ButtonSkinCheckBoxNel……）的近似，
+        // 让排版时一眼看出是行、页签还是勾选框；精确外观以游戏里为准。
         private void RenderButton(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected)
+        {
+            CuiSkin skin = CuiSkinCatalog.Find(elem.Skin);
+            if (skin.Kind is CuiSkinKind.Normal or CuiSkinKind.NormalDark or CuiSkinKind.Mini or CuiSkinKind.MiniDark)
+            {
+                RenderPillButton(dc, elem, rect, isSelected, dark: skin.Kind is CuiSkinKind.NormalDark or CuiSkinKind.MiniDark,
+                    glyph: skin.Kind is CuiSkinKind.Normal or CuiSkinKind.NormalDark);
+                return;
+            }
+
+            var selectionPen = new Pen(isSelected ? Brushes.Cyan : Brushes.Transparent, isSelected ? 2 : 1);
+            string text = Display(elem.PreviewText);
+            double fontSize = Math.Min(12, Math.Max(8, rect.Height * 0.45));
+            var textBrush = new SolidColorBrush(RowTextColor);
+            var darkText = new SolidColorBrush(DarkTextColor);
+
+            switch (skin.Kind)
+            {
+                case CuiSkinKind.Row:
+                case CuiSkinKind.RowDark:
+                {
+                    bool dark = skin.Kind == CuiSkinKind.RowDark;
+                    dc.DrawRectangle(new SolidColorBrush(dark ? DarkFillColor : Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)), selectionPen, rect);
+                    dc.DrawLine(new Pen(new SolidColorBrush(Color.FromArgb(0x60, 0x89, 0x91, 0xB8)), 1),
+                        new Point(rect.X + 2, rect.Bottom - 0.5), new Point(rect.Right - 2, rect.Bottom - 0.5));
+                    var textRect = new Rect(rect.X + 10, rect.Y, Math.Max(0, rect.Width - 14), rect.Height);
+                    DrawTextAligned(dc, text, textRect, dark ? darkText : textBrush, fontSize, skin.Centered ? CuiTextAlign.Center : CuiTextAlign.Left);
+                    break;
+                }
+
+                case CuiSkinKind.Tab:
+                {
+                    double r = Math.Min(8, rect.Height / 3);
+                    var geometry = new StreamGeometry();
+                    using (var ctx = geometry.Open())
+                    {
+                        ctx.BeginFigure(new Point(rect.X, rect.Bottom), true, true);
+                        ctx.LineTo(new Point(rect.X, rect.Y + r), true, false);
+                        ctx.ArcTo(new Point(rect.X + r, rect.Y), new Size(r, r), 0, false, SweepDirection.Clockwise, true, false);
+                        ctx.LineTo(new Point(rect.Right - r, rect.Y), true, false);
+                        ctx.ArcTo(new Point(rect.Right, rect.Y + r), new Size(r, r), 0, false, SweepDirection.Clockwise, true, false);
+                        ctx.LineTo(new Point(rect.Right, rect.Bottom), true, false);
+                    }
+                    geometry.Freeze();
+                    dc.DrawGeometry(new SolidColorBrush(PillFrontColor), new Pen(isSelected ? Brushes.Cyan : new SolidColorBrush(PillShadowColor), isSelected ? 2 : 1), geometry);
+                    DrawTextCentered(dc, text, rect, textBrush, fontSize);
+                    break;
+                }
+
+                case CuiSkinKind.CheckBox:
+                case CuiSkinKind.CheckBoxDark:
+                case CuiSkinKind.Radio:
+                {
+                    bool dark = skin.Kind == CuiSkinKind.CheckBoxDark;
+                    dc.DrawRectangle(Brushes.Transparent, selectionPen, rect);
+                    double box = Math.Min(rect.Height * 0.62, 18);
+                    var boxRect = new Rect(rect.X + 4, rect.Y + (rect.Height - box) / 2, box, box);
+                    var boxPen = new Pen(dark ? darkText : textBrush, 1.4);
+                    if (skin.Kind == CuiSkinKind.Radio)
+                        dc.DrawEllipse(new SolidColorBrush(PillFrontColor), boxPen, new Point(boxRect.X + box / 2, boxRect.Y + box / 2), box / 2, box / 2);
+                    else
+                        dc.DrawRoundedRectangle(new SolidColorBrush(dark ? DarkFillColor : PillFrontColor), boxPen, boxRect, 2, 2);
+                    var textRect = new Rect(boxRect.Right + 6, rect.Y, Math.Max(0, rect.Right - boxRect.Right - 6), rect.Height);
+                    DrawTextAligned(dc, text, textRect, dark ? darkText : textBrush, fontSize, CuiTextAlign.Left);
+                    break;
+                }
+
+                case CuiSkinKind.Toggle:
+                {
+                    dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)), selectionPen, rect);
+                    double trackH = Math.Min(rect.Height * 0.5, 14);
+                    double trackW = trackH * 2;
+                    var track = new Rect(rect.Right - trackW - 8, rect.Y + (rect.Height - trackH) / 2, trackW, trackH);
+                    dc.DrawRoundedRectangle(new SolidColorBrush(PillShadowColor), null, track, trackH / 2, trackH / 2);
+                    dc.DrawEllipse(new SolidColorBrush(PillFrontColor), null, new Point(track.X + trackH / 2, track.Y + trackH / 2), trackH / 2 - 1.5, trackH / 2 - 1.5);
+                    var textRect = new Rect(rect.X + 10, rect.Y, Math.Max(0, track.X - rect.X - 14), rect.Height);
+                    DrawTextAligned(dc, text, textRect, textBrush, fontSize, CuiTextAlign.Left);
+                    break;
+                }
+
+                case CuiSkinKind.Link:
+                {
+                    dc.DrawRectangle(Brushes.Transparent, selectionPen, rect);
+                    var ft = new FormattedText(text ?? "", System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+                        new Typeface("Segoe UI"), fontSize, Brushes.SteelBlue, 1.0);
+                    ft.SetTextDecorations(TextDecorations.Underline);
+                    dc.DrawText(ft, new Point(rect.X + 2, rect.Y + (rect.Height - ft.Height) / 2));
+                    break;
+                }
+
+                case CuiSkinKind.Popper:
+                {
+                    dc.DrawRoundedRectangle(new SolidColorBrush(PillFrontColor), new Pen(isSelected ? Brushes.Cyan : new SolidColorBrush(PillShadowColor), isSelected ? 2 : 1), rect, 3, 3);
+                    var textRect = new Rect(rect.X + 8, rect.Y, Math.Max(0, rect.Width - 28), rect.Height);
+                    DrawTextAligned(dc, text, textRect, textBrush, fontSize, CuiTextAlign.Left);
+                    DrawTextCentered(dc, "\u25BE", new Rect(rect.Right - 20, rect.Y, 16, rect.Height), textBrush, fontSize);
+                    break;
+                }
+
+                case CuiSkinKind.Icon:
+                case CuiSkinKind.KeyCap:
+                    dc.DrawRoundedRectangle(new SolidColorBrush(skin.Kind == CuiSkinKind.KeyCap ? DarkFillColor : PillFrontColor),
+                        new Pen(isSelected ? Brushes.Cyan : new SolidColorBrush(PillShadowColor), isSelected ? 2 : 1), rect, 6, 6);
+                    DrawTextCentered(dc, text, rect, skin.Kind == CuiSkinKind.KeyCap ? darkText : textBrush, fontSize);
+                    break;
+
+                default:
+                    dc.DrawRectangle(Brushes.Transparent, selectionPen, rect);
+                    DrawTextAligned(dc, text, rect, textBrush, fontSize, skin.Centered ? CuiTextAlign.Center : CuiTextAlign.Left);
+                    break;
+            }
+        }
+
+        private void RenderPillButton(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected, bool dark, bool glyph)
         {
             double shadowShift = Math.Max(1.0, rect.Height * 0.06);
             double radius = rect.Height / 2;
@@ -273,13 +399,17 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             dc.DrawRoundedRectangle(new SolidColorBrush(PillShadowColor), null, shadowRect, radius, radius);
 
             var frontPen = new Pen(isSelected ? Brushes.Cyan : Brushes.DimGray, isSelected ? 2 : 1);
-            dc.DrawRoundedRectangle(new SolidColorBrush(PillFrontColor), frontPen, rect, radius, radius);
+            dc.DrawRoundedRectangle(new SolidColorBrush(dark ? DarkFillColor : PillFrontColor), frontPen, rect, radius, radius);
 
-            double glyphHalf = Math.Max(2.5, rect.Height * 0.16);
-            DrawDiamondGlyph(dc, rect.X + radius * 0.65, rect.Y + rect.Height / 2, glyphHalf, PillTextColor);
+            Color textColor = dark ? DarkTextColor : PillTextColor;
+            if (glyph)
+            {
+                double glyphHalf = Math.Max(2.5, rect.Height * 0.16);
+                DrawDiamondGlyph(dc, rect.X + radius * 0.65, rect.Y + rect.Height / 2, glyphHalf, textColor);
+            }
 
-            DrawTextCentered(dc, Display(elem.Text), new Rect(rect.X + radius * 0.5, rect.Y, rect.Width - radius * 0.5, rect.Height),
-                new SolidColorBrush(PillTextColor), Math.Min(12, rect.Height * 0.45));
+            DrawTextCentered(dc, Display(elem.PreviewText), new Rect(rect.X + radius * 0.5, rect.Y, rect.Width - radius * 0.5, rect.Height),
+                new SolidColorBrush(textColor), Math.Min(12, rect.Height * 0.45));
         }
 
         private static void DrawDiamondGlyph(DrawingContext dc, double centerX, double centerY, double half, Color color)
@@ -324,10 +454,48 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         // 字号，直接用）。
         private void RenderText(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected)
         {
-            dc.DrawRectangle(Brushes.Transparent, isSelected ? new Pen(Brushes.Cyan, 1) : null, rect);
+            var background = ParseRgbaHex(elem.BackgroundColor, Colors.Transparent);
+            dc.DrawRoundedRectangle(new SolidColorBrush(background), isSelected ? new Pen(Brushes.Cyan, 1) : null, rect, elem.Radius, elem.Radius);
             var textColor = ParseRgbaHex(elem.Color, Colors.White);
             double fontSize = elem.Size > 0 ? elem.Size : 12;
-            DrawTextAligned(dc, Display(elem.Text), rect, new SolidColorBrush(textColor), fontSize, elem.Align);
+            double margin = Math.Max(0, elem.MarginX);
+            var textRect = new Rect(rect.X + margin, rect.Y, Math.Max(0, rect.Width - margin * 2), rect.Height);
+            DrawTextAligned(dc, Display(elem.PreviewText), textRect, new SolidColorBrush(textColor), fontSize, elem.Align);
+        }
+
+        // 搜索栏：同运行时 CuiSearchBar 的排法，左边标签 58、右边说明 132，中间是输入框。
+        private void RenderSearchBar(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected)
+        {
+            dc.DrawRectangle(Brushes.Transparent, isSelected ? new Pen(Brushes.Cyan, 1) : null, rect);
+            var textBrush = new SolidColorBrush(RowTextColor);
+            DrawTextAligned(dc, "Search", new Rect(rect.X, rect.Y, 54, rect.Height), textBrush, 12, CuiTextAlign.Right);
+            double fieldWidth = elem.Width > 0 ? elem.Width : Math.Max(120, rect.Width - 58 - 132 - 12);
+            var field = new Rect(rect.X + 64, rect.Y + 1, Math.Max(0, Math.Min(fieldWidth, rect.Width - 64)), Math.Max(0, rect.Height - 2));
+            dc.DrawRoundedRectangle(Brushes.White, new Pen(Brushes.DimGray, 1), field, 2, 2);
+            string query = elem.GetBindingBody("Text");
+            if (query.Length != 0)
+                DrawTextAligned(dc, "{" + query + "}", new Rect(field.X + 4, field.Y, Math.Max(0, field.Width - 8), field.Height), Brushes.Gray, 10, CuiTextAlign.Left);
+            string status = elem.GetBindingBody("Status");
+            string hint = status.Length != 0 ? "{" + status + "}" : string.IsNullOrEmpty(elem.Label) ? "type to filter" : Display(elem.Label);
+            DrawTextAligned(dc, hint, new Rect(field.Right + 6, rect.Y, Math.Max(0, rect.Right - field.Right - 6), rect.Height),
+                new SolidColorBrush(Color.FromArgb(0xFF, 0x8A, 0x8A, 0x8A)), 10, CuiTextAlign.Left);
+        }
+
+        // 列表区的开头和结尾：一条虚线加说明，开头标出绑的是哪个集合；中间的元素运行时按集合逐项各建一遍。
+        private static void RenderListMarker(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected)
+        {
+            dc.DrawRectangle(Brushes.Transparent, isSelected ? new Pen(Brushes.Cyan, 1) { DashStyle = DashStyles.Dash } : null, rect);
+            bool begin = elem.ElementType == CuiElementType.ListBegin;
+            string items = elem.GetBindingBody("Items");
+            string label = begin
+                ? "\u25BE List: " + (items.Length == 0 ? "(Items not bound)" : "{" + items + "}")
+                : "\u25B4 End of list";
+            Brush brush = begin && items.Length == 0 ? Brushes.OrangeRed : Brushes.Goldenrod;
+            var ft = new FormattedText(label, System.Globalization.CultureInfo.CurrentCulture,
+                FlowDirection.LeftToRight, new Typeface("Segoe UI"), 10, brush, 1.0);
+            double lineY = rect.Y + rect.Height / 2;
+            dc.DrawText(ft, new Point(rect.X + 4, rect.Y + (rect.Height - ft.Height) / 2));
+            dc.DrawLine(new Pen(brush, 1) { DashStyle = DashStyles.Dash }, new Point(rect.X + ft.Width + 10, lineY), new Point(rect.X + rect.Width - 4, lineY));
         }
 
         // rect 是 CuiLineLayout.Compute 算出来的有效尺寸（宽=分割线独占那一整行的可用宽度，
@@ -500,7 +668,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             var meterRect = new Rect(rect.X, rect.Y, meterWidth, rect.Height);
             dc.DrawRectangle(Brushes.SeaGreen, pen, meterRect);
             if (!invisible)
-                DrawTextCentered(dc, Display(elem.Text), meterRect, Brushes.PaleGreen, 11);
+                DrawTextCentered(dc, Display(elem.PreviewText), meterRect, Brushes.PaleGreen, 11);
 
             var setterRect = new Rect(rect.X + meterWidth + CuiLineLayout.ItemSpacingX, rect.Y,
                 Math.Max(0, elem.SetterWidth), rect.Height);

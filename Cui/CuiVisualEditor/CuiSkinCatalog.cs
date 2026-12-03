@@ -1,0 +1,105 @@
+using System;
+using System.Collections.Generic;
+
+namespace CradleToolkit.Cui.CuiVisualEditor;
+
+/// <summary>按钮皮肤在编辑器里怎么画；运行时用的是原版的皮肤类，这里只是近似。</summary>
+internal enum CuiSkinKind
+{
+    Normal,
+    NormalDark,
+    Row,
+    RowDark,
+    Tab,
+    CheckBox,
+    CheckBoxDark,
+    Radio,
+    Toggle,
+    Mini,
+    MiniDark,
+    Link,
+    Popper,
+    Transparent,
+    KeyCap,
+    Icon,
+}
+
+/// <summary>一种原版按钮皮肤：Skin 里填的字符串、面板里显示的名字、预览画法、文字是否居中。</summary>
+internal sealed class CuiSkin
+{
+    public CuiSkin(string key, string displayName, CuiSkinKind kind, bool centered = false)
+    {
+        Key = key;
+        DisplayName = displayName;
+        Kind = kind;
+        Centered = centered;
+    }
+
+    public string Key { get; }
+    public string DisplayName { get; }
+    public CuiSkinKind Kind { get; }
+    public bool Centered { get; }
+}
+
+/// <summary>
+/// 原版按钮皮肤：.cui 的 Button 生成 <c>designer.addButton</c>，建的是 <c>nel.aBtnNel</c>，皮肤按字符串在
+/// <c>aBtnNel.makeButtonSkin</c> 里选，那里没有的再交给 <c>XX.aBtn.makeButtonSkin</c>。这里列的都是两处真有的键。
+/// </summary>
+internal static class CuiSkinCatalog
+{
+    public static readonly IReadOnlyList<CuiSkin> Buttons = new[]
+    {
+        new CuiSkin("normal", "Button", CuiSkinKind.Normal, centered: true),
+        new CuiSkin("normal_dark", "Button (dark)", CuiSkinKind.NormalDark, centered: true),
+        new CuiSkin("row", "Row (list item)", CuiSkinKind.Row),
+        new CuiSkin("row_center", "Row, centered", CuiSkinKind.Row, centered: true),
+        new CuiSkin("row_dark", "Row (dark)", CuiSkinKind.RowDark),
+        new CuiSkin("row_dark_center", "Row (dark), centered", CuiSkinKind.RowDark, centered: true),
+        new CuiSkin("row_tab", "Tab", CuiSkinKind.Tab, centered: true),
+        new CuiSkin("row_toggle", "Row with on/off switch", CuiSkinKind.Toggle),
+        new CuiSkin("checkbox", "Check box", CuiSkinKind.CheckBox),
+        new CuiSkin("checkbox_small", "Check box (small)", CuiSkinKind.CheckBox),
+        new CuiSkin("checkbox_dark", "Check box (dark)", CuiSkinKind.CheckBoxDark),
+        new CuiSkin("radio", "Radio dot", CuiSkinKind.Radio),
+        new CuiSkin("mini", "Mini button", CuiSkinKind.Mini, centered: true),
+        new CuiSkin("mini_dark", "Mini button (dark)", CuiSkinKind.MiniDark, centered: true),
+        new CuiSkin("mini_sort", "Mini sort button", CuiSkinKind.Mini, centered: true),
+        new CuiSkin("url", "Link", CuiSkinKind.Link),
+        new CuiSkin("mini_link", "Link (small)", CuiSkinKind.Link),
+        new CuiSkin("popper", "Pop-up selector", CuiSkinKind.Popper),
+        new CuiSkin("transparent", "Text only (no frame)", CuiSkinKind.Transparent),
+        new CuiSkin("kadomaru_icon", "Rounded icon", CuiSkinKind.Icon, centered: true),
+        new CuiSkin("keycon_label", "Key label", CuiSkinKind.KeyCap, centered: true),
+        new CuiSkin("blackwin", "Row (black window)", CuiSkinKind.RowDark),
+    };
+
+    static readonly Dictionary<string, CuiSkin> ByKey = Index();
+
+    static Dictionary<string, CuiSkin> Index()
+    {
+        var map = new Dictionary<string, CuiSkin>(StringComparer.Ordinal);
+        foreach (CuiSkin skin in Buttons)
+            map[skin.Key] = skin;
+        return map;
+    }
+
+    /// <summary>皮肤键对应的条目；不在表里的按前缀猜一个画法（<c>row_xxx</c> 当行、<c>mini_xxx</c> 当小按钮……）。</summary>
+    public static CuiSkin Find(string key)
+    {
+        key = (key ?? "").Trim();
+        if (key.Length == 0)
+            return ByKey["normal"];
+        if (ByKey.TryGetValue(key, out CuiSkin skin))
+            return skin;
+
+        CuiSkinKind kind =
+            key.StartsWith("checkbox", StringComparison.Ordinal) ? (key.Contains("dark") ? CuiSkinKind.CheckBoxDark : CuiSkinKind.CheckBox) :
+            key.StartsWith("radio", StringComparison.Ordinal) ? CuiSkinKind.Radio :
+            key.StartsWith("row", StringComparison.Ordinal) || key.StartsWith("blackwin", StringComparison.Ordinal) ? (key.Contains("dark") || key.StartsWith("blackwin", StringComparison.Ordinal) ? CuiSkinKind.RowDark : CuiSkinKind.Row) :
+            key.StartsWith("mini", StringComparison.Ordinal) ? (key.Contains("dark") ? CuiSkinKind.MiniDark : CuiSkinKind.Mini) :
+            key.StartsWith("keycon", StringComparison.Ordinal) ? CuiSkinKind.KeyCap :
+            key.StartsWith("kadomaru", StringComparison.Ordinal) ? CuiSkinKind.Icon :
+            key.Contains("dark") ? CuiSkinKind.NormalDark : CuiSkinKind.Normal;
+        return new CuiSkin(key, key, kind, centered: key.EndsWith("_center", StringComparison.Ordinal));
+    }
+}

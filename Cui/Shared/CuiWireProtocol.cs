@@ -1,7 +1,10 @@
 // DTO 字段由 CuiTreeWalker 逐个填充，不做 nullable 标注。
 #nullable disable
 
+using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace CradleToolkit.Cui.Wire
 {
@@ -70,6 +73,119 @@ namespace CradleToolkit.Cui.Wire
 
     // 尺寸类字段多用 double，生成代码时按 nel 字段的实际类型输出；nel 里是 int 的字段在这里已取整，见字段注释。
 
+    /// <summary>
+    /// .cui 里的一个绑定：控件的哪一项（<see cref="Target"/>）接到数据的哪个属性（<see cref="Path"/>）。
+    /// XML 里写成 <c>Target="{Binding Path, Mode=OneWay, Source=ViewModel}"</c>，后两项可省略。
+    /// </summary>
+    public sealed class CuiBindingSpec
+    {
+        static readonly Regex Markup = new Regex(@"^\s*\{\s*Binding(?:\s+(?<body>[^{}]*))?\s*\}\s*$", RegexOptions.CultureInvariant);
+        static readonly Regex PathPattern = new Regex(@"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$", RegexOptions.CultureInvariant);
+
+        /// <summary>控件的哪一项：Text、Checked、Enabled、Visible、Value、Selected、Command、CommandParameter、Items。</summary>
+        public string Target;
+
+        /// <summary>属性路径，点号分隔；空串表示数据本身（列表里就是这一行的数据项）。</summary>
+        public string Path;
+
+        /// <summary>Mode=OneWay：只从数据到控件，不写回。</summary>
+        public bool OneWay;
+
+        /// <summary>Source=ViewModel：从界面的视图模型取，列表行里也一样；默认从当前数据取（列表行里是数据项）。</summary>
+        public bool FromViewModel;
+
+        /// <summary>是不是 <c>{Binding ...}</c> 形式的值。</summary>
+        public static bool IsMarkup(string value) => value != null && Markup.IsMatch(value);
+
+        /// <summary>解析 <c>{Binding ...}</c>；格式不对时返回 null，<paramref name="error"/> 是原因。</summary>
+        public static CuiBindingSpec Parse(string target, string markup, out string error)
+        {
+            error = null;
+            Match match = Markup.Match(markup ?? "");
+            if (!match.Success)
+            {
+                error = $"{target}=\"{markup}\" is not a {{Binding ...}} expression.";
+                return null;
+            }
+
+            var spec = new CuiBindingSpec { Target = target, Path = "" };
+            string body = match.Groups["body"].Value;
+            string[] parts = body.Length == 0 ? new string[0] : body.Split(',');
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string part = parts[i].Trim();
+                int eq = part.IndexOf('=');
+                if (eq < 0)
+                {
+                    if (i != 0)
+                    {
+                        error = $"{target}: the path must come first in \"{markup}\".";
+                        return null;
+                    }
+
+                    spec.Path = part == "." ? "" : part;
+                    continue;
+                }
+
+                string key = part.Substring(0, eq).Trim();
+                string value = part.Substring(eq + 1).Trim();
+                if (string.Equals(key, "Path", StringComparison.Ordinal))
+                {
+                    spec.Path = value == "." ? "" : value;
+                }
+                else if (string.Equals(key, "Mode", StringComparison.Ordinal) && (value == "OneWay" || value == "TwoWay"))
+                {
+                    spec.OneWay = value == "OneWay";
+                }
+                else if (string.Equals(key, "Source", StringComparison.Ordinal) && (value == "ViewModel" || value == "Item"))
+                {
+                    spec.FromViewModel = value == "ViewModel";
+                }
+                else
+                {
+                    error = $"{target}: unknown option \"{part}\" in \"{markup}\" (supported: Mode=OneWay|TwoWay, Source=ViewModel|Item).";
+                    return null;
+                }
+            }
+
+            if (spec.Path.Length != 0 && !PathPattern.IsMatch(spec.Path))
+            {
+                error = $"{target}: \"{spec.Path}\" is not a property path (names separated by dots).";
+                return null;
+            }
+
+            return spec;
+        }
+    }
+
+    /// <summary>元素参数的公共部分：绑定和生成到 code-behind 的字段。</summary>
+    public abstract class CuiElementParams
+    {
+        /// <summary>这个元素的绑定；没有时为 null。</summary>
+        public List<CuiBindingSpec> Bindings;
+
+        /// <summary>生成成 code-behind 能直接用的属性，名字是元素的 Name；null 表示不生成。</summary>
+        public string Field;
+    }
+
+    /// <summary>SearchBar：一行搜索栏。</summary>
+    public sealed class CuiSearchBarParams : CuiElementParams
+    {
+        public string Name;
+
+        /// <summary>右边说明文字的初始内容；空表示用默认提示。</summary>
+        public string Hint;
+
+        /// <summary>输入框宽度；不大于 0 时占满标签和说明之间的宽度。</summary>
+        public double Width;
+    }
+
+    /// <summary>列表区的开头：<see cref="Items"/> 里每一项把列表区里的元素建一遍。</summary>
+    public sealed class CuiListParams
+    {
+        public CuiBindingSpec Items;
+    }
+
     /// <summary>CreateWindow 的载荷。</summary>
     public sealed class CuiCreateWindowParams
     {
@@ -99,8 +215,11 @@ namespace CradleToolkit.Cui.Wire
         public string MethodName;
     }
 
-    public sealed class CuiTextParams
+    public sealed class CuiTextParams : CuiElementParams
     {
+        public double Radius;
+        public double MarginX;
+        public bool FullWidth;
         public string Name;
         public string Text;
         public CuiTextAlign Align;
@@ -115,7 +234,7 @@ namespace CradleToolkit.Cui.Wire
         public CuiColor BorderColor;
     }
 
-    public sealed class CuiButtonParams
+    public sealed class CuiButtonParams : CuiElementParams
     {
         public string Name;
         public string Title;
@@ -138,7 +257,7 @@ namespace CradleToolkit.Cui.Wire
         public CuiColor Color;
     }
 
-    public sealed class CuiButtonMultiParams
+    public sealed class CuiButtonMultiParams : CuiElementParams
     {
         public string Name;
         public string[] Titles;
@@ -154,7 +273,7 @@ namespace CradleToolkit.Cui.Wire
         public string OnClick;
     }
 
-    public sealed class CuiChecksParams
+    public sealed class CuiChecksParams : CuiElementParams
     {
         public string Name;
         public string[] Keys;
@@ -172,7 +291,7 @@ namespace CradleToolkit.Cui.Wire
         public string OnClick;
     }
 
-    public sealed class CuiRadioParams
+    public sealed class CuiRadioParams : CuiElementParams
     {
         public string Name;
         public string[] Keys;
@@ -195,7 +314,7 @@ namespace CradleToolkit.Cui.Wire
         public string OnChanged;
     }
 
-    public sealed class CuiSliderParams
+    public sealed class CuiSliderParams : CuiElementParams
     {
         public string Name;
         public string Title;
@@ -216,7 +335,7 @@ namespace CradleToolkit.Cui.Wire
         public string OnChanged;
     }
 
-    public sealed class CuiInputParams
+    public sealed class CuiInputParams : CuiElementParams
     {
         public string Name;
         /// <summary>输入框默认文本（对应元素的 Text，不是 Def）。</summary>
@@ -244,7 +363,7 @@ namespace CradleToolkit.Cui.Wire
         public string OnChangedDelay;
     }
 
-    public sealed class CuiNumCounterParams
+    public sealed class CuiNumCounterParams : CuiElementParams
     {
         public string Name;
         /// <summary>已取整（NumCounter.def 是整数）。</summary>
@@ -261,7 +380,7 @@ namespace CradleToolkit.Cui.Wire
         public string OnClick;
     }
 
-    public sealed class CuiColorCellParams
+    public sealed class CuiColorCellParams : CuiElementParams
     {
         public string Name;
         public CuiColor DefColor;
@@ -276,7 +395,7 @@ namespace CradleToolkit.Cui.Wire
         public string OnColorPromptDone;
     }
 
-    public sealed class CuiImageParams
+    public sealed class CuiImageParams : CuiElementParams
     {
         public string Name;
         public double Width;
@@ -299,7 +418,7 @@ namespace CradleToolkit.Cui.Wire
     /// 自定义控件（Custom）：占位尺寸走 Width/Height（同 Image），绘制交给 <see cref="BackendType"/> 指名的类。
     /// 生成代码直接 <c>new</c> 这个类型，所以它必须实现 <c>CradleLoader.UI.ICuiCustomControl</c>、有公共无参构造函数，不能留空。
     /// </summary>
-    public sealed class CuiCustomParams
+    public sealed class CuiCustomParams : CuiElementParams
     {
         public string Name;
         public double Width;

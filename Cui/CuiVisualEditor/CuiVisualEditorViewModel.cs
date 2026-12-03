@@ -53,6 +53,23 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             },
             new ToolboxGroup
             {
+                GroupName = "Game-style controls",
+                Items = new ObservableCollection<ToolboxItem>
+                {
+                    new ToolboxItem { Type = CuiElementType.Button, Preset = "row", DisplayName = "Row (list item)" },
+                    new ToolboxItem { Type = CuiElementType.Button, Preset = "row_toggle", DisplayName = "Row with switch" },
+                    new ToolboxItem { Type = CuiElementType.Button, Preset = "checkbox", DisplayName = "Check box" },
+                    new ToolboxItem { Type = CuiElementType.Button, Preset = "row_tab", DisplayName = "Tab" },
+                    new ToolboxItem { Type = CuiElementType.Button, Preset = "mini", DisplayName = "Mini button" },
+                    new ToolboxItem { Type = CuiElementType.Button, Preset = "url", DisplayName = "Link" },
+                    new ToolboxItem { Type = CuiElementType.Button, Preset = "popper", DisplayName = "Pop-up selector" },
+                    new ToolboxItem { Type = CuiElementType.Text, Preset = "section", DisplayName = "Section header" },
+                    new ToolboxItem { Type = CuiElementType.Text, Preset = "note", DisplayName = "Note" },
+                    new ToolboxItem { Type = CuiElementType.SearchBar, DisplayName = "Search bar" }
+                }
+            },
+            new ToolboxGroup
+            {
                 GroupName = "Selection and lists",
                 Items = new ObservableCollection<ToolboxItem>
                 {
@@ -85,7 +102,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 GroupName = "Advanced",
                 Items = new ObservableCollection<ToolboxItem>
                 {
-                    new ToolboxItem { Type = CuiElementType.Custom, DisplayName = "Custom control" }
+                    new ToolboxItem { Type = CuiElementType.Custom, DisplayName = "Custom control" },
+                    new ToolboxItem { Type = CuiElementType.ListBegin, DisplayName = "List (repeat per item)" }
                 }
             }
         };
@@ -306,6 +324,35 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return new CuiElement(CuiElementType.LineStyle) { LineAlign = align, Parent = RootElement };
         }
 
+        /// <summary>视图模型类上的公开属性（名字、类型），Bindings 页的下拉菜单用；调用 <see cref="RefreshViewModelProperties"/> 更新。</summary>
+        public List<(string Name, string Type)> ViewModelProperties { get; private set; } = new List<(string Name, string Type)>();
+
+        /// <summary>重新读视图模型类的源文件。文件还没保存、没设视图模型或找不到源文件时清空。</summary>
+        public void RefreshViewModelProperties()
+        {
+            ViewModelProperties = new List<(string Name, string Type)>();
+            string type = RootElement?.ViewModel;
+            if (string.IsNullOrWhiteSpace(type) || string.IsNullOrEmpty(FilePath))
+                return;
+            string source = CuiViewModelSync.FindSource(FilePath, type);
+            if (source != null)
+                ViewModelProperties = CuiViewModelSync.ListProperties(source, CuiViewModelSync.ShortName(type));
+        }
+
+        /// <summary>元素是不是在某个列表区（ListBegin 和 ListEnd 之间）里：那里的绑定默认指向数据项而不是视图模型。</summary>
+        public bool IsInsideList(CuiElement element)
+        {
+            int depth = 0;
+            foreach (CuiElement child in RootElement.Children)
+            {
+                if (child == element)
+                    return depth > 0;
+                if (child.ElementType == CuiElementType.ListBegin) depth++;
+                else if (child.ElementType == CuiElementType.ListEnd && depth > 0) depth--;
+            }
+            return false;
+        }
+
         public void CreateNewDocument()
         {
             RootElement = new CuiElement(CuiElementType.Window);
@@ -314,16 +361,20 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             IsDirty = false;
         }
 
-        public void AddElement(CuiElementType type)
+        public void AddElement(CuiElementType type) => AddElement(type, null);
+
+        /// <summary>加一个元素；<paramref name="preset"/> 是工具箱里"原版风格控件"那一组的预设（皮肤、尺寸、文字样式）。</summary>
+        public void AddElement(CuiElementType type, string preset)
         {
             if (type == CuiElementType.Window) return;
             SaveUndoState();
             SelectedLine = null;
 
             var elem = new CuiElement(type) { Parent = RootElement };
-            bool isLayoutElement = type == CuiElementType.LineBreak || type == CuiElementType.Separator;
+            ApplyPreset(elem, preset);
+            bool isLayoutElement = type == CuiElementType.LineBreak || type == CuiElementType.Separator || CuiElement.IsListMarker(type);
             if (!isLayoutElement)
-                elem.Name = $"{type}{RootElement.Children.Count + 1}";
+                elem.Name = $"{PresetName(type, preset)}{RootElement.Children.Count + 1}";
 
             int insertIndex = RootElement.Children.Count;
             int selectedIndex = SelectedElement != null && SelectedElement != RootElement
@@ -333,13 +384,51 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 insertIndex = selectedIndex + 1;
 
             RootElement.Children.Insert(insertIndex, elem);
+            // 列表区成对出现：放下开头时紧跟着放一个结尾，元素拖到两者之间就成了每一项的模板。
+            if (type == CuiElementType.ListBegin)
+                RootElement.Children.Insert(insertIndex + 1, new CuiElement(CuiElementType.ListEnd) { Parent = RootElement });
             if (!isLayoutElement)
                 EnsureUniqueElementName(elem);
-            SelectedElement = isLayoutElement ? RootElement : elem;
+            SelectedElement = type == CuiElementType.ListBegin ? elem : isLayoutElement ? RootElement : elem;
             RefreshLines();
             UpdateXmlSource();
             IsDirty = true;
         }
+
+        // 原版页面里的常用样式：行、开关、页签……用的是原版皮肤（见 CuiSkinCatalog）；分区标题和说明文字照模组管理页的参数。
+        private static void ApplyPreset(CuiElement e, string preset)
+        {
+            switch (preset)
+            {
+                case "row": e.Skin = "row"; e.Width = 360; e.Height = 26; e.Text = "Row"; break;
+                case "row_toggle": e.Skin = "row_toggle"; e.Width = 360; e.Height = 28; e.Text = "Option"; break;
+                case "checkbox": e.Skin = "checkbox"; e.Width = 200; e.Height = 28; e.Text = "Option"; break;
+                case "row_tab": e.Skin = "row_tab"; e.Width = 120; e.Height = 30; e.Text = "Tab"; break;
+                case "mini": e.Skin = "mini"; e.Width = 80; e.Height = 22; e.Text = "Mini"; break;
+                case "url": e.Skin = "url"; e.Width = 160; e.Height = 24; e.Text = "Link"; break;
+                case "popper": e.Skin = "popper"; e.Width = 200; e.Height = 28; e.Text = "Choose"; break;
+                case "section":
+                    e.Text = "Section"; e.FullWidth = true; e.Height = 24; e.Size = 16; e.Radius = 4; e.MarginX = 12; e.Color = "383838FF";
+                    break;
+                case "note":
+                    e.Text = "Note"; e.FullWidth = true; e.Height = 20; e.Size = 13; e.Radius = 3; e.MarginX = 18; e.Color = "383838FF";
+                    break;
+            }
+        }
+
+        private static string PresetName(CuiElementType type, string preset) => preset switch
+        {
+            "row" => "Row",
+            "row_toggle" => "Switch",
+            "checkbox" => "Check",
+            "row_tab" => "Tab",
+            "mini" => "Mini",
+            "url" => "Link",
+            "popper" => "Selector",
+            "section" => "Section",
+            "note" => "Note",
+            _ => type.ToString(),
+        };
 
         // Ensures `element.Name` doesn't collide with any other named element under RootElement.
         // On collision, appends "_0", "_1", ... to the current name until it's unique.
@@ -509,5 +598,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
     {
         public CuiElementType Type { get; set; }
         public string DisplayName { get; set; }
+
+        /// <summary>预设（皮肤、尺寸、文字样式），见 CuiVisualEditorViewModel.ApplyPreset；空表示元素的默认值。</summary>
+        public string Preset { get; set; }
     }
 }

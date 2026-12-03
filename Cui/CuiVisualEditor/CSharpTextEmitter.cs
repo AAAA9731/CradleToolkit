@@ -13,57 +13,179 @@ namespace CradleToolkit.Cui.CuiVisualEditor;
 /// </summary>
 internal sealed class CSharpTextEmitter : ICuiEmitter
 {
-    private readonly List<string> lines = new List<string>();
-    private int seq;
+    private const string Conv = "global::CradleLoader.UI.CuiConvert";
 
-    public string GetUIWindowBody { get; private set; } = "";
+    private readonly List<string> lines = new List<string>();
+    private readonly List<string> windowLines = new List<string>();
+    private readonly List<string> members = new List<string>();
+    private readonly Stack<string> items = new Stack<string>();
+    private string indent = "";
+    private string createWindowExpr = "";
+    private string windowName = "";
+    private string viewModelType;
+    private bool usesBinder;
+    private int buildCompletedLine = -1;
+    private int seq;
+    private int blockSeq;
+    private int listSeq;
+
+    /// <summary>GetUIWindow 的方法体。</summary>
+    public string GetUIWindowBody
+    {
+        get
+        {
+            if (windowLines.Count == 0)
+                return "        return " + createWindowExpr + ";";
+
+            var sb = new StringBuilder();
+            sb.Append("        var __window = ").Append(createWindowExpr).Append(";\n");
+            foreach (string line in windowLines)
+                sb.Append("        ").Append(line).Append('\n');
+            sb.Append("        return __window;");
+            return sb.ToString();
+        }
+    }
+
+    /// <summary>类里除 Name/GetUIWindow/BuildUI 之外的成员：视图模型属性、有名字的控件。每行已带缩进，没有时为空串。</summary>
+    public string ClassMembers
+    {
+        get
+        {
+            var all = new List<string>();
+            if (viewModelType != null)
+            {
+                all.Add($"    private {viewModelType} __viewModel = new {viewModelType}();");
+                all.Add("");
+                all.Add("    /// <summary>界面绑定的视图模型。换成另一个对象时，已经建好的界面按新对象重建（显示中的立即刷新）。</summary>");
+                all.Add($"    public {viewModelType} ViewModel");
+                all.Add("    {");
+                all.Add("        get => __viewModel;");
+                all.Add("        set");
+                all.Add("        {");
+                all.Add("            __viewModel = value;");
+                all.Add("            if (global::CradleLoader.UI.CUIRuntime.Of(this) is { State: global::CradleLoader.UI.CUIState.Shown or global::CradleLoader.UI.CUIState.Hidden } __runtime)");
+                all.Add("                __runtime.Rebuild();");
+                all.Add("        }");
+                all.Add("    }");
+            }
+
+            if (members.Count != 0)
+            {
+                if (all.Count != 0) all.Add("");
+                all.AddRange(members);
+            }
+
+            return all.Count == 0 ? "" : "\n" + string.Join("\n", all) + "\n";
+        }
+    }
 
     public void CreateWindow(string name, double pixelX, double pixelY, double width, double height, int appearDir, double appearLen, CuiMaskType mask)
     {
+        windowName = name;
         string maskEnum = "UiBoxDesignerFamily.MASKTYPE." + MaskToEnum(mask);
-        GetUIWindowBody = "        return source.Create(" +
+        createWindowExpr = "source.Create(" +
             $"\"{Esc(name)}\", {F(pixelX)}, {F(pixelY)}, {F(width)}, {F(height)}, " +
-            $"{appearDir}, {F(appearLen)}, {maskEnum});";
+            $"{appearDir}, {F(appearLen)}, {maskEnum})";
+    }
+
+    public void SetViewModel(string typeName)
+    {
+        viewModelType = typeName;
+        usesBinder = true;
+    }
+
+    // use_scroll 要在第一次 init（放第一个块）之前设好。
+    public void SetScroll() => windowLines.Add("__window.use_scroll = true;");
+
+    public void BeginList(CuiListParams p)
+    {
+        usesBinder = true;
+        (string source, string property, string value) = Resolve(p.Items, "list Items");
+        string id = (listSeq++).ToString(CultureInfo.InvariantCulture);
+        string itemsVar = "__items" + id;
+        string itemVar = "__item" + id;
+
+        // 集合换了或增删时下一帧整个界面重建，见 CuiBinder.Items。
+        Line($"__bind.Items({source}, {property}, () => {value});");
+        Line($"if ({value} is {{ }} {itemsVar})");
+        Line("{");
+        indent += "    ";
+        Line($"foreach (var {itemVar} in {itemsVar})");
+        Line("{");
+        indent += "    ";
+        items.Push(itemVar);
+    }
+
+    public void EndList()
+    {
+        items.Pop();
+        indent = indent.Substring(4);
+        Line("}");
+        indent = indent.Substring(4);
+        Line("}");
     }
 
     public void SetFrameType(CuiFrameType frameType)
-        => lines.Add($"designer.getBox().frametype = UiBox.FRAMETYPE.{FrameTypeToEnum(frameType)};");
+        => Line($"designer.getBox().frametype = UiBox.FRAMETYPE.{FrameTypeToEnum(frameType)};");
 
-    public void SetFocusable() => lines.Add("designer.Focusable();");
+    public void SetFocusable() => Line("designer.Focusable();");
 
     public void AddText(CuiTextParams p)
     {
         string varName = NextVar();
-        lines.Add($"var {varName} = new DsnDataP {{ name = \"{Esc(p.Name)}\", text = {StrExpr(p.Text)}, " +
-            $"alignx = ALIGN.{TextAlignToEnum(p.Align)}, swidth = {F(p.Width)}, sheight = {F(p.Height)}, html = {B(p.Html)}, " +
+        // FullWidth：占满这一行剩下的宽度，和原版页面里 swidth = designer.use_w 的写法一样。
+        string swidth = p.FullWidth ? "designer.use_w" : F(p.Width);
+        string extras = (p.Radius != 0 ? $"radius = {F(p.Radius)}, " : "") + (p.MarginX != 5 ? $"text_margin_x = {F(p.MarginX)}, " : "");
+        // 文字绑定了的块先放一个空格：原版 FillBlock 建的时候文字为空就不建文字渲染器，之后再改文字也显示不出来。
+        string text = HasBinding(p, "Text") ? "\" \"" : StrExpr(p.Text);
+        Line($"var {varName} = new DsnDataP {{ name = {NameLit(p.Name)}, text = {text}, " +
+            $"alignx = ALIGN.{TextAlignToEnum(p.Align)}, swidth = {swidth}, sheight = {F(p.Height)}, html = {B(p.Html)}, {extras}" +
             $"size = {F(p.Size)}, lineSpacing = {F(p.LineSpacing)}, letterSpacing = {F(p.LetterSpacing)}, " +
             $"TxCol = {ColorLiteral(p.TextColor)}, Col = {ColorLiteral(p.BackgroundColor)}, " +
             $"TxBorderCol = {ColorLiteral(p.BorderColor)} }};");
-        lines.Add($"designer.addP({varName});");
+        Place($"designer.addP({varName})", p, "FillBlock", Control.Text);
     }
 
     public void AddButton(CuiButtonParams p)
     {
         string varName = NextVar();
         var props = new List<string>();
-        if (!string.IsNullOrEmpty(p.Name)) props.Add($"name = \"{Esc(p.Name)}\"");
+        if (!string.IsNullOrEmpty(p.Name)) props.Add($"name = {NameLit(p.Name)}");
         if (!string.IsNullOrEmpty(p.Title)) props.Add($"title = {StrExpr(p.Title)}");
         if (!string.IsNullOrEmpty(p.Skin)) props.Add($"skin = \"{Esc(p.Skin)}\"");
         props.Add($"w = {F(p.Width)}");
         props.Add($"h = {F(p.Height)}");
+        // 勾选框、开关行没绑 Checked 时点一下自己切换（原版 fnAutoCheck，锁住时不切）；绑了由绑定负责。
+        if (IsToggleSkin(p.Skin) && !HasBinding(p, "Checked")) props.Add("auto_checking = true");
         if (!string.IsNullOrEmpty(p.OnClick)) props.Add($"fnClick = {p.OnClick}");
-        lines.Add($"var {varName} = new DsnDataButton {{ {string.Join(", ", props)} }};");
-        lines.Add($"designer.addButton({varName});");
+        Line($"var {varName} = new DsnDataButton {{ {string.Join(", ", props)} }};");
+        Place($"designer.addButton({varName})", p, "aBtn", Control.Button);
+    }
+
+    // 列表区里的元素每一项都建一遍，同一个名字会重复：原版按名字记块，重名的只记最后一个，
+    // 重建时清不掉前面的（文字块会残留在窗口里）。列表里一律不给名字，让原版按序号自动起名。
+    private string NameLit(string name) =>
+        items.Count != 0 || string.IsNullOrEmpty(name) ? "\"\"" : "\"" + Esc(name) + "\"";
+
+    private static bool IsToggleSkin(string skin) =>
+        skin != null && (skin.StartsWith("checkbox", StringComparison.Ordinal) || skin == "row_toggle");
+
+    private static bool HasBinding(CuiElementParams p, string target)
+    {
+        if (p.Bindings == null) return false;
+        foreach (CuiBindingSpec b in p.Bindings)
+            if (b.Target == target) return true;
+        return false;
     }
 
     public void AddSeparator(CuiSeparatorParams p)
     {
         string varName = NextVar();
-        lines.Add($"var {varName} = new DsnDataHr {{ swidth = {F(p.Width)}, vertical = {B(p.Vertical)}, " +
+        Line($"var {varName} = new DsnDataHr {{ swidth = {F(p.Width)}, vertical = {B(p.Vertical)}, " +
             $"line_height = {F(p.LineHeight)}, margin_t = {F(p.MarginBefore)}, margin_b = {F(p.MarginAfter)}, " +
             $"dashed_oneline_lgt = {F(p.DashedLength)}, draw_width_rate = {F(p.DrawWidthRate)}, " +
             $"Col = {ColorLiteral(p.Color)} }};");
-        lines.Add($"designer.addHr({varName});");
+        Line($"designer.addHr({varName});");
     }
 
     // 原生成器的 AppendStatement 在 switch 之前就无条件 varName = $"__d{seq++}"，
@@ -72,36 +194,36 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
     public void Br()
     {
         NextVar();
-        lines.Add("designer.Br();");
+        Line("designer.Br();");
     }
 
     public void SetLineAlign(CuiLineAlign align)
     {
         NextVar();
-        lines.Add($"designer.alignx = ALIGN.{LineAlignToEnum(align)};");
+        Line($"designer.alignx = ALIGN.{LineAlignToEnum(align)};");
     }
 
     public void SetDefaultLineAlign()
     {
         NextVar();
-        lines.Add("designer.alignx = ALIGN.LEFT;");
+        Line("designer.alignx = ALIGN.LEFT;");
     }
 
     public void AddButtonMulti(CuiButtonMultiParams p)
     {
         string varName = NextVar();
-        lines.Add($"var {varName} = new DsnDataButtonMulti {{ name = \"{Esc(p.Name)}\", titles = {ListExpr(p.Titles)}, " +
+        Line($"var {varName} = new DsnDataButtonMulti {{ name = {NameLit(p.Name)}, titles = {ListExpr(p.Titles)}, " +
             $"skin = \"{Esc(p.Skin)}\", w = {F(p.Width)}, h = {F(p.Height)}, clms = {p.Columns}, " +
             $"margin_w = {F(p.MarginW)}, margin_h = {F(p.MarginH)}, navi_loop = {p.NaviLoop}, " +
             $"def = {p.DefMask}, locked = {p.LockedMask}" +
             (string.IsNullOrEmpty(p.OnClick) ? "" : $", fnClick = {p.OnClick}") + " };");
-        lines.Add($"designer.addButtonMulti({varName});");
+        Place($"designer.addButtonMulti({varName})", p, "BtnContainer<aBtn>", Control.Container);
     }
 
     public void AddChecks(CuiChecksParams p)
     {
         string varName = NextVar();
-        lines.Add($"var {varName} = new DsnDataChecks {{ name = \"{Esc(p.Name)}\", keys = {ListLiteral(p.Keys)}, " +
+        Line($"var {varName} = new DsnDataChecks {{ name = {NameLit(p.Name)}, keys = {ListLiteral(p.Keys)}, " +
             // descs 是显示给玩家的说明文字，走 ListExpr；同一行的 keys 是回调返回值用的
             // 标识符，保持 ListLiteral 不解析。
             (p.Descs == null ? "" : $"descs = {ListExpr(p.Descs)}, ") +
@@ -109,13 +231,13 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
             $"clms = {p.Columns}, margin_w = {p.MarginW}, margin_h = {p.MarginH}, navi_loop = {p.NaviLoop}, " +
             $"def = {p.DefMask}" +
             (string.IsNullOrEmpty(p.OnClick) ? "" : $", fnClick = {p.OnClick}") + " };");
-        lines.Add($"designer.addChecks({varName});");
+        Place($"designer.addChecks({varName})", p, "BtnContainer<aBtn>", Control.Container);
     }
 
     public void AddRadio(CuiRadioParams p)
     {
         string varName = NextVar();
-        string radioInit = $"new DsnDataRadio {{ name = \"{Esc(p.Name)}\", keys = {ListLiteral(p.Keys)}, " +
+        string radioInit = $"new DsnDataRadio {{ name = {NameLit(p.Name)}, keys = {ListLiteral(p.Keys)}, " +
             // descs 是显示给玩家的说明文字，走 ListExpr；同一行的 keys 是回调返回值用的
             // 标识符，保持 ListLiteral 不解析。
             (p.Descs == null ? "" : $"descs = {ListExpr(p.Descs)}, ") +
@@ -126,29 +248,33 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
             (string.IsNullOrEmpty(p.OnChanged) ? "" : $", fnChanged = {p.OnChanged}") + " }";
         if (p.RowMode)
             radioInit += $".RowMode(\"{Esc(p.Skin)}\")";
-        lines.Add($"var {varName} = {radioInit};");
-        lines.Add($"designer.addRadio({varName});");
+        Line($"var {varName} = {radioInit};");
+        // addRadio 内部就是 addRadioT<aBtn>，只是不返回容器；要绑定或生成属性时直接调后者。
+        if (NeedsHandle(p))
+            Place($"designer.addRadioT<aBtn>({varName})", p, "BtnContainerRadio<aBtn>", Control.Radio);
+        else
+            Line($"designer.addRadio({varName});");
     }
 
     public void AddSlider(CuiSliderParams p)
     {
         string varName = NextVar();
         // title 是滑条标题（显示用）；同方法下面的 Adesc_keys 名字即 keys，不在本地化范围内。
-        lines.Add($"var {varName} = new DsnDataSlider {{ name = \"{Esc(p.Name)}\", title = {StrExpr(p.Title)}, " +
+        Line($"var {varName} = new DsnDataSlider {{ name = {NameLit(p.Name)}, title = {StrExpr(p.Title)}, " +
             $"skin = \"{Esc(p.Skin)}\", skin_title = \"{Esc(p.SkinTitle)}\", mn = {F(p.Min)}, mx = {F(p.Max)}, " +
             $"valintv = {F(p.Step)}, w = {F(p.Width)}, h = {F(p.Height)}, def = {F(p.Def)}, " +
             $"submit_holding = {B(p.SubmitHolding)}, checkbox_mode = {p.CheckboxMode}, " +
             $"Adesc_keys = {ListLiteral(p.DescKeys)}" +
             (string.IsNullOrEmpty(p.OnClick) ? "" : $", fnClick = {p.OnClick}") +
             (string.IsNullOrEmpty(p.OnChanged) ? "" : $", fnChanged = {p.OnChanged}") + " };");
-        lines.Add($"designer.addSliderCT({varName}, {F(p.SetterWidth)});");
+        Place($"designer.addSliderCT({varName}, {F(p.SetterWidth)})", p, "aBtnMeterNel", Control.Slider);
     }
 
     public void AddInput(CuiInputParams p)
     {
         string varName = NextVar();
         // def 是输入框初始值（数据，不是标签），保持字面量；label 才是显示给玩家的那行字。
-        lines.Add($"var {varName} = new DsnDataInput {{ name = \"{Esc(p.Name)}\", def = \"{Esc(p.Def)}\", " +
+        Line($"var {varName} = new DsnDataInput {{ name = {NameLit(p.Name)}, def = \"{Esc(p.Def)}\", " +
             $"label = {StrExpr(p.Label)}, skin = \"{Esc(p.Skin)}\", w = {F(p.Width)}, bounds_w = {F(p.BoundsWidth)}, " +
             $"size = {p.FontSize}, h = {F(p.Height)}, max_len = {p.MaxLen}, min = {D(p.Min)}, max = {D(p.Max)}, " +
             $"integer = {B(p.Integer)}, hex_integer = {B(p.HexInteger)}, number = {B(p.Number)}, " +
@@ -156,35 +282,36 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
             $"editable = {B(p.Editable)}, alloc_empty = {B(p.AllocEmpty)}, changed_delay_maxt = {p.ChangedDelayMaxT}" +
             (string.IsNullOrEmpty(p.OnChanged) ? "" : $", fnChanged = {p.OnChanged}") +
             (string.IsNullOrEmpty(p.OnChangedDelay) ? "" : $", fnChangedDelay = {p.OnChangedDelay}") + " };");
-        lines.Add($"designer.addInput({varName});");
+        Place($"designer.addInput({varName})", p, "LabeledInputField", Control.Input);
     }
 
     public void AddNumCounter(CuiNumCounterParams p)
     {
         string varName = NextVar();
-        lines.Add($"var {varName} = new DsnDataNumCounter {{ name = \"{Esc(p.Name)}\", def = {p.Def}, " +
+        Line($"var {varName} = new DsnDataNumCounter {{ name = {NameLit(p.Name)}, def = {p.Def}, " +
             $"locked = {B(p.Locked)}, skin = \"{Esc(p.Skin)}\", w = {F(p.Width)}, h = {F(p.Height)}, " +
             $"navi_loop = {p.NaviLoop}, minval = {p.MinVal}, maxval = {p.MaxVal}, digit = {p.Digit}, " +
             $"slide_cur_digit_only = {B(p.SlideCurDigitOnly)}" +
             (string.IsNullOrEmpty(p.OnClick) ? "" : $", fnClick = {p.OnClick}") + " };");
-        lines.Add($"designer.addNumCounterT<XX.aBtnNumCounter>({varName});");
+        Place($"designer.addNumCounterT<XX.aBtnNumCounter>({varName})", p, "BtnContainerNumCounter<aBtnNumCounter>", Control.Container);
     }
 
     public void AddColorCell(CuiColorCellParams p)
     {
         string varName = NextVar();
-        lines.Add($"var {varName} = new DsnDataColorCell {{ name = \"{Esc(p.Name)}\", def = {ColorLiteral(p.DefColor)}, " +
+        Line($"var {varName} = new DsnDataColorCell {{ name = {NameLit(p.Name)}, def = {ColorLiteral(p.DefColor)}, " +
             $"open_prompt = {B(p.OpenPrompt)}, use_text = {B(p.UseText)}, use_alpha = {B(p.UseAlpha)}, " +
             $"title = {StrExpr(p.Title)}, skin = \"{Esc(p.Skin)}\", skin_title = \"{Esc(p.SkinTitle)}\", " +
             $"w = {F(p.Width)}, h = {F(p.Height)}" +
             (string.IsNullOrEmpty(p.OnColorPromptDone) ? "" : $", fnPromptDone = {p.OnColorPromptDone}") + " };");
-        lines.Add($"designer.addColorCell({varName});");
+        // addColorCell 返回 Designer，拿不到控件，不生成属性也不支持绑定。
+        Line($"designer.addColorCell({varName});");
     }
 
     public void AddImage(CuiImageParams p)
     {
         string varName = NextVar();
-        lines.Add($"var {varName} = new DsnDataImg {{ name = \"{Esc(p.Name)}\", swidth = {F(p.Width)}, sheight = {F(p.Height)}, " +
+        Line($"var {varName} = new DsnDataImg {{ name = {NameLit(p.Name)}, swidth = {F(p.Width)}, sheight = {F(p.Height)}, " +
             $"stencil_lessequal = {B(p.StencilLessEqual)} }};");
 
         // MI 之外的 UvRect/scale 不直接填：DsnDataImg 的 UvRect 其实是"纹理像素矩形"、绘制尺寸
@@ -209,11 +336,11 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
 
         if (imageExpr != null)
         {
-            lines.Add($"global::CradleLoader.UI.CuiImage.Assign({varName}, {imageExpr}, " +
+            Line($"global::CradleLoader.UI.CuiImage.Assign({varName}, {imageExpr}, " +
                 $"{F(p.UvX)}, {F(p.UvY)}, {F(p.UvW)}, {F(p.UvH)}, {F(p.Width)}, {F(p.Height)}, {F(p.Scale)});");
         }
 
-        lines.Add($"designer.addImg({varName});");
+        Place($"designer.addImg({varName})", p, "FillImageBlock", Control.Image);
     }
 
     public void AddCustom(CuiCustomParams p)
@@ -224,23 +351,180 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         }
 
         string varName = NextVar();
-        lines.Add($"var {varName} = new DsnDataImg {{ name = \"{Esc(p.Name)}\", swidth = {F(p.Width)}, sheight = {F(p.Height)} }};");
+        Line($"var {varName} = new DsnDataImg {{ name = {NameLit(p.Name)}, swidth = {F(p.Width)}, sheight = {F(p.Height)} }};");
         string blockVar = NextVar();
-        lines.Add($"var {blockVar} = designer.addImg({varName});");
-        lines.Add($"global::CradleLoader.UI.CuiCustomControl.Attach({varName}, {blockVar}, new global::{p.BackendType}(), {F(p.Width)}, {F(p.Height)});");
+        Line($"var {blockVar} = designer.addImg({varName});");
+        Line($"global::CradleLoader.UI.CuiCustomControl.Attach({varName}, {blockVar}, new global::{p.BackendType}(), {F(p.Width)}, {F(p.Height)});");
+        Bind(blockVar, p, "FillImageBlock", Control.Image);
     }
 
-    public void OnBuildCompleted(string methodName) => lines.Add($"{methodName}(designer);");
+    public void AddSearchBar(CuiSearchBarParams p)
+    {
+        string hint = string.IsNullOrEmpty(p.Hint) ? "null" : StrExpr(p.Hint);
+        string block = $"__b{blockSeq++}";
+        Line($"var {block} = global::CradleLoader.UI.CuiSearchBar.Add(designer, {NameLit(p.Name)}, {hint}, {F(p.Width)});");
+        if (p.Field != null)
+        {
+            members.Add($"    public global::CradleLoader.UI.CuiSearchBar {p.Field} {{ get; private set; }}");
+            Line($"{p.Field} = {block};");
+        }
+
+        if (p.Bindings == null)
+            return;
+
+        usesBinder = true;
+        foreach (CuiBindingSpec b in p.Bindings)
+        {
+            (string source, string property, string value) = Resolve(b, b.Target);
+            bool twoWay = !b.OneWay && b.Path.Length != 0;
+            if (b.Target == "Text")
+                Line($"__bind.Text({block}.Field, {source}, {property}, () => {Conv}.ToText({value}){(twoWay ? $", __v => {value} = {Conv}.FromText({value}, __v)" : "")});");
+            else if (b.Target == "Status")
+                Line($"__bind.Text({block}.Status, {source}, {property}, () => {Conv}.ToText({value}));");
+        }
+    }
+
+    public void OnBuildCompleted(string methodName)
+    {
+        buildCompletedLine = lines.Count;
+        lines.Add($"{methodName}(designer);");
+    }
 
     public string BuildUIBody()
     {
-        if (lines.Count == 0)
+        var body = new List<string>();
+        if (viewModelType != null)
+        {
+            body.Add("var __vm = ViewModel;");
+            body.Add($"if (__vm == null) throw new global::System.InvalidOperationException(\"CUI \\\"{Esc(windowName)}\\\": ViewModel is null.\");");
+        }
+
+        if (usesBinder)
+            body.Add("var __bind = global::CradleLoader.UI.CuiBinder.Begin(this, designer);");
+
+        for (int i = 0; i < lines.Count; i++)
+        {
+            if (i == buildCompletedLine && usesBinder)
+                body.Add("__bind.Complete();");
+            body.Add(lines[i]);
+        }
+
+        if (usesBinder && buildCompletedLine < 0)
+            body.Add("__bind.Complete();");
+
+        if (body.Count == 0)
             return "";
 
         var sb = new StringBuilder();
-        foreach (string line in lines)
+        foreach (string line in body)
             sb.Append("        ").Append(line).Append('\n');
         return sb.ToString().TrimEnd('\n');
+    }
+
+    private enum Control { Text, Button, Slider, Input, Radio, Container, Image }
+
+    private void Line(string code) => lines.Add(indent + code);
+
+    private static bool NeedsHandle(CuiElementParams p) => p.Field != null || (p.Bindings != null && p.Bindings.Count != 0);
+
+    // 放下一个块：要绑定或要生成属性时把返回值存进局部变量，再接绑定。
+    private void Place(string addExpr, CuiElementParams p, string fieldType, Control control)
+    {
+        if (!NeedsHandle(p))
+        {
+            Line(addExpr + ";");
+            return;
+        }
+
+        string block = $"__b{blockSeq++}";
+        Line($"var {block} = {addExpr};");
+        Bind(block, p, fieldType, control);
+    }
+
+    private void Bind(string block, CuiElementParams p, string fieldType, Control control)
+    {
+        if (p.Field != null)
+        {
+            members.Add($"    public {fieldType} {p.Field} {{ get; private set; }}");
+            Line($"{p.Field} = {block};");
+        }
+
+        if (p.Bindings == null)
+            return;
+
+        usesBinder = true;
+        CuiBindingSpec parameter = p.Bindings.Find(b => b.Target == "CommandParameter");
+        foreach (CuiBindingSpec b in p.Bindings)
+        {
+            if (b.Target == "CommandParameter")
+                continue;
+
+            (string source, string property, string value) = Resolve(b, b.Target);
+            bool twoWay = !b.OneWay && b.Path.Length != 0;
+            string What(string conv) => $"{block}, {source}, {property}, () => {Conv}.{conv}({value})";
+
+            switch (b.Target)
+            {
+                case "Text" when control == Control.Text:
+                    Line($"__bind.Text({What("ToText")});");
+                    break;
+                case "Text" when control == Control.Input:
+                    Line($"__bind.Text({What("ToText")}{(twoWay ? $", __v => {value} = {Conv}.FromText({value}, __v)" : "")});");
+                    break;
+                case "Text":
+                    Line($"__bind.Title({What("ToText")});");
+                    break;
+                case "Checked":
+                    Line($"__bind.Checked({What("ToBool")}{(twoWay ? $", __v => {value} = {Conv}.To({value}, __v)" : "")});");
+                    break;
+                case "Enabled":
+                    Line($"__bind.Enabled({What("ToBool")});");
+                    break;
+                case "Visible":
+                    Line($"__bind.Visible({What("ToBool")});");
+                    break;
+                case "Description":
+                    Line($"__bind.Description({What("ToText")});");
+                    break;
+                case "Value":
+                    Line($"__bind.Value({What("ToFloat")}{(twoWay ? $", __v => {value} = {Conv}.To({value}, __v)" : "")});");
+                    break;
+                case "Selected":
+                    Line($"__bind.Selected({What("ToInt")}{(twoWay ? $", __v => {value} = {Conv}.To({value}, __v)" : "")});");
+                    break;
+                case "Command":
+                    string argument = parameter == null ? "null" : Resolve(parameter, "CommandParameter").Value;
+                    Line($"__bind.Command({block}, {value}, {argument});");
+                    break;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 绑定路径换成代码：数据源（发通知的那个对象）、属性名字面量、取值表达式。路径 A.B.C 的数据源是 A.B、属性名是 "C"；
+    /// 空路径就是数据本身，没有可监听的属性。列表行里默认从数据项取，Source=ViewModel 时从视图模型取。
+    /// </summary>
+    private (string Source, string Property, string Value) Resolve(CuiBindingSpec b, string what)
+    {
+        string context;
+        if (!b.FromViewModel && items.Count != 0)
+        {
+            context = items.Peek();
+        }
+        else
+        {
+            if (viewModelType == null)
+                throw new InvalidOperationException($"{what} is bound to \"{b.Path}\", but the Window has no ViewModel. Set the Window's ViewModel to the view model class first.");
+            context = "__vm";
+        }
+
+        if (b.Path.Length == 0)
+            return ("null", "null", context);
+
+        int dot = b.Path.LastIndexOf('.');
+        string owner = dot < 0 ? context : context + "." + b.Path.Substring(0, dot);
+        string property = dot < 0 ? b.Path : b.Path.Substring(dot + 1);
+        return (owner, $"\"{property}\"", context + "." + b.Path);
     }
 
     private string NextVar() => $"__d{seq++}";

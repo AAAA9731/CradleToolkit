@@ -13,6 +13,7 @@ using CradleToolkit.Magic.DefinitionEditor;
 using CradleToolkit.Magic.Generation;
 using CradleToolkit.Map.Editor;
 using CradleToolkit.Map.Generation;
+using CradleToolkit.Mod;
 using CradleToolkit.Particles.Generation;
 using CradleToolkit.Particles.CEffectEditor;
 using CradleToolkit.Cui.CuiVisualEditor;
@@ -89,6 +90,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
         await base.InitializeAsync(cancellationToken, progress);
         await CuiVisualEditorWindowCommand.InitializeAsync(this);
         await ClangEditorWindowCommand.InitializeAsync(this);
+        await ModCommands.InitializeAsync(this);
         try
         {
             _dte = await GetServiceAsync(typeof(DTE)) as DTE2;
@@ -216,6 +218,9 @@ public sealed class CradleToolkitPackage : AsyncPackage
         ThreadHelper.ThrowIfNotOnUIThread();
 
         EnsureRuntimeDataEmbeddedResource(projectItem);
+
+        // Foo.cui 的视图模型 FooViewModel.cs（项模板和 .cui 一起建）挂到 Foo.cui 下面。
+        CuiViewModelSync.NestIfViewModel(projectItem);
 
         GeneratorBinding? binding = FindBinding(projectItem);
         if (binding is null)
@@ -363,12 +368,13 @@ public sealed class CradleToolkitPackage : AsyncPackage
         try
         {
             string cuiPath = projectItem.FileNames[1];
-            string defaultNamespace =
-                projectItem.ContainingProject?.Properties.Item("DefaultNamespace")?.Value as string
-                ?? string.Empty;
-
-            string codeBehindPath = CuiCodeBehindSync.EnsureCodeBehindFile(cuiPath, defaultNamespace, projectItem);
+            string codeBehindPath = CuiCodeBehindSync.EnsureCodeBehindFile(cuiPath, CuiCodeBehindSync.NamespaceFor(projectItem), projectItem);
             CuiCodeBehindSync.EnsureAllHandlerStubs(cuiPath, codeBehindPath);
+
+            // 项模板先加 .cui 再加视图模型文件；视图模型先到时这里补挂一次。
+            string viewModelPath = Path.Combine(Path.GetDirectoryName(cuiPath) ?? "", Path.GetFileNameWithoutExtension(cuiPath) + CuiViewModelSync.Suffix + ".cs");
+            if (File.Exists(viewModelPath) && projectItem.DTE.Solution.FindProjectItem(viewModelPath) is ProjectItem viewModelItem)
+                CuiViewModelSync.NestIfViewModel(viewModelItem);
         }
         catch (Exception ex)
         {

@@ -25,7 +25,16 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         NumCounter,
         ColorCell,
         Image,
-        Custom
+        Custom,
+
+        /// <summary>列表区开头：它和 <see cref="ListEnd"/> 之间的元素按 Items 绑定的集合逐项各建一遍。</summary>
+        ListBegin,
+
+        /// <summary>列表区结尾。</summary>
+        ListEnd,
+
+        /// <summary>一行搜索栏（运行时 CradleLoader.UI.CuiSearchBar）：标签、输入框、右边的说明文字。</summary>
+        SearchBar
     }
 
 
@@ -73,6 +82,35 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         public bool IsBound => !string.IsNullOrEmpty(MethodName);
+    }
+
+    /// <summary>
+    /// 属性面板 Bindings 页里的一项：元素的某一项（<see cref="Target"/>）绑到数据的哪个属性。
+    /// <see cref="Expression"/> 是 <c>{Binding ...}</c> 花括号里 Binding 后面的部分，空表示不绑定。
+    /// </summary>
+    public sealed class CuiBindingSlot : ObservableObject
+    {
+        private readonly CuiElement _owner;
+
+        public string Target { get; }
+        public string DisplayLabel { get; }
+
+        internal CuiBindingSlot(CuiElement owner, string target, string displayLabel)
+        {
+            _owner = owner;
+            Target = target;
+            DisplayLabel = displayLabel;
+            owner.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(CuiElement.Bindings)) OnPropertyChanged(nameof(Expression));
+            };
+        }
+
+        public string Expression
+        {
+            get => _owner.GetBindingBody(Target);
+            set => _owner.SetBindingBody(Target, value);
+        }
     }
 
     public partial class CuiElement : ObservableObject
@@ -123,6 +161,14 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         [ObservableProperty]
         private bool _focusable;
 
+        // Window：绑定的数据源类型（视图模型类的全名），空表示这个界面不用绑定。
+        [ObservableProperty]
+        private string _viewModel = "";
+
+        // Window：内容超出窗口时滚动（UiBoxDesigner.use_scroll）。
+        [ObservableProperty]
+        private bool _scroll;
+
         // Text：对应 DsnDataP（P/addP）。
         [ObservableProperty]
         private CuiTextAlign _align = CuiTextAlign.Left;
@@ -147,6 +193,15 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         [ObservableProperty]
         private double _letterSpacing = -1; // DsnDataP.letterSpacing（-1=不覆盖）
+
+        [ObservableProperty]
+        private double _radius; // DsnDataP.radius：背景圆角（分区标题、说明文字的底色条用）
+
+        [ObservableProperty]
+        private double _marginX = 5; // DsnDataP.text_margin_x：文字离左右边的距离，原版默认 5
+
+        [ObservableProperty]
+        private bool _fullWidth; // 宽度占满这一行剩下的宽度（swidth = designer.use_w），Width 不起作用
 
         // Button / ButtonMulti / Checks / Radio / Slider / Input / NumCounter / ColorCell 共用：皮肤名。
         [ObservableProperty]
@@ -375,6 +430,65 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         public static bool IsMarker(CuiElementType type) =>
             type == CuiElementType.LineStyle || type == CuiElementType.DefaultLineStyle;
 
+        public static bool IsListMarker(CuiElementType type) =>
+            type == CuiElementType.ListBegin || type == CuiElementType.ListEnd;
+
+        /// <summary>各元素类型可以绑定的项（XML 属性名、面板里显示的说明）。和 CuiTreeWalker/CSharpTextEmitter 生成绑定代码的范围一致。</summary>
+        public static IReadOnlyList<(string Target, string Label)> BindingTargetsOf(CuiElementType type) => type switch
+        {
+            CuiElementType.Text => new[] { ("Text", "Text"), ("Visible", "Visible") },
+            CuiElementType.Button => new[]
+            {
+                ("Text", "Title"), ("Checked", "Checked (two-way)"), ("Enabled", "Enabled"),
+                ("Command", "Command (click)"), ("CommandParameter", "Command parameter"),
+                ("Description", "Description (shown beside the window on hover)"), ("Visible", "Visible"),
+            },
+            CuiElementType.SearchBar => new[] { ("Text", "Query (two-way)"), ("Status", "Status text (right side)") },
+            CuiElementType.Slider => new[] { ("Value", "Value (two-way)"), ("Text", "Title"), ("Enabled", "Enabled"), ("Visible", "Visible") },
+            CuiElementType.Input => new[] { ("Text", "Text (two-way)"), ("Enabled", "Enabled"), ("Visible", "Visible") },
+            CuiElementType.Radio => new[] { ("Selected", "Selected index (two-way)") },
+            CuiElementType.Image => new[] { ("Visible", "Visible") },
+            CuiElementType.Custom => new[] { ("Visible", "Visible") },
+            CuiElementType.ListBegin => new[] { ("Items", "Items (one copy of the list area per item)") },
+            _ => Array.Empty<(string, string)>(),
+        };
+
+        private readonly Dictionary<string, string> _bindings = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>绑定：XML 属性名（Text、Checked、Visible……）→ 原样的 <c>{Binding ...}</c>。</summary>
+        public IReadOnlyDictionary<string, string> Bindings => _bindings;
+
+        /// <summary>属性面板 Bindings 页的各项；这个类型不能绑定时为空。</summary>
+        public IReadOnlyList<CuiBindingSlot> BindingSlots { get; }
+
+        internal string GetBindingBody(string target)
+        {
+            if (!_bindings.TryGetValue(target, out string markup))
+                return "";
+            string body = markup.Trim();
+            body = body.Substring(1, body.Length - 2).Trim(); // 去掉花括号
+            return body.Length > "Binding".Length ? body.Substring("Binding".Length).Trim() : "";
+        }
+
+        internal void SetBindingBody(string target, string body)
+        {
+            body = (body ?? "").Trim();
+            if (body.Length == 0)
+            {
+                if (!_bindings.Remove(target)) return;
+            }
+            else
+            {
+                string markup = "{Binding " + body + "}";
+                if (_bindings.TryGetValue(target, out string old) && old == markup) return;
+                _bindings[target] = markup;
+            }
+            OnPropertyChanged(nameof(Bindings));
+        }
+
+        /// <summary>预览里显示的文字：Text 绑定了就显示绑定的路径。</summary>
+        public string PreviewText => _bindings.ContainsKey("Text") ? "{" + GetBindingBody("Text") + "}" : Text;
+
         public CuiElementType ElementType { get; }
         public ObservableCollection<CuiElement> Children { get; } = new ObservableCollection<CuiElement>();
 
@@ -483,10 +597,27 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     Height = 128;
                     Name = "Custom1";
                     break;
+                case CuiElementType.ListBegin:
+                case CuiElementType.ListEnd:
+                    Width = 0;
+                    Height = 0;
+                    Name = "";
+                    break;
+                case CuiElementType.SearchBar:
+                    Width = 0;
+                    Height = 24;
+                    Name = "Search1";
+                    break;
             }
 
             CallbackHooks = BuildCallbackHooks();
+            var slots = new List<CuiBindingSlot>();
+            foreach ((string target, string label) in BindingTargetsOf(type))
+                slots.Add(new CuiBindingSlot(this, target, label));
+            BindingSlots = slots;
         }
+
+        partial void OnTextChanged(string value) => OnPropertyChanged(nameof(PreviewText));
 
         private List<CuiCallbackHook> BuildCallbackHooks()
         {
@@ -535,6 +666,11 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 elem.SetAttributeValue("Align", LineAlign.ToString());
                 return elem;
             }
+            if (IsListMarker(ElementType))
+            {
+                WriteBindings(elem);
+                return elem;
+            }
             if (ElementType == CuiElementType.DefaultLineStyle)
                 return elem;
 
@@ -560,6 +696,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     if (FrameType != CuiFrameType.Main) elem.SetAttributeValue("FrameType", FrameType.ToString());
                     if (Focusable) elem.SetAttributeValue("Focusable", Focusable);
                     if (!string.IsNullOrEmpty(OnBuildCompleted)) elem.SetAttributeValue("OnBuildCompleted", OnBuildCompleted);
+                    if (!string.IsNullOrWhiteSpace(ViewModel)) elem.SetAttributeValue("ViewModel", ViewModel.Trim());
+                    if (Scroll) elem.SetAttributeValue("Scroll", Scroll);
                     break;
                 case CuiElementType.Text:
                     if (Align != CuiTextAlign.Left) elem.SetAttributeValue("Align", Align.ToString());
@@ -570,6 +708,9 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     if (Size != 0) elem.SetAttributeValue("Size", Size);
                     if (LineSpacing != -1) elem.SetAttributeValue("LineSpacing", LineSpacing);
                     if (LetterSpacing != -1) elem.SetAttributeValue("LetterSpacing", LetterSpacing);
+                    if (Radius != 0) elem.SetAttributeValue("Radius", Radius);
+                    if (MarginX != 5) elem.SetAttributeValue("MarginX", MarginX);
+                    if (FullWidth) elem.SetAttributeValue("FullWidth", FullWidth);
                     break;
                 case CuiElementType.Button:
                     if (!string.IsNullOrEmpty(Skin)) elem.SetAttributeValue("Skin", Skin);
@@ -691,11 +832,37 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 case CuiElementType.Custom:
                     if (!string.IsNullOrEmpty(BackendType)) elem.SetAttributeValue("BackendType", BackendType);
                     break;
+                case CuiElementType.SearchBar:
+                    if (!string.IsNullOrEmpty(Label)) elem.SetAttributeValue("Hint", Label);
+                    break;
             }
+
+            WriteBindings(elem);
 
             foreach (var child in Children)
                 elem.Add(child.ToXml());
             return elem;
+        }
+
+        // 绑定写在同名属性上；Text 绑定了就覆盖掉上面写的字面文字。
+        private void WriteBindings(XElement elem)
+        {
+            foreach ((string target, _) in BindingTargetsOf(ElementType))
+            {
+                if (_bindings.TryGetValue(target, out string markup))
+                    elem.SetAttributeValue(target, markup);
+            }
+        }
+
+        private void ReadBindings(XElement elem)
+        {
+            foreach ((string target, _) in BindingTargetsOf(ElementType))
+            {
+                string value = (string)elem.Attribute(target);
+                if (!CradleToolkit.Cui.Wire.CuiBindingSpec.IsMarkup(value)) continue;
+                _bindings[target] = value.Trim();
+                if (target == "Text") Text = "";
+            }
         }
 
         public static CuiElement FromXml(XElement elem, CuiElement parent = null)
@@ -712,6 +879,11 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
             if (type == CuiElementType.DefaultLineStyle)
                 return e;
+            if (IsListMarker(type))
+            {
+                e.ReadBindings(elem);
+                return e;
+            }
 
             e.Name = (string)elem.Attribute("Name") ?? "";
             e.Width = (double?)elem.Attribute("Width") ?? e.Width;
@@ -729,6 +901,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     e.FrameType = Enum.TryParse<CuiFrameType>((string)elem.Attribute("FrameType"), out var frameType) ? frameType : e.FrameType;
                     e.Focusable = (bool?)elem.Attribute("Focusable") ?? e.Focusable;
                     e.OnBuildCompleted = (string)elem.Attribute("OnBuildCompleted") ?? "";
+                    e.ViewModel = (string)elem.Attribute("ViewModel") ?? "";
+                    e.Scroll = (bool?)elem.Attribute("Scroll") ?? e.Scroll;
                     break;
                 case CuiElementType.Text:
                     e.Align = Enum.TryParse<CuiTextAlign>((string)elem.Attribute("Align"), out var align2) ? align2 : e.Align;
@@ -739,6 +913,9 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     e.Size = (double?)elem.Attribute("Size") ?? e.Size;
                     e.LineSpacing = (double?)elem.Attribute("LineSpacing") ?? e.LineSpacing;
                     e.LetterSpacing = (double?)elem.Attribute("LetterSpacing") ?? e.LetterSpacing;
+                    e.Radius = (double?)elem.Attribute("Radius") ?? e.Radius;
+                    e.MarginX = (double?)elem.Attribute("MarginX") ?? e.MarginX;
+                    e.FullWidth = (bool?)elem.Attribute("FullWidth") ?? e.FullWidth;
                     break;
                 case CuiElementType.Button:
                     e.Skin = (string)elem.Attribute("Skin") ?? "";
@@ -860,7 +1037,12 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 case CuiElementType.Custom:
                     e.BackendType = (string)elem.Attribute("BackendType") ?? "";
                     break;
+                case CuiElementType.SearchBar:
+                    e.Label = (string)elem.Attribute("Hint") ?? "";
+                    break;
             }
+
+            e.ReadBindings(elem);
 
             foreach (var childElem in elem.Elements())
             {

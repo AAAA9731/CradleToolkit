@@ -1,6 +1,7 @@
 using CradleToolkit.Cui.Wire;
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
@@ -10,7 +11,22 @@ namespace CradleToolkit.Cui.CuiVisualEditor;
 /// </summary>
 internal static class CuiTreeWalker
 {
-    public static void Walk(CuiElement root, ICuiEmitter emitter)
+    private static readonly Regex Identifier = new Regex(@"^[A-Za-z_][A-Za-z0-9_]*$");
+
+    // C# 关键字不能直接当属性名。
+    private static readonly HashSet<string> Keywords = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char", "checked", "class", "const", "continue",
+        "decimal", "default", "delegate", "do", "double", "else", "enum", "event", "explicit", "extern", "false", "finally",
+        "fixed", "float", "for", "foreach", "goto", "if", "implicit", "in", "int", "interface", "internal", "is", "lock",
+        "long", "namespace", "new", "null", "object", "operator", "out", "override", "params", "private", "protected",
+        "public", "readonly", "ref", "return", "sbyte", "sealed", "short", "sizeof", "stackalloc", "static", "string",
+        "struct", "switch", "this", "throw", "true", "try", "typeof", "uint", "ulong", "unchecked", "unsafe", "ushort",
+        "using", "virtual", "void", "volatile", "while",
+    };
+
+    /// <param name="className">生成的类名；和它同名的元素不生成属性（C# 不允许成员与类同名）。</param>
+    public static void Walk(CuiElement root, ICuiEmitter emitter, string className = null)
     {
         emitter.CreateWindow(
             root.Name,
@@ -22,25 +38,89 @@ internal static class CuiTreeWalker
             root.AppearLen,
             root.Mask);
 
+        if (!string.IsNullOrWhiteSpace(root.ViewModel))
+            emitter.SetViewModel(root.ViewModel.Trim());
+        if (root.Scroll)
+            emitter.SetScroll();
+
         if (root.FrameType != CuiFrameType.Main)
             emitter.SetFrameType(root.FrameType);
         if (root.Focusable)
             emitter.SetFocusable();
 
+        var reserved = new HashSet<string>(StringComparer.Ordinal) { "Name", "ViewModel", "GetUIWindow", "BuildUI" };
+        if (!string.IsNullOrEmpty(className))
+            reserved.Add(className);
+
+        int listDepth = 0;
         foreach (CuiElement child in root.Children)
-            WalkChild(child, emitter);
+        {
+            if (child.ElementType == CuiElementType.ListBegin)
+            {
+                CuiBindingSpec itemsSpec = ParseBindings(child)?.Find(b => b.Target == "Items")
+                    ?? throw new InvalidOperationException("A list area (ListBegin) needs Items=\"{Binding ...}\" pointing at a collection.");
+                emitter.BeginList(new CuiListParams { Items = itemsSpec });
+                listDepth++;
+                continue;
+            }
+
+            if (child.ElementType == CuiElementType.ListEnd)
+            {
+                if (listDepth == 0)
+                    throw new InvalidOperationException("ListEnd has no matching ListBegin.");
+                emitter.EndList();
+                listDepth--;
+                continue;
+            }
+
+            WalkChild(child, emitter, listDepth > 0, reserved);
+        }
+
+        if (listDepth != 0)
+            throw new InvalidOperationException("ListBegin has no matching ListEnd.");
 
         if (!string.IsNullOrEmpty(root.OnBuildCompleted))
             emitter.OnBuildCompleted(root.OnBuildCompleted);
     }
 
-    private static void WalkChild(CuiElement e, ICuiEmitter emitter)
+    /// <summary>元素上写的绑定；没有时为 null。格式不对时抛异常，消息里带元素名。</summary>
+    internal static List<CuiBindingSpec> ParseBindings(CuiElement e)
     {
+        if (e.Bindings.Count == 0)
+            return null;
+
+        var specs = new List<CuiBindingSpec>();
+        foreach (KeyValuePair<string, string> pair in e.Bindings)
+        {
+            CuiBindingSpec spec = CuiBindingSpec.Parse(pair.Key, pair.Value, out string error);
+            if (spec == null)
+                throw new InvalidOperationException(string.IsNullOrEmpty(e.Name) ? error : $"{e.Name}: {error}");
+            specs.Add(spec);
+        }
+
+        return specs;
+    }
+
+    // 有名字、不在列表区里的元素生成成 code-behind 能直接用的属性；名字得是合法的 C# 标识符，且不和生成的成员撞名。
+    private static string FieldName(CuiElement e, bool inList, HashSet<string> reserved)
+    {
+        string name = e.Name?.Trim();
+        if (inList || string.IsNullOrEmpty(name) || !Identifier.IsMatch(name) || reserved.Contains(name) || Keywords.Contains(name))
+            return null;
+        return name;
+    }
+
+    private static void WalkChild(CuiElement e, ICuiEmitter emitter, bool inList, HashSet<string> reserved)
+    {
+        List<CuiBindingSpec> bindings = ParseBindings(e);
+        string field = FieldName(e, inList, reserved);
         switch (e.ElementType)
         {
             case CuiElementType.Text:
                 emitter.AddText(new CuiTextParams
                 {
+                    Bindings = bindings,
+                    Field = field,
                     Name = e.Name,
                     Text = e.Text,
                     Align = e.Align,
@@ -50,6 +130,9 @@ internal static class CuiTreeWalker
                     Size = e.Size,
                     LineSpacing = e.LineSpacing,
                     LetterSpacing = e.LetterSpacing,
+                    Radius = e.Radius,
+                    MarginX = e.MarginX,
+                    FullWidth = e.FullWidth,
                     TextColor = CuiColor.Parse(e.Color, "FFFFFFFF"),
                     BackgroundColor = CuiColor.Parse(e.BackgroundColor, "00000000"),
                     BorderColor = CuiColor.Parse(e.BorderColor, "00000000"),
@@ -59,6 +142,8 @@ internal static class CuiTreeWalker
             case CuiElementType.Button:
                 emitter.AddButton(new CuiButtonParams
                 {
+                    Bindings = bindings,
+                    Field = field,
                     Name = e.Name,
                     Title = e.Text,
                     Skin = e.Skin,
@@ -106,6 +191,8 @@ internal static class CuiTreeWalker
             case CuiElementType.ButtonMulti:
                 emitter.AddButtonMulti(new CuiButtonMultiParams
                 {
+                    Bindings = bindings,
+                    Field = field,
                     Name = e.Name,
                     Titles = SplitList(e.Titles),
                     Skin = e.Skin,
@@ -124,6 +211,8 @@ internal static class CuiTreeWalker
             case CuiElementType.Checks:
                 emitter.AddChecks(new CuiChecksParams
                 {
+                    Bindings = bindings,
+                    Field = field,
                     Name = e.Name,
                     Keys = SplitList(e.Keys),
                     Descs = SplitList(e.Descs),
@@ -143,6 +232,8 @@ internal static class CuiTreeWalker
             case CuiElementType.Radio:
                 emitter.AddRadio(new CuiRadioParams
                 {
+                    Bindings = bindings,
+                    Field = field,
                     Name = e.Name,
                     Keys = SplitList(e.Keys),
                     Descs = SplitList(e.Descs),
@@ -166,6 +257,8 @@ internal static class CuiTreeWalker
             case CuiElementType.Slider:
                 emitter.AddSlider(new CuiSliderParams
                 {
+                    Bindings = bindings,
+                    Field = field,
                     Name = e.Name,
                     Title = e.Text,
                     Skin = e.Skin,
@@ -188,6 +281,8 @@ internal static class CuiTreeWalker
             case CuiElementType.Input:
                 emitter.AddInput(new CuiInputParams
                 {
+                    Bindings = bindings,
+                    Field = field,
                     Name = e.Name,
                     Def = e.Text,
                     Label = e.Label,
@@ -216,6 +311,8 @@ internal static class CuiTreeWalker
             case CuiElementType.NumCounter:
                 emitter.AddNumCounter(new CuiNumCounterParams
                 {
+                    Bindings = bindings,
+                    Field = field,
                     Name = e.Name,
                     Def = RoundToInt(e.Def),
                     Locked = e.Locked,
@@ -234,6 +331,8 @@ internal static class CuiTreeWalker
             case CuiElementType.ColorCell:
                 emitter.AddColorCell(new CuiColorCellParams
                 {
+                    Bindings = bindings,
+                    Field = null,
                     Name = e.Name,
                     DefColor = CuiColor.Parse(e.DefColor, "FFFFFFFF"),
                     OpenPrompt = e.OpenPrompt,
@@ -251,6 +350,8 @@ internal static class CuiTreeWalker
             case CuiElementType.Image:
                 emitter.AddImage(new CuiImageParams
                 {
+                    Bindings = bindings,
+                    Field = field,
                     Name = e.Name,
                     Width = e.Width,
                     Height = e.Height,
@@ -265,9 +366,22 @@ internal static class CuiTreeWalker
                 });
                 break;
 
+            case CuiElementType.SearchBar:
+                emitter.AddSearchBar(new CuiSearchBarParams
+                {
+                    Bindings = bindings,
+                    Field = field,
+                    Name = e.Name,
+                    Hint = e.Label,
+                    Width = e.Width,
+                });
+                break;
+
             case CuiElementType.Custom:
                 emitter.AddCustom(new CuiCustomParams
                 {
+                    Bindings = bindings,
+                    Field = field,
                     Name = e.Name,
                     Width = e.Width,
                     Height = e.Height,

@@ -81,6 +81,9 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
                 case CuiElementType.ColorCell: return ColorCell;
                 case CuiElementType.Image: return Image;
                 case CuiElementType.Custom: return Custom;
+                case CuiElementType.ListBegin:
+                case CuiElementType.ListEnd: return ButtonMulti;
+                case CuiElementType.SearchBar: return Search;
                 default: return Fallback;
             }
         }

@@ -16,6 +16,35 @@ namespace CradleToolkit.Cui.CuiVisualEditor;
 internal static class CuiCodeBehindSync
 {
     /// <summary>
+    /// 放在 .cui 旁边的新 C# 文件该用的命名空间：项目的默认命名空间加上 .cui 所在的子文件夹（和 VS 新建类时一样，
+    /// 文件夹名里不能当标识符的字符换成下划线）。拿不到项目信息时为空串。
+    /// </summary>
+    public static string NamespaceFor(ProjectItem cuiItem)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        try
+        {
+            Project project = cuiItem?.ContainingProject;
+            string root = project?.Properties.Item("DefaultNamespace")?.Value as string ?? "";
+            string projectDir = Path.GetDirectoryName(project?.FullName ?? "");
+            string itemDir = Path.GetDirectoryName(cuiItem.FileNames[1]);
+            if (string.IsNullOrEmpty(projectDir) || string.IsNullOrEmpty(itemDir)
+                || !itemDir.StartsWith(projectDir, StringComparison.OrdinalIgnoreCase))
+                return root;
+
+            var parts = new List<string>();
+            if (root.Length != 0) parts.Add(root);
+            foreach (string folder in itemDir.Substring(projectDir.Length).Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries))
+                parts.Add(CSharpLiteral.SanitizeIdentifier(folder));
+            return string.Join(".", parts);
+        }
+        catch (Exception)
+        {
+            return cuiItem?.ContainingProject?.Properties.Item("DefaultNamespace")?.Value as string ?? "";
+        }
+    }
+
+    /// <summary>
     /// 确保 cuiPath 对应的 .cui.cs 存在（不存在就用骨架创建一份），返回它的完整路径。
     /// <paramref name="cuiProjectItem"/> 非空时，还会把新建的文件挂到解决方案里
     /// （加入项目、设置 DependentUpon）；传 null 表示只做磁盘文件操作，不碰解决方案。

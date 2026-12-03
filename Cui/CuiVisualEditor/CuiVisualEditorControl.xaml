@@ -611,6 +611,27 @@
                                 <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
                             </DockPanel>
 
+                            <!-- Window 扩展字段：视图模型（绑定的数据源）、滚动 -->
+                            <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowWindowExtra}">
+                                <Border Style="{StaticResource SectionChip}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{x:Static controls:CuiIconCatalog.Code}" Style="{StaticResource IconPathStyle}"/>
+                                        <TextBlock Text="Window" Style="{StaticResource SectionChipText}"/>
+                                    </StackPanel>
+                                </Border>
+                                <DockPanel Margin="0,0,0,2">
+                                    <TextBlock Text="ViewModel" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <Button DockPanel.Dock="Right" Width="26" Margin="4,0,0,0" Padding="0" Click="OpenViewModel_Click"
+                                            ToolTip="Open the view model class (creates it next to the .cui when it doesn't exist yet)">
+                                        <Path Data="{x:Static controls:CuiIconCatalog.Code}" Style="{StaticResource IconPathStyle}" Width="11" Height="11"/>
+                                    </Button>
+                                    <TextBox Text="{Binding ViewModel, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"
+                                             ToolTip="Full name of the view model class the Bindings tab refers to, e.g. MyMod.SettingsViewModel. It needs a public parameterless constructor."/>
+                                </DockPanel>
+                                <TextBlock Text="Bindings refer to this class; new .cui files get one automatically." Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                <CheckBox Content="Scroll when the content is taller than the window" IsChecked="{Binding Scroll}" Margin="0,0,0,6" Click="Property_Changed"/>
+                            </StackPanel>
+
                             <!-- Text 扩展字段：对应 DsnDataP -->
                             <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowTextExtra}">
                                 <Border Style="{StaticResource SectionChip}">
@@ -655,6 +676,17 @@
                                         <controls:CuiNumberBox Value="{Binding LetterSpacing, Mode=TwoWay}" Min="-1" ValueChanged="Property_Changed"/>
                                     </StackPanel>
                                 </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <StackPanel Margin="0,0,10,0">
+                                        <TextBlock Text="Radius" Style="{StaticResource SubFieldCaption}"/>
+                                        <controls:CuiNumberBox Value="{Binding Radius, Mode=TwoWay}" Min="0" ValueChanged="Property_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="MarginX" Style="{StaticResource SubFieldCaption}"/>
+                                        <controls:CuiNumberBox Value="{Binding MarginX, Mode=TwoWay}" Min="0" ValueChanged="Property_Changed"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <CheckBox Content="Fill the rest of the row (Width ignored)" IsChecked="{Binding FullWidth}" Margin="0,0,0,6" Click="Property_Changed"/>
                             </StackPanel>
 
                             <!-- Separator 扩展字段：对应 DsnDataHr -->
@@ -710,8 +742,27 @@
                                 </Border>
                                 <DockPanel Margin="0,0,0,6">
                                     <TextBlock Text="Skin" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <Button DockPanel.Dock="Right" Width="26" Margin="4,0,0,0" Padding="0" Click="PickSkin_Click"
+                                            ToolTip="Pick one of the game's button skins (rows, tabs, check boxes, mini buttons, links...)">
+                                        <Path Data="{x:Static controls:CuiIconCatalog.Search}" Style="{StaticResource IconPathStyle}" Width="11" Height="11"/>
+                                    </Button>
                                     <TextBox Text="{Binding Skin, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
                                 </DockPanel>
+                            </StackPanel>
+
+                            <!-- SearchBar：运行时 CuiSearchBar -->
+                            <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowSearchBar}">
+                                <Border Style="{StaticResource SectionChip}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{x:Static controls:CuiIconCatalog.Search}" Style="{StaticResource IconPathStyle}"/>
+                                        <TextBlock Text="Search bar" Style="{StaticResource SectionChipText}"/>
+                                    </StackPanel>
+                                </Border>
+                                <DockPanel Margin="0,0,0,2">
+                                    <TextBlock Text="Hint" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBox Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
+                                </DockPanel>
+                                <TextBlock Text="Shown on the right until a Status binding replaces it. Width is the input box width (0 fills the row). Bind the query in the Bindings tab." Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                             </StackPanel>
 
                             <!-- ButtonMulti：对应 DsnDataButtonMulti -->
@@ -1114,6 +1165,40 @@
                                     <TextBlock Text="Delete"/>
                                 </StackPanel>
                             </Button>
+                        </StackPanel>
+                        </TabItem>
+                        <TabItem Header="Bindings">
+                        <StackPanel Margin="0,10,0,0">
+                            <TextBlock Text="This type has nothing to bind." Style="{StaticResource EmptyStateHint}"
+                                       Visibility="{Binding BindingSlots, Converter={StaticResource typeColorConverter}, ConverterParameter=EmptyListVisible}"/>
+                            <TextBlock Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,10"
+                                       Text="Property path on the window's ViewModel (inside a list: on the item). Options: Mode=OneWay, Source=ViewModel. Use . for the item itself."/>
+                            <ItemsControl ItemsSource="{Binding BindingSlots}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,0,0,12">
+                                            <TextBlock Text="{Binding DisplayLabel}" Style="{StaticResource FieldLabel}" Margin="0,0,0,2"/>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBox Grid.Column="0" Text="{Binding Expression, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"
+                                                         FontFamily="Consolas"/>
+                                                <Button Grid.Column="1" Width="26" Margin="4,0,0,0" Padding="0" Click="PickBindingProperty_Click"
+                                                        ToolTip="Pick a property of the view model">
+                                                    <Path Data="{x:Static controls:CuiIconCatalog.Search}" Style="{StaticResource IconPathStyle}" Width="11" Height="11"/>
+                                                </Button>
+                                                <Button Grid.Column="2" Width="26" Margin="4,0,0,0" Padding="0" Click="CreateBindingProperty_Click"
+                                                        ToolTip="Add a property for this binding to the view model and bind to it (binds to it if it already exists)">
+                                                    <Path Data="{x:Static controls:CuiIconCatalog.Plus}" Style="{StaticResource IconPathStyle}" Width="11" Height="11"/>
+                                                </Button>
+                                            </Grid>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
                         </TabItem>
                         <TabItem Header="Callbacks">

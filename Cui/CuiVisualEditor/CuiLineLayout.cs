@@ -103,10 +103,21 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         // 当前行还剩多少可用宽度，只有 Compute() 的主循环里才有这个信息，所以这里的分割线分支只是一个
         // "没有光标上下文时"的退化近似（比如渲染器在拿不到 Sizes 缓存时的兜底），真正布局时 Compute()
         // 会绕开这里、直接用光标位置算。
+        /// <summary>列表区标记在编辑器里占的行高。</summary>
+        public const double ListMarkerHeight = 16;
+
+        /// <summary>搜索栏的高度，同运行时 CuiSearchBar 的输入框高度。</summary>
+        public const double SearchBarHeight = 24;
+
         public static (double Width, double Height) GetEffectiveSize(CuiElement elem, double windowWidth)
         {
             switch (elem.ElementType)
             {
+                case CuiElementType.ListBegin:
+                case CuiElementType.ListEnd:
+                    return (windowWidth, ListMarkerHeight);
+                case CuiElementType.SearchBar:
+                    return (windowWidth, SearchBarHeight);
                 case CuiElementType.Separator:
                 {
                     double w = elem.Vertical ? elem.Height : windowWidth;
@@ -210,6 +221,60 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                         currentX = startX;
                         rowHeight = 0;
                     }
+                    continue;
+                }
+
+                if (child.ElementType == CuiElementType.SearchBar)
+                {
+                    // 运行时 CuiSearchBar.Add 前后各 Br() 一次：搜索栏独占一行。
+                    if (current != null)
+                    {
+                        Flush();
+                        currentY += rowHeight + ItemSpacingY;
+                        currentX = startX;
+                        rowHeight = 0;
+                    }
+
+                    PlaceSized(child, i, maxWidth, SearchBarHeight);
+                    currentX += maxWidth + ItemSpacingX;
+                    rowHeight = Math.Max(rowHeight, SearchBarHeight);
+                    continue;
+                }
+
+                if (child.ElementType == CuiElementType.Text && child.FullWidth)
+                {
+                    // swidth = designer.use_w：占满这一行剩下的宽度。
+                    double remaining = Math.Max(0, startX + maxWidth - currentX);
+                    if (current != null && currentX > startX && remaining < 1)
+                    {
+                        Flush();
+                        currentY += rowHeight + ItemSpacingY;
+                        currentX = startX;
+                        rowHeight = 0;
+                        remaining = maxWidth;
+                    }
+
+                    double fullWidth = current == null ? maxWidth : remaining;
+                    PlaceSized(child, i, fullWidth, child.Height);
+                    currentX += fullWidth + ItemSpacingX;
+                    rowHeight = Math.Max(rowHeight, child.Height);
+                    continue;
+                }
+
+                if (CuiElement.IsListMarker(child.ElementType))
+                {
+                    // 列表区的开头/结尾不是运行时的块，只在编辑器里独占一行、画一条标记，方便选中和看出范围。
+                    if (current != null)
+                    {
+                        Flush();
+                        currentY += rowHeight + ItemSpacingY;
+                        currentX = startX;
+                        rowHeight = 0;
+                    }
+
+                    PlaceSized(child, i, maxWidth, ListMarkerHeight);
+                    currentX += maxWidth + ItemSpacingX;
+                    rowHeight = Math.Max(rowHeight, ListMarkerHeight);
                     continue;
                 }
 

@@ -330,10 +330,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
 
         /// <summary>
-        /// 预览用的文件探测：先按"项目目录 + 特性里的文件夹"直接找（约定俗成的布局：资源目录就
-        /// 放在项目里，生成时原样拷到 dll 同级），找不到再在项目里递归找一个末尾同名的目录试一次
-        /// （资源目录被塞进更深一层的情况）。两次都找不到就返回 null：引用照样能用，只是画布上
-        /// 画不出真实图片。
+        /// 预览用的文件探测：先按"项目目录 + 特性里的文件夹"直接找（普通插件的布局：资源目录放在项目里，
+        /// 生成时原样拷到 dll 同级），再按"项目目录\Res + 文件夹"找（模组包的布局），都找不到再在项目里
+        /// 递归找一个末尾同名的目录试一次（资源目录被塞进更深一层的情况）。全找不到就返回 null：引用照样
+        /// 能用，只是画布上画不出真实图片。
         /// </summary>
         private string ResolveImageFile(string folder, string resourcePath)
         {
@@ -350,6 +350,13 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (direct != null)
             {
                 return direct;
+            }
+
+            // 模组项目（CradleLoader Mod 模板）的素材放在 Res\ 下：[CLResourceFolder("pics")] 指 Res\pics。
+            string inRes = ProbeExtensions(SafeCombine(_rootDir, Path.Combine("Res", relative)));
+            if (inRes != null)
+            {
+                return inRes;
             }
 
             if (string.IsNullOrEmpty(folder))

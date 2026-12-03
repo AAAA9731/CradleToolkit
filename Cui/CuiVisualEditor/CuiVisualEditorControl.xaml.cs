@@ -125,7 +125,27 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private void ToolboxItem_Click(object sender, RoutedEventArgs e)
         {
             if (sender is Button btn && btn.Tag is ToolboxItem item)
-                ViewModel.AddElement(item.Type);
+                ViewModel.AddElement(item.Type, item.Preset);
+        }
+
+        // 皮肤选择：列出原版有的皮肤键（见 CuiSkinCatalog），点一个填进 Skin。
+        private void PickSkin_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button button || ViewModel.SelectedElement is not CuiElement element)
+                return;
+
+            var menu = new ContextMenu { PlacementTarget = button, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            foreach (CuiSkin skin in CuiSkinCatalog.Buttons)
+            {
+                var item = new MenuItem { Header = skin.DisplayName + "   (" + skin.Key + ")", IsChecked = element.Skin == skin.Key };
+                item.Click += (_, _) =>
+                {
+                    OnPropertyChanged();
+                    element.Skin = skin.Key;
+                };
+                menu.Items.Add(item);
+            }
+            menu.IsOpen = true;
         }
 
         /// <summary>
@@ -195,7 +215,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             {
                 var dte = Package.GetGlobalService(typeof(DTE)) as DTE;
                 ProjectItem cuiItem = dte?.Solution?.FindProjectItem(ViewModel.FilePath);
-                string defaultNamespace = cuiItem?.ContainingProject?.Properties?.Item("DefaultNamespace")?.Value as string ?? "";
+                string defaultNamespace = cuiItem != null ? CuiCodeBehindSync.NamespaceFor(cuiItem) : "";
 
                 string codeBehindPath = CuiCodeBehindSync.EnsureCodeBehindFile(ViewModel.FilePath, defaultNamespace, cuiItem);
                 int line = CuiCodeBehindSync.EnsureHandlerStub(codeBehindPath, signature);
@@ -247,6 +267,153 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         /// "回调"Tab 里每个 hook 行的"解绑"按钮：只清空 CuiElement 上的方法名连接，
         /// .cui.cs 里已经生成的方法体永远不会被这里删除或改动。
         /// </summary>
+        // ---- 视图模型 ----
+
+        private void OpenViewModel_Click(object sender, RoutedEventArgs e)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            try
+            {
+                EnsureViewModelClass(open: true);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to create the view model: {ex.Message}", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        /// <summary>
+        /// 保证 Window 设了视图模型、而且类存在：没设就用 FooViewModel（和 .cui.cs 同一个命名空间）并写进 Window；
+        /// 类找不到就在 .cui 旁边建一个，加进项目并挂到 .cui 下面。返回类型全名；.cui 还没保存过时返回 null。
+        /// </summary>
+        private string EnsureViewModelClass(bool open)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (string.IsNullOrEmpty(ViewModel.FilePath))
+            {
+                MessageBox.Show("Save the .cui file first.", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return null;
+            }
+
+            var dte = Package.GetGlobalService(typeof(DTE)) as DTE;
+            ProjectItem cuiItem = dte?.Solution?.FindProjectItem(ViewModel.FilePath);
+            string ns = CuiViewModelSync.NamespaceOf(ViewModel.FilePath + ".cs")
+                ?? (cuiItem != null ? CuiCodeBehindSync.NamespaceFor(cuiItem) : "");
+
+            string type = ViewModel.RootElement.ViewModel?.Trim();
+            if (string.IsNullOrEmpty(type))
+            {
+                string shortName = CuiViewModelSync.DefaultClassName(ViewModel.FilePath);
+                type = string.IsNullOrEmpty(ns) ? shortName : ns + "." + shortName;
+                OnPropertyChanged();
+                ViewModel.RootElement.ViewModel = type;
+                ViewModel.UpdateXmlSource();
+            }
+
+            string path = CuiViewModelSync.EnsureSource(ViewModel.FilePath, type, ns, out bool created);
+            if (created)
+                CuiViewModelSync.AddToProject(cuiItem, path);
+            if (open)
+                dte?.ItemOperations.OpenFile(path);
+            return type;
+        }
+
+        private void PickBindingProperty_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button button || button.DataContext is not CuiBindingSlot slot)
+                return;
+
+            ViewModel.RefreshViewModelProperties();
+            var menu = new ContextMenu { PlacementTarget = button, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            if (ViewModel.IsInsideList(ViewModel.SelectedElement) && slot.Target != "Items")
+                menu.Items.Add(new MenuItem { Header = "Inside a list these are view model properties: add \", Source=ViewModel\" to use one", IsEnabled = false });
+            if (ViewModel.ViewModelProperties.Count == 0)
+                menu.Items.Add(new MenuItem { Header = "(no properties found in the view model)", IsEnabled = false });
+            foreach ((string name, string type) in ViewModel.ViewModelProperties)
+            {
+                var item = new MenuItem { Header = name + "   : " + type };
+                item.Click += (_, _) => slot.Expression = name;
+                menu.Items.Add(item);
+            }
+            menu.IsOpen = true;
+        }
+
+        private void CreateBindingProperty_Click(object sender, RoutedEventArgs e)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (sender is not Button button || button.DataContext is not CuiBindingSlot slot)
+                return;
+
+            CuiElement element = ViewModel.SelectedElement;
+            if (element == null)
+                return;
+
+            if (slot.Target == "CommandParameter")
+            {
+                MessageBox.Show("A command parameter is usually the list item: type . (the item itself) or a property path.", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            if (ViewModel.IsInsideList(element) && slot.Target != "Items")
+            {
+                MessageBox.Show("Inside a list, bindings refer to the item. Add the property to the item class yourself, or bind with Source=ViewModel.", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            try
+            {
+                string type = EnsureViewModelClass(open: false);
+                if (type == null)
+                    return;
+
+                string source = CuiViewModelSync.FindSource(ViewModel.FilePath, type)
+                    ?? throw new InvalidOperationException($"The source of {type} was not found.");
+
+                // 已经填了一个简单的属性名就用它，否则按元素名和绑定项起名。
+                string current = slot.Expression?.Split(',')[0].Trim() ?? "";
+                string property = System.Text.RegularExpressions.Regex.IsMatch(current, @"^[A-Za-z_]\w*$") ? current : DefaultBindingProperty(element, slot.Target);
+                CuiBindingKind kind = slot.Target switch
+                {
+                    "Checked" => CuiBindingKind.Flag,
+                    "Enabled" or "Visible" => CuiBindingKind.FlagOn,
+                    "Value" => CuiBindingKind.Number,
+                    "Selected" => CuiBindingKind.Index,
+                    "Command" => CuiBindingKind.Command,
+                    "Items" => CuiBindingKind.Items,
+                    _ => CuiBindingKind.Text,
+                };
+
+                CuiViewModelSync.EnsureProperty(source, CuiViewModelSync.ShortName(type), property, kind);
+                if (current.Length == 0)
+                {
+                    OnPropertyChanged();
+                    slot.Expression = property;
+                }
+
+                // 命令和列表要接着写代码（命令做什么、数据项是什么），打开视图模型；其余的留在设计器里继续绑。
+                if (kind is CuiBindingKind.Command or CuiBindingKind.Items)
+                    (Package.GetGlobalService(typeof(DTE)) as DTE)?.ItemOperations.OpenFile(source);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to add the property: {ex.Message}", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private static string DefaultBindingProperty(CuiElement e, string target)
+        {
+            string name = CSharpLiteral.SanitizeIdentifier(string.IsNullOrEmpty(e.Name) ? e.ElementType.ToString() : e.Name);
+            return target switch
+            {
+                "Items" => string.IsNullOrEmpty(e.Name) ? "Items" : name + "Items",
+                "Text" when e.ElementType == CuiElementType.Text => name,
+                "Text" when e.ElementType == CuiElementType.Input => name + "Text",
+                "Text" => name + "Title",
+                "Selected" => name + "Index",
+                _ => name + target,
+            };
+        }
+
         private void Unbind_Click(object sender, RoutedEventArgs e)
         {
             if (sender is not Button btn || btn.Tag is not string hookKind)
@@ -415,7 +582,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 "NotNullVisible" => value != null ? Visibility.Visible : Visibility.Collapsed,
                 "ShowText" => IsTextEditableElement(value) ? Visibility.Visible : Visibility.Collapsed,
                 // Window 的名字由生成器统一取 .cui 文件名，面板里不显示这个字段。
-                "ShowName" => value is CuiElementType nt && nt != CuiElementType.Window ? Visibility.Visible : Visibility.Collapsed,
+                "ShowName" => value is CuiElementType nt && nt != CuiElementType.Window && !CuiElement.IsListMarker(nt) ? Visibility.Visible : Visibility.Collapsed,
                 "ShowSize" => IsSizeEditableElement(value) ? Visibility.Visible : Visibility.Collapsed,
                 "CanDelete" => value is CuiElementType dt && dt != CuiElementType.Window ? Visibility.Visible : Visibility.Collapsed,
                 "ShowWindowExtra" => Is(value, CuiElementType.Window),
@@ -431,7 +598,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 "ShowColorCell" => Is(value, CuiElementType.ColorCell),
                 "ShowImage" => Is(value, CuiElementType.Image),
                 "ShowCustom" => Is(value, CuiElementType.Custom),
-                "EmptyListVisible" => value is IReadOnlyCollection<CuiCallbackHook> hooks && hooks.Count == 0
+                "ShowSearchBar" => Is(value, CuiElementType.SearchBar),
+                "EmptyListVisible" => value is IReadOnlyCollection<object> list && list.Count == 0
                     ? Visibility.Visible : Visibility.Collapsed,
                 _ => value
             };
@@ -453,7 +621,9 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 && et != CuiElementType.NumCounter
                 && et != CuiElementType.Image
                 && et != CuiElementType.Custom
-                && !CuiElement.IsMarker(et);
+                && et != CuiElementType.SearchBar
+                && !CuiElement.IsMarker(et)
+                && !CuiElement.IsListMarker(et);
         }
 
         private static bool IsSizeEditableElement(object value)
@@ -461,7 +631,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return value is CuiElementType st
                 && st != CuiElementType.LineBreak
                 && st != CuiElementType.Separator
-                && !CuiElement.IsMarker(st);
+                && !CuiElement.IsMarker(st)
+                && !CuiElement.IsListMarker(st);
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)

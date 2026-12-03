@@ -235,7 +235,8 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
     {
         string name = Path.GetFileNameWithoutExtension(inputFilePath);
         string className = ComputeClassName(inputFilePath);
-        string ns = ResolveNamespace(defaultNamespace);
+        // 和 code-behind（Foo.cui.cs）用同一个命名空间，两半才拼得成一个 partial 类；还没有 code-behind 时用 VS 给的。
+        string ns = CuiViewModelSync.NamespaceOf(inputFilePath + ".cs") ?? ResolveNamespace(defaultNamespace);
 
         CuiElement root = ParseRoot(inputFileContents, name);
         // Window.Name 已经不在属性面板里编辑、也不落盘了（见 CuiElement.ToXml），生成时统一
@@ -243,9 +244,10 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
         root.Name = name;
 
         var emitter = new CSharpTextEmitter();
-        CuiTreeWalker.Walk(root, emitter);
+        CuiTreeWalker.Walk(root, emitter, className);
         string getUIWindowBody = emitter.GetUIWindowBody;
         string buildUIBody = emitter.BuildUIBody();
+        string members = emitter.ClassMembers;
 
         // 这个类是完全自动生成的，用户不需要看也不需要改。
         // 它和 {{name}}.cui.cs 里的同名 partial class 拼在一起；交互逻辑写在那边。
@@ -258,7 +260,7 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
             public partial class {{className}} : ICUI
             {
                 public string Name { get => "{{Esc(name)}}"; }
-
+            {{members}}
                 public UiBoxDesigner GetUIWindow(UiBoxDesignerFamily source)
                 {
             {{getUIWindowBody}}
