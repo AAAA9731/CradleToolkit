@@ -1,6 +1,6 @@
 {
   "profiles": {
-    "PolarisTools": {
+    "CradleToolkit": {
       "commandName": "VsixDebugger"
     }
   }

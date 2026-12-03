@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
+  <TemplateData>
+    <Name>CradleLoader Plugin Definition</Name>
+    <Description>Enhancer facet linked to a .citem root with generated registration code</Description>
+    <DefaultName>NewPlugin.cplugin</DefaultName>
+    <ProjectType>CSharp</ProjectType>
+    <SortOrder>111</SortOrder>
+    <TemplateGroupID>CradleLoader</TemplateGroupID>
+  </TemplateData>
+  <TemplateContent>
+    <ProjectItem TargetFileName="$fileinputname$.cplugin" ReplaceParameters="true">Template.cplugin</ProjectItem>
+  </TemplateContent>
+</VSTemplate>

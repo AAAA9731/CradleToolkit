@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
+  <TemplateData>
+    <Name>CUI Interface File</Name>
+    <Description>CradleLoader UI interface definition file (.cui)</Description>
+    <DefaultName>NewCuiFile.cui</DefaultName>
+    <ProjectType>CSharp</ProjectType>
+    <SortOrder>100</SortOrder>
+    <TemplateGroupID>CradleLoader</TemplateGroupID>
+  </TemplateData>
+  <TemplateContent>
+    <ProjectItem TargetFileName="$fileinputname$.cui" ReplaceParameters="false">Template.cui</ProjectItem>
+  </TemplateContent>
+</VSTemplate>

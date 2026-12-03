@@ -6,12 +6,12 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Polaris.Magic.Authoring;
+using CradleLoader.Magic.Authoring;
 
-namespace PolarisTools.Magic.CodeBehind;
+namespace CradleToolkit.Magic.CodeBehind;
 
 /// <summary>
-/// <c>.pmagic.cs</c>（作者手写那一半 partial）的创建与补桩。
+/// <c>.cmagic.cs</c>（作者手写那一半 partial）的创建与补桩。
 ///
 /// 这里刻意<b>不做</b>签名校验。作者的 <c>RunAsync</c> 签名不对时，生成的那一半 partial 引用不到它，
 /// C# 编译器会直接在出问题的那一行报错——它比我们自己造一套错误码说得更准，也能一键跳转。
@@ -26,7 +26,7 @@ namespace PolarisTools.Magic.CodeBehind;
 internal static class MagicCodeBehindSync
 {
     /// <summary>
-    /// 确保 <c>.pmagic.cs</c> 存在；不存在时按骨架创建一次。
+    /// 确保 <c>.cmagic.cs</c> 存在；不存在时按骨架创建一次。
     /// 新文件用 UTF-8 无 BOM、CRLF。
     /// </summary>
     internal static void EnsureFile(string codeBehindPath, string namespaceName, string className)

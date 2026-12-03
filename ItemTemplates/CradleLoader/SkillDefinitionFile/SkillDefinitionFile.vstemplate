@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
+  <TemplateData>
+    <Name>CradleLoader Skill Definition</Name>
+    <Description>Skill facet linked to a .citem root with generated registration code</Description>
+    <DefaultName>NewSkill.cskill</DefaultName>
+    <ProjectType>CSharp</ProjectType>
+    <SortOrder>112</SortOrder>
+    <TemplateGroupID>CradleLoader</TemplateGroupID>
+  </TemplateData>
+  <TemplateContent>
+    <ProjectItem TargetFileName="$fileinputname$.cskill" ReplaceParameters="true">Template.cskill</ProjectItem>
+  </TemplateContent>
+</VSTemplate>

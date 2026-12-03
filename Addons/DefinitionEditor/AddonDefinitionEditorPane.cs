@@ -4,7 +4,7 @@ using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 
-namespace PolarisTools.Addons.DefinitionEditor;
+namespace CradleToolkit.Addons.DefinitionEditor;
 
 [ComVisible(true)]
 [Guid("6abf6d5a-e1f4-4507-beba-ae8e8b73bdfa")]
@@ -124,7 +124,7 @@ public sealed class AddonDefinitionEditorPane : WindowPane, IVsPersistDocData, I
     public int SaveCompleted(string fileName) => VSConstants.S_OK;
     public int GetFormatList(out string formatList)
     {
-        formatList = "Polaris Addons Definition (*.pitem;*.pplugin;*.pskill)\n*.pitem;*.pplugin;*.pskill\n";
+        formatList = "CradleLoader Addons Definition (*.citem;*.cplugin;*.cskill)\n*.citem;*.cplugin;*.cskill\n";
         return VSConstants.S_OK;
     }
 }

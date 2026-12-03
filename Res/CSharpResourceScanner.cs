@@ -3,12 +3,12 @@ using System.Collections.Generic;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace PolarisTools.Res
+namespace CradleToolkit.Res
 {
     /// <summary>
-    /// 一个扫描到的 PolarisRes 资源字段声明。
+    /// 一个扫描到的 CradleLoader.Res 资源字段声明。
     ///
-    /// 这里只记录源码里能静态看到的事实，不读取字段的值——运行时的值由 PolarisRes 的
+    /// 这里只记录源码里能静态看到的事实，不读取字段的值——运行时的值由 CradleLoader.Res 的
     /// <c>AutoBindScanner</c> 在游戏就绪后回填，编辑器和生成器都只负责把字段名抄进生成代码。
     /// </summary>
     internal sealed class ResourceFieldDeclaration
@@ -19,10 +19,10 @@ namespace PolarisTools.Res
         /// <summary>去掉命名空间的短名，形如 <c>Res.testImage</c>。</summary>
         public string DisplayName { get; }
 
-        /// <summary><c>[PolarisResourceFolder]</c> 里写的文件夹。</summary>
+        /// <summary><c>[CLResourceFolder]</c> 里写的文件夹。</summary>
         public string Folder { get; }
 
-        /// <summary><c>[PolarisResource]</c> 里写的挂载相对路径。</summary>
+        /// <summary><c>[CLResource]</c> 里写的挂载相对路径。</summary>
         public string ResourcePath { get; }
 
         /// <summary>字段的声明类型名，可能带命名空间限定与可空标记。</summary>
@@ -33,10 +33,10 @@ namespace PolarisTools.Res
         /// <summary>可见性是否允许同程序集里的生成代码直接引用。</summary>
         public bool IsAccessible { get; }
 
-        /// <summary>字段是否带 <c>[PolarisResource]</c>。扫描入口只收带特性的字段，因此恒为 true。</summary>
+        /// <summary>字段是否带 <c>[CLResource]</c>。扫描入口只收带特性的字段，因此恒为 true。</summary>
         public bool HasResourceAttribute { get; }
 
-        /// <summary>字段所属类型是否带 <c>[PolarisResourceFolder]</c>。</summary>
+        /// <summary>字段所属类型是否带 <c>[CLResourceFolder]</c>。</summary>
         public bool DeclaringTypeHasFolderAttribute { get; }
 
         public ResourceFieldDeclaration(
@@ -98,15 +98,13 @@ namespace PolarisTools.Res
     }
 
     /// <summary>
-    /// PolarisRes 资源字段的共用源码扫描器。
+    /// CradleLoader.Res 资源字段的共用源码扫描器。
     ///
     /// <b>用文本扫描而不是 Roslyn</b>：这里要的信息只有"哪个类打了文件夹特性、里面哪些字段打了
     /// 资源特性、字段是什么类型"，正则 + 花括号配对足够；接 Roslyn 工作区要把一整套
     /// Microsoft.CodeAnalysis 拖进 VSIX，还得处理项目未加载/编译中间态。
     ///
-    /// 这份实现原本埋在 PUI 的 <c>PolarisResourceCatalog</c> 里，只认 <c>MImage</c>。<c>.pactor</c>
-    /// 需要同一套扫描但要认 <c>PxlsCharacterHandle</c>，所以把与资源类型无关的部分抽到这里：
-    /// 两边共用同一份掩码、花括号配对和特性识别规则，不可能出现"PUI 认得、人物目录不认"的情况。
+    /// 与资源类型无关：调用方（如 CUI 的 <c>CradleResourceCatalog</c> 只要 <c>MImage</c>）自己按字段类型挑。
     /// </summary>
     internal static class CSharpResourceScanner
     {
@@ -122,13 +120,13 @@ namespace PolarisTools.Res
             new Regex(@"\bnamespace\s+(?<name>[A-Za-z_][\w.]*)", RegexOptions.Compiled);
 
         private static readonly Regex FolderAttrRegex =
-            new Regex(@"\[\s*(?:PolarisResourceFolder|PolarisResourceFolderAttribute)\s*\(\s*(?<lit>@?""(?:[^""\\]|\\.|"""")*"")",
+            new Regex(@"\[\s*(?:CLResourceFolder|CLResourceFolderAttribute)\s*\(\s*(?<lit>@?""(?:[^""\\]|\\.|"""")*"")",
                 RegexOptions.Compiled);
 
-        // [PolarisResource("path")] + 修饰符 + 类型 + 字段名。修饰符里允许夹别的特性，
+        // [CLResource("path")] + 修饰符 + 类型 + 字段名。修饰符里允许夹别的特性，
         // 类型允许带命名空间限定与可空标记。
         private static readonly Regex ResourceFieldRegex = new Regex(
-            @"\[\s*(?:PolarisResource|PolarisResourceAttribute)\s*\(\s*(?<lit>@?""(?:[^""\\]|\\.|"""")*"")\s*\)\s*\]" +
+            @"\[\s*(?:CLResource|CLResourceAttribute)\s*\(\s*(?<lit>@?""(?:[^""\\]|\\.|"""")*"")\s*\)\s*\]" +
             @"(?<mods>(?:\s*\[[^\]]*\]|\s+(?:public|internal|protected|private|static|readonly|volatile|unsafe|new))*)" +
             @"\s+(?<type>[A-Za-z_][\w.:]*\??)\s+(?<name>[A-Za-z_]\w*)\s*(?<tail>[=;,])",
             RegexOptions.Compiled);
@@ -151,7 +149,7 @@ namespace PolarisTools.Res
         /// 扫一个 <c>.cs</c> 的全部资源字段声明。
         ///
         /// 返回的是"源码里怎么写的"，不做取舍：<c>static</c>、可见性和文件夹特性是否满足自动绑定
-        /// 都如实记录，由调用方决定是过滤掉（PUI 下拉框）还是报诊断（<c>.pactor</c> 生成器）。
+        /// 都如实记录，由调用方决定怎么取舍。
         /// </summary>
         public static IReadOnlyList<ResourceFieldDeclaration> Scan(string text)
         {
@@ -238,7 +236,7 @@ namespace PolarisTools.Res
 
         /// <summary>
         /// 扫描所有实现了某个接口（按简单名匹配基类列表，允许 <c>global::</c>/命名空间限定前缀，
-        /// 比如接口名传 <c>"IPuiCustomControl"</c> 能匹配 <c>: Polaris.PUI.IPuiCustomControl</c>）
+        /// 比如接口名传 <c>"ICuiCustomControl"</c> 能匹配 <c>: CradleLoader.UI.ICuiCustomControl</c>）
         /// 的具体类/结构/record 声明，返回可以直接 <c>new()</c> 出来的完整引用（命名空间 + 嵌套链）。
         /// 排除 <c>abstract</c> 类型和带类型形参的泛型声明——两者都没法直接 <c>new TypeName()</c>。
         /// </summary>
@@ -309,7 +307,7 @@ namespace PolarisTools.Res
             return sb.ToString();
         }
 
-        // ---- 以下都是从 PolarisResourceCatalog 原样搬过来的私有实现 ----
+        // ---- 以下都是从 CradleResourceCatalog 原样搬过来的私有实现 ----
 
         private static List<TypeDecl> FindTypeDecls(string text, bool[] masked)
         {

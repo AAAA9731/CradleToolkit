@@ -1,5 +1,0 @@
-id "$fileinputname$"
-
-@say("aic:noel", "早上好。")
-
-end

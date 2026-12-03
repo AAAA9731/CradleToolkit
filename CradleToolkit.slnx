@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="CradleToolkit.csproj">
+    <Deploy />
+  </Project>
+</Solution>

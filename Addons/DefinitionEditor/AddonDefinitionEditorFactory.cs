@@ -5,7 +5,7 @@ using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 
-namespace PolarisTools.Addons.DefinitionEditor;
+namespace CradleToolkit.Addons.DefinitionEditor;
 
 [Guid(GuidString)]
 public sealed class AddonDefinitionEditorFactory : IVsEditorFactory
@@ -46,7 +46,7 @@ public sealed class AddonDefinitionEditorFactory : IVsEditorFactory
         pane.LoadFile(documentPath);
         docView = Marshal.GetIUnknownForObject(pane);
         docData = Marshal.GetIUnknownForObject(pane);
-        editorCaption = " [Polaris " + Path.GetExtension(documentPath).TrimStart('.') + "]";
+        editorCaption = " [CradleLoader " + Path.GetExtension(documentPath).TrimStart('.') + "]";
         return VSConstants.S_OK;
     }
 

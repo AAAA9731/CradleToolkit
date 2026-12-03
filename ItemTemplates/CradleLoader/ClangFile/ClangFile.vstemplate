@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
+  <TemplateData>
+    <Name>CradleLoader Localization File</Name>
+    <Description>CradleLoader localization key/value definition file (.clang)</Description>
+    <DefaultName>NewLangFile.clang</DefaultName>
+    <ProjectType>CSharp</ProjectType>
+    <SortOrder>100</SortOrder>
+    <TemplateGroupID>CradleLoader</TemplateGroupID>
+  </TemplateData>
+  <TemplateContent>
+    <ProjectItem TargetFileName="$fileinputname$.clang" ReplaceParameters="false">Template.clang</ProjectItem>
+  </TemplateContent>
+</VSTemplate>

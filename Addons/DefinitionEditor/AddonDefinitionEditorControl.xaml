@@ -1,10 +1,10 @@
-<UserControl x:Class="PolarisTools.Addons.DefinitionEditor.AddonDefinitionEditorControl"
+<UserControl x:Class="CradleToolkit.Addons.DefinitionEditor.AddonDefinitionEditorControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
-             xmlns:authoring="clr-namespace:Polaris.Addons.Authoring"
+             xmlns:authoring="clr-namespace:CradleLoader.Addons.Authoring"
              mc:Ignorable="d" d:DesignHeight="560" d:DesignWidth="1040"
              Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
              Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}">
@@ -64,7 +64,7 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <StackPanel>
-                <TextBlock Text="Polaris Addons definition" FontSize="18" FontWeight="SemiBold"/>
+                <TextBlock Text="CradleLoader Addons definition" FontSize="18" FontWeight="SemiBold"/>
                 <TextBlock Text="{Binding TypeLabel}" Margin="0,3,0,0" Opacity="0.72"/>
             </StackPanel>
             <Border Grid.Column="1" Padding="10,5" CornerRadius="2"
@@ -131,7 +131,7 @@
                         </StackPanel.Style>
                         <TextBlock Text="Owner item Id"/>
                         <TextBox Text="{Binding ItemId, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas"/>
-                        <TextBlock Style="{StaticResource Help}" Text="This facet is assembled back into the matching .pitem root."/>
+                        <TextBlock Style="{StaticResource Help}" Text="This facet is assembled back into the matching .citem root."/>
                     </StackPanel>
                 </StackPanel>
 
@@ -159,7 +159,7 @@
                     <TextBox Text="{Binding DescriptionKey, UpdateSourceTrigger=PropertyChanged}"/>
                     <TextBlock Text="Icon resource Id"/>
                     <TextBox Text="{Binding Icon, UpdateSourceTrigger=PropertyChanged}"/>
-                    <TextBlock Style="{StaticResource Help}" Text="Keys remain references; PolarisLang and PolarisRes own the actual content."/>
+                    <TextBlock Style="{StaticResource Help}" Text="Keys remain references: the text lives in .clang files and the icon in CradleLoader.Res."/>
                 </StackPanel>
 
                 <StackPanel Grid.Column="4">

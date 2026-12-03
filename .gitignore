@@ -361,8 +361,8 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
-# ── Polaris ──
-# 本机路径覆盖（Polaris 源码位置等），见 Directory.Build.props
+# ── CradleToolkit ──
+# 本机路径覆盖（CradleLoader 源码位置等），见 Directory.Build.props
 Directory.Build.props.user
 
 # Claude Code 的本机工具授权列表：全是这台机器上的绝对路径，对别人没有意义

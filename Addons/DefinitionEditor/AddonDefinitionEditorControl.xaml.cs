@@ -1,6 +1,6 @@
 using System.Windows.Controls;
 
-namespace PolarisTools.Addons.DefinitionEditor;
+namespace CradleToolkit.Addons.DefinitionEditor;
 
 public partial class AddonDefinitionEditorControl : UserControl
 {

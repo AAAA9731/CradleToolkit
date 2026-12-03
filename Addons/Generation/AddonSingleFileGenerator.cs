@@ -5,9 +5,9 @@ using System.Text;
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
-using Polaris.Addons.Authoring;
+using CradleLoader.Addons.Authoring;
 
-namespace PolarisTools.Addons.Generation;
+namespace CradleToolkit.Addons.Generation;
 
 public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
 {
@@ -59,7 +59,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         }
 
         string namespaceName = string.IsNullOrWhiteSpace(defaultNamespace)
-            ? "Polaris.Generated"
+            ? "Cradle.Generated"
             : defaultNamespace.Trim();
         if (!AddonIdentifier.IsValidNamespace(namespaceName))
         {

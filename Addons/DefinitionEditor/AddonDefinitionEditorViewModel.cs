@@ -5,9 +5,9 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Polaris.Addons.Authoring;
+using CradleLoader.Addons.Authoring;
 
-namespace PolarisTools.Addons.DefinitionEditor;
+namespace CradleToolkit.Addons.DefinitionEditor;
 
 public partial class AddonDefinitionEditorViewModel : ObservableObject
 {
@@ -57,9 +57,9 @@ public partial class AddonDefinitionEditorViewModel : ObservableObject
 
     public string TypeLabel => Kind switch
     {
-        AddonDocumentKind.Item => ".pitem · item root",
-        AddonDocumentKind.Plugin => ".pplugin · enhancer facet",
-        _ => ".pskill · skill facet",
+        AddonDocumentKind.Item => ".citem · item root",
+        AddonDocumentKind.Plugin => ".cplugin · enhancer facet",
+        _ => ".cskill · skill facet",
     };
 
     public IReadOnlyList<AddonSkillMode> SkillModes { get; } = new[]
@@ -126,7 +126,7 @@ public partial class AddonDefinitionEditorViewModel : ObservableObject
 
         if (!IsItem && !AddonIdentifier.IsValidId(ItemId))
         {
-            messages.Add("Item Id must point to a .pitem definition.");
+            messages.Add("Item Id must point to a .citem definition.");
         }
 
         if (!AddonIdentifier.IsValidOptionalTypeName(BehaviorType))
@@ -263,10 +263,10 @@ public partial class AddonDefinitionEditorViewModel : ObservableObject
     private static AddonDocumentKind KindOf(string path)
     {
         string extension = Path.GetExtension(path);
-        if (string.Equals(extension, ".pitem", StringComparison.OrdinalIgnoreCase)) return AddonDocumentKind.Item;
-        if (string.Equals(extension, ".pplugin", StringComparison.OrdinalIgnoreCase)) return AddonDocumentKind.Plugin;
-        if (string.Equals(extension, ".pskill", StringComparison.OrdinalIgnoreCase)) return AddonDocumentKind.Skill;
-        throw new AddonFormatException("Unsupported Polaris Addons file extension '" + extension + "'.");
+        if (string.Equals(extension, ".citem", StringComparison.OrdinalIgnoreCase)) return AddonDocumentKind.Item;
+        if (string.Equals(extension, ".cplugin", StringComparison.OrdinalIgnoreCase)) return AddonDocumentKind.Plugin;
+        if (string.Equals(extension, ".cskill", StringComparison.OrdinalIgnoreCase)) return AddonDocumentKind.Skill;
+        throw new AddonFormatException("Unsupported CradleLoader Addons file extension '" + extension + "'.");
     }
 
     private static AddonDefinitionDocument Parse(AddonDocumentKind kind, string xml) => kind switch

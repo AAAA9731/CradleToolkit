@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
+  <TemplateData>
+    <Name>CradleLoader Map Blueprint</Name>
+    <Description>XML high-level wrapper for a TMAP map with an asset-free visual editor</Description>
+    <DefaultName>NewMap.cmap</DefaultName>
+    <ProjectType>CSharp</ProjectType>
+    <SortOrder>108</SortOrder>
+    <TemplateGroupID>CradleLoader</TemplateGroupID>
+  </TemplateData>
+  <TemplateContent>
+    <ProjectItem TargetFileName="$fileinputname$.cmap" ReplaceParameters="true">Template.cmap</ProjectItem>
+  </TemplateContent>
+</VSTemplate>

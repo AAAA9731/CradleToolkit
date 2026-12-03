@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
+  <TemplateData>
+    <Name>CradleLoader AI Behavior</Name>
+    <Description>Versioned CradleLoader .cai behavior tree document.</Description>
+    <ProjectType>CSharp</ProjectType>
+    <DefaultName>Behavior.cai</DefaultName>
+    <SortOrder>120</SortOrder>
+  </TemplateData>
+  <TemplateContent>
+    <ProjectItem ReplaceParameters="true" TargetFileName="$fileinputname$.cai">Behavior.cai</ProjectItem>
+  </TemplateContent>
+</VSTemplate>

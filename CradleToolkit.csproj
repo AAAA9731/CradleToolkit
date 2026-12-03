@@ -1,0 +1,160 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net472</TargetFramework>
+		<Nullable>enable</Nullable>
+		<LangVersion>latest</LangVersion>
+		<UseWPF>true</UseWPF>
+		<ImplicitUsings>disable</ImplicitUsings>
+
+		<!-- VSIX -->
+		<VSSDKBuildToolsAutoSetup>true</VSSDKBuildToolsAutoSetup>
+		<GeneratePkgDefFile>true</GeneratePkgDefFile>
+		<UseCodebase>true</UseCodebase>
+		<IncludeAssemblyInVSIXContainer>true</IncludeAssemblyInVSIXContainer>
+		<IncludeDebugSymbolsInVSIXContainer>false</IncludeDebugSymbolsInVSIXContainer>
+		<IncludeDebugSymbolsInLocalVSIXDeployment>false</IncludeDebugSymbolsInLocalVSIXDeployment>
+		<CopyBuildOutputToOutputDirectory>true</CopyBuildOutputToOutputDirectory>
+		<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+		<CreateVsixContainer>true</CreateVsixContainer>
+		<DeployExtension>true</DeployExtension>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectCapability Include="CreateVsixContainer" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+		<PackageReference Include="gong-wpf-dragdrop" Version="4.0.0" />
+		<PackageReference Include="HandyControl" Version="3.5.1" />
+		<PackageReference Include="Microsoft.VisualStudio.SDK" Version="17.14.40265" ExcludeAssets="runtime" />
+		<PackageReference Include="Microsoft.VSSDK.BuildTools" Version="18.8.739" PrivateAssets="all" />
+		<PackageReference Include="EnvDTE" Version="17.*" />
+		<PackageReference Include="EnvDTE80" Version="17.*" />
+		<PackageReference Include="Nodify" Version="7.3.0" />
+		<!-- .cmagic.cs 补桩用 Roslyn 语法树定位插入点（MagicCodeBehindSync）；运行时用 VS 自带的 Roslyn，只取编译资产。 -->
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" ExcludeAssets="runtime" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Reference Include="Microsoft.CSharp" />
+		<Reference Include="System.Design" />
+		<Reference Include="System.Windows.Forms" />
+		<Reference Include="System.ComponentModel.Composition" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<VSCTCompile Include="CradleToolkitPackage.vsct">
+			<ResourceName>Menus.ctmenu</ResourceName>
+			<Generator>VsctGenerator</Generator>
+		</VSCTCompile>
+	</ItemGroup>
+
+	<!--
+    从 CradleLoader（$(CradleLoaderDir)，见 Directory.Build.props）链接过来编译的源文件：编辑器存盘与游戏读取是同一份代码，
+    格式改动不会两边对不上。这些文件只用 BCL（AI 的另加 System.Text.Json，由 Microsoft.VisualStudio.SDK 带来，运行时用 VS 自带的），
+    不引用 Unity、BepInEx 或原版程序集。
+  -->
+	<ItemGroup>
+		<Compile Include="$(CradleLoaderDir)\Localization\LocalizedString.cs" Link="Shared\LocalizedString.cs" />
+		<Compile Include="$(CradleLoaderDir)\Map\Authoring\CmapDocument.cs" Link="Map\Shared\CmapDocument.cs" />
+		<Compile Include="$(CradleLoaderDir)\Map\Internal\MapFormat.cs" Link="Map\Shared\MapFormat.cs" />
+		<Compile Include="$(CradleLoaderDir)\Particles\Debugging\CEffectDebugProtocol.cs" Link="Particles\Shared\CEffectDebugProtocol.cs" />
+		<Compile Include="$(CradleLoaderDir)\Particles\CEffectSyntax.cs" Link="Particles\Shared\CEffectSyntax.cs" />
+		<Compile Include="$(CradleLoaderDir)\Magic\Authoring\*.cs" LinkBase="Magic\Shared" />
+		<Compile Include="$(CradleLoaderDir)\Addons\Authoring\AddonFormat.cs" Link="Addons\Shared\AddonFormat.cs" />
+		<Compile Include="$(CradleLoaderDir)\Addons\Authoring\AddonDocuments.cs" Link="Addons\Shared\AddonDocuments.cs" />
+		<Compile Include="$(CradleLoaderDir)\AI\Authoring\**\*.cs" LinkBase="AI\Shared" />
+	</ItemGroup>
+
+	<!-- Item Templates -->
+	<ItemGroup>
+		<!--
+      模板里的 .cs 是待展开的文本（含 $rootnamespace$ 之类的替换参数），不是本项目的源码。
+      SDK 风格项目默认把 **\*.cs 全部纳入编译，不排掉的话它们会被当成真源文件编译并因为
+      那些 $ 参数报一串 CS1056。
+    -->
+		<Compile Remove="ItemTemplates\**\*.cs" />
+		<None Include="ItemTemplates\**\*.*" />
+		<VSIXSourceItem Include="ItemTemplates\CradleLoader\CuiFile\**\*.*">
+			<VSIXSubPath>ItemTemplates\CradleLoader\CuiFile</VSIXSubPath>
+		</VSIXSourceItem>
+		<VSIXSourceItem Include="ItemTemplates\CradleLoader\ClangFile\**\*.*">
+			<VSIXSubPath>ItemTemplates\CradleLoader\ClangFile</VSIXSubPath>
+		</VSIXSourceItem>
+		<VSIXSourceItem Include="ItemTemplates\CradleLoader\CEffectFile\**\*.*">
+			<VSIXSubPath>ItemTemplates\CradleLoader\CEffectFile</VSIXSubPath>
+		</VSIXSourceItem>
+		<VSIXSourceItem Include="ItemTemplates\CradleLoader\MagicFile\**\*.*">
+			<VSIXSubPath>ItemTemplates\CradleLoader\MagicFile</VSIXSubPath>
+		</VSIXSourceItem>
+		<VSIXSourceItem Include="ItemTemplates\CradleLoader\CmapFile\**\*.*">
+			<VSIXSubPath>ItemTemplates\CradleLoader\CmapFile</VSIXSubPath>
+		</VSIXSourceItem>
+		<VSIXSourceItem Include="ItemTemplates\CradleLoader\CaiFile\**\*.*">
+			<VSIXSubPath>ItemTemplates\CradleLoader\CaiFile</VSIXSubPath>
+		</VSIXSourceItem>
+		<VSIXSourceItem Include="ItemTemplates\CradleLoader\CnpcFile\**\*.*">
+			<VSIXSubPath>ItemTemplates\CradleLoader\CnpcFile</VSIXSubPath>
+		</VSIXSourceItem>
+		<VSIXSourceItem Include="ItemTemplates\CradleLoader\ItemDefinitionFile\**\*.*">
+			<VSIXSubPath>ItemTemplates\CradleLoader\ItemDefinitionFile</VSIXSubPath>
+		</VSIXSourceItem>
+		<VSIXSourceItem Include="ItemTemplates\CradleLoader\PluginDefinitionFile\**\*.*">
+			<VSIXSubPath>ItemTemplates\CradleLoader\PluginDefinitionFile</VSIXSubPath>
+		</VSIXSourceItem>
+		<VSIXSourceItem Include="ItemTemplates\CradleLoader\SkillDefinitionFile\**\*.*">
+			<VSIXSubPath>ItemTemplates\CradleLoader\SkillDefinitionFile</VSIXSubPath>
+		</VSIXSourceItem>
+	</ItemGroup>
+
+	<!--
+    关键：把 PackageReference 解析出来的 copy-local 程序集打进 VSIX。
+    你原来的 Content Include="$(OutputPath)Nodify.dll" 经常拿不到文件。
+  -->
+	<PropertyGroup>
+		<GetVsixSourceItemsDependsOn>$(GetVsixSourceItemsDependsOn);IncludePackageReferenceAssembliesInVsix</GetVsixSourceItemsDependsOn>
+	</PropertyGroup>
+
+	<Target Name="IncludePackageReferenceAssembliesInVsix" DependsOnTargets="ResolveReferences">
+		<!--
+      直接扫 $(OutputPath) 里实际产出的 dll，不再筛 @(ReferencePath) 的 CopyLocal 元数据。
+      已用诊断 target 核实过：CopyLocalLockFileAssemblies=true 让 SDK 正确把 System.Buffers/
+      System.Memory/System.Numerics.Vectors/System.Runtime.CompilerServices.Unsafe/
+      System.Threading.Tasks.Extensions/Microsoft.Bcl.AsyncInterfaces 这六个 BCL 兼容 shim
+      拷进了 bin\——但它们在 ResolveReferences 阶段的 @(ReferencePath) 上却是
+      CopyLocal=false（原因不明，大概率是 NuGet 资产去重逻辑对这批"传递依赖版本已被更高版本
+      覆盖"的程序集提前打了标）。按 CopyLocal 筛选的旧写法因此漏掉这六个，装到一台没有这些
+      shim 的干净 VS 上，第一次用到 CommunityToolkit.Mvvm/Nodify 就会 FileNotFoundException。
+      扫 $(OutputPath) 才是 ground truth：SDK 真的把它拷到那里了，就该带进 VSIX；
+      多带一份不会有坏处——宿主进程如果已经有同名程序集，CLR 绑定就近解析，不会撞车。
+    -->
+		<ItemGroup>
+			<VsixOutputDll Include="$(OutputPath)*.dll" Exclude="$(OutputPath)$(AssemblyName).dll" />
+			<!-- 只打第三方，不打 VS SDK/宿主进程自带的那堆（PresentationCore 等 WPF 核心程序集、
+           EnvDTE 系列、Microsoft.VisualStudio.*、Microsoft.Build.* 都由 devenv.exe 自己提供，
+           重复打包只会增大体积，个别情况下还可能因为版本不一致触发装配冲突）。 -->
+			<!--
+        Microsoft.CodeAnalysis*（含它拖来的 System.Collections.Immutable /
+        System.Reflection.Metadata）同样由宿主提供，必须排除。
+
+      -->
+			<VSIXSourceItem Include="@(VsixOutputDll)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('Microsoft.VisualStudio')) == false
+                                 and $([System.String]::Copy('%(Filename)').StartsWith('Microsoft.Build')) == false
+                                 and $([System.String]::Copy('%(Filename)').StartsWith('Microsoft.CodeAnalysis')) == false
+                                 and '%(Filename)' != 'System.Collections.Immutable'
+                                 and '%(Filename)' != 'System.Reflection.Metadata'
+                                 and '%(Filename)' != 'EnvDTE'
+                                 and '%(Filename)' != 'EnvDTE80'
+                                 and '%(Filename)' != 'stdole'
+                                 and '%(Filename)' != 'Microsoft.CSharp'
+                                 and '%(Filename)' != 'PresentationCore'
+                                 and '%(Filename)' != 'PresentationFramework'
+                                 and '%(Filename)' != 'WindowsBase'
+                                 and '%(Filename)' != 'System.Xaml'">
+				<VSIXSubPath>.</VSIXSubPath>
+			</VSIXSourceItem>
+		</ItemGroup>
+	</Target>
+</Project>

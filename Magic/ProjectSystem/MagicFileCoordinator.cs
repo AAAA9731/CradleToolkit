@@ -2,15 +2,15 @@ using System;
 using System.IO;
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
-using Polaris.Magic.Authoring;
-using PolarisTools.Magic.CodeBehind;
+using CradleLoader.Magic.Authoring;
+using CradleToolkit.Magic.CodeBehind;
 
-namespace PolarisTools.Magic;
+namespace CradleToolkit.Magic;
 
 /// <summary>
-/// 文件组协调器：<c>.pmagic</c> 的新建、保存和重命名都经过这里。
+/// 文件组协调器：<c>.cmagic</c> 的新建、保存和重命名都经过这里。
 ///
-/// 它负责的是"三个文件与项目项元数据始终自洽"这件事——作者手写的 <c>.pmagic.cs</c> 存在、
+/// 它负责的是"三个文件与项目项元数据始终自洽"这件事——作者手写的 <c>.cmagic.cs</c> 存在、
 /// 生成物挂在根项目项下面且不可见、根项目项挂着生成器。这些如果散落在包的事件处理里，
 /// 就会出现"模板新建能用、手动添加现有文件不能用"这类只在某条路径上成立的行为。
 ///
@@ -45,7 +45,7 @@ internal static class MagicFileCoordinator
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine("Polaris: failed to prepare " + codeBehindPath + ": " + ex);
+            System.Diagnostics.Debug.WriteLine("CradleToolkit: failed to prepare " + codeBehindPath + ": " + ex);
         }
 
         Nest(definitionItem, codeBehindPath, generated: false);
@@ -64,10 +64,10 @@ internal static class MagicFileCoordinator
     }
 
     /// <summary>
-    /// 根 <c>.pmagic</c> 被重命名：把两个关联文件跟着改名。
+    /// 根 <c>.cmagic</c> 被重命名：把两个关联文件跟着改名。
     ///
     /// 任何目标文件已存在时整个关联重命名取消、保留现有文件——覆盖掉一个同名的、可能是作者别的
-    /// 魔法的 <c>.pmagic.cs</c> 是不可撤销的。这种情况下关联文件还叫旧名字，生成器随后会因为
+    /// 魔法的 <c>.cmagic.cs</c> 是不可撤销的。这种情况下关联文件还叫旧名字，生成器随后会因为
     /// 找不到 code-behind 而报出来。
     /// </summary>
     internal static void OnRenamed(ProjectItem definitionItem, string oldName)
@@ -165,7 +165,7 @@ internal static class MagicFileCoordinator
 
             if (generated)
             {
-                // 生成物是纯样板：作者只需要看到自己写的 .pmagic.cs。
+                // 生成物是纯样板：作者只需要看到自己写的 .cmagic.cs。
                 SetProperty(child, "AutoGen", true);
                 SetProperty(child, "DesignTime", true);
                 SetProperty(child, "Visible", false);
@@ -173,7 +173,7 @@ internal static class MagicFileCoordinator
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine("Polaris: failed to nest " + childPath + ": " + ex);
+            System.Diagnostics.Debug.WriteLine("CradleToolkit: failed to nest " + childPath + ": " + ex);
         }
     }
 
@@ -201,7 +201,7 @@ internal static class MagicFileCoordinator
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine("Polaris: failed to rename " + oldPath + ": " + ex);
+            System.Diagnostics.Debug.WriteLine("CradleToolkit: failed to rename " + oldPath + ": " + ex);
         }
     }
 
