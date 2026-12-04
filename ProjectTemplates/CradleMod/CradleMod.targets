@@ -96,7 +96,8 @@
 
     <ItemGroup>
       <_CradleModAboutFile Include="About\**\*" Exclude="$(_CradleModJunk)" />
-      <_CradleModResFile Include="Res\**\*" Exclude="$(_CradleModJunk)" />
+      <!-- .cres 和它生成的 .g.cs 是编译用的，不进包。 -->
+      <_CradleModResFile Include="Res\**\*" Exclude="$(_CradleModJunk);Res\**\*.cres;Res\**\*.cs" />
       <!-- 只认 Data\<模块>\ 下的文件，直接放在 Data\ 下的加载器会忽略。 -->
       <_CradleModDataFile Include="Data\*\**\*" Exclude="$(_CradleModJunk)" />
       <_CradleModAssemblyFile Include="$(TargetPath)" />

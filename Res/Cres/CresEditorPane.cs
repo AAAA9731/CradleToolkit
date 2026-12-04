@@ -1,0 +1,61 @@
+using System.IO;
+using System.Runtime.InteropServices;
+using CradleToolkit.Editors;
+using Microsoft.VisualStudio.Shell;
+
+namespace CradleToolkit.Res.Cres;
+
+[ComVisible(true)]
+[Guid("4f7c2e18-93ab-4d65-8e2f-1b6a0c5d9e74")]
+public sealed class CresEditorPane : CradleDocumentPane
+{
+    private readonly CresEditorControl control = new CresEditorControl();
+
+    public CresEditorPane()
+    {
+        control.ViewModel.PropertyChanged += (_, args) =>
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (args.PropertyName == nameof(CresEditorViewModel.IsDirty))
+            {
+                OnDocumentDirtyChanged();
+            }
+        };
+        control.SaveRequested += (_, _) =>
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            SaveThroughVs();
+        };
+    }
+
+    public override object Content => control;
+
+    protected override string EditorFactoryGuid => CresEditorFactory.GuidString;
+
+    protected override string EditorName => "Resource Editor";
+
+    protected override string FormatList => "CradleLoader Resource List (*.cres)\n*.cres\n";
+
+    protected override bool IsDocumentDirty => control.ViewModel.IsDirty;
+
+    protected override void LoadDocument(string path, bool isReload) => control.LoadFromFile(path);
+
+    protected override void SaveDocument(string path) => control.SaveToFile(path);
+
+    protected override void OnFilePathChanged(string path) => control.UpdateFilePath(path);
+
+    // 读不出来（只读）时不保存，免得覆盖原文。
+    protected override string? SaveBlockedReason() => control.ViewModel.IsReadOnly
+        ? $"{Path.GetFileName(FilePath)} couldn't be read ({control.ViewModel.StatusMessage}), so it isn't saved over."
+        : null;
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            control.Close();
+        }
+
+        base.Dispose(disposing);
+    }
+}

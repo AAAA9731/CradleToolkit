@@ -19,94 +19,6 @@
 
             <!-- ==================== 表格 ==================== -->
 
-            <!-- 表头：跟 VS 里那些网格一样是平的——一层浅底色 + 一根分隔线，没有渐变没有立体边框。
-                 这里只改属性不换模板，好让默认模板自带的排序标记和列宽拖拽把手继续工作。 -->
-            <Style x:Key="GridHeaderStyle" TargetType="DataGridColumnHeader">
-                <Setter Property="Background" Value="{DynamicResource {x:Static platformui:HeaderColors.DefaultBrushKey}}"/>
-                <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:HeaderColors.DefaultTextBrushKey}}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource {x:Static platformui:HeaderColors.SeparatorLineBrushKey}}"/>
-                <Setter Property="BorderThickness" Value="0,0,1,1"/>
-                <Setter Property="Padding" Value="9,0"/>
-                <Setter Property="HorizontalContentAlignment" Value="Left"/>
-                <Setter Property="VerticalContentAlignment" Value="Center"/>
-                <Setter Property="SeparatorBrush" Value="{DynamicResource {x:Static platformui:HeaderColors.SeparatorLineBrushKey}}"/>
-                <Style.Triggers>
-                    <Trigger Property="IsMouseOver" Value="True">
-                        <Setter Property="Background" Value="{DynamicResource {x:Static platformui:HeaderColors.MouseOverBrushKey}}"/>
-                        <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:HeaderColors.MouseOverTextBrushKey}}"/>
-                    </Trigger>
-                </Style.Triggers>
-            </Style>
-
-            <!-- 行：整行高亮跟着 VS 的树/列表走（选中态还分"面板有没有焦点"，和解决方案资源管理器一致）。 -->
-            <Style x:Key="GridRowStyle" TargetType="DataGridRow">
-                <Setter Property="Background" Value="Transparent"/>
-                <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
-                <Setter Property="BorderThickness" Value="0"/>
-                <Style.Triggers>
-                    <Trigger Property="IsMouseOver" Value="True">
-                        <Setter Property="Background" Value="{DynamicResource {x:Static platformui:EnvironmentColors.CommandBarMenuItemMouseOverBrushKey}}"/>
-                    </Trigger>
-                    <Trigger Property="IsSelected" Value="True">
-                        <Setter Property="Background" Value="{DynamicResource {x:Static platformui:TreeViewColors.SelectedItemInactiveBrushKey}}"/>
-                        <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:TreeViewColors.SelectedItemInactiveTextBrushKey}}"/>
-                    </Trigger>
-                    <MultiTrigger>
-                        <MultiTrigger.Conditions>
-                            <Condition Property="IsSelected" Value="True"/>
-                            <Condition Property="Selector.IsSelectionActive" Value="True"/>
-                        </MultiTrigger.Conditions>
-                        <Setter Property="Background" Value="{DynamicResource {x:Static platformui:TreeViewColors.SelectedItemActiveBrushKey}}"/>
-                        <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:TreeViewColors.SelectedItemActiveTextBrushKey}}"/>
-                    </MultiTrigger>
-                </Style.Triggers>
-            </Style>
-
-            <!-- 单元格：默认模板不认 Padding、选中时还自己刷一层系统高亮色和虚线焦点框（那是 XP 时代
-                 的观感）。换成一个只有 Border+内容的模板：内边距生效、背景一律透明让行的高亮透上来。 -->
-            <!--
-                Background/Foreground 这两个必须显式给值：WPF 里控件的主题默认样式并不会因为我们
-                指定了 CellStyle 就整份失效，它只是退到更低的优先级——默认样式里那条
-                "IsSelected → SystemColors.Highlight*" 触发器仍然会对我们没有设过的属性生效
-                （已用 DependencyPropertyHelper.GetValueSource 核实过是 DefaultStyleTrigger）。
-                结果就是选中行的底色是我们的浅色、字却是系统高亮色的白，白底浅蓝上几乎看不见。
-                自己把选中态的前景色一并接管，颜色跟行的底色同源（都取 TreeViewColors），亮/暗
-                主题下对比度都由 VS 保证。
-            -->
-            <Style x:Key="GridCellStyle" TargetType="DataGridCell">
-                <Setter Property="Background" Value="Transparent"/>
-                <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
-                <Setter Property="BorderThickness" Value="0"/>
-                <Setter Property="Padding" Value="9,6"/>
-                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="DataGridCell">
-                            <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
-                                <ContentPresenter VerticalAlignment="Top"/>
-                            </Border>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-                <Style.Triggers>
-                    <Trigger Property="IsSelected" Value="True">
-                        <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:TreeViewColors.SelectedItemInactiveTextBrushKey}}"/>
-                    </Trigger>
-                    <MultiTrigger>
-                        <MultiTrigger.Conditions>
-                            <Condition Property="IsSelected" Value="True"/>
-                            <Condition Property="Selector.IsSelectionActive" Value="True"/>
-                        </MultiTrigger.Conditions>
-                        <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:TreeViewColors.SelectedItemActiveTextBrushKey}}"/>
-                    </MultiTrigger>
-                    <!-- 编辑中的那一格留窄一点的内边距，让编辑框有地方描边。 -->
-                    <Trigger Property="IsEditing" Value="True">
-                        <Setter Property="Padding" Value="6,3"/>
-                        <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxTextBrushKey}}"/>
-                    </Trigger>
-                </Style.Triggers>
-            </Style>
-
             <!-- 文案单元格：一律按可换行文本显示，行高跟着内容长，最多三行左右就够看个大概，
                  完整内容进单元格编辑或者用"放大编辑"看。 -->
             <Style x:Key="TextCellStyle" TargetType="TextBlock">
@@ -363,9 +275,9 @@
                       GridLinesVisibility="All"
                       HorizontalGridLinesBrush="{DynamicResource {x:Static platformui:EnvironmentColors.GridLineBrushKey}}"
                       VerticalGridLinesBrush="{DynamicResource {x:Static platformui:EnvironmentColors.GridLineBrushKey}}"
-                      ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
-                      RowStyle="{StaticResource GridRowStyle}"
-                      CellStyle="{StaticResource GridCellStyle}"
+                      ColumnHeaderStyle="{StaticResource ClangGridHeaderStyle}"
+                      RowStyle="{StaticResource ClangGridRowStyle}"
+                      CellStyle="{StaticResource ClangGridCellStyle}"
                       ClipboardCopyMode="IncludeHeader"
                       VirtualizingPanel.ScrollUnit="Pixel">
                 <DataGrid.Columns>

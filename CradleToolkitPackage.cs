@@ -5,6 +5,7 @@ using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.TextTemplating.VSHost;
 using CradleToolkit.Addons.DefinitionEditor;
 using CradleToolkit.Addons.Generation;
+using CradleToolkit.Addons.ProjectSystem;
 using CradleToolkit.AI.BehaviorEditor;
 using CradleToolkit.AI.Npc;
 using CradleToolkit.Lang;
@@ -16,6 +17,7 @@ using CradleToolkit.Map.Generation;
 using CradleToolkit.Mod;
 using CradleToolkit.Particles.Generation;
 using CradleToolkit.Particles.CEffectEditor;
+using CradleToolkit.Res.Cres;
 using CradleToolkit.Cui.CuiVisualEditor;
 using System;
 using System.IO;
@@ -37,6 +39,7 @@ namespace CradleToolkit;
 [ProvideCodeGenerator(typeof(CradleCEffectGenerator), CradleCEffectGenerator.GeneratorName, "CradleToolkit .ceffect Source Generator", true)]
 [ProvideCodeGenerator(typeof(CradleCmapGenerator), CradleCmapGenerator.GeneratorName, "CradleToolkit .cmap Source Generator", true)]
 [ProvideCodeGenerator(typeof(CradleCnpcGenerator), CradleCnpcGenerator.GeneratorName, "CradleToolkit .cnpc Source Generator", true)]
+[ProvideCodeGenerator(typeof(CradleCresGenerator), CradleCresGenerator.GeneratorName, "CradleToolkit .cres Source Generator", true)]
 [Guid(PackageGuidString)]
 [ProvideMenuResource("Menus.ctmenu", 1)]
 [ProvideBindingPath]
@@ -63,6 +66,9 @@ namespace CradleToolkit;
 [ProvideEditorFactory(typeof(CaiEditorFactory), 117)]
 [ProvideEditorExtension(typeof(CaiEditorFactory), ".cai", 70)]
 [ProvideEditorLogicalView(typeof(CaiEditorFactory), VSConstants.LOGVIEWID.Designer_string)]
+[ProvideEditorFactory(typeof(CresEditorFactory), 118)]
+[ProvideEditorExtension(typeof(CresEditorFactory), ".cres", 70)]
+[ProvideEditorLogicalView(typeof(CresEditorFactory), VSConstants.LOGVIEWID.Designer_string)]
 public sealed class CradleToolkitPackage : AsyncPackage
 {
     public const string PackageGuidString =
@@ -85,6 +91,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
         RegisterEditorFactory(new CmapEditorFactory());
         RegisterEditorFactory(new AddonDefinitionEditorFactory());
         RegisterEditorFactory(new CaiEditorFactory());
+        RegisterEditorFactory(new CresEditorFactory());
         await base.InitializeAsync(cancellationToken, progress);
         await ModCommands.InitializeAsync(this);
         try
@@ -98,7 +105,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
                 _projectItemsEvents = _events2.ProjectItemsEvents;
                 _projectItemsEvents.ItemAdded += OnProjectItemAdded;
 
-                // .cmagic 组的重命名要带着关联文件一起走，见 MagicFileCoordinator.OnRenamed。
+                // .cmagic 组和 .citem/.cplugin/.cskill 的回调文件改名时要跟着走，见 MagicFileCoordinator、AddonFileCoordinator 的 OnRenamed。
                 _projectItemsEvents.ItemRenamed += OnProjectItemRenamed;
             }
 
@@ -134,6 +141,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
+        AddonFileCoordinator.OnAdded(projectItem);
         EnableAndGenerate(projectItem);
     }
 
@@ -142,6 +150,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
         ThreadHelper.ThrowIfNotOnUIThread();
 
         MagicFileCoordinator.OnRenamed(projectItem, oldName);
+        AddonFileCoordinator.OnRenamed(projectItem, oldName);
         EnableAndGenerate(projectItem);
     }
 
@@ -194,14 +203,16 @@ public sealed class CradleToolkitPackage : AsyncPackage
         new GeneratorBinding(".ceffect", CradleCEffectGenerator.GeneratorName, ".g.cs"),
         new GeneratorBinding(".cmap", CradleCmapGenerator.GeneratorName, ".g.cs"),
         new GeneratorBinding(".cnpc", CradleCnpcGenerator.GeneratorName, ".g.cs"),
+        new GeneratorBinding(".cres", CradleCresGenerator.GeneratorName, ".g.cs"),
         // .cmagic 是三文件一组里的根文件：作者手写的 .cmagic.cs 由 MagicFileCoordinator 负责创建、
         // 挂进项目并补齐 RunAsync；GeneratedExtension 写 ".cmagic.g.cs" 而不是 ".g.cs"，
         // 因为单文件生成器的输出规则是"去掉源扩展名再拼 DefaultExtension"。
         new GeneratorBinding(".cmagic", CradleMagicGenerator.GeneratorName, ".cmagic.g.cs",
             MagicFileCoordinator.Prepare, MagicFileCoordinator.AfterGenerate),
-        new GeneratorBinding(".citem", CradleItemGenerator.GeneratorName, ".citem.g.cs"),
-        new GeneratorBinding(".cplugin", CradlePluginGenerator.GeneratorName, ".cplugin.g.cs"),
-        new GeneratorBinding(".cskill", CradleSkillGenerator.GeneratorName, ".cskill.g.cs"),
+        // 开了回调的定义保存前补上作者的 X.citem.cs 和回调方法。
+        new GeneratorBinding(".citem", CradleItemGenerator.GeneratorName, ".citem.g.cs", AddonFileCoordinator.Prepare),
+        new GeneratorBinding(".cplugin", CradlePluginGenerator.GeneratorName, ".cplugin.g.cs", AddonFileCoordinator.Prepare),
+        new GeneratorBinding(".cskill", CradleSkillGenerator.GeneratorName, ".cskill.g.cs", AddonFileCoordinator.Prepare),
     };
 
     /// <summary>

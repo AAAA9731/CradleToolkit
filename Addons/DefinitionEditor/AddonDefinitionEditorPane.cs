@@ -33,12 +33,83 @@ public sealed class AddonDefinitionEditorPane : CradleDocumentPane
 
     protected override bool IsDocumentDirty => control.ViewModel.IsDirty;
 
-    protected override void LoadDocument(string path, bool isReload) => control.LoadFromFile(path);
+    protected override bool CanUndo => control.ViewModel.CanUndo;
+
+    protected override bool CanRedo => control.ViewModel.CanRedo;
+
+    protected override void Undo()
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        control.ViewModel.Undo();
+    }
+
+    protected override void Redo()
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        control.ViewModel.Redo();
+    }
+
+    protected override void LoadDocument(string path, bool isReload)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        control.LoadFromFile(path);
+    }
 
     protected override void SaveDocument(string path) => control.SaveToFile(path);
 
-    // 读不出来的文件编辑器只读，不存，免得覆盖原文。
-    protected override string? SaveBlockedReason() => control.ViewModel.IsReadOnly
-        ? $"{Path.GetFileName(FilePath)} couldn't be read ({control.ViewModel.StatusMessage}), so it isn't saved over."
-        : null;
+    protected override void OnFilePathChanged(string path)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        control.UpdateFilePath(path);
+    }
+
+    // 录触发键时按键全交给录制，不让 VS 当快捷键用（Ctrl+G、F5 之类）。
+    protected override bool PreProcessMessage(ref System.Windows.Forms.Message m)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (!control.ViewModel.IsRecordingTrigger)
+        {
+            return base.PreProcessMessage(ref m);
+        }
+
+        switch (m.Msg)
+        {
+            case 0x0100: // WM_KEYDOWN
+            case 0x0104: // WM_SYSKEYDOWN
+            case 0x0101: // WM_KEYUP
+            case 0x0105: // WM_SYSKEYUP
+            {
+                bool down = m.Msg == 0x0100 || m.Msg == 0x0104;
+                string? name = AddonKeyRecorder.FromVirtualKey((int)m.WParam.ToInt64(), m.LParam.ToInt64());
+                if (down && name == "Escape")
+                {
+                    control.ViewModel.CancelRecording();
+                }
+                else if (name != null)
+                {
+                    control.ViewModel.RecordKey(name, down);
+                }
+
+                return true;
+            }
+            case 0x0102: // WM_CHAR
+            case 0x0106: // WM_SYSCHAR
+                return true;
+            default:
+                return base.PreProcessMessage(ref m);
+        }
+    }
+
+    // 读不出来（只读）时不保存，免得覆盖原文；数字没填对时也不保存（SaveProblem），免得悄悄存成默认值。
+    protected override string? SaveBlockedReason()
+    {
+        if (control.ViewModel.IsReadOnly)
+        {
+            return $"{Path.GetFileName(FilePath)} couldn't be read ({control.ViewModel.StatusMessage}), so it isn't saved over.";
+        }
+
+        return control.ViewModel.SaveProblem.Length > 0
+            ? $"{Path.GetFileName(FilePath)} isn't saved. {control.ViewModel.SaveProblem}"
+            : null;
+    }
 }

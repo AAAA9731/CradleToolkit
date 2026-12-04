@@ -24,7 +24,7 @@ CradleToolkit 是 **CradleLoader** 的配套开发工具：一个 Visual Studio 
 
 1. **新建项目**：文件 → 新建 → 项目 → **CradleLoader Mod**。生成 `About\About.xml`（模组清单）、入口类 `ModEntry`（继承 `CLMod`）、`Res\`（素材）和 `CradleMod.targets`（引用游戏、打包、部署的构建规则）。
 2. **Mod Settings**：新项目还不知道游戏装在哪时会自动弹出；之后右键项目 → **CradleLoader Mod Settings** 打开。上半部分是清单：Id、版本、名字、作者、链接、游戏版本、简介、依赖，存进 `About\About.xml`；下半部分是本机设置：游戏目录（含 `AliceInCradle.exe` 的那一层，游戏里要先装好 CradleLoader）和"编译后把 `.cmod` 复制到游戏的 `Mods\`"，存进 `<项目>.csproj.user`。选过的游戏目录会记成本机默认，以后新建的项目直接能编译。
-3. **添加内容**：添加 → 新建项 → Visual C# → **CradleLoader** 分类，里面是 CradleLoader 的全部文件类型：`.cui`、`.clang`、资源类（`[CLResourceFolder]`）、`.ceffect`、`.cmap`、`.cnpc`、`.cai`、`.cmagic`、`.citem`、`.cplugin`、`.cskill`。
+3. **添加内容**：添加 → 新建项 → Visual C# → **CradleLoader** 分类，里面是 CradleLoader 的全部文件类型：`.cui`、`.clang`、`.cres`（资源清单）、`.ceffect`、`.cmap`、`.cnpc`、`.cai`、`.cmagic`、`.citem`、`.cplugin`、`.cskill`。
 4. **编译即打包**：每次编译都在输出目录的 `cmod\` 下整理出包的文件夹并压成 `<Id>.cmod`（命令行 `dotnet build` 也一样）；Debug 配置会带上 pdb。勾了部署就顺手复制到游戏的 `Mods\`。
 5. **导出**：右键项目 → **Export .cmod...**（Mod Settings 窗口里也有）。有 Release 配置就用 Release 编译，然后把包存到你选的位置，默认文件名 `<Id>-<版本>.cmod`。
 
@@ -36,16 +36,18 @@ CradleToolkit 是 **CradleLoader** 的配套开发工具：一个 Visual Studio 
 | --- | --- | --- |
 | `.cui` | 可视化 UI 编辑器，带实时预览、颜色/数值/列表专用控件；支持数据绑定和按集合生成的列表（见 [Cui/Docs/CuiBindings.md](Cui/Docs/CuiBindings.md)） | `.g.cs` 强类型 UI 构建代码 + 交互逻辑的 code-behind 骨架 |
 | `.clang` | 表格式多语言本地化编辑器：语言从游戏自带语言里点选、可单独启用/禁用，文案一律是可换行文本，支持 CSV 导入导出 | 强类型 Key 属性 + 编译期自动注册类（保存即生成，没有单独的生成按钮） |
+| `.cres` | 资源清单：放在 `Res\` 下某个文件夹里，列出这个文件夹里的图片、声音等文件，带缩略图；文件可以拖进来（外面的会拷进文件夹），每条选读成什么类型 | `.g.cs` 静态类：`[CLResourceFolder]` 是 `.cres` 所在文件夹，每条一个 `[CLResource]` 字段，游戏启动时自动填好；CUI Image 和 `.cnpc` 直接能选到 |
 | `.ceffect` | 原版粒子语法编辑器，带 **Debug in game** 真机推送 | 自动设为 EmbeddedResource，由 CradleLoader 启动时注册 |
 | `.cmap` | CP/PIC/LP/GRD/SM/JOINT 完整地图蓝图编辑器 | `.g.cs` 地图载入入口；XML 由 CradleLoader 编译为 TMAP v4 |
 | `.cnpc` | 自定义 NPC 声明：PXLS 角色资源、尺寸、血量、阵营、行为 | `.g.cs` NPC 注册代码 |
 | `.cai` | AI 行为树节点图编辑器 | 自动设为 EmbeddedResource，由 CradleLoader 载入 |
 | `.cmagic` | 魔法参数编辑器，配一个手写 `RunAsync` 的 `.cmagic.cs` | `.cmagic.g.cs` 魔法定义 |
-| `.citem` | 物品聚合根编辑器：身份、库存、文案、图标和 Behavior | `.citem.g.cs` 物品定义提供器与稳定 Id |
-| `.cplugin` | 游戏内插件切面编辑器，通过 `ItemId` 关联 `.citem` | `.cplugin.g.cs` Enhancer Facet 注册代码 |
-| `.cskill` | 技能切面编辑器：所属物品、模式、解锁策略和 Behavior | `.cskill.g.cs` Skill Facet 注册代码 |
+| `.citem` | 物品编辑器：id、名字和说明（直接写字或写 `&&key`）、分类、价格、堆叠、图标（原版图标编号，或 Res 里图片的 id，如 `Icons.Potion`）和颜色，顶部预览游戏里的样子；**Add OnUse** 在 `X.citem.cs` 里写使用效果 | `.citem.g.cs` 物品定义和 `X.Id` 常量；开了 OnUse 时转调 `X.citem.cs` 里的方法 |
+| `.cplugin` | 插件编辑器：从项目的 `.citem` 里选所属物品，填占用格数；**Add OnEquip** 在 `X.cplugin.cs` 里写装上时做什么 | `.cplugin.g.cs` 插件定义和 `X.Id` 常量 |
+| `.cskill` | 技能编辑器：所属物品、什么时候学会、列在技能菜单哪一页、触发键（点一下框、按下要用的键就录好，不录就是被动技能）；**Add OnEnable** 写开着时做什么，有触发键时 **Go to OnTrigger** 写按键时做什么，都在 `X.cskill.cs` | `.cskill.g.cs` 技能定义和 `X.Id` 常量 |
 
 - **粒子真机调试** —— 打开 `.ceffect` 后点击 **Debug in game**，把项目内特效推送到运行中的游戏；F9 打开 IMGUI 预览页（需要目标插件类标 `[CEffectDebugEnabled]`）
+- **`.cres` 不进包** —— 打包时 `Res\` 下的 `.cres` 和它生成的 `.g.cs` 都会排除，包里只有素材本身
 - **`.clang` 不用随包发布** —— 保存时生成的代码在 CradleLoader 启动时把 Key 和各语言文案注册进 CradleLoader 的文案表，发布包里不用带 `.clang` 文件；项目只需引用 `CradleLoader.dll`
 
 ### 构建
@@ -89,7 +91,7 @@ loads every format at runtime, and this repo compiles several of its source file
 
 1. **New project**: File → New → Project → **CradleLoader Mod**. You get `About\About.xml` (the manifest), an entry class `ModEntry` (derives from `CLMod`), `Res\` for assets and `CradleMod.targets` (the build rules: game references, packing, deploying).
 2. **Mod Settings** opens by itself when a new project doesn't know where the game is; afterwards right-click the project → **CradleLoader Mod Settings**. The top half is the manifest — Id, version, name, author, URL, game version, description, dependencies — saved to `About\About.xml`. The bottom half is per-machine: the game folder (the one containing `AliceInCradle.exe`, with CradleLoader installed) and "copy the `.cmod` into the game's `Mods\` after every build", saved to `<project>.csproj.user`. The folder you pick also becomes this computer's default, so new projects build right away.
-3. **Add content**: Add → New Item → Visual C# → **CradleLoader** lists every CradleLoader file type: `.cui`, `.clang`, a resource class (`[CLResourceFolder]`), `.ceffect`, `.cmap`, `.cnpc`, `.cai`, `.cmagic`, `.citem`, `.cplugin`, `.cskill`.
+3. **Add content**: Add → New Item → Visual C# → **CradleLoader** lists every CradleLoader file type: `.cui`, `.clang`, `.cres` (resource list), `.ceffect`, `.cmap`, `.cnpc`, `.cai`, `.cmagic`, `.citem`, `.cplugin`, `.cskill`.
 4. **Every build packs**: each build lays out the package under `cmod\` in the output folder and zips it to `<Id>.cmod` (a command-line `dotnet build` does the same); Debug builds include the pdb. With deploying on, the package is also copied into the game's `Mods\`.
 5. **Export**: right-click the project → **Export .cmod...** (also in Mod Settings). It builds the Release configuration when there is one and saves the package where you choose, named `<Id>-<version>.cmod` by default.
 
@@ -101,16 +103,18 @@ The game folder is looked up in this order: `-p:AicGameDir=...` on the command l
 | --- | --- | --- |
 | `.cui` | Visual UI editor with live preview and dedicated colour/number/list controls; data binding and collection-driven lists ([Cui/Docs/CuiBindings.md](Cui/Docs/CuiBindings.md), Chinese) | `.g.cs` build code + code-behind skeleton |
 | `.clang` | Grid-style multi-language localization editor: pick languages from the ones the game ships, enable/disable each, every value is wrappable text, CSV import/export | Strongly-typed key properties + a compile-time auto-registration class (generated on save — there is no separate generate button) |
+| `.cres` | Resource list: sits in a folder under `Res\` and lists the images, sounds and other files in it, with thumbnails; drop files in (files from elsewhere are copied into the folder) and pick what each one loads as | `.g.cs` static class: `[CLResourceFolder]` is the `.cres` file's folder and each entry is a `[CLResource]` field filled in when the game starts; CUI Image and `.cnpc` can pick them directly |
 | `.cmap` | Full CP/PIC/LP/GRD/SM/JOINT blueprint editor | `.g.cs` load entry; CradleLoader compiles the XML wrapper to TMAP v4 |
 | `.ceffect` | Original particle-syntax editor with **Debug in game** live push | Automatically marked EmbeddedResource and registered by CradleLoader at startup |
 | `.cnpc` | Custom NPC declaration: PXLS character resource, size, HP, faction, behavior | `.g.cs` NPC registration |
 | `.cai` | Node-graph editor for AI behavior trees | Automatically marked EmbeddedResource and loaded by CradleLoader |
 | `.cmagic` | Magic parameter editor, paired with a hand-written `RunAsync` in `.cmagic.cs` | `.cmagic.g.cs` magic definition |
-| `.citem` | Item aggregate editor for identity, inventory, presentation, and Behavior | `.citem.g.cs` item provider and stable Id |
-| `.cplugin` | Enhancer-facet editor linked to a `.citem` through `ItemId` | `.cplugin.g.cs` plugin facet registration |
-| `.cskill` | Skill-facet editor for owner item, mode, unlock policy, and Behavior | `.cskill.g.cs` skill facet registration |
+| `.citem` | Item editor: id, name and description (plain text or `&&key`), category, price, stack limit, icon (a game icon number, or the id of a Res image such as `Icons.Potion`) and color, with a preview of how it looks in game; **Add OnUse** writes what using it does in `X.citem.cs` | `.citem.g.cs` item definition and an `X.Id` constant; with OnUse on, it calls the method in `X.citem.cs` |
+| `.cplugin` | Plugin editor: pick the owning item from the project's `.citem` files and the slot cost; **Add OnEquip** writes what it does while equipped in `X.cplugin.cs` | `.cplugin.g.cs` plugin definition and an `X.Id` constant |
+| `.cskill` | Skill editor: owning item, when it's learned, which Skills menu tab lists it, and an optional trigger key (click the box and press the keys to record it); **Add OnEnable** writes what it does while on, and with a trigger key **Go to OnTrigger** writes what pressing the key does, both in `X.cskill.cs` | `.cskill.g.cs` skill definition and an `X.Id` constant |
 
 - **In-game particle debugging** — open a `.ceffect`, click **Debug in game**, then press F9 in the running game to inspect and play it (target plugin class must be tagged `[CEffectDebugEnabled]`)
+- **`.cres` files don't ship** — packing leaves out `.cres` files under `Res\` and the `.g.cs` they generate; the package holds only the assets
 - **`.clang` files don't ship** — the code generated on save registers the keys and their text with CradleLoader at startup, so the release package doesn't carry `.clang` files; a reference to `CradleLoader.dll` is all a project needs
 
 ### Building

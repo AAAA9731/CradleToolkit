@@ -38,7 +38,7 @@ Window 的 `AutoRegister` 默认打开：类上标 `[CUIAutoRegistration("文件
 
 ## Image 和 Custom
 
-`Image` 的图片在属性面板里选，来源是项目里 `[CLResourceFolder]` 类中标了 `[CLResource]` 的 `MImage` 静态字段。
+`Image` 的图片在属性面板里选，来源是项目里 `.cres` 资源清单中按 Image 读的条目，以及手写的 `[CLResourceFolder]` 类中标了 `[CLResource]` 的 `MImage` 静态字段。
 
 `Custom` 的 `BackendType` 填一个类的全名（如 `MyMod.Controls.Graph`），这个类自己写：实现 `CradleLoader.UI.ICuiCustomControl`，有公开的无参构造函数。生成代码 `new` 出这个类并用 `CuiCustomControl.Attach` 挂到占位块上；内容由它的 `Draw(DrawContext ctx, CuiCustomControlBounds bounds)` 用 `CradleLoader.Drawing` 画，状态变了要重画时调 `CuiCustomControl.Invalidate(this)`。编辑器预览里只显示一个占位方块。
 

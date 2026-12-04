@@ -2,7 +2,7 @@
 <VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
     <Name>Item (.citem)</Name>
-    <Description>A custom item: identity, inventory, text, icon and behavior.</Description>
+    <Description>A custom item: id, text, inventory, icon and what happens when it is used.</Description>
     <ProjectType>CSharp</ProjectType>
     <TemplateID>CradleToolkit.Item.Citem</TemplateID>
     <DefaultName>NewItem.citem</DefaultName>

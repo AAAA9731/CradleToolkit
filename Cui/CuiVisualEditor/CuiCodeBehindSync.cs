@@ -13,12 +13,22 @@ namespace CradleToolkit.Cui.CuiVisualEditor;
 internal static class CuiCodeBehindSync
 {
     /// <summary>
-    /// 放在 .cui 旁边的新 C# 文件该用的命名空间：项目的默认命名空间加上 .cui 所在的子文件夹（和 VS 新建类时一样，
-    /// 文件夹名里不能当标识符的字符换成下划线）。拿不到项目信息时为空串。
+    /// 放在 .cui 旁边的新 C# 文件该用的命名空间，和 VS 交给单文件生成器的一致：项设了 Custom Tool Namespace 就用它，
+    /// 否则是项目的默认命名空间加上所在的子文件夹（文件夹名里不能当标识符的字符换成下划线）。拿不到项目信息时为空串。
     /// </summary>
     public static string NamespaceFor(ProjectItem cuiItem)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
+        try
+        {
+            if (cuiItem?.Properties?.Item("CustomToolNamespace")?.Value is string custom && custom.Trim().Length > 0)
+                return custom.Trim();
+        }
+        catch (Exception)
+        {
+            // 没有这个属性的项目类型。
+        }
+
         try
         {
             Project project = cuiItem?.ContainingProject;
@@ -118,7 +128,7 @@ internal static class CuiCodeBehindSync
     }
 
     /// <summary>方法声明（"类型 名字("，行首可以有修饰符）所在的行号；调用（"x.名字("、"return 名字("）不算。没有时为 -1。</summary>
-    private static int FindMethodLine(string text, string methodName)
+    internal static int FindMethodLine(string text, string methodName)
     {
         foreach (Match match in Regex.Matches(text, $@"(?m)^[ \t]*(?:[\w]+[ \t]+)*?(?<type>[\w.<>\[\],?]+)[ \t]+{Regex.Escape(methodName)}[ \t]*\("))
         {
@@ -130,7 +140,7 @@ internal static class CuiCodeBehindSync
         return -1;
     }
 
-    private static bool HasChildNamed(ProjectItem parent, string fileName)
+    internal static bool HasChildNamed(ProjectItem parent, string fileName)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         try
@@ -145,7 +155,7 @@ internal static class CuiCodeBehindSync
         return false;
     }
 
-    private static void NestCodeBehind(ProjectItem codeBehindItem, string cuiPath)
+    internal static void NestCodeBehind(ProjectItem codeBehindItem, string cuiPath)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         try

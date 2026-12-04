@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
+  <TemplateData>
+    <Name>Resource List (.cres)</Name>
+    <Description>Lists the images, sounds and other files in its folder under Res. Saving generates a class with one field per file, filled in when the game starts.</Description>
+    <ProjectType>CSharp</ProjectType>
+    <TemplateID>CradleToolkit.Item.Cres</TemplateID>
+    <DefaultName>Resources.cres</DefaultName>
+    <SortOrder>30</SortOrder>
+  </TemplateData>
+  <TemplateContent>
+    <ProjectItem TargetFileName="$fileinputname$.cres" ReplaceParameters="false">Template.cres</ProjectItem>
+  </TemplateContent>
+</VSTemplate>
