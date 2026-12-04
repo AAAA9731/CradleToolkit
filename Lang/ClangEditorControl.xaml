@@ -419,24 +419,5 @@
                            TextTrimming="CharacterEllipsis"/>
             </DockPanel>
         </Border>
-
-        <!-- 启动覆盖层：仅 Tool Window 入口显示；新建/打开现有文件后隐藏 -->
-        <Grid x:Name="StartOverlay" Grid.RowSpan="4" Panel.ZIndex="100">
-            <Rectangle Fill="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}" Opacity="0.97"/>
-            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                <Path Width="40" Height="40" Stretch="Uniform" Fill="Transparent" Margin="0,0,0,14"
-                      HorizontalAlignment="Center"
-                      Stroke="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
-                      StrokeThickness="1" Opacity="0.5" Data="{x:Static icons:CuiIconCatalog.Fallback}"/>
-                <TextBlock Text="CLang Localization Editor" FontSize="18" FontWeight="SemiBold"
-                           HorizontalAlignment="Center" Margin="0,0,0,6"
-                           Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
-                <TextBlock Text="Create a new .clang, or open an existing one to keep editing" Style="{StaticResource ClangCaptionStyle}"
-                           HorizontalAlignment="Center" Margin="0,0,0,22"/>
-                <Button Content="New" Width="200" Height="34" Style="{StaticResource ClangDialogButtonStyle}" IsDefault="True" Click="New_Click"/>
-                <Control Height="8"/>
-                <Button Content="Open existing" Width="200" Height="34" Style="{StaticResource ClangDialogButtonStyle}" Click="Open_Click"/>
-            </StackPanel>
-        </Grid>
     </Grid>
 </UserControl>

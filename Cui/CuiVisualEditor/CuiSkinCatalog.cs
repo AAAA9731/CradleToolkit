@@ -73,6 +73,27 @@ internal static class CuiSkinCatalog
         new CuiSkin("blackwin", "Row (black window)", CuiSkinKind.RowDark),
     };
 
+    /// <summary>
+    /// Width、Height 填 0 时原版皮肤自己定的大小（反编译各皮肤类的构造函数：宽高不大于 0 时用的默认值）。
+    /// 普通按钮 190×32，行类 300×20，勾选框、单选点 140×14，小按钮 28×28，小链接 20×20，链接 140×20，弹出选择 130×130。
+    /// </summary>
+    public static (double Width, double Height) DefaultSize(string key)
+    {
+        key ??= "";
+        if (key.StartsWith("row", StringComparison.Ordinal) || key.StartsWith("blackwin", StringComparison.Ordinal) || key == "ui_category")
+            return (300, 20);
+        if (key.StartsWith("checkbox", StringComparison.Ordinal) || key.StartsWith("radio", StringComparison.Ordinal))
+            return (140, 14);
+        return key switch
+        {
+            "mini" or "mini_dark" or "mini_sort" or "mini_fixcolor" => (28, 28),
+            "mini_link" => (20, 20),
+            "url" => (140, 20),
+            "popper" => (130, 130),
+            _ => (190, 32),
+        };
+    }
+
     static readonly Dictionary<string, CuiSkin> ByKey = Index();
 
     static Dictionary<string, CuiSkin> Index()

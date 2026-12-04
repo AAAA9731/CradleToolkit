@@ -23,6 +23,7 @@ Text = &&mymod_btn_ok
 | Slider | `Text`（滑条标题） |
 | ColorCell | `Text`（标题） |
 | Input | `Label` |
+| SearchBar | `Hint`（输入框空着时的提示） |
 
 不支持的字段：
 
@@ -71,6 +72,6 @@ Text = &&mymod_btn_ok
 切完就生效，不用重开游戏。
 
 文本只在窗口构建（`BuildUI`）时求值一次：`CUIRuntime` 第一次 `Show` 时构建，之后的 Show/Hide 只是激活、停用同一个窗口。
-游戏语言切换（`CLAPI.Game.Callbacks.LocaleChanged`）时，CradleLoader 重建已经构建过的 CUI：正在显示的立刻重建并保持显示，焦点一起恢复；隐藏的先拆掉，下次显示时重建。
+游戏语言切换（`CLAPI.Game.Callbacks.LocaleChanged`）时，CradleLoader 重建已经构建过的 CUI：正在显示的原地重建（不重开、不重播出现动画，键盘选中留在同一位置的按钮上）；隐藏的先拆掉，下次显示时重建。
 
-重建会重新走一遍 `BuildUI`，窗口里的运行时状态（输入框里的字、勾选状态等）会回到初始值。
+重建会重新走一遍 `BuildUI`：绑在视图模型上的值从视图模型重新读，没绑定的运行时状态（输入框里的字、勾选状态等）回到初始值。

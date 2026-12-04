@@ -1,146 +1,57 @@
-using Microsoft.VisualStudio;
+using CradleToolkit.Editors;
 using Microsoft.VisualStudio.Shell;
-using Microsoft.VisualStudio.Shell.Interop;
-using System;
 using System.Runtime.InteropServices;
 
 namespace CradleToolkit.Cui.CuiVisualEditor
 {
     [ComVisible(true)]
     [Guid("B2C3D4E5-F6A7-4B5C-9D0E-1F2A3B4C5D6E")]
-    public class CuiEditorPane : WindowPane, IVsPersistDocData, IPersistFileFormat
+    public sealed class CuiEditorPane : CradleDocumentPane
     {
-        private readonly CuiVisualEditorControl _control;
-        private string _filePath;
-        private bool _isDirty;
-        private const uint FileFormat = 0;
+        private readonly CuiVisualEditorControl _control = new CuiVisualEditorControl();
 
-        public CuiEditorPane() : base(null)
+        public CuiEditorPane()
         {
-            _control = new CuiVisualEditorControl();
             _control.ViewModel.PropertyChanged += (s, e) =>
             {
+                ThreadHelper.ThrowIfNotOnUIThread();
                 if (e.PropertyName == nameof(CuiVisualEditorViewModel.IsDirty))
-                    _isDirty = _control.ViewModel.IsDirty;
+                    OnDocumentDirtyChanged();
             };
         }
 
         public override object Content => _control;
 
-        public void LoadFile(string path)
+        protected override string EditorFactoryGuid => CuiEditorFactory.GuidString;
+
+        protected override string EditorName => "CUI Editor";
+
+        protected override string FormatList => "CUI File (*.cui)\n*.cui\n";
+
+        protected override bool IsDocumentDirty => _control.ViewModel.IsDirty;
+
+        protected override void LoadDocument(string path, bool isReload)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            _filePath = path;
-            _control.LoadFromFile(path);
+            _control.LoadFromFile(path, isReload);
         }
 
-        #region IVsPersistDocData
+        protected override void SaveDocument(string path) => _control.SaveToFile(path);
 
-        public int GetGuidEditorType(out Guid pClassID)
-        {
-            pClassID = new Guid(CuiEditorFactory.GuidString);
-            return VSConstants.S_OK;
-        }
+        protected override void SaveDocumentCopy(string path) => _control.ViewModel.SaveCopyToFile(path);
 
-        public int IsDocDataDirty(out int pfDirty)
-        {
-            pfDirty = _isDirty ? 1 : 0;
-            return VSConstants.S_OK;
-        }
+        // 打开时没读出来的文件不存（见 CuiVisualEditorViewModel.SaveBlockedReason）。
+        protected override string? SaveBlockedReason() => _control.ViewModel.SaveBlockedReason(FilePath);
 
-        public int SetUntitledDocPath(string pszDocDataPath) => VSConstants.S_OK;
+        // 之后找代码文件和视图模型都按新路径。
+        protected override void OnFilePathChanged(string path) => _control.ViewModel.FilePath = path;
 
-        public int LoadDocData(string pszMkDocument)
-        {
-            ThreadHelper.ThrowIfNotOnUIThread();
-            LoadFile(pszMkDocument);
-            return VSConstants.S_OK;
-        }
+        protected override bool CanUndo => _control.ViewModel.CanUndo;
 
-        public int SaveDocData(VSSAVEFLAGS dwSave, out string pbstrMkDocumentNew, out int pfSaveCanceled)
-        {
-            pbstrMkDocumentNew = _filePath;
-            pfSaveCanceled = 0;
-            _control.SaveToFile(_filePath);
-            _isDirty = false;
-            return VSConstants.S_OK;
-        }
+        protected override bool CanRedo => _control.ViewModel.CanRedo;
 
-        public int Close() => VSConstants.S_OK;
+        protected override void Undo() => _control.Undo();
 
-        public int OnRegisterDocData(uint docCookie, IVsHierarchy pHierNew, uint itemidNew) => VSConstants.S_OK;
-
-        public int RenameDocData(uint grfAttribs, IVsHierarchy pHierNew, uint itemidNew, string pszMkDocumentNew)
-        {
-            _filePath = pszMkDocumentNew;
-            return VSConstants.S_OK;
-        }
-
-        public int IsDocDataReloadable(out int pfReloadable)
-        {
-            pfReloadable = 1;
-            return VSConstants.S_OK;
-        }
-
-        public int ReloadDocData(uint grfFlags)
-        {
-            ThreadHelper.ThrowIfNotOnUIThread();
-            LoadFile(_filePath);
-            return VSConstants.S_OK;
-        }
-
-        #endregion
-
-        #region IPersistFileFormat
-
-        public int GetClassID(out Guid pClassID)
-        {
-            pClassID = new Guid(CuiEditorFactory.GuidString);
-            return VSConstants.S_OK;
-        }
-
-        public int IsDirty(out int pfIsDirty)
-        {
-            pfIsDirty = _isDirty ? 1 : 0;
-            return VSConstants.S_OK;
-        }
-
-        public int InitNew(uint nFormatIndex) => VSConstants.S_OK;
-
-        public int Load(string pszFilename, uint grfMode, int fReadOnly)
-        {
-            ThreadHelper.ThrowIfNotOnUIThread();
-            LoadFile(pszFilename);
-            return VSConstants.S_OK;
-        }
-
-        public int Save(string pszFilename, int fRemember, uint nFormatIndex)
-        {
-            var path = string.IsNullOrEmpty(pszFilename) ? _filePath : pszFilename;
-            _control.SaveToFile(path);
-            if (fRemember != 0)
-            {
-                _filePath = path;
-                _isDirty = false;
-            }
-            return VSConstants.S_OK;
-        }
-
-        public int SaveCompleted(string pszFilename) => VSConstants.S_OK;
-
-        public int GetCurFile(out string ppszFilename, out uint pnFormatIndex)
-        {
-            ppszFilename = _filePath;
-            pnFormatIndex = FileFormat;
-            return VSConstants.S_OK;
-        }
-
-        public int GetFormatList(out string ppszFormatList)
-        {
-            ppszFormatList = "CUI File (*.cui)\n*.cui\n";
-            return VSConstants.S_OK;
-        }
-
-        #endregion
+        protected override void Redo() => _control.Redo();
     }
 }

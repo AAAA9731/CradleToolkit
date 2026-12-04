@@ -39,8 +39,6 @@ namespace CradleToolkit;
 [ProvideCodeGenerator(typeof(CradleCnpcGenerator), CradleCnpcGenerator.GeneratorName, "CradleToolkit .cnpc Source Generator", true)]
 [Guid(PackageGuidString)]
 [ProvideMenuResource("Menus.ctmenu", 1)]
-[ProvideToolWindow(typeof(CuiVisualEditorWindow))]
-[ProvideToolWindow(typeof(ClangEditorWindow))]
 [ProvideBindingPath]
 [ProvideEditorFactory(typeof(CuiEditorFactory), 111)]
 [ProvideEditorExtension(typeof(CuiEditorFactory), ".cui", 60)]
@@ -88,8 +86,6 @@ public sealed class CradleToolkitPackage : AsyncPackage
         RegisterEditorFactory(new AddonDefinitionEditorFactory());
         RegisterEditorFactory(new CaiEditorFactory());
         await base.InitializeAsync(cancellationToken, progress);
-        await CuiVisualEditorWindowCommand.InitializeAsync(this);
-        await ClangEditorWindowCommand.InitializeAsync(this);
         await ModCommands.InitializeAsync(this);
         try
         {

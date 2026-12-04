@@ -1,142 +1,42 @@
-using Microsoft.VisualStudio;
+using CradleToolkit.Editors;
 using Microsoft.VisualStudio.Shell;
-using Microsoft.VisualStudio.Shell.Interop;
-using System;
 using System.Runtime.InteropServices;
 
 namespace CradleToolkit.Lang
 {
     [ComVisible(true)]
     [Guid("2B3C4D5E-6F7A-4B8C-9D0E-1F2A3B4C5D6E")]
-    public class ClangEditorPane : WindowPane, IVsPersistDocData, IPersistFileFormat
+    public sealed class ClangEditorPane : CradleDocumentPane
     {
-        private readonly ClangEditorControl _control;
-        private string _filePath;
-        private bool _isDirty;
-        private const uint FileFormat = 0;
+        private readonly ClangEditorControl _control = new ClangEditorControl();
 
-        public ClangEditorPane() : base(null)
+        public ClangEditorPane()
         {
-            _control = new ClangEditorControl();
             _control.ViewModel.PropertyChanged += (s, e) =>
             {
+                ThreadHelper.ThrowIfNotOnUIThread();
                 if (e.PropertyName == nameof(ClangEditorViewModel.IsDirty))
-                    _isDirty = _control.ViewModel.IsDirty;
+                    OnDocumentDirtyChanged();
+            };
+            _control.SaveRequested += (s, e) =>
+            {
+                ThreadHelper.ThrowIfNotOnUIThread();
+                SaveThroughVs();
             };
         }
 
         public override object Content => _control;
 
-        public void LoadFile(string path)
-        {
-            _filePath = path;
-            _control.LoadFromFile(path);
-        }
+        protected override string EditorFactoryGuid => ClangEditorFactory.GuidString;
 
-        #region IVsPersistDocData
+        protected override string EditorName => "CLang Editor";
 
-        public int GetGuidEditorType(out Guid pClassID)
-        {
-            pClassID = new Guid(ClangEditorFactory.GuidString);
-            return VSConstants.S_OK;
-        }
+        protected override string FormatList => "CradleLoader Localization File (*.clang)\n*.clang\n";
 
-        public int IsDocDataDirty(out int pfDirty)
-        {
-            pfDirty = _isDirty ? 1 : 0;
-            return VSConstants.S_OK;
-        }
+        protected override bool IsDocumentDirty => _control.ViewModel.IsDirty;
 
-        public int SetUntitledDocPath(string pszDocDataPath) => VSConstants.S_OK;
+        protected override void LoadDocument(string path, bool isReload) => _control.LoadFromFile(path);
 
-        public int LoadDocData(string pszMkDocument)
-        {
-            LoadFile(pszMkDocument);
-            return VSConstants.S_OK;
-        }
-
-        public int SaveDocData(VSSAVEFLAGS dwSave, out string pbstrMkDocumentNew, out int pfSaveCanceled)
-        {
-            pbstrMkDocumentNew = _filePath;
-            pfSaveCanceled = 0;
-            _control.SaveToFile(_filePath);
-            _isDirty = false;
-            return VSConstants.S_OK;
-        }
-
-        public int Close() => VSConstants.S_OK;
-
-        public int OnRegisterDocData(uint docCookie, IVsHierarchy pHierNew, uint itemidNew) => VSConstants.S_OK;
-
-        public int RenameDocData(uint grfAttribs, IVsHierarchy pHierNew, uint itemidNew, string pszMkDocumentNew)
-        {
-            _filePath = pszMkDocumentNew;
-            return VSConstants.S_OK;
-        }
-
-        public int IsDocDataReloadable(out int pfReloadable)
-        {
-            pfReloadable = 1;
-            return VSConstants.S_OK;
-        }
-
-        public int ReloadDocData(uint grfFlags)
-        {
-            LoadFile(_filePath);
-            return VSConstants.S_OK;
-        }
-
-        #endregion
-
-        #region IPersistFileFormat
-
-        public int GetClassID(out Guid pClassID)
-        {
-            pClassID = new Guid(ClangEditorFactory.GuidString);
-            return VSConstants.S_OK;
-        }
-
-        public int IsDirty(out int pfIsDirty)
-        {
-            pfIsDirty = _isDirty ? 1 : 0;
-            return VSConstants.S_OK;
-        }
-
-        public int InitNew(uint nFormatIndex) => VSConstants.S_OK;
-
-        public int Load(string pszFilename, uint grfMode, int fReadOnly)
-        {
-            LoadFile(pszFilename);
-            return VSConstants.S_OK;
-        }
-
-        public int Save(string pszFilename, int fRemember, uint nFormatIndex)
-        {
-            var path = string.IsNullOrEmpty(pszFilename) ? _filePath : pszFilename;
-            _control.SaveToFile(path);
-            if (fRemember != 0)
-            {
-                _filePath = path;
-                _isDirty = false;
-            }
-            return VSConstants.S_OK;
-        }
-
-        public int SaveCompleted(string pszFilename) => VSConstants.S_OK;
-
-        public int GetCurFile(out string ppszFilename, out uint pnFormatIndex)
-        {
-            ppszFilename = _filePath;
-            pnFormatIndex = FileFormat;
-            return VSConstants.S_OK;
-        }
-
-        public int GetFormatList(out string ppszFormatList)
-        {
-            ppszFormatList = "CradleLoader Localization File (*.clang)\n*.clang\n";
-            return VSConstants.S_OK;
-        }
-
-        #endregion
+        protected override void SaveDocument(string path) => _control.SaveToFile(path);
     }
 }

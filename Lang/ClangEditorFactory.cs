@@ -33,6 +33,7 @@ namespace CradleToolkit.Lang
             out Guid pguidCmdUI,
             out int pgrfCDW)
         {
+            ThreadHelper.ThrowIfNotOnUIThread();
             ppunkDocView = IntPtr.Zero;
             ppunkDocData = IntPtr.Zero;
             pbstrEditorCaption = "";

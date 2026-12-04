@@ -7,10 +7,7 @@ using System.Text;
 
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
-/// <summary>
-/// <see cref="ICuiEmitter"/> 的实现：把 <see cref="CuiTreeWalker"/> 遍历出来的调用
-/// 拼成 .g.cs 里 GetUIWindow/BuildUI 方法体的 C# 源码文本。
-/// </summary>
+/// <summary><see cref="ICuiEmitter"/> 的实现：把 <see cref="CuiTreeWalker"/> 走出来的调用写成 .g.cs 里 GetUIWindow、BuildUI 的方法体。</summary>
 internal sealed class CSharpTextEmitter : ICuiEmitter
 {
     private const string Conv = "global::CradleLoader.UI.CuiConvert";
@@ -28,6 +25,13 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
     private int seq;
     private int blockSeq;
     private int listSeq;
+    private int regionSeq;
+
+    // 画布导航：NavId → 句柄表达式（按钮、容器、面板的局部变量，搜索栏是它的输入框）。
+    private readonly Dictionary<string, string> navHandles = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    // 列表区里的画布、面板每项都建一遍，原版按名字记子面板，同名的清不掉；名字后面接一个计数。
+    private bool usesRegionCounter;
 
     /// <summary>GetUIWindow 的方法体。</summary>
     public string GetUIWindowBody
@@ -125,10 +129,11 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         Line("}");
     }
 
+    // 边框和可取焦点是窗口本身的设置，写在 GetUIWindow 里：接到 ESC 菜单时不调 GetUIWindow，不会改到游戏菜单共用的内容区。
     public void SetFrameType(CuiFrameType frameType)
-        => Line($"designer.getBox().frametype = UiBox.FRAMETYPE.{FrameTypeToEnum(frameType)};");
+        => windowLines.Add($"__window.getBox().frametype = UiBox.FRAMETYPE.{FrameTypeToEnum(frameType)};");
 
-    public void SetFocusable() => Line("designer.Focusable();");
+    public void SetFocusable() => windowLines.Add("__window.Focusable();");
 
     public void AddText(CuiTextParams p)
     {
@@ -153,7 +158,8 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         if (!string.IsNullOrEmpty(p.Name)) props.Add($"name = {NameLit(p.Name)}");
         if (!string.IsNullOrEmpty(p.Title)) props.Add($"title = {StrExpr(p.Title)}");
         if (!string.IsNullOrEmpty(p.Skin)) props.Add($"skin = \"{Esc(p.Skin)}\"");
-        props.Add($"w = {F(p.Width)}");
+        // FullWidth：占满这一行剩下的宽度（列表行一般这样，后面接一个换行）。
+        props.Add($"w = {(p.FullWidth ? "designer.use_w" : F(p.Width))}");
         props.Add($"h = {F(p.Height)}");
         // 勾选框、开关行没绑 Checked 时点一下自己切换（原版 fnAutoCheck，锁住时不切）；绑了由绑定负责。
         if (IsToggleSkin(p.Skin) && !HasBinding(p, "Checked")) props.Add("auto_checking = true");
@@ -162,8 +168,8 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         Place($"designer.addButton({varName})", p, "aBtn", Control.Button);
     }
 
-    // 列表区里的元素每一项都建一遍，同一个名字会重复：原版按名字记块，重名的只记最后一个，
-    // 重建时清不掉前面的（文字块会残留在窗口里）。列表里一律不给名字，让原版按序号自动起名。
+    // 列表区里的元素每项建一遍，名字会重复：原版按名字记块，重名的只记最后一个，重建时清不掉前面的（文字留在窗口里）。
+    // 所以列表里不给名字，原版按序号起名。
     private string NameLit(string name) =>
         items.Count != 0 || string.IsNullOrEmpty(name) ? "\"\"" : "\"" + Esc(name) + "\"";
 
@@ -188,9 +194,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         Line($"designer.addHr({varName});");
     }
 
-    // 原生成器的 AppendStatement 在 switch 之前就无条件 varName = $"__d{seq++}"，
-    // 即使 LineBreak/LineStyle/DefaultLineStyle 用不到这个变量名也照样把序号消耗掉；
-    // 这里同样无条件调用 NextVar() 并丢弃结果，保证后续元素的 __dN 编号跟重构前一致。
+    // 换行、行样式不用变量，也照样占一个 __dN 序号：去掉的话已有 .g.cs 里后面的编号全会变。
     public void Br()
     {
         NextVar();
@@ -200,13 +204,14 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
     public void SetLineAlign(CuiLineAlign align)
     {
         NextVar();
-        Line($"designer.alignx = ALIGN.{LineAlignToEnum(align)};");
+        // 写到最里层还开着的面板上（原版 Designer.alignx 只改它自己那一行，不转给 CurTab）。
+        Line($"designer.CurrentAttachTarget.alignx = ALIGN.{LineAlignToEnum(align)};");
     }
 
     public void SetDefaultLineAlign()
     {
         NextVar();
-        Line("designer.alignx = ALIGN.LEFT;");
+        Line("designer.CurrentAttachTarget.alignx = ALIGN.LEFT;");
     }
 
     public void AddButtonMulti(CuiButtonMultiParams p)
@@ -224,8 +229,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
     {
         string varName = NextVar();
         Line($"var {varName} = new DsnDataChecks {{ name = {NameLit(p.Name)}, keys = {ListLiteral(p.Keys)}, " +
-            // descs 是显示给玩家的说明文字，走 ListExpr；同一行的 keys 是回调返回值用的
-            // 标识符，保持 ListLiteral 不解析。
+            // descs 显示给玩家，可以本地化；keys 是回调收到的标识符，原样写。
             (p.Descs == null ? "" : $"descs = {ListExpr(p.Descs)}, ") +
             $"skin = \"{Esc(p.Skin)}\", w = {F(p.Width)}, h = {F(p.Height)}, scale = {F(p.Scale)}, " +
             $"clms = {p.Columns}, margin_w = {p.MarginW}, margin_h = {p.MarginH}, navi_loop = {p.NaviLoop}, " +
@@ -238,8 +242,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
     {
         string varName = NextVar();
         string radioInit = $"new DsnDataRadio {{ name = {NameLit(p.Name)}, keys = {ListLiteral(p.Keys)}, " +
-            // descs 是显示给玩家的说明文字，走 ListExpr；同一行的 keys 是回调返回值用的
-            // 标识符，保持 ListLiteral 不解析。
+            // descs 显示给玩家，可以本地化；keys 是回调收到的标识符，原样写。
             (p.Descs == null ? "" : $"descs = {ListExpr(p.Descs)}, ") +
             $"skin = \"{Esc(p.Skin)}\", w = {F(p.Width)}, h = {F(p.Height)}, clms = {p.Columns}, scale = {F(p.Scale)}, " +
             $"margin_w = {p.MarginW}, margin_h = {p.MarginH}, def = {p.Def}, " +
@@ -259,7 +262,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
     public void AddSlider(CuiSliderParams p)
     {
         string varName = NextVar();
-        // title 是滑条标题（显示用）；同方法下面的 Adesc_keys 名字即 keys，不在本地化范围内。
+        // title 显示给玩家，可以本地化；Adesc_keys 是键，原样写。
         Line($"var {varName} = new DsnDataSlider {{ name = {NameLit(p.Name)}, title = {StrExpr(p.Title)}, " +
             $"skin = \"{Esc(p.Skin)}\", skin_title = \"{Esc(p.SkinTitle)}\", mn = {F(p.Min)}, mx = {F(p.Max)}, " +
             $"valintv = {F(p.Step)}, w = {F(p.Width)}, h = {F(p.Height)}, def = {F(p.Def)}, " +
@@ -273,7 +276,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
     public void AddInput(CuiInputParams p)
     {
         string varName = NextVar();
-        // def 是输入框初始值（数据，不是标签），保持字面量；label 才是显示给玩家的那行字。
+        // def 是输入框的初始值，原样写；label 显示给玩家，可以本地化。
         Line($"var {varName} = new DsnDataInput {{ name = {NameLit(p.Name)}, def = \"{Esc(p.Def)}\", " +
             $"label = {StrExpr(p.Label)}, skin = \"{Esc(p.Skin)}\", w = {F(p.Width)}, bounds_w = {F(p.BoundsWidth)}, " +
             $"size = {p.FontSize}, h = {F(p.Height)}, max_len = {p.MaxLen}, min = {D(p.Min)}, max = {D(p.Max)}, " +
@@ -314,23 +317,18 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         Line($"var {varName} = new DsnDataImg {{ name = {NameLit(p.Name)}, swidth = {F(p.Width)}, sheight = {F(p.Height)}, " +
             $"stencil_lessequal = {B(p.StencilLessEqual)} }};");
 
-        // MI 之外的 UvRect/scale 不直接填：DsnDataImg 的 UvRect 其实是"纹理像素矩形"、绘制尺寸
-        // 只由 UvRect 尺寸 × scale 决定（跟 swidth/sheight 无关），照字面填只会画出一个 1px 的点。
-        // 换算交给运行时的 CradleLoader.UI.CuiImage.Assign。
+        // UvRect、scale 不直接填：DsnDataImg 的 UvRect 是纹理像素矩形，画出来的大小只看 UvRect × scale（不看 swidth、sheight），
+        // 直接填 0..1 的 Uv 只画出 1 像素。换算在运行时 CradleLoader.UI.CuiImage.Assign 里。
         string imageExpr = null;
         if (!string.IsNullOrEmpty(p.ImageResource))
         {
-            // 资源字段引用（属性面板里选的那个 [CLResource] MImage static 字段）：直接读字段。
-            // CradleLoader.Res 启动时（AutoBindScanner）已经按 [CLResourceFolder] 挂好目录、把 MImage
-            // 填进这个字段。加 global:: 前缀，免得跟 .cui.cs 所在命名空间里的同名类型撞车。
+            // 资源字段（AutoBindScanner 启动时已经填好）：直接读。加 global::，免得和 .cui.cs 命名空间里的同名类型冲突。
             imageExpr = $"global::{p.ImageResource}";
         }
         else if (!string.IsNullOrEmpty(p.ImageSource))
         {
-            // 早期写法（手写 XML 才可能有）：ImageSource 是 CradleLoader.Res 挂载相对路径；modId 用当前
-            // 程序集名——和 AutoBindScanner 用 assembly.GetName().Name 当 modId 的约定保持一致。
-            // 注意它查的是 modId 那张共享挂载表，需要模组自己 Mount/MountDefault 过；自动绑定用的
-            // 是按类分开的表，两者不通。Own.Image 按路径去重缓存，重复 BuildUI 不会重复解码。
+            // 手写的 ImageSource：挂载相对路径，modId 用当前程序集名（同 AutoBindScanner）。查的是 modId 的挂载表，
+            // 要模组自己 Mount/MountDefault 过；自动绑定用的是按类分开的表。Own.Image 按路径缓存，重建界面不重复解码。
             imageExpr = $"global::CradleLoader.CLAPI.Res.For(System.Reflection.Assembly.GetExecutingAssembly().GetName().Name).Own.Image(\"{Esc(p.ImageSource)}\")";
         }
 
@@ -363,6 +361,8 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         string hint = string.IsNullOrEmpty(p.Hint) ? "null" : StrExpr(p.Hint);
         string block = $"__b{blockSeq++}";
         Line($"var {block} = global::CradleLoader.UI.CuiSearchBar.Add(designer, {NameLit(p.Name)}, {hint}, {F(p.Width)});");
+        if (p.NavId != null)
+            navHandles[p.NavId] = block + ".Field";
         if (p.Field != null)
         {
             members.Add($"    public global::CradleLoader.UI.CuiSearchBar {p.Field} {{ get; private set; }}");
@@ -381,7 +381,79 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
                 Line($"__bind.Text({block}.Field, {source}, {property}, () => {Conv}.ToText({value}){(twoWay ? $", __v => {value} = {Conv}.FromText({value}, __v)" : "")});");
             else if (b.Target == "Status")
                 Line($"__bind.Text({block}.Status, {source}, {property}, () => {Conv}.ToText({value}));");
+            else if (b.Target == "Visible")
+                Line($"__bind.Visible({block}, {source}, {property}, () => {Conv}.ToBool({value}));");
         }
+    }
+
+    public void BeginCanvas(CuiRegionParams p) => BeginRegion(p, "Begin");
+
+    public void BeginPanel(CuiRegionParams p) => BeginRegion(p, "BeginPanel");
+
+    private void BeginRegion(CuiRegionParams p, string method)
+    {
+        string handle = $"__c{regionSeq}";
+
+        // 子面板在窗口里按名字记：没名字时按序号起一个；在列表区里每项都建一遍，名字后面接计数，不然重建时清不掉。
+        string baseName = string.IsNullOrWhiteSpace(p.Name) ? (method == "Begin" ? "canvas" : "panel") + regionSeq : p.Name.Trim();
+        string name = "\"" + Esc(baseName) + "\"";
+        if (items.Count != 0)
+        {
+            usesRegionCounter = true;
+            name = $"{name} + \"#\" + (__region++)";
+        }
+
+        regionSeq++;
+        Line($"var {handle} = global::CradleLoader.UI.CuiCanvas.{method}(designer, {name}, {F(p.Width)}, {F(p.Height)}{(p.Scroll ? ", scroll: true" : "")});");
+        if (p.NavId != null)
+            navHandles[p.NavId] = handle;
+
+        if (p.Field != null)
+        {
+            members.Add($"    public Designer {p.Field} {{ get; private set; }}");
+            Line($"{p.Field} = {handle};");
+        }
+
+        if (p.Bindings == null)
+            return;
+
+        usesBinder = true;
+        foreach (CuiBindingSpec b in p.Bindings)
+        {
+            if (b.Target != "Visible")
+                continue;
+
+            (string source, string property, string value) = Resolve(b, b.Target);
+            Line($"__bind.Visible({handle}, {source}, {property}, () => {Conv}.ToBool({value}));");
+        }
+    }
+
+    public void EndRegion() => Line("global::CradleLoader.UI.CuiCanvas.End(designer);");
+
+    public void BeginWindowCanvas() => Line("global::CradleLoader.UI.CuiCanvas.BeginWindow(designer);");
+
+    public void EndWindowCanvas() => Line("global::CradleLoader.UI.CuiCanvas.EndWindow(designer);");
+
+    public void PlaceAt(double x, double y, CuiAnchor anchor)
+    {
+        string anchorArg = anchor == CuiAnchor.TopLeft ? "" : $", global::CradleLoader.UI.CuiAnchor.{anchor}";
+        Line($"global::CradleLoader.UI.CuiCanvas.At(designer, {F(x)}, {F(y)}{anchorArg});");
+    }
+
+    public void Navigate(IReadOnlyList<CuiNavStatement> statements)
+    {
+        foreach (CuiNavStatement s in statements)
+        {
+            string from = Handle(s.From);
+            string direction = "global::CradleLoader.UI.CuiDirection." + s.Direction;
+            Line(s.Kind == CuiNavKind.Block
+                ? $"global::CradleLoader.UI.CuiNavigation.Block({from}, {direction});"
+                : $"global::CradleLoader.UI.CuiNavigation.{s.Kind}({from}, {direction}, {Handle(s.To)});");
+        }
+
+        string Handle(string navId) => navHandles.TryGetValue(navId, out string handle)
+            ? handle
+            : throw new InvalidOperationException($"Internal error: navigation refers to element {navId}, which has no handle.");
     }
 
     public void OnBuildCompleted(string methodName)
@@ -401,6 +473,9 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
 
         if (usesBinder)
             body.Add("var __bind = global::CradleLoader.UI.CuiBinder.Begin(this, designer);");
+
+        if (usesRegionCounter)
+            body.Add("int __region = 0;");
 
         for (int i = 0; i < lines.Count; i++)
         {
@@ -425,7 +500,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
 
     private void Line(string code) => lines.Add(indent + code);
 
-    private static bool NeedsHandle(CuiElementParams p) => p.Field != null || (p.Bindings != null && p.Bindings.Count != 0);
+    private static bool NeedsHandle(CuiElementParams p) => p.Field != null || p.NavId != null || (p.Bindings != null && p.Bindings.Count != 0);
 
     // 放下一个块：要绑定或要生成属性时把返回值存进局部变量，再接绑定。
     private void Place(string addExpr, CuiElementParams p, string fieldType, Control control)
@@ -438,6 +513,8 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
 
         string block = $"__b{blockSeq++}";
         Line($"var {block} = {addExpr};");
+        if (p.NavId != null)
+            navHandles[p.NavId] = block;
         Bind(block, p, fieldType, control);
     }
 
@@ -486,6 +563,9 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
                 case "Description":
                     Line($"__bind.Description({What("ToText")});");
                     break;
+                case "DescriptionColor":
+                    Line($"__bind.DescriptionColor({What("ToColor")});");
+                    break;
                 case "Value":
                     Line($"__bind.Value({What("ToFloat")}{(twoWay ? $", __v => {value} = {Conv}.To({value}, __v)" : "")});");
                     break;
@@ -494,7 +574,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
                     break;
                 case "Command":
                     string argument = parameter == null ? "null" : Resolve(parameter, "CommandParameter").Value;
-                    Line($"__bind.Command({block}, {value}, {argument});");
+                    Line($"__bind.Command({block}, {source}, {property}, () => {value}, {argument});");
                     break;
             }
         }
@@ -561,10 +641,10 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         _ => "LEFT",
     };
 
-    // Designer 里的坐标/尺寸参数大多是 float，double 字面量必须带 f 后缀才能隐式传进去。
+    // 原版的坐标、尺寸大多是 float，字面量带 f。
     private static string F(double value) => value.ToString(CultureInfo.InvariantCulture) + "f";
 
-    // 少数字段是 double（比如 DsnDataInput.min/max），不能带 f 后缀。
+    // 少数字段是 double（比如 DsnDataInput.min、max），不带 f。
     private static string D(double value) => value.ToString(CultureInfo.InvariantCulture);
 
     private static string B(bool value) => value ? "true" : "false";
@@ -573,7 +653,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
 
     /// <summary>
     /// 显示用字符串 → C# 表达式。<c>&amp;&amp;key</c> 生成 <c>global::CradleLoader.CLAPI.Localization.Text("&amp;&amp;key")</c>：
-    /// 先查原版文本表，再查 .clang 注册的文案，都没有时显示 key。调用点在 BuildUI 里，每次重建窗口重新取值，切换语言后下次开窗生效。
+    /// 先查原版文本表，再查 .clang 注册的文案，都没有时显示 key。写在 BuildUI 里，界面重建时重新取（换语言时 CUI 会重建）。
     /// 其余字符串（包括单个 <c>&amp;</c> 开头的）原样生成字面量。判定用 CradleLoader 的 <see cref="LocalizedString"/>，和运行时同一套规则。
     /// </summary>
     private static string StrExpr(string value)
@@ -597,11 +677,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         return "new string[] { " + string.Join(", ", quoted) + " }";
     }
 
-    /// <summary>
-    /// <see cref="ListLiteral"/> 的显示用版本：逐项走 <see cref="StrExpr"/>，所以同一个数组
-    /// 里可以键和字面量混着来（<c>new string[] { global::XX.TX.Get("a"), "B" }</c>）。
-    /// null/空数组同样生成 null，跟 <see cref="ListLiteral"/> 保持一致。
-    /// </summary>
+    /// <summary>显示给玩家的字符串数组：逐项走 <see cref="StrExpr"/>，键和普通文字可以混着写；null 或空数组生成 null。</summary>
     private static string ListExpr(string[] items)
     {
         if (items == null || items.Length == 0)

@@ -11,12 +11,12 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 {
     public class CuiPreviewRenderer : FrameworkElement
     {
-        // 对应真实游戏里大多数窗口实际继承的 nel.UiBoxDesigner.Awake() 覆盖后的 margin_in_lr/margin_in_tb
-        // （dnSpy 反编译 Assembly-CSharp.dll 取得），不是原来瞎猜的 4/28。注意这只是"多数窗口"的近似值：
-        // Designer 基类默认是 28/11，RowBtnMode 模式下是 3/50，编辑器目前没有建模"这个窗口具体用哪种
-        // Designer 子类/模式"这个概念，所以统一按最常见的 UiBoxDesigner 默认值处理。
-        public const double ContentInsetX = 20;
-        public const double ContentInsetY = 30;
+        /// <summary>窗口内容区：排版从哪开始、一行多宽（相对窗口左上角），见 <see cref="CuiCanvasGeometry.WindowContent"/>。</summary>
+        public static (double X, double Y, double Width) ContentFrame(CuiElement window)
+        {
+            Rect content = CuiCanvasGeometry.WindowContent(window);
+            return (content.X, content.Y, content.Width);
+        }
 
         public static readonly DependencyProperty ElementProperty =
             DependencyProperty.Register("Element", typeof(CuiElement), typeof(CuiPreviewRenderer),
@@ -26,8 +26,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             DependencyProperty.Register("SelectedElement", typeof(CuiElement), typeof(CuiPreviewRenderer),
                 new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
-        // 正在编辑的 .cui 的路径（绑定 ViewModel.FilePath）。只用来定位所属项目、把它的
-        // .clang 扫成"键 → 文案"表，好让画布上的 &&mymod_hello 显示成真实文案而不是键名。
+        // 正在编辑的 .cui 的路径（绑定 ViewModel.FilePath）：按它找项目里的 .clang 和图片资源，&&key 预览成文案。
         public static readonly DependencyProperty SourceFilePathProperty =
             DependencyProperty.Register("SourceFilePath", typeof(string), typeof(CuiPreviewRenderer),
                 new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, OnSourceFilePathChanged));
@@ -58,19 +57,11 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         private void RebindCatalogs(string cuiFilePath)
         {
-            if (_clangCatalog != null)
-                _clangCatalog.Changed -= Catalog_Changed;
-            if (_resourceCatalog != null)
-                _resourceCatalog.Changed -= Catalog_Changed;
-
+            Subscribe(false);
             bool hasPath = !string.IsNullOrEmpty(cuiFilePath);
             _clangCatalog = hasPath ? ClangKeyCatalog.ForCuiFile(cuiFilePath) : null;
             _resourceCatalog = hasPath ? CradleResourceCatalog.ForCuiFile(cuiFilePath) : null;
-
-            if (_clangCatalog != null)
-                _clangCatalog.Changed += Catalog_Changed;
-            if (_resourceCatalog != null)
-                _resourceCatalog.Changed += Catalog_Changed;
+            Subscribe(IsLoaded);
         }
 
         // FileSystemWatcher 的回调跑在线程池线程上，不能直接碰 WPF 对象。
@@ -130,24 +121,82 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             InvalidateVisual();
         }
 
+        public CuiPreviewRenderer()
+        {
+            // 点一下预览就拿到键盘焦点：画布里选中的元素用方向键微调。
+            Focusable = true;
+            FocusVisualStyle = null;
+            // 目录是按项目缓存的静态实例：只在显示着的时候订阅，关掉的编辑器不会被它一直引用着。
+            Loaded += (s, e) => Subscribe(true);
+            Unloaded += (s, e) => Subscribe(false);
+        }
+
+        private void Subscribe(bool on)
+        {
+            if (_clangCatalog != null)
+            {
+                _clangCatalog.Changed -= Catalog_Changed;
+                if (on)
+                    _clangCatalog.Changed += Catalog_Changed;
+            }
+
+            if (_resourceCatalog != null)
+            {
+                _resourceCatalog.Changed -= Catalog_Changed;
+                if (on)
+                    _resourceCatalog.Changed += Catalog_Changed;
+            }
+        }
+
         protected override void OnRender(DrawingContext dc)
         {
             base.OnRender(dc);
             if (Element == null) return;
             RenderElement(dc, Element, 0, 0, Element.Width);
+            RenderCanvasOverlay(dc);
+            // 拖动中不报：外面跟着改留白会让预览整体挪动，鼠标底下的元素跟着跑。松手后重画时再报。
+            if (_dragKind == DragKind.None)
+                ReportExtent();
         }
 
-        // windowWidth：所属 Window 的原始 Width，GetEffectiveSize 在拿不到 knownSize 时的兜底会用到。
-        // knownSize：RenderChildrenFlowLayout 传下来的、CuiLineLayout.Compute 已经算好的实际占位尺寸——
-        // 分割线的占位宽度跟着换行光标状态走，跟 elem.Width/Height 无关，也没法在这里重新算一遍，必须
-        // 用 Compute() 当时算出来的那份，否则分割线会跟画出来的行位置对不上。
-        private void RenderElement(DrawingContext dc, CuiElement elem, double x, double y, double windowWidth, Size? knownSize = null)
+        /// <summary>
+        /// 预览画出来的东西占的范围变了（窗口，加上画到窗口外面的元素：按位置放到外面的、比窗口高的流式内容、列表区的示例项）。
+        /// 外面据此加大四周的留白，滚动条能滚到它们，左边、上边超出去的也看得见。坐标相对窗口左上角。
+        /// </summary>
+        public event EventHandler<Rect>? ExtentChanged;
+
+        private Rect _extent = Rect.Empty;
+
+        private void ReportExtent()
+        {
+            var extent = new Rect(0, 0, Math.Max(0, Element.Width), Math.Max(0, Element.Height));
+            foreach (CuiLineInfo line in ComputeWindowLines(Element))
+            {
+                foreach (CuiElement child in line.Elements)
+                {
+                    Size size = line.Sizes.TryGetValue(child, out Size s) ? s : default;
+                    extent.Union(new Rect(line.Positions[child], size));
+                }
+
+                foreach ((CuiElement _, Point at, Size size) in line.Ghosts)
+                    extent.Union(new Rect(at, size));
+            }
+
+            if (extent == _extent)
+                return;
+            _extent = extent;
+            // 在绘制里直接改外面的布局不行，排到后面做。
+            Dispatcher.BeginInvoke(new Action(() => ExtentChanged?.Invoke(this, extent)));
+        }
+
+        // knownSize：排版（CuiLineLayout）算好的尺寸，横线的宽度取决于排在哪一行，这里算不出来；没有时按 windowWidth 估算。
+        private void RenderElement(DrawingContext dc, CuiElement elem, double x, double y, double windowWidth, Size? knownSize = null, bool ghost = false)
         {
             var (effWidth, effHeight) = ResolveSize(elem, windowWidth, knownSize);
             var rect = new Rect(x, y, effWidth, effHeight);
-            var isSelected = elem == SelectedElement;
+            var isSelected = !ghost && elem == SelectedElement;
 
-            if (elem.IsLineSelected)
+            if (elem.IsLineSelected && !ghost)
             {
                 var highlightRect = new Rect(x - 2, y - 2, effWidth + 4, effHeight + 4);
                 dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(40, 255, 200, 0)), null, highlightRect);
@@ -170,10 +219,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 case CuiElementType.Separator:
                     RenderSeparator(dc, rect, isSelected);
                     break;
-                // localizeItems 只对 ButtonMulti 为 true：它画的是 Titles（显示用标题）。
-                // Checks/Radio 这里画的是 Keys（回调返回值用的标识符，不本地化）——它们真正
-                // 会被本地化的 Descs 预览网格里本来就不显示，所以这两个元素在画布上看不出
-                // 本地化效果，属于既有行为。
+                // ButtonMulti 的格子画 Titles（按本地化显示）；Checks/Radio 画 Keys（不本地化），会本地化的 Descs 预览里不画。
                 case CuiElementType.ButtonMulti:
                     RenderGridBox(dc, elem, rect, isSelected, Brushes.CadetBlue, Brushes.LightCyan, elem.Titles, useScale: false, localizeItems: true);
                     break;
@@ -186,8 +232,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 case CuiElementType.Slider:
                     RenderSlider(dc, elem, rect, isSelected);
                     break;
-                // Label 在调用点就地解析，RenderLabeledBox 本身保持中立——下面 Image 那个
-                // 调用点传的是 "🖼 " + elem.Name，绝不能跟着一起被当成本地化键。
+                // 本地化在调用处做（Display），RenderLabeledBox 原样画：Image、Custom 传的不是键。
                 case CuiElementType.Input:
                     RenderLabeledBox(dc, elem, rect, isSelected, Brushes.DimGray, Brushes.White, Display(elem.Label));
                     break;
@@ -204,13 +249,20 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 case CuiElementType.ListEnd:
                     RenderListMarker(dc, elem, rect, isSelected);
                     break;
+                case CuiElementType.CanvasBegin:
+                case CuiElementType.PanelBegin:
+                    RenderRegion(dc, elem, rect, isSelected);
+                    break;
+                case CuiElementType.CanvasEnd:
+                case CuiElementType.PanelEnd:
+                    // 结尾标记在预览里不占地方，范围由开头那个框画出来。
+                    break;
                 case CuiElementType.SearchBar:
                     RenderSearchBar(dc, elem, rect, isSelected);
                     break;
                 case CuiElementType.Custom:
                 {
-                    // 真正的绘制内容来自后端 ICuiCustomControl，编辑器画布画不出来（不会加载/执行后端
-                    // 程序集），只示意占位区域 + 标出选了哪个后端类型（未选则提示未设置）。
+                    // 内容由模组的 ICuiCustomControl 画，编辑器不加载模组程序集：只画占位框，标出选的类型（没选时写名字）。
                     string label = string.IsNullOrEmpty(elem.BackendType)
                         ? "⚙ " + elem.Name
                         : "⚙ " + ShortReference(elem.BackendType);
@@ -220,18 +272,13 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        // knownSize 有值（CuiLineLayout.Compute 已经算好的实际占位尺寸）就直接用，否则退回无状态
-        // 估算。绘制（RenderElement）和命中测试（HitTestElement）必须用同一份取值逻辑，不然点击
-        // 判定范围会跟画出来的方框错位。
+        // 绘制和命中测试共用，点到的范围和画出来的一样：有排版算好的尺寸就用，没有时估算。
         private static (double Width, double Height) ResolveSize(CuiElement elem, double windowWidth, Size? knownSize)
             => knownSize.HasValue
                 ? (knownSize.Value.Width, knownSize.Value.Height)
                 : CuiLineLayout.GetEffectiveSize(elem, windowWidth);
 
-        // WPF 的 Pen 描边是"跨骑"在几何轮廓线上画的（一半在框内、一半在框外），直接对声明宽高的 rect
-        // 描边会让画出来的可视宽高比 elem.Width/Height 多出整整一个 Pen.Thickness（左右各多半个）。这里
-        // 统一先把 rect 向内收缩半个描边宽度再画，保证看到的方框宽度跟属性面板里的 Width 严格一致
-        // （比如 NumCounter 设 Width=100，选中态描边 2px，不收缩的话会画成 102px 宽）。
+        // WPF 的描边一半在轮廓外：rect 先往里收半个线宽，看到的方框和 Width、Height 一样大（选中时 2px 描边不收会宽出 2px）。
         private static void DrawBorderedRect(DrawingContext dc, Brush fill, Pen pen, Rect rect)
         {
             if (pen != null)
@@ -247,11 +294,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         private void RenderWindow(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected, double x, double y)
         {
-            // 真机窗口没有标题栏这种 chrome，之前画的那条"Window1"灰色条纯粹是编辑器自己加的
-            // 识别标记，跟真实渲染效果不符，去掉；ContentInsetY 本身是真机 margin_in_tb（内容区
-            // 顶部留白），跟标题栏无关，不能因为去掉标题栏就顺手改掉。
+            // 原版窗口没有标题栏；内容区顶上的留白是原版的 margin_in_tb（见 CuiCanvasGeometry.WindowContent）。
             DrawBorderedRect(dc, WindowFillBrush, new Pen(isSelected ? Brushes.Cyan : Brushes.Gray, isSelected ? 2 : 1), rect);
-            RenderChildrenFlowLayout(dc, elem, x + ContentInsetX, y + ContentInsetY, elem.Width - ContentInsetX * 2, elem.Width);
+            var frame = ContentFrame(elem);
+            RenderChildrenFlowLayout(dc, elem, x + frame.X, y + frame.Y, frame.Width, elem.Width);
         }
 
         private static void RenderLineBreak(DrawingContext dc, Rect rect, bool isSelected)
@@ -261,12 +307,9 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             DrawTextCentered(dc, "↵", rect, Brushes.Gray, 14);
         }
 
-        // "normal"（默认）皮肤按 XX.ButtonSkinNormal.Fine()（dnSpy 反编译 unsafeAssem.dll 取得）复刻：
-        // 按钮本体是两层圆角矩形——阴影层（右下偏移）+ 正面层（左上偏移），圆角半径按钮高的一半，
-        // 因此左右两端是半圆，整体呈"胶囊/药丸"形，不是简单直角矩形。正面层左侧还有一个小菱形
-        // meshicon（游戏里紧贴文字左边那个 ❖ 标记）。真实游戏里这两层颜色随 hover/pushed/checked/
-        // locked 等交互状态变化（见 ButtonSkinNormal.Fine() 的分支），这里只画静态的"未交互"状态；
-        // base_color 字段本身的默认字面量反编译片段里没取到，用截图观察到的米白色近似。
+        // normal（默认）皮肤照原版 XX.ButtonSkinNormal.Fine()：两层圆角矩形（右下偏移的阴影层、左上偏移的正面层），
+        // 圆角半径是高的一半（胶囊形），正面层文字左边有个小菱形图标。原版颜色随悬停、按下、选中、锁定变化，这里只画未交互的样子；
+        // 底色（base_color）用游戏截图里的米白色近似。
         private static readonly Color PillShadowColor = Color.FromArgb(0xDD, 0x89, 0x91, 0xB8);
         private static readonly Color PillFrontColor = Color.FromArgb(0xFF, 0xF5, 0xEF, 0xDD);
         private static readonly Color PillTextColor = Color.FromArgb(0xFF, 0x41, 0x44, 0x5C);
@@ -408,7 +451,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 DrawDiamondGlyph(dc, rect.X + radius * 0.65, rect.Y + rect.Height / 2, glyphHalf, textColor);
             }
 
-            DrawTextCentered(dc, Display(elem.PreviewText), new Rect(rect.X + radius * 0.5, rect.Y, rect.Width - radius * 0.5, rect.Height),
+            DrawTextCentered(dc, Display(elem.PreviewText), new Rect(rect.X + radius * 0.5, rect.Y, Math.Max(0, rect.Width - radius * 0.5), rect.Height),
                 new SolidColorBrush(textColor), Math.Min(12, rect.Height * 0.45));
         }
 
@@ -426,8 +469,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             dc.DrawGeometry(new SolidColorBrush(color), null, geometry);
         }
 
-        // ColorCell 按 XX.ButtonSkinColorCell.Fine() 复刻：外层白色边框方块 + 内层实际颜色的色块
-        // （内缩 4px），没有花纹/圆角——这是当前唯一"皮肤颜色即数据本身"的控件，游戏里也确实这么画。
+        // ColorCell 照原版 XX.ButtonSkinColorCell.Fine()：白色边框方块，里面内缩 4px 是颜色块，没有花纹和圆角。
         private void RenderColorCell(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected)
         {
             DrawBorderedRect(dc, Brushes.White, new Pen(isSelected ? Brushes.Cyan : Brushes.DimGray, isSelected ? 2 : 1), rect);
@@ -448,10 +490,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private static Color ParseRgbaHex(string hex, Color fallback)
             => CuiColor.TryParse(hex, out CuiColor c) ? Color.FromArgb(c.A, c.R, c.G, c.B) : fallback;
 
-        // Color/Size 直接映射预览效果：Color 是 RRGGBBAA hex（默认 "FFFFFFFF"，没设就是白色，
-        // 不是"永远白色"）；Size 对应真机 DsnDataP.size，0 表示"不覆盖、用皮肤默认字号"，这里
-        // 拿不到真机皮肤默认值，退一步用原来写死的 12 当占位（其余大于 0 的值都是用户显式设的
-        // 字号，直接用）。
+        // Color 是 RRGGBBAA（默认 FFFFFFFF，白色）。Size 对应原版 DsnDataP.size，0 是用皮肤的默认字号，预览拿不到那个值，按 12 画。
         private void RenderText(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected)
         {
             var background = ParseRgbaHex(elem.BackgroundColor, Colors.Transparent);
@@ -482,26 +521,42 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         // 列表区的开头和结尾：一条虚线加说明，开头标出绑的是哪个集合；中间的元素运行时按集合逐项各建一遍。
-        private static void RenderListMarker(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected)
+        // 画布、流式面板：虚线框 + 左上角的名字。里面的元素由布局按坐标（画布）或按行（面板）放进来、画在框上面。
+        private static void RenderRegion(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected)
         {
-            dc.DrawRectangle(Brushes.Transparent, isSelected ? new Pen(Brushes.Cyan, 1) { DashStyle = DashStyles.Dash } : null, rect);
-            bool begin = elem.ElementType == CuiElementType.ListBegin;
-            string items = elem.GetBindingBody("Items");
-            string label = begin
-                ? "\u25BE List: " + (items.Length == 0 ? "(Items not bound)" : "{" + items + "}")
-                : "\u25B4 End of list";
-            Brush brush = begin && items.Length == 0 ? Brushes.OrangeRed : Brushes.Goldenrod;
+            bool canvas = elem.ElementType == CuiElementType.CanvasBegin;
+            Brush border = isSelected ? Brushes.Cyan : canvas ? Brushes.SteelBlue : Brushes.SeaGreen;
+            var fill = new SolidColorBrush(canvas ? Color.FromArgb(24, 70, 130, 180) : Color.FromArgb(24, 46, 139, 87));
+            dc.DrawRectangle(fill, new Pen(border, isSelected ? 2 : 1) { DashStyle = DashStyles.Dash }, rect);
+            string label = (canvas ? "\u25A6 Canvas " : "\u2630 Panel ") + elem.Name + (elem.Scroll ? " (scroll)" : "");
             var ft = new FormattedText(label, System.Globalization.CultureInfo.CurrentCulture,
-                FlowDirection.LeftToRight, new Typeface("Segoe UI"), 10, brush, 1.0);
-            double lineY = rect.Y + rect.Height / 2;
-            dc.DrawText(ft, new Point(rect.X + 4, rect.Y + (rect.Height - ft.Height) / 2));
-            dc.DrawLine(new Pen(brush, 1) { DashStyle = DashStyles.Dash }, new Point(rect.X + ft.Width + 10, lineY), new Point(rect.X + rect.Width - 4, lineY));
+                FlowDirection.LeftToRight, new Typeface("Segoe UI"), 9, border, 1.0);
+            dc.DrawText(ft, new Point(rect.X + 3, rect.Y + 2));
         }
 
-        // rect 是 CuiLineLayout.Compute 算出来的有效尺寸（宽=分割线独占那一整行的可用宽度，
-        // 高=LineHeight+MarginBefore+MarginAfter），不能再用 elem.Width/Height——那两个字段跟布局
-        // 无关（真实游戏也不序列化 Separator 的 Width/Height）。宽度不受 Ratio 影响：Ratio 在真机里
-        // 只控制线条的绘制覆盖率，不影响占多少布局空间（见 CuiTreeWalker.cs 的对应注释）。
+        // 列表区的开头、结尾：运行时列表区不换行、不占位置，这里画成一个窄括号（开头"["、结尾"]"），开头上方标出绑的集合。
+        private static void RenderListMarker(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected)
+        {
+            bool begin = elem.ElementType == CuiElementType.ListBegin;
+            string items = elem.GetBindingBody("Items");
+            Brush brush = isSelected ? Brushes.Cyan : begin && items.Length == 0 ? Brushes.OrangeRed : Brushes.Goldenrod;
+            var pen = new Pen(brush, isSelected ? 2 : 1.5);
+            double stem = begin ? rect.Left + 1 : rect.Right - 1;
+            double tick = begin ? rect.Right : rect.Left;
+            dc.DrawLine(pen, new Point(stem, rect.Top), new Point(stem, rect.Bottom));
+            dc.DrawLine(pen, new Point(stem, rect.Top), new Point(tick, rect.Top));
+            dc.DrawLine(pen, new Point(stem, rect.Bottom), new Point(tick, rect.Bottom));
+            if (begin)
+            {
+                string label = "\u00D7 " + (items.Length == 0 ? "(Items not bound)" : "{" + items + "}");
+                var ft = new FormattedText(label, System.Globalization.CultureInfo.CurrentCulture,
+                    FlowDirection.LeftToRight, new Typeface("Segoe UI"), 8, brush, 1.0);
+                dc.DrawText(ft, new Point(rect.Left, rect.Top - ft.Height - 1));
+            }
+        }
+
+        // rect 是 CuiLineLayout 算出来的尺寸（宽 = 横线独占那一行的可用宽度，高 = LineHeight + MarginBefore + MarginAfter），
+        // 不用 elem.Width/Height（横线不用这两个值）。
         private static void RenderSeparator(DrawingContext dc, Rect rect, bool isSelected)
         {
             dc.DrawRectangle(Brushes.Transparent, isSelected ? new Pen(Brushes.Cyan, 1) { DashStyle = DashStyles.Dash } : null, rect);
@@ -509,11 +564,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             dc.DrawLine(new Pen(Brushes.Gray, 1), new Point(rect.X + 4, lineY), new Point(rect.X + rect.Width - 4, lineY));
         }
 
-        // 给"数值/图像"这一类没有内部子结构的控件用的通用预览方块：一个填充+边框的矩形，中间居中显示
-        // 一行说明文字。Button 和 ColorCell 已经按反编译到的真实皮肤绘制逻辑单独实现（见 RenderButton /
-        // RenderColorCell），Input/NumCounter/Image 的皮肤绘制逻辑尚未逐一验证，仍用这个示意矩形占位，
-        // 只换填充色区分类型。ButtonMulti/Checks/Radio 有真实的多项网格排布（见 RenderGridBox），
-        // Slider 有真实的"主滑条+setter"两段式布局（见 RenderSlider），不再用这个占位方块。
+        // Input、Custom 和找不到图片的 Image 用的示意方块：填充加边框，中间一行字（没给时写名字），按类型换填充色。
         private static void RenderLabeledBox(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected, Brush fill, Brush textBrush, string label)
         {
             DrawBorderedRect(dc, fill, new Pen(isSelected ? Brushes.Cyan : Brushes.DimGray, isSelected ? 2 : 1), rect);
@@ -522,14 +573,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// Image：选了资源字段、而且编辑器在磁盘上找得到对应图片文件时画出真实图片；否则退回
-        /// 示意方块，标注选的是哪个资源（或"未设置"）——一眼能区分"没选图"和"选了但文件没找到/
-        /// 解码失败"。
+        /// Image：选了资源、磁盘上找得到图片时画出图片；否则画示意方块，标出选的资源（没选时写名字）。
         /// <para>
-        /// 绘制规则跟运行时 <c>CradleLoader.UI.CuiImage.Assign</c> 一致，两边必须同时改：Uv 是
-        /// 0..1 的归一化值（原点左下，Unity 纹理坐标），先换算成纹理像素矩形裁出源图，再<b>等比</b>
-        /// 缩放到声明的 Width×Height 之内并居中（真机 <c>FillImageBlock</c> 只有一个 <c>scale</c>
-        /// 同时作用于两轴，做不到非等比拉伸），最后乘用户填的 <c>Scale</c>。
+        /// 规则和运行时 <c>CradleLoader.UI.CuiImage.Assign</c> 一样，改的时候两边一起改：Uv 是 0..1（原点左下，Unity 纹理坐标），
+        /// 先裁出源图的那一块，再等比缩放到 Width×Height 之内居中（原版 <c>FillImageBlock</c> 只有一个 <c>scale</c>，不能非等比拉伸），最后乘 <c>Scale</c>。
         /// </para>
         /// </summary>
         private void RenderImage(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected)
@@ -555,8 +602,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 Math.Max(0, destW),
                 Math.Max(0, destH));
 
-            // Scale > 1 时真机会溢出占位框（只被窗口遮罩裁掉），这里同样不裁——裁掉反而会让
-            // 画布显示得比真机"更整齐"，掩盖了溢出这件事。
+            // Scale > 1 时游戏里会超出占位框（只被窗口遮罩裁掉），这里同样不裁。
             dc.DrawImage(source, destRect);
 
             if (isSelected)
@@ -603,11 +649,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return parts.Length <= 2 ? reference : parts[parts.Length - 2] + "." + parts[parts.Length - 1];
         }
 
-        // ButtonMulti/Checks/Radio 的外框（rect）已经是 CuiLineLayout.GetGridContainerSize 按真机
-        // XX.Designer.reboundCarrForBtnMulti 公式算出来的 clms×rows 网格整体尺寸，这里按同一套公式把
-        // 内部每一项摆成小方块，直观显示出真机会有的多行堆叠效果（比如 Columns=1 时纵向堆叠），而不是
-        // 画一个笼统的大方框——这属于排版本身，不是纯样式装饰。useScale 对应 Checks/Radio 有整体
-        // Scale、ButtonMulti 没有（真机 addButtonMultiT 不支持整体缩放）。
+        // ButtonMulti/Checks/Radio：外框是 CuiLineLayout.GetGridContainerSize 按原版 XX.Designer.reboundCarrForBtnMulti 算的 clms×rows 网格，
+        // 这里按同一公式画出每一项。useScale：Checks/Radio 有整体 Scale，ButtonMulti 没有（原版 addButtonMultiT 不支持）。
         private void RenderGridBox(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected, Brush fill, Brush textBrush, string itemsList, bool useScale, bool localizeItems)
         {
             var items = string.IsNullOrWhiteSpace(itemsList) ? new[] { elem.Name } : itemsList.Split(';');
@@ -637,11 +680,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        // NumCounter 的外框（rect）已经是 CuiLineLayout.GetNumCounterEffectiveSize 按真机
-        // BtnContainerNumCounter.initNumCounter 公式算出来的"每位宽度×位数"总宽度，这里按同一个
-        // 位数把 rect 切成一格一格紧贴排列的方块（转轮效果），格子之间没有间距——跟 RenderGridBox
-        // 的网格不一样，必须用 CuiLineLayout.GetNumCounterDigitCount 同一份实现切格子，否则位数
-        // 一多就会跟布局宽度对不上。
+        // NumCounter：外框是 CuiLineLayout.GetNumCounterEffectiveSize 按原版 BtnContainerNumCounter.initNumCounter 算的"每位宽 × 位数"，
+        // 这里切成紧挨着的格子；位数和排版用同一个 GetNumCounterDigitCount，宽度才对得上。
         private static void RenderNumCounter(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected)
         {
             int digitCount = Math.Max(1, CuiLineLayout.GetNumCounterDigitCount(elem));
@@ -656,9 +696,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        // Slider 的外框（rect）已经是 CuiLineLayout.GetSliderEffectiveSize 算出来的"主滑条+间距+setter"
-        // 总宽度，这里按同样的两段式把主滑条和 setter 分开画，而不是一个整体方框——直观显示真机
-        // addSliderCT 会在右侧多出一块数值 setter。skin 为 "invisible" 时主滑条真机会被强制收窄到 1px。
+        // Slider：外框是 CuiLineLayout.GetSliderEffectiveSize 算的"滑条 + 间距 + 数值框"总宽，分两段画（原版 addSliderCT 右边多一块数值框）。
+        // skin 为 invisible 时原版把滑条收窄到 1px。
         private void RenderSlider(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected)
         {
             bool invisible = string.Equals(elem.Skin, "invisible", StringComparison.Ordinal);
@@ -670,29 +709,40 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (!invisible)
                 DrawTextCentered(dc, Display(elem.PreviewText), meterRect, Brushes.PaleGreen, 11);
 
+            // 数值框在游戏里是一行文字的高度（14 号字约 11.67 像素，实测），和滑条上边对齐。
             var setterRect = new Rect(rect.X + meterWidth + CuiLineLayout.ItemSpacingX, rect.Y,
-                Math.Max(0, elem.SetterWidth), rect.Height);
+                Math.Max(0, elem.SetterWidth), Math.Min(rect.Height, CuiLineLayout.EstimateTextHeight("0", CuiLineLayout.DefaultTextSize, -1)));
             dc.DrawRectangle(Brushes.DarkSeaGreen, pen, setterRect);
             DrawTextCentered(dc, elem.Def.ToString(System.Globalization.CultureInfo.InvariantCulture), setterRect, Brushes.White, 10);
         }
 
         private void RenderChildrenFlowLayout(DrawingContext dc, CuiElement parent, double startX, double startY, double maxWidth, double windowWidth)
         {
-            foreach (var line in CuiLineLayout.Compute(parent, startX, startY, maxWidth, windowWidth))
+            foreach (var line in CuiLineLayout.Compute(parent, startX, startY, maxWidth))
+            {
                 foreach (var child in line.Elements)
                 {
                     var pos = line.Positions[child];
                     Size? size = line.Sizes.TryGetValue(child, out var s) ? s : (Size?)null;
                     RenderElement(dc, child, pos.X, pos.Y, windowWidth, size);
                 }
+
+                // 列表区的示例项：淡色、不画选中框，点不到（只看样子和后面元素的位置）。
+                if (line.Ghosts.Count != 0)
+                {
+                    dc.PushOpacity(0.45);
+                    foreach ((CuiElement ghost, Point at, Size size) in line.Ghosts)
+                        RenderElement(dc, ghost, at.X, at.Y, windowWidth, size, ghost: true);
+                    dc.Pop();
+                }
+            }
         }
 
-        // 位置和尺寸要一起传下去：HitTestElement 递归判断子元素命中范围时，分割线之类的尺寸没法脱离
-        // 当时的换行光标状态重新算出来，必须用 Compute() 当次算好的那份（跟 RenderElement 同理）。
-        private static Dictionary<CuiElement, (Point Position, Size Size)> CalculateChildPositions(CuiElement parent, double startX, double startY, double maxWidth, double windowWidth)
+        // 位置和尺寸一起返回：命中测试用排版当时算好的尺寸（同 RenderElement）。
+        private static Dictionary<CuiElement, (Point Position, Size Size)> CalculateChildPositions(CuiElement parent, double startX, double startY, double maxWidth)
         {
             var result = new Dictionary<CuiElement, (Point, Size)>();
-            foreach (var line in CuiLineLayout.Compute(parent, startX, startY, maxWidth, windowWidth))
+            foreach (var line in CuiLineLayout.Compute(parent, startX, startY, maxWidth))
                 foreach (var child in line.Elements)
                 {
                     var size = line.Sizes.TryGetValue(child, out var s) ? s : default;
@@ -705,7 +755,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         {
             if (window == null || window.ElementType != CuiElementType.Window)
                 return new List<CuiLineInfo>();
-            return CuiLineLayout.Compute(window, ContentInsetX, ContentInsetY, window.Width - ContentInsetX * 2, window.Width);
+            var frame = ContentFrame(window);
+            return CuiLineLayout.Compute(window, frame.X, frame.Y, frame.Width);
         }
 
         private static void DrawTextCentered(DrawingContext dc, string text, Rect rect, Brush brush, double size)
@@ -715,10 +766,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             dc.DrawText(ft, new Point(rect.X + (rect.Width - ft.Width) / 2, rect.Y + (rect.Height - ft.Height) / 2));
         }
 
-        // Text 元素自己的 Align（对应真机 XX.ALIGN）跟"这一行在窗口里怎么摆"的 CuiLineAlign 是两个
-        //独立的概念：这个决定文字在 Text 自身 Width×Height 范围内怎么排，之前一直没实现，永远按
-        // DrawText 画在左上角，跟 Align=Center/Right 的效果对不上。Auto 真机是单独一套自动判定
-        // 逻辑（未反编译验证具体规则），这里按 Left 近似处理。
+        // Text 的 Align（原版 XX.ALIGN）：文字在 Text 自己的框里怎么排，和这一行在窗口里怎么摆（CuiLineAlign）无关。Auto 的规则没核实，按 Left 画。
         private static void DrawTextAligned(DrawingContext dc, string text, Rect rect, Brush brush, double size, CuiTextAlign align)
         {
             var ft = new FormattedText(text ?? "", System.Globalization.CultureInfo.CurrentCulture,
@@ -732,12 +780,440 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             dc.DrawText(ft, new Point(tx, rect.Y + (rect.Height - ft.Height) / 2));
         }
 
+        // 画布里的拖动、改尺寸、方向键微调。
+
+        /// <summary>拖动或改尺寸开始（越过 3 像素）时触发：先存一步撤销。</summary>
+        public event EventHandler? EditStarting;
+
+        /// <summary>拖动或改尺寸结束时触发（只在真的动过时）。</summary>
+        public event EventHandler? EditCompleted;
+
+        /// <summary>预览拿着焦点时按方向键：选中的画布元素挪多少（像素，按住 Shift 一次挪一格网格）。</summary>
+        public event EventHandler<Vector>? NudgeRequested;
+
+        private enum DragKind { None, Move, Resize }
+
+        // 改尺寸拖的是哪个把手：位 1 左边、2 上边、4 右边、8 下边。
+        private const int HandleLeft = 1, HandleTop = 2, HandleRight = 4, HandleBottom = 8;
+        private const double HandleSize = 6;
+
+        private DragKind _dragKind;
+        private bool _dragStarted;
+        private int _dragHandle;
+        private Point _dragStartMouse;
+        private CuiElement? _dragTarget;
+
+        // 目标直接放在画布里时是那块画布；流式里的画布、面板（只改尺寸）时为 null。
+        private CuiElement? _dragCanvas;
+
+        // 坐标系的原点（画布内容区左上角，在预览里的位置）和能放东西的大小；流式里的画布、面板以它自己的左上角为原点。
+        private Point _frameOrigin;
+        private Size _frameSize;
+
+        // 拖动开始时的区域：挪动时是一起拖的所有元素的外框，改尺寸时是目标自己。
+        private Rect _dragStartRect;
+
+        // 一起挪的元素（成组时是整组，不成组或按住 Ctrl 时只有目标自己）和它们开始拖时在画布里占的区域。
+        private readonly List<(CuiElement Element, Rect Start)> _dragGroup = new List<(CuiElement Element, Rect Start)>();
+        private readonly List<double> _guideXs = new List<double>();
+        private readonly List<double> _guideYs = new List<double>();
+        private double? _guideX, _guideY;
+
         protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
         {
             base.OnMouseLeftButtonDown(e);
+            Focus();
             var pos = e.GetPosition(this);
-            var hit = HitTestElement(Element, pos, 0, 0, Element?.Width ?? 0);
-            OnElementSelected?.Invoke(this, hit ?? Element);
+            if (Element == null)
+                return;
+
+            var layout = CurrentLayout();
+            if (SelectedElement != null && HandleAt(SelectedElement, layout, pos) is int handle && handle != 0)
+            {
+                BeginDrag(SelectedElement, DragKind.Resize, handle, pos, layout);
+                e.Handled = true;
+                return;
+            }
+
+            CuiElement root = Element;
+            var hit = HitTestElement(root, pos, 0, 0, root.Width);
+            OnElementSelected?.Invoke(this, hit ?? root);
+            // 成组的（一排页签、一列勾选框……）整组一起拖；按住 Ctrl 只拖点到的这一个。
+            bool single = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+            if (hit != null && CuiCanvasGeometry.CanvasOf(root, hit) != null)
+                BeginDrag(hit, DragKind.Move, 0, pos, layout, single);
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            var pos = e.GetPosition(this);
+            if (_dragKind == DragKind.None)
+            {
+                UpdateCursor(pos);
+                return;
+            }
+
+            // 按住 Alt 时不吸附（网格和参考线都不吸）。
+            DragTo(pos, snap: (Keyboard.Modifiers & ModifierKeys.Alt) == 0);
+        }
+
+        /// <summary>拖动中鼠标到了 <paramref name="pos"/>（预览坐标）：挪动或改尺寸。越过 3 像素才算开始拖。</summary>
+        private void DragTo(Point pos, bool snap)
+        {
+            CuiElement? target = _dragTarget;
+            if (target == null)
+                return;
+
+            Vector delta = pos - _dragStartMouse;
+            if (!_dragStarted)
+            {
+                if (Math.Abs(delta.X) < 3 && Math.Abs(delta.Y) < 3)
+                    return;
+                _dragStarted = true;
+                EditStarting?.Invoke(this, EventArgs.Empty);
+            }
+
+            Rect rect = _dragKind == DragKind.Move ? MovedRect(target, delta, snap) : ResizedRect(delta, snap);
+            if (_dragCanvas != null && _dragKind == DragKind.Move)
+            {
+                // 拖的是整组的外框：每个成员挪一样多。
+                Vector moved = rect.TopLeft - _dragStartRect.TopLeft;
+                foreach ((CuiElement member, Rect start) in _dragGroup)
+                    CuiCanvasGeometry.Apply(member, Rect.Offset(start, moved), _frameSize, resize: false);
+            }
+            else if (_dragCanvas != null)
+            {
+                CuiCanvasGeometry.Apply(target, rect, _frameSize, resize: true);
+            }
+            else
+            {
+                target.Width = Math.Round(Math.Max(CuiCanvasGeometry.MinSize, rect.Width));
+                target.Height = Math.Round(Math.Max(CuiCanvasGeometry.MinSize, rect.Height));
+            }
+
+            InvalidateVisual();
+        }
+
+        protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+        {
+            base.OnMouseLeftButtonUp(e);
+            EndDrag();
+        }
+
+        protected override void OnLostMouseCapture(MouseEventArgs e)
+        {
+            base.OnLostMouseCapture(e);
+            EndDrag();
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            double step = (Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? CuiCanvasGeometry.Grid : 1;
+            Vector move = e.Key switch
+            {
+                Key.Left => new Vector(-step, 0),
+                Key.Right => new Vector(step, 0),
+                Key.Up => new Vector(0, -step),
+                Key.Down => new Vector(0, step),
+                _ => default,
+            };
+            if (move == default || Element == null || CuiCanvasGeometry.CanvasOf(Element, SelectedElement) == null)
+                return;
+
+            NudgeRequested?.Invoke(this, move);
+            e.Handled = true;
+        }
+
+        private Dictionary<CuiElement, (Point Position, Size Size)> CurrentLayout()
+            => CalculateChildPositions(Element, ContentFrame(Element).X, ContentFrame(Element).Y, ContentFrame(Element).Width);
+
+        private void BeginDrag(CuiElement target, DragKind kind, int handle, Point mouse, Dictionary<CuiElement, (Point Position, Size Size)> layout, bool single = false)
+        {
+            _dragGroup.Clear();
+            _dragCanvas = CuiCanvasGeometry.CanvasOf(Element, target);
+            if (_dragCanvas != null)
+            {
+                // 按位置布局的窗口：画布就是窗口内容区；预览里窗口画在 (0, 0)。
+                if (_dragCanvas.ElementType == CuiElementType.Window)
+                    _frameOrigin = CuiCanvasGeometry.WindowContent(_dragCanvas).TopLeft;
+                else if (layout.TryGetValue(_dragCanvas, out var canvasPlace))
+                    _frameOrigin = canvasPlace.Position;
+                else
+                    return;
+                _frameSize = CuiCanvasGeometry.InnerSize(_dragCanvas);
+                var members = kind == DragKind.Move && !single ? CuiCanvasGeometry.GroupOf(Element, target) : new List<CuiElement> { target };
+                _dragStartRect = Rect.Empty;
+                foreach (CuiElement member in members)
+                {
+                    Rect start = CuiCanvasGeometry.RectIn(member, _frameSize);
+                    _dragGroup.Add((member, start));
+                    _dragStartRect.Union(start);
+                }
+            }
+            else
+            {
+                // 流式里的画布、面板：位置由流式决定，只能改尺寸。
+                if (kind != DragKind.Resize || !layout.TryGetValue(target, out var place))
+                    return;
+                _frameOrigin = place.Position;
+                _frameSize = new Size(double.PositiveInfinity, double.PositiveInfinity);
+                _dragStartRect = new Rect(0, 0, Math.Max(1, target.Width), Math.Max(1, target.Height));
+            }
+
+            _dragKind = kind;
+            _dragHandle = handle;
+            _dragTarget = target;
+            _dragStartMouse = mouse;
+            _dragStarted = false;
+            CollectGuides();
+            CaptureMouse();
+        }
+
+        private void EndDrag()
+        {
+            if (_dragKind == DragKind.None)
+                return;
+
+            bool started = _dragStarted;
+            _dragKind = DragKind.None;
+            _dragStarted = false;
+            _guideX = _guideY = null;
+            if (IsMouseCaptured)
+                ReleaseMouseCapture();
+            if (started)
+                EditCompleted?.Invoke(this, EventArgs.Empty);
+            InvalidateVisual();
+        }
+
+        // 参考线候选：同一块画布里其它元素的左、中、右和上、中、下，再加画布本身的边和中线。
+        private void CollectGuides()
+        {
+            _guideXs.Clear();
+            _guideYs.Clear();
+            if (_dragCanvas == null)
+                return;
+
+            _guideXs.AddRange(new[] { 0, _frameSize.Width / 2, _frameSize.Width });
+            _guideYs.AddRange(new[] { 0, _frameSize.Height / 2, _frameSize.Height });
+            foreach (var child in CuiCanvasGeometry.DirectChildren(Element, _dragCanvas))
+            {
+                if (child == _dragTarget || _dragGroup.Exists(m => m.Element == child))
+                    continue;
+
+                Rect r = CuiCanvasGeometry.RectIn(child, _frameSize);
+                _guideXs.AddRange(new[] { r.Left, r.Left + r.Width / 2, r.Right });
+                _guideYs.AddRange(new[] { r.Top, r.Top + r.Height / 2, r.Bottom });
+            }
+        }
+
+        // 移动的那几条线里离某条参考线最近、又在吸附距离内的，返回要挪多少；没有时为 null。
+        private static double? SnapToGuides(IEnumerable<double> moving, List<double> guides, out double? guide)
+        {
+            guide = null;
+            double best = double.MaxValue;
+            foreach (double m in moving)
+            {
+                foreach (double g in guides)
+                {
+                    double d = g - m;
+                    if (Math.Abs(d) <= CuiCanvasGeometry.GuideSnap && Math.Abs(d) < Math.Abs(best))
+                    {
+                        best = d;
+                        guide = g;
+                    }
+                }
+            }
+
+            return guide.HasValue ? best : (double?)null;
+        }
+
+        private Rect MovedRect(CuiElement target, Vector delta, bool snap)
+        {
+            var rect = new Rect(_dragStartRect.X + delta.X, _dragStartRect.Y + delta.Y, _dragStartRect.Width, _dragStartRect.Height);
+            _guideX = _guideY = null;
+            if (!snap)
+                return rect;
+
+            double? dx = SnapToGuides(new[] { rect.Left, rect.Left + rect.Width / 2, rect.Right }, _guideXs, out _guideX);
+            double? dy = SnapToGuides(new[] { rect.Top, rect.Top + rect.Height / 2, rect.Bottom }, _guideYs, out _guideY);
+            if (dx.HasValue)
+                rect.X += dx.Value;
+            if (dy.HasValue)
+                rect.Y += dy.Value;
+
+            // 没被参考线吸住的方向按网格吸：吸的是锚点偏移（X、Y），贴右边、下边的元素离边的距离也是整格。
+            if (!dx.HasValue || !dy.HasValue)
+            {
+                Point offset = CuiCanvasGeometry.OffsetFor(target.Anchor, rect, _frameSize);
+                double ox = dx.HasValue ? offset.X : CuiCanvasGeometry.SnapToGrid(offset.X);
+                double oy = dy.HasValue ? offset.Y : CuiCanvasGeometry.SnapToGrid(offset.Y);
+                Point at = CuiNavigationPlanner.TopLeft(target.Anchor, ox, oy, rect.Width, rect.Height, _frameSize.Width, _frameSize.Height);
+                rect = new Rect(at, rect.Size);
+            }
+
+            return rect;
+        }
+
+        private Rect ResizedRect(Vector delta, bool snap)
+        {
+            double left = _dragStartRect.Left, top = _dragStartRect.Top, right = _dragStartRect.Right, bottom = _dragStartRect.Bottom;
+            _guideX = _guideY = null;
+            double SnapEdge(double edge, List<double> guides, ref double? guideHit)
+            {
+                if (!snap)
+                    return edge;
+                double? d = SnapToGuides(new[] { edge }, guides, out double? g);
+                if (d.HasValue)
+                {
+                    guideHit = g;
+                    return edge + d.Value;
+                }
+
+                return CuiCanvasGeometry.SnapToGrid(edge);
+            }
+
+            if ((_dragHandle & HandleLeft) != 0)
+                left = SnapEdge(left + delta.X, _guideXs, ref _guideX);
+            if ((_dragHandle & HandleRight) != 0)
+                right = SnapEdge(right + delta.X, _guideXs, ref _guideX);
+            if ((_dragHandle & HandleTop) != 0)
+                top = SnapEdge(top + delta.Y, _guideYs, ref _guideY);
+            if ((_dragHandle & HandleBottom) != 0)
+                bottom = SnapEdge(bottom + delta.Y, _guideYs, ref _guideY);
+
+            double min = CuiCanvasGeometry.MinSize;
+            if (right - left < min)
+            {
+                if ((_dragHandle & HandleLeft) != 0) left = right - min;
+                else right = left + min;
+            }
+
+            if (bottom - top < min)
+            {
+                if ((_dragHandle & HandleTop) != 0) top = bottom - min;
+                else bottom = top + min;
+            }
+
+            return new Rect(left, top, right - left, bottom - top);
+        }
+
+        // 选中元素能拖的把手：画布里能改尺寸的元素，以及流式里的画布、面板（只有右边、下边能拉，左上由流式决定）。
+        private int HandleAt(CuiElement element, Dictionary<CuiElement, (Point Position, Size Size)> layout, Point pos)
+        {
+            foreach ((int handle, Point center) in Handles(element, layout))
+            {
+                if (Math.Abs(pos.X - center.X) <= HandleSize && Math.Abs(pos.Y - center.Y) <= HandleSize)
+                    return handle;
+            }
+
+            return 0;
+        }
+
+        private IEnumerable<(int Handle, Point Center)> Handles(CuiElement element, Dictionary<CuiElement, (Point Position, Size Size)> layout)
+        {
+            if (element == null || Element == null || !CuiCanvasGeometry.CanResize(element) || !layout.TryGetValue(element, out var place))
+                yield break;
+
+            bool inCanvas = CuiCanvasGeometry.CanvasOf(Element, element) != null;
+            if (!inCanvas && !CuiElement.IsRegionBegin(element.ElementType))
+                yield break;
+
+            // 画布里"占满到右边"的元素宽度是算出来的，左右不能拉。
+            bool horizontal = !(element.FullWidth && (element.ElementType == CuiElementType.Text || element.ElementType == CuiElementType.Button));
+            var r = new Rect(place.Position, place.Size);
+            double cx = r.Left + r.Width / 2, cy = r.Top + r.Height / 2;
+            if (inCanvas)
+            {
+                if (horizontal)
+                {
+                    yield return (HandleLeft | HandleTop, r.TopLeft);
+                    yield return (HandleRight | HandleTop, r.TopRight);
+                    yield return (HandleLeft | HandleBottom, r.BottomLeft);
+                    yield return (HandleLeft, new Point(r.Left, cy));
+                    yield return (HandleRight, new Point(r.Right, cy));
+                }
+
+                yield return (HandleTop, new Point(cx, r.Top));
+            }
+
+            if (horizontal)
+            {
+                yield return (HandleRight | HandleBottom, r.BottomRight);
+                yield return (HandleRight, new Point(r.Right, cy));
+            }
+
+            yield return (HandleBottom, new Point(cx, r.Bottom));
+        }
+
+        private void UpdateCursor(Point pos)
+        {
+            if (Element == null)
+                return;
+
+            var layout = CurrentLayout();
+            int handle = SelectedElement != null ? HandleAt(SelectedElement, layout, pos) : 0;
+            Cursor = handle switch
+            {
+                HandleLeft | HandleTop or HandleRight | HandleBottom => Cursors.SizeNWSE,
+                HandleRight | HandleTop or HandleLeft | HandleBottom => Cursors.SizeNESW,
+                HandleLeft or HandleRight => Cursors.SizeWE,
+                HandleTop or HandleBottom => Cursors.SizeNS,
+                _ => null,
+            };
+        }
+
+        // 拖动时：画布里的网格（每 8 像素）、吸附到的参考线；选中元素的改尺寸把手。
+        private void RenderCanvasOverlay(DrawingContext dc)
+        {
+            if (_dragKind != DragKind.None && _dragStarted && _dragCanvas != null)
+            {
+                var frame = new Rect(_frameOrigin, _frameSize);
+                var gridPen = new Pen(new SolidColorBrush(Color.FromArgb(28, 255, 255, 255)), 1);
+                gridPen.Freeze();
+                for (double x = CuiCanvasGeometry.Grid; x < frame.Width; x += CuiCanvasGeometry.Grid)
+                    dc.DrawLine(gridPen, new Point(frame.Left + x, frame.Top), new Point(frame.Left + x, frame.Bottom));
+                for (double y = CuiCanvasGeometry.Grid; y < frame.Height; y += CuiCanvasGeometry.Grid)
+                    dc.DrawLine(gridPen, new Point(frame.Left, frame.Top + y), new Point(frame.Right, frame.Top + y));
+
+                var guidePen = new Pen(Brushes.Magenta, 1);
+                if (_guideX is double gx)
+                    dc.DrawLine(guidePen, new Point(frame.Left + gx, frame.Top), new Point(frame.Left + gx, frame.Bottom));
+                if (_guideY is double gy)
+                    dc.DrawLine(guidePen, new Point(frame.Left, frame.Top + gy), new Point(frame.Right, frame.Top + gy));
+            }
+
+            if (SelectedElement == null || Element == null)
+                return;
+
+            var layout = CurrentLayout();
+
+            // 选中的元素和旁边的连成一组时，虚线框出整组：拖它时整组一起动（按住 Ctrl 只拖它）。
+            List<CuiElement> group = CuiCanvasGeometry.GroupOf(Element, SelectedElement);
+            if (group.Count > 1)
+            {
+                Rect bounds = Rect.Empty;
+                foreach (CuiElement member in group)
+                {
+                    if (layout.TryGetValue(member, out var place))
+                        bounds.Union(new Rect(place.Position, place.Size));
+                }
+
+                if (!bounds.IsEmpty)
+                {
+                    bounds.Inflate(3, 3);
+                    var groupPen = new Pen(Brushes.DodgerBlue, 1) { DashStyle = DashStyles.Dash };
+                    groupPen.Freeze();
+                    dc.DrawRectangle(null, groupPen, bounds);
+                }
+            }
+
+            foreach ((_, Point center) in Handles(SelectedElement, layout))
+            {
+                var box = new Rect(center.X - HandleSize / 2, center.Y - HandleSize / 2, HandleSize, HandleSize);
+                dc.DrawRectangle(Brushes.White, new Pen(Brushes.DodgerBlue, 1), box);
+            }
         }
 
         private CuiElement HitTestElement(CuiElement elem, Point pos, double x, double y, double windowWidth, Size? knownSize = null)
@@ -745,11 +1221,12 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (elem == null) return null;
             var (effWidth, effHeight) = ResolveSize(elem, windowWidth, knownSize);
             var rect = new Rect(x, y, effWidth, effHeight);
-            if (!rect.Contains(pos)) return null;
 
+            // 窗口里的元素可能画在窗口外面（按位置放到了外面、流式内容比窗口高）：先找元素，点没点在窗口里都要找。
             if (elem.ElementType == CuiElementType.Window)
             {
-                var childInfo = CalculateChildPositions(elem, x + ContentInsetX, y + ContentInsetY, elem.Width - ContentInsetX * 2, elem.Width);
+                var frame = ContentFrame(elem);
+                var childInfo = CalculateChildPositions(elem, x + frame.X, y + frame.Y, frame.Width);
                 for (int i = elem.Children.Count - 1; i >= 0; i--)
                 {
                     var child = elem.Children[i];
@@ -758,7 +1235,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     if (hit != null) return hit;
                 }
             }
-            return elem;
+            return rect.Contains(pos) ? elem : null;
         }
 
         protected override Size MeasureOverride(Size availableSize)

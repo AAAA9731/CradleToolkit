@@ -30,7 +30,24 @@ public partial class CmapEditorControl : UserControl
     private float _dragX;
     private float _dragY;
 
-    internal bool IsDirty { get; private set; }
+    private bool _isDirty;
+
+    internal bool IsDirty
+    {
+        get => _isDirty;
+        private set
+        {
+            if (_isDirty == value)
+                return;
+            _isDirty = value;
+            DirtyChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    internal event EventHandler? DirtyChanged;
+
+    /// <summary>"保存"按钮发出，由 <see cref="CmapEditorPane"/> 交给 VS 保存，和 Ctrl+S 一样。</summary>
+    internal event EventHandler? SaveRequested;
 
     public CmapEditorControl()
     {
@@ -504,11 +521,7 @@ public partial class CmapEditorControl : UserControl
         }
     }
 
-    private void Save_Click(object sender, RoutedEventArgs e)
-    {
-        try { SaveFile(); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "CMap Blueprint", MessageBoxButton.OK, MessageBoxImage.Error); }
-    }
+    private void Save_Click(object sender, RoutedEventArgs e) => SaveRequested?.Invoke(this, EventArgs.Empty);
 
     private CmapLayer? SelectedLayer()
         => _selection as CmapLayer ?? (_selection is CmapElement element ? FindLayer(element) : null);

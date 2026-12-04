@@ -10,11 +10,8 @@ using CradleToolkit.Res;
 namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 {
     /// <summary>
-    /// Custom 元素的后端类型选择器：把当前 <c>.cui</c> 所属项目里全部实现了
-    /// <c>CradleLoader.UI.ICuiCustomControl</c> 的具体类型列成一个带搜索框的下拉
-    /// （见 <see cref="CradleCustomControlCatalog"/>），选中的那个完整类型引用存进
-    /// <see cref="CuiElement.BackendType"/>。跟 <see cref="CuiResourcePicker"/> 是同一套
-    /// "自绘按钮 + Popup（搜索框 + 列表）"实现，只是没有缩略图。
+    /// Custom 的类型选择器：列出项目里实现了 <c>CradleLoader.UI.ICuiCustomControl</c> 的类（<see cref="CradleCustomControlCatalog"/>），
+    /// 带搜索，选中的全名存进 <see cref="CuiElement.BackendType"/>。做法同 <see cref="CuiResourcePicker"/>，没有缩略图。
     /// </summary>
     public partial class CuiCustomControlPicker : UserControl
     {
@@ -22,7 +19,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             nameof(SelectedType), typeof(string), typeof(CuiCustomControlPicker),
             new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnSelectedTypeChanged));
 
-        /// <summary>正在编辑的 <c>.cui</c> 路径：用来定位所属项目、拿到那个项目的后端类型清单。</summary>
+        /// <summary>正在编辑的 <c>.cui</c> 路径，按它找项目。</summary>
         public static readonly DependencyProperty SourceFilePathProperty = DependencyProperty.Register(
             nameof(SourceFilePath), typeof(string), typeof(CuiCustomControlPicker),
             new FrameworkPropertyMetadata(null, OnSourceFilePathChanged));
@@ -39,7 +36,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             set => SetValue(SourceFilePathProperty, value);
         }
 
-        /// <summary>只在用户真的在下拉里选了/清空了类型时触发，跟 <see cref="CuiResourcePicker.SelectedReferenceChanged"/> 是同一套约定。</summary>
+        /// <summary>用户在下拉里选了或清空时触发，绑定改值时不触发（同 <see cref="CuiResourcePicker.SelectedReferenceChanged"/>）。</summary>
         public event EventHandler SelectedTypeChanged;
 
         private readonly ObservableCollection<TypeImplementation> _results = new ObservableCollection<TypeImplementation>();
@@ -50,7 +47,22 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
         {
             InitializeComponent();
             ResultList.ItemsSource = _results;
-            Loaded += (s, e) => UpdateDisplay();
+            // 目录是按项目缓存的静态实例：只在显示着的时候订阅，关掉的编辑器不会被它一直引用着。
+            Loaded += (s, e) =>
+            {
+                Subscribe(true);
+                UpdateDisplay();
+            };
+            Unloaded += (s, e) => Subscribe(false);
+        }
+
+        private void Subscribe(bool on)
+        {
+            if (_catalog == null)
+                return;
+            _catalog.Changed -= Catalog_Changed;
+            if (on)
+                _catalog.Changed += Catalog_Changed;
         }
 
         private static void OnSelectedTypeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -67,19 +79,15 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 
         private void RebindCatalog(string cuiFilePath)
         {
-            if (_catalog != null)
-                _catalog.Changed -= Catalog_Changed;
+            Subscribe(false);
 
             _catalog = string.IsNullOrEmpty(cuiFilePath) ? null : CradleCustomControlCatalog.ForCuiFile(cuiFilePath);
 
-            if (_catalog != null)
-                _catalog.Changed += Catalog_Changed;
-
+            Subscribe(IsLoaded);
             UpdateDisplay();
         }
 
-        // FileSystemWatcher 的回调跑在线程池线程上，不能直接碰 WPF 对象。清单本身是惰性重扫的，
-        // 这里只需要让当前显示/展开中的列表重新取一次。
+        // 回调在线程池线程上，切回界面线程重新取清单。
         private void Catalog_Changed(object sender, EventArgs e)
             => Dispatcher.BeginInvoke(new Action(() =>
             {
@@ -88,11 +96,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
                     ApplyFilter();
             }));
 
-        /// <summary>
-        /// 收起状态的显示：能在清单里找到就显示短名；找不到但类型引用非空，说明类型被
-        /// 改名/删了（或者是手写进来的一个还没找到的类名）——原样显示引用并标一个 ⚠，
-        /// 绝不悄悄清掉用户填的值。
-        /// </summary>
+        /// <summary>收起时的显示：清单里有就显示短名；没有（类改名、删了或是手写的）时原样显示并标 ⚠，不清掉填的值。</summary>
         private void UpdateDisplay()
         {
             string qualifiedName = SelectedType ?? "";
@@ -123,8 +127,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             SearchBox.Text = "";
             ApplyFilter();
             SelectCurrentInList();
-            // Popup 刚 Opened 时内容还没进入焦点范围，就地 Focus() 会落空（WPF Popup 的老毛病），
-            // 推到下一拍输入优先级再抢一次。
+            // Popup 刚打开时直接 Focus() 拿不到焦点，排到 Input 优先级再给。
             Dispatcher.BeginInvoke(new Action(() => SearchBox.Focus()), DispatcherPriority.Input);
         }
 
@@ -191,8 +194,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             }
         }
 
-        // 鼠标点选走 PreviewMouseLeftButtonUp 而不是 SelectionChanged：后者在键盘上下键移动高亮时
-        // 也会触发，那样每按一下方向键都会往文档里写一次值。
+        // 点选用 PreviewMouseLeftButtonUp，不用 SelectionChanged：上下键移动高亮也会触发后者，每按一下就写一次值。
         private void ResultList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
             if (ItemUnder(e.OriginalSource as DependencyObject) is TypeImplementation type)

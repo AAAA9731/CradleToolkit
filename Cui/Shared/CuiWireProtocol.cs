@@ -166,6 +166,55 @@ namespace CradleToolkit.Cui.Wire
 
         /// <summary>生成成 code-behind 能直接用的属性，名字是元素的 Name；null 表示不生成。</summary>
         public string Field;
+
+        /// <summary>画布里参与方向键导航的元素的编号（导航语句用它找这个元素的句柄）；不参与时为 null。</summary>
+        public string NavId;
+    }
+
+    /// <summary>画布里控件按哪个角或边对齐（同运行时 CradleLoader.UI.CuiAnchor）：X、Y 是离这个锚点的距离，右、下锚点时往里算。</summary>
+    public enum CuiAnchor
+    {
+        TopLeft,
+        Top,
+        TopRight,
+        Left,
+        Center,
+        Right,
+        BottomLeft,
+        Bottom,
+        BottomRight,
+    }
+
+    /// <summary>窗口的布局方式：流式（原版从左往右、一行一行排）或按位置（整个窗口是一块画布，元素按 X、Y、Anchor 放）。</summary>
+    public enum CuiWindowLayout
+    {
+        Flow,
+        Canvas,
+    }
+
+    /// <summary>画布（CanvasBegin）或流式面板（PanelBegin）。</summary>
+    public sealed class CuiRegionParams : CuiElementParams
+    {
+        public string Name;
+        public double Width;
+        public double Height;
+        public bool Scroll;
+    }
+
+    /// <summary>导航语句：Set 单向（自动导航），Link 双向（手动连线），Block 不导航。From、To 是元素的 NavId。</summary>
+    public sealed class CuiNavStatement
+    {
+        public CuiNavKind Kind;
+        public string From;
+        public string Direction;
+        public string To;
+    }
+
+    public enum CuiNavKind
+    {
+        Set,
+        Link,
+        Block,
     }
 
     /// <summary>SearchBar：一行搜索栏。</summary>
@@ -184,35 +233,6 @@ namespace CradleToolkit.Cui.Wire
     public sealed class CuiListParams
     {
         public CuiBindingSpec Items;
-    }
-
-    /// <summary>CreateWindow 的载荷。</summary>
-    public sealed class CuiCreateWindowParams
-    {
-        public string Name;
-        public double PixelX;
-        public double PixelY;
-        public double Width;
-        public double Height;
-        public int AppearDir;
-        public double AppearLen;
-        public CuiMaskType Mask;
-    }
-
-    public sealed class CuiFrameTypeParams
-    {
-        public CuiFrameType FrameType;
-    }
-
-    public sealed class CuiLineAlignParams
-    {
-        public CuiLineAlign Align;
-    }
-
-    /// <summary>OnBuildCompleted 的载荷：只有一个方法名。</summary>
-    public sealed class CuiMethodNameParams
-    {
-        public string MethodName;
     }
 
     public sealed class CuiTextParams : CuiElementParams
@@ -242,6 +262,9 @@ namespace CradleToolkit.Cui.Wire
         public double Width;
         public double Height;
         public string OnClick;
+
+        /// <summary>宽度占满这一行剩下的宽度（w = designer.use_w），Width 不起作用。</summary>
+        public bool FullWidth;
     }
 
     public sealed class CuiSeparatorParams

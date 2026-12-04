@@ -9,15 +9,8 @@ using System.Windows.Threading;
 namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 {
     /// <summary>
-    /// Image 元素的图片资源选择器：把当前 <c>.cui</c> 所属项目里全部
-    /// <c>[CLResourceFolder]</c> 类里的 <c>[CLResource]</c> <c>MImage</c> static 字段
-    /// 列成一个带搜索框的下拉（见 <see cref="CradleResourceCatalog"/>），选中的那个字段引用
-    /// 存进 <see cref="CuiElement.ImageResource"/>。
-    /// <para>
-    /// 用自绘的"按钮 + Popup（搜索框 + 列表）"而不是原生 <c>ComboBox</c>：原生下拉没有搜索
-    /// 位置，资源一多就只能靠滚；而且这里每一项要显示缩略图 + 挂载路径两行信息，配合键盘
-    /// 上下/回车/Esc 才像个能用的选择器。
-    /// </para>
+    /// Image 的资源选择器：列出项目里的图片资源字段（<see cref="CradleResourceCatalog"/>），选中的引用存进 <see cref="CuiElement.ImageResource"/>。
+    /// 用按钮加 Popup（搜索框、列表）而不是 <c>ComboBox</c>：要能搜索，每项显示缩略图和挂载路径，支持上下键、回车、Esc。
     /// </summary>
     public partial class CuiResourcePicker : UserControl
     {
@@ -25,7 +18,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             nameof(SelectedReference), typeof(string), typeof(CuiResourcePicker),
             new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnSelectedReferenceChanged));
 
-        /// <summary>正在编辑的 <c>.cui</c> 路径：用来定位所属项目、拿到那个项目的资源清单。</summary>
+        /// <summary>正在编辑的 <c>.cui</c> 路径，按它找项目。</summary>
         public static readonly DependencyProperty SourceFilePathProperty = DependencyProperty.Register(
             nameof(SourceFilePath), typeof(string), typeof(CuiResourcePicker),
             new FrameworkPropertyMetadata(null, OnSourceFilePathChanged));
@@ -42,12 +35,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             set => SetValue(SourceFilePathProperty, value);
         }
 
-        /// <summary>
-        /// 只在用户真的在下拉里选了/清空了资源时触发（即 <see cref="Commit"/> 发起的这一次），
-        /// 不包括外部把 <see cref="SelectedReference"/> 设成新值的情况（比如属性面板换了
-        /// SelectedElement）——否则单纯切换选中元素就会被当成"编辑"，把文档误标记为已修改。
-        /// 跟 <see cref="CuiColorPicker.HexRgbaChanged"/> 是同一套约定。
-        /// </summary>
+        /// <summary>用户在下拉里选了或清空时（<see cref="Commit"/>）触发；绑定改 <see cref="SelectedReference"/>（换选元素）时不触发。</summary>
         public event EventHandler SelectedReferenceChanged;
 
         private readonly ObservableCollection<CradleImageResource> _results = new ObservableCollection<CradleImageResource>();
@@ -58,7 +46,22 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
         {
             InitializeComponent();
             ResultList.ItemsSource = _results;
-            Loaded += (s, e) => UpdateDisplay();
+            // 目录是按项目缓存的静态实例：只在显示着的时候订阅，关掉的编辑器不会被它一直引用着。
+            Loaded += (s, e) =>
+            {
+                Subscribe(true);
+                UpdateDisplay();
+            };
+            Unloaded += (s, e) => Subscribe(false);
+        }
+
+        private void Subscribe(bool on)
+        {
+            if (_catalog == null)
+                return;
+            _catalog.Changed -= Catalog_Changed;
+            if (on)
+                _catalog.Changed += Catalog_Changed;
         }
 
         private static void OnSelectedReferenceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -75,19 +78,15 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 
         private void RebindCatalog(string cuiFilePath)
         {
-            if (_catalog != null)
-                _catalog.Changed -= Catalog_Changed;
+            Subscribe(false);
 
             _catalog = string.IsNullOrEmpty(cuiFilePath) ? null : CradleResourceCatalog.ForCuiFile(cuiFilePath);
 
-            if (_catalog != null)
-                _catalog.Changed += Catalog_Changed;
-
+            Subscribe(IsLoaded);
             UpdateDisplay();
         }
 
-        // FileSystemWatcher 的回调跑在线程池线程上，不能直接碰 WPF 对象。清单本身是惰性重扫的，
-        // 这里只需要让当前显示/展开中的列表重新取一次。
+        // 回调在线程池线程上，切回界面线程重新取清单。
         private void Catalog_Changed(object sender, EventArgs e)
             => Dispatcher.BeginInvoke(new Action(() =>
             {
@@ -96,11 +95,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
                     ApplyFilter();
             }));
 
-        /// <summary>
-        /// 收起状态的显示：能在清单里找到就显示缩略图 + 短名；找不到但字段引用非空，说明字段被
-        /// 改名/删了——原样显示引用并标一个 ⚠，绝不悄悄清掉用户填的值（那样用户根本不知道
-        /// 自己的图片什么时候丢的）。
-        /// </summary>
+        /// <summary>收起时的显示：清单里有就显示缩略图和短名；没有（字段改名或删了）时原样显示并标 ⚠，不清掉填的值。</summary>
         private void UpdateDisplay()
         {
             string reference = SelectedReference ?? "";
@@ -137,8 +132,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             SearchBox.Text = "";
             ApplyFilter();
             SelectCurrentInList();
-            // Popup 刚 Opened 时内容还没进入焦点范围，就地 Focus() 会落空（WPF Popup 的老毛病），
-            // 推到下一拍输入优先级再抢一次——否则打开下拉后得先点一下搜索框才能打字。
+            // Popup 刚打开时直接 Focus() 拿不到焦点，排到 Input 优先级再给，打开就能在搜索框里打字。
             Dispatcher.BeginInvoke(new Action(() => SearchBox.Focus()), DispatcherPriority.Input);
         }
 
@@ -191,8 +185,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             }
         }
 
-        // 鼠标点选走 PreviewMouseLeftButtonUp 而不是 SelectionChanged：后者在键盘上下键移动高亮时
-        // 也会触发，那样每按一下方向键都会往文档里写一次值（还会各记一条撤销）。
+        // 点选用 PreviewMouseLeftButtonUp，不用 SelectionChanged：上下键移动高亮也会触发后者，每按一下就写一次值、记一步撤销。
         private void ResultList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
             if (ItemUnder(e.OriginalSource as DependencyObject) is CradleImageResource resource)
@@ -270,7 +263,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
         {
             DropDown.IsOpen = false;
 
-            // 选的就是当前那个：不写值、也不报"改过了"，免得平白多一条撤销记录。
+            // 选的就是当前这个：不写值，不记撤销。
             if (string.Equals(SelectedReference ?? "", reference, StringComparison.Ordinal))
                 return;
 

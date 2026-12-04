@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:CradleToolkit.Cui.CuiVisualEditor"
              xmlns:controls="clr-namespace:CradleToolkit.Cui.CuiVisualEditor.Controls"
+             xmlns:wire="clr-namespace:CradleToolkit.Cui.Wire"
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
              xmlns:dd="urn:gong-wpf-dragdrop"
              Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}"
@@ -115,6 +116,9 @@
         </Style>
 
         <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.CheckBoxTextBrushKey}}"/>
+        </Style>
+        <Style TargetType="RadioButton">
             <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.CheckBoxTextBrushKey}}"/>
         </Style>
 
@@ -355,7 +359,7 @@
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
 
-                <!-- 下拉里的具体条目（新建/打开现有/保存/撤销/重做/应用源代码更改）：
+                <!-- 下拉里的具体条目（撤销/重做/应用源代码更改）：
                      图标列 + 文字列 + 快捷键提示列，选中/hover 时整行换成同一个深灰高亮色。 -->
                 <ControlTemplate x:Key="CuiSubmenuItemTemplate" TargetType="MenuItem">
                     <Border x:Name="Bd" Background="Transparent" Padding="2">
@@ -390,31 +394,7 @@
                     <Setter Property="Foreground" Value="#FFF1F1F1"/>
                     <Setter Property="Template" Value="{StaticResource CuiSubmenuItemTemplate}"/>
                 </Style>
-                <Style TargetType="Separator">
-                    <Setter Property="Template">
-                        <Setter.Value>
-                            <ControlTemplate TargetType="Separator">
-                                <Border Height="1" Background="#FF505050" Margin="4,4"/>
-                            </ControlTemplate>
-                        </Setter.Value>
-                    </Setter>
-                </Style>
             </Menu.Resources>
-            <MenuItem Header="File" Style="{StaticResource CuiTopLevelMenuItemStyle}">
-                <MenuItem Header="New" Click="New_Click" Style="{StaticResource CuiSubmenuItemStyle}">
-                    <MenuItem.Icon>
-                        <Path Data="{x:Static controls:CuiIconCatalog.Plus}" Style="{StaticResource IconPathStyle}"/>
-                    </MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="Open existing" Click="Open_Click" Style="{StaticResource CuiSubmenuItemStyle}"/>
-                <Separator/>
-                <MenuItem Header="Save" Click="Save_Click" Style="{StaticResource CuiSubmenuItemStyle}"
-                          ToolTip="Save the .cui file (when opened as a tool window, VS's Ctrl+S does not save here -- use this item)">
-                    <MenuItem.Icon>
-                        <Path Data="{x:Static controls:CuiIconCatalog.Save}" Style="{StaticResource IconPathStyle}"/>
-                    </MenuItem.Icon>
-                </MenuItem>
-            </MenuItem>
             <MenuItem Header="Edit" Style="{StaticResource CuiTopLevelMenuItemStyle}">
                 <MenuItem Header="Undo" Command="{Binding UndoCommand}" InputGestureText="Ctrl+Z" Style="{StaticResource CuiSubmenuItemStyle}"/>
                 <MenuItem Header="Redo" Command="{Binding RedoCommand}" InputGestureText="Ctrl+Y" Style="{StaticResource CuiSubmenuItemStyle}"/>
@@ -479,20 +459,46 @@
         <Border Grid.Column="2" Grid.Row="0" BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}" BorderThickness="0,0,0,0">
             <DockPanel>
                 <Border DockPanel.Dock="Top" Style="{StaticResource PanelHeaderBorder}">
-                    <TextBlock Text="Preview" Style="{StaticResource PanelHeaderTitle}"/>
+                    <DockPanel LastChildFill="False">
+                        <TextBlock DockPanel.Dock="Left" Text="Preview" Style="{StaticResource PanelHeaderTitle}"/>
+                        <!-- 窗口的布局方式：流式（原版从左往右排）或按位置（整个窗口是一块画布）。切换时现有内容按看到的样子转换，可以撤销。 -->
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0"
+                                    ToolTip="Flow: elements line up left to right like the game's own windows.&#x0a;Position: the whole window is a canvas; drag elements anywhere (X, Y, anchor).&#x0a;Switching converts the current content so it keeps its look (Ctrl+Z undoes it).">
+                            <TextBlock Text="Layout" Style="{StaticResource FieldLabelInline}" Width="Auto" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <RadioButton GroupName="WindowLayout" Content="Flow" IsChecked="{Binding IsFlowLayout, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                            <RadioButton GroupName="WindowLayout" Content="Position" IsChecked="{Binding IsCanvasLayout, Mode=TwoWay}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <!-- 导航视图：画布里拖线连方向键导航（流式布局的导航是原版自动连的，不用编辑）。 -->
+                        <CheckBox DockPanel.Dock="Right" Content="Navigation" IsChecked="{Binding IsNavigationMode, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,18,0"
+                                  ToolTip="Show arrow-key navigation inside canvases instead of the layout: drag from a control's edge dot to another control to link them both ways."/>
+                    </DockPanel>
                 </Border>
+                <Grid>
                 <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="{StaticResource PreviewCanvasBackgroundBrush}">
+                    <ScrollViewer.Style>
+                        <Style TargetType="ScrollViewer">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsNavigationMode}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ScrollViewer.Style>
                     <Canvas x:Name="PreviewCanvas" Width="{Binding RootElement.Width}" Height="{Binding RootElement.Height}"
                             Background="{StaticResource PreviewCanvasBackgroundBrush}" ClipToBounds="False" Margin="44,20,44,20">
                         <local:CuiPreviewRenderer Canvas.Left="0" Canvas.Top="0"
                                                    Element="{Binding RootElement}"
                                                    SelectedElement="{Binding SelectedElement}"
                                                    SourceFilePath="{Binding FilePath}"
-                                                   OnElementSelected="PreviewRenderer_ElementSelected"/>
+                                                   OnElementSelected="PreviewRenderer_ElementSelected"
+                                                   EditStarting="PreviewRenderer_EditStarting"
+                                                   EditCompleted="PreviewRenderer_EditCompleted"
+                                                   NudgeRequested="PreviewRenderer_NudgeRequested"
+                                                   ExtentChanged="PreviewRenderer_ExtentChanged"/>
 
                         <!-- Left: per-line drag/select handles。竖直位置由 LineHandleItemStyle 里
                              绑到 Bounds.Y 的 Canvas.Top 决定，这里的外层 Canvas.Top 必须是 0——
-                             Bounds.Y 本身已经包含了 ContentInsetY，再叠加一次会整体多偏移一个 inset。 -->
+                             Bounds.Y 本身已经包含了窗口内容区顶上的留白，再叠加一次会整体多偏移一次。 -->
                         <ListBox Canvas.Left="-24" Canvas.Top="0"
                                  Width="20" Height="{Binding RootElement.Height}"
                                  Background="Transparent" BorderThickness="0"
@@ -547,6 +553,9 @@
                         </ItemsControl>
                     </Canvas>
                 </ScrollViewer>
+                <local:CuiNavigationView DataContext="{Binding Navigation}"
+                                         Visibility="{Binding DataContext.IsNavigationMode, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}, Converter={StaticResource boolToVisConverter}}"/>
+                </Grid>
             </DockPanel>
         </Border>
 
@@ -591,6 +600,7 @@
                                 <TextBlock Text="Name" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                 <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
                                          TextChanged="Property_Changed"
+                                         GotFocus="NameTextBox_GotFocus"
                                          LostFocus="NameTextBox_LostFocus"/>
                             </DockPanel>
 
@@ -600,7 +610,7 @@
                                 <controls:CuiNumberBox Value="{Binding Width, Mode=TwoWay}" Min="0" ValueChanged="Property_Changed"/>
                             </DockPanel>
                             <DockPanel Margin="0,0,0,6"
-                                       Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowSize}">
+                                       Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowHeight}">
                                 <TextBlock Text="Height" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                 <controls:CuiNumberBox Value="{Binding Height, Mode=TwoWay}" Min="0" ValueChanged="Property_Changed"/>
                             </DockPanel>
@@ -610,6 +620,92 @@
                                 <TextBlock Text="Text" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                 <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
                             </DockPanel>
+
+                            <!-- 画布里的元素：X、Y 是离锚点的距离，Anchor 决定离哪个角或边；不在画布里时整段隐藏。 -->
+                            <StackPanel Visibility="{Binding DataContext.SelectedInCanvas, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource boolToVisConverter}}">
+                                <Border Style="{StaticResource SectionChip}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{x:Static controls:CuiIconCatalog.DragHandle}" Style="{StaticResource IconPathStyle}"/>
+                                        <TextBlock Text="Canvas position" Style="{StaticResource SectionChipText}"/>
+                                    </StackPanel>
+                                </Border>
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock Text="X" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <controls:CuiNumberBox Value="{Binding X, Mode=TwoWay}" ValueChanged="Property_Changed"/>
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock Text="Y" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <controls:CuiNumberBox Value="{Binding Y, Mode=TwoWay}" ValueChanged="Property_Changed"/>
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock Text="Anchor" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <!-- 选中项只跟着元素的锚点走（单向）；用户改了才由 Anchor_SelectionChanged 调 SetAnchor。 -->
+                                    <ComboBox SelectedValue="{Binding Anchor, Mode=OneWay}" SelectedValuePath="Tag" SelectionChanged="Anchor_SelectionChanged">
+                                        <ComboBoxItem Content="TopLeft" Tag="{x:Static wire:CuiAnchor.TopLeft}"/>
+                                        <ComboBoxItem Content="Top" Tag="{x:Static wire:CuiAnchor.Top}"/>
+                                        <ComboBoxItem Content="TopRight" Tag="{x:Static wire:CuiAnchor.TopRight}"/>
+                                        <ComboBoxItem Content="Left" Tag="{x:Static wire:CuiAnchor.Left}"/>
+                                        <ComboBoxItem Content="Center" Tag="{x:Static wire:CuiAnchor.Center}"/>
+                                        <ComboBoxItem Content="Right" Tag="{x:Static wire:CuiAnchor.Right}"/>
+                                        <ComboBoxItem Content="BottomLeft" Tag="{x:Static wire:CuiAnchor.BottomLeft}"/>
+                                        <ComboBoxItem Content="Bottom" Tag="{x:Static wire:CuiAnchor.Bottom}"/>
+                                        <ComboBoxItem Content="BottomRight" Tag="{x:Static wire:CuiAnchor.BottomRight}"/>
+                                    </ComboBox>
+                                </DockPanel>
+                                <TextBlock Text="X and Y are distances from the anchor; changing the anchor keeps the element where it is." Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Button Content="Bring to front" Click="BringToFront_Click" Margin="0,0,6,0"/>
+                                    <Button Content="Send to back" Click="SendToBack_Click"/>
+                                </StackPanel>
+                                <TextBlock Text="Drag to move, drag the handles to resize. Snaps to an 8 px grid and to other elements' edges; hold Alt to place freely. Arrow keys nudge by 1 px (Shift: 8 px)." Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                <TextBlock Text="Tabs, check boxes and radio dots that touch in a row or column (gaps up to 20 px) move as one group, shown with a dashed box. Hold Ctrl while dragging or nudging to move just this one." Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                            </StackPanel>
+
+                            <!-- 画布里能导航的元素：四个方向按键以后去哪（导航视图里拖线改的也是这四项）。 -->
+                            <StackPanel Visibility="{Binding DataContext.SelectedIsNavigationNode, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource boolToVisConverter}}">
+                                <Border Style="{StaticResource SectionChip}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{x:Static controls:CuiIconCatalog.StateFlow}" Style="{StaticResource IconPathStyle}"/>
+                                        <TextBlock Text="Navigation" Style="{StaticResource SectionChipText}"/>
+                                    </StackPanel>
+                                </Border>
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock Text="Up" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <ComboBox Tag="Up" ItemsSource="{Binding DataContext.NavigationChoices, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                              DisplayMemberPath="Label" SelectedValuePath="Value"
+                                              SelectedValue="{Binding NaviUp, Mode=OneWay}" SelectionChanged="Navigation_SelectionChanged"/>
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock Text="Down" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <ComboBox Tag="Down" ItemsSource="{Binding DataContext.NavigationChoices, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                              DisplayMemberPath="Label" SelectedValuePath="Value"
+                                              SelectedValue="{Binding NaviDown, Mode=OneWay}" SelectionChanged="Navigation_SelectionChanged"/>
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock Text="Left" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <ComboBox Tag="Left" ItemsSource="{Binding DataContext.NavigationChoices, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                              DisplayMemberPath="Label" SelectedValuePath="Value"
+                                              SelectedValue="{Binding NaviLeft, Mode=OneWay}" SelectionChanged="Navigation_SelectionChanged"/>
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock Text="Right" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <ComboBox Tag="Right" ItemsSource="{Binding DataContext.NavigationChoices, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                              DisplayMemberPath="Label" SelectedValuePath="Value"
+                                              SelectedValue="{Binding NaviRight, Mode=OneWay}" SelectionChanged="Navigation_SelectionChanged"/>
+                                </DockPanel>
+                                <TextBlock Text="Where each arrow key goes. A link works both ways: Right to B also makes B's Left come back here. Automatic picks the nearest control that way. Turn on Navigation above the preview to see all links and drag new ones." Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                            </StackPanel>
+
+                            <!-- 画布、流式面板的开头：内容超出区域时是否滚动。 -->
+                            <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowRegion}">
+                                <Border Style="{StaticResource SectionChip}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{x:Static controls:CuiIconCatalog.ButtonMulti}" Style="{StaticResource IconPathStyle}"/>
+                                        <TextBlock Text="Canvas / Panel" Style="{StaticResource SectionChipText}"/>
+                                    </StackPanel>
+                                </Border>
+                                <CheckBox Content="Scroll when the content is taller than the area" IsChecked="{Binding Scroll}" Margin="0,0,0,6" Click="Property_Changed"/>
+                            </StackPanel>
 
                             <!-- Window 扩展字段：视图模型（绑定的数据源）、滚动 -->
                             <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowWindowExtra}">
@@ -630,6 +726,24 @@
                                 </DockPanel>
                                 <TextBlock Text="Bindings refer to this class; new .cui files get one automatically." Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                                 <CheckBox Content="Scroll when the content is taller than the window" IsChecked="{Binding Scroll}" Margin="0,0,0,6" Click="Property_Changed"/>
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock Text="Frame" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <!-- 选中项只跟着窗口走（单向）；用户改了才由 FrameType_SelectionChanged 写回，切换选中元素时不算修改。 -->
+                                    <ComboBox SelectedValue="{Binding FrameType, Mode=OneWay}" SelectedValuePath="Tag" SelectionChanged="FrameType_SelectionChanged"
+                                              ToolTip="The window's frame style (the game's UiBox frame types).">
+                                        <ComboBoxItem Content="Main" Tag="{x:Static wire:CuiFrameType.Main}"/>
+                                        <ComboBoxItem Content="None" Tag="{x:Static wire:CuiFrameType.None}"/>
+                                        <ComboBoxItem Content="OneLine" Tag="{x:Static wire:CuiFrameType.OneLine}"/>
+                                        <ComboBoxItem Content="Dark" Tag="{x:Static wire:CuiFrameType.Dark}"/>
+                                        <ComboBoxItem Content="DarkSimple" Tag="{x:Static wire:CuiFrameType.DarkSimple}"/>
+                                        <ComboBoxItem Content="NoOverride" Tag="{x:Static wire:CuiFrameType.NoOverride}"/>
+                                    </ComboBox>
+                                </DockPanel>
+                                <CheckBox Content="Take focus when clicked" IsChecked="{Binding Focusable}" Margin="0,0,0,6" Click="Property_Changed"
+                                          ToolTip="Clicking the window gives it keyboard focus; useful when it's shown next to other windows."/>
+                                <CheckBox Content="Internal class (needed when the view model is internal)" IsChecked="{Binding Internal}" Margin="0,0,0,6" Click="Property_Changed"/>
+                                <CheckBox Content="Register by name at startup" IsChecked="{Binding AutoRegister}" Margin="0,0,0,6" Click="Property_Changed"
+                                          ToolTip="Off when your own code creates the CUIRuntime for this window"/>
                             </StackPanel>
 
                             <!-- Text 扩展字段：对应 DsnDataP -->
@@ -698,9 +812,10 @@
                                     </StackPanel>
                                 </Border>
                                 <CheckBox Content="Vertical" IsChecked="{Binding Vertical}" Margin="0,0,0,6" Click="Property_Changed"/>
-                                <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Ratio (panel width ratio)" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
-                                    <controls:CuiNumberBox Value="{Binding Ratio, Mode=TwoWay}" Min="0" Max="1" Step="0.05" ValueChanged="Property_Changed"/>
+                                <!-- 竖线的长度存在 Height 里（横线占满一行，不用宽高）。 -->
+                                <DockPanel Margin="0,0,0,6" Visibility="{Binding Vertical, Converter={StaticResource boolToVisConverter}}">
+                                    <TextBlock Text="Length" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <controls:CuiNumberBox Value="{Binding Height, Mode=TwoWay}" Min="0" ValueChanged="Property_Changed"/>
                                 </DockPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                     <StackPanel Margin="0,0,10,0">
@@ -748,6 +863,7 @@
                                     </Button>
                                     <TextBox Text="{Binding Skin, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
                                 </DockPanel>
+                                <CheckBox Content="Fill the rest of the row (Width ignored)" IsChecked="{Binding FullWidth}" Margin="0,0,0,6" Click="Property_Changed"/>
                             </StackPanel>
 
                             <!-- SearchBar：运行时 CuiSearchBar -->
@@ -1263,27 +1379,6 @@
                          BorderThickness="0"/>
             </DockPanel>
         </Border>
-
-        <!-- 启动覆盖层：仅 Tool Window 入口显示；新建/打开现有文件后隐藏 -->
-        <Grid x:Name="StartOverlay"
-              Grid.RowSpan="3"
-              Grid.ColumnSpan="5"
-              Panel.ZIndex="100">
-            <Rectangle Fill="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}" Opacity="0.92"/>
-            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                <TextBlock Text="CUI Visual Editor" Style="{StaticResource SectionHeading}" HorizontalAlignment="Center" Margin="0,0,0,4"/>
-                <TextBlock Text="Create a new .cui, or open an existing one to keep editing" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center" Margin="0,0,0,16"/>
-                <Button Content="New"
-                        Width="160"
-                        Height="36"
-                        Click="New_Click"/>
-                <Control Height="12"/>
-                <Button Content="Open existing"
-                        Width="160"
-                        Height="36"
-                        Click="Open_Click"/>
-            </StackPanel>
-        </Grid>
         </Grid>
     </DockPanel>
 </UserControl>

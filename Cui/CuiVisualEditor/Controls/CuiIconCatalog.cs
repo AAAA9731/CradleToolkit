@@ -7,15 +7,8 @@ using System.Windows.Media;
 namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 {
     /// <summary>
-    /// 用来替换编辑器里所有 emoji 图标（💾⚡📝🔲🔳☑🔘🎚⌨🔢🎨🖼✕☰）的极简矢量线性图标集合。
-    /// 全部是 16x16 网格下的描边图形（配合 IconPathStyle 使用，Stroke 由样式统一绑到主题文字色，
-    /// 这里只提供几何形状），不依赖任何本机字体的 emoji 字形——不同机器/字体下不会走样，颜色也能
-    /// 跟着 VS 亮/暗主题的 Foreground 走，emoji 字符做不到这两点。
-    ///
-    /// 每个类型对应的图标都是命名的静态属性（不是只有一个按参数取值的方法），这样 XAML 里固定
-    /// 已知类型的地方（比如属性面板里某个 SectionChip 永远对应 Text 类型）可以直接用
-    /// {x:Static controls:CuiIconCatalog.Text} 取，不需要额外套一层 Binding+Converter；
-    /// 只有工具箱那种"图标由运行时的 Type 值决定"的地方才需要 <see cref="ElementTypeToIconConverter"/>。
+    /// 编辑器的线条图标：16x16 网格的描边几何（配合 IconPathStyle，描边色跟着 VS 主题的文字色），不用 emoji，不看本机字体。
+    /// 每种图标一个静态属性，XAML 里直接 {x:Static controls:CuiIconCatalog.Text}；按元素类型取时用 <see cref="ElementTypeToIconConverter"/>。
     /// </summary>
     public static class CuiIconCatalog
     {
@@ -84,6 +77,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
                 case CuiElementType.ListBegin:
                 case CuiElementType.ListEnd: return ButtonMulti;
                 case CuiElementType.SearchBar: return Search;
+                case CuiElementType.CanvasBegin:
+                case CuiElementType.CanvasEnd:
+                case CuiElementType.PanelBegin:
+                case CuiElementType.PanelEnd: return ButtonMulti;
                 default: return Fallback;
             }
         }

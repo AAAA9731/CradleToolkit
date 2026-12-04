@@ -1,0 +1,234 @@
+<UserControl x:Class="CradleToolkit.Cui.CuiVisualEditor.CuiNavigationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:nodify="https://miroiu.github.io/nodify"
+             xmlns:local="clr-namespace:CradleToolkit.Cui.CuiVisualEditor"
+             xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
+             Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}">
+    <!-- 导航视图：画布里每个能导航的元素一个节点（盖在预览里的元素上），四边各一个连接点；
+         实线是手动连的（双向），虚线是自动找的。从连接点拖到另一个元素上连线。 -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="boolToVis"/>
+        <SolidColorBrush x:Key="ManualBrush" Color="#FFB74D"/>
+        <SolidColorBrush x:Key="AutoBrush" Color="#7FB8E8"/>
+        <SolidColorBrush x:Key="BlockedBrush" Color="#E5484D"/>
+        <SolidColorBrush x:Key="EmptyBrush" Color="#99FFFFFF"/>
+
+        <Style x:Key="NavConnectorStyle" TargetType="nodify:Connector">
+            <Setter Property="Width" Value="11"/>
+            <Setter Property="Height" Value="11"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="ToolTip" Value="{Binding ToolTip}"/>
+            <Setter Property="IsConnected" Value="{Binding IsConnected, Mode=OneWay}"/>
+            <!-- Nodify 的"断开"手势（按住 Alt 点连接点）：这个方向退回自动。 -->
+            <Setter Property="DisconnectCommand" Value="{Binding AutomaticCommand}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="{StaticResource EmptyBrush}"/>
+            <!-- 样式里的右键菜单是各个连接点共用的一个：数据上下文每次打开时取点在哪个连接点上。 -->
+            <Setter Property="ContextMenu">
+                <Setter.Value>
+                    <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                        <MenuItem Header="Stop here (None)" Command="{Binding StopHereCommand}"/>
+                        <MenuItem Header="Automatic" Command="{Binding AutomaticCommand}"/>
+                    </ContextMenu>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <!-- 鼠标移上去时放大的是里面的圆点，不是连接点本身：Nodify 拖线时按鼠标相对连接点的位置算线头，
+                         连接点自己一缩放，线头就只跟着走 1/1.4（拖出去的线比鼠标短）。 -->
+                    <ControlTemplate TargetType="nodify:Connector">
+                        <Grid x:Name="Dot" Background="Transparent" RenderTransformOrigin="0.5,0.5">
+                            <Ellipse Fill="{TemplateBinding Background}" Stroke="{TemplateBinding BorderBrush}" StrokeThickness="1.5"/>
+                            <Path x:Name="Cross" Data="M3,3 L8,8 M8,3 L3,8" Stroke="White" StrokeThickness="1.5" Visibility="Collapsed"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding State}" Value="Blocked">
+                                <Setter TargetName="Cross" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Dot" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="1.4" ScaleY="1.4"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding State}" Value="Manual">
+                    <Setter Property="Background" Value="{StaticResource ManualBrush}"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource ManualBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Auto">
+                    <Setter Property="Background" Value="{StaticResource AutoBrush}"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource AutoBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Blocked">
+                    <Setter Property="Background" Value="{StaticResource BlockedBrush}"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource BlockedBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <!-- 上面一条：怎么操作、上一步的提示、写错的手动导航。 -->
+        <Border DockPanel.Dock="Top" Padding="10,6"
+                Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}"
+                BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}" BorderThickness="0,0,0,1">
+            <StackPanel>
+                <DockPanel>
+                    <CheckBox DockPanel.Dock="Right" Content="Show automatic" IsChecked="{Binding ShowAutomatic}" VerticalAlignment="Top" Margin="12,0,0,0"
+                              Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
+                    <TextBlock TextWrapping="Wrap" Opacity="0.8" FontSize="11"
+                               Text="Drag from a dot to another control to link them both ways (the way back is the opposite key). Solid: linked by you. Dashed: automatic (nearest control that way). Right-click a dot to stop there or go back to automatic (Alt+click a dot also resets it); Alt+click a solid line, or select it and press Delete, to remove it. Right-drag pans, the wheel zooms, Home resets the view."/>
+                </DockPanel>
+                <TextBlock Text="{Binding Message}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"
+                           Visibility="{Binding HasMessage, Converter={StaticResource boolToVis}}"/>
+                <TextBlock Text="{Binding Problems}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="#E5484D"
+                           Visibility="{Binding HasProblems, Converter={StaticResource boolToVis}}"/>
+            </StackPanel>
+        </Border>
+
+        <Grid>
+            <!-- 底下的窗口预览（压暗：窗口是浅色的，连线、连接点盖在上面要看得清）。不用 Nodify 的装饰层：装饰层不跟着缩放
+                 （Nodify 给装饰层反向缩放，让它在屏幕上大小不变），这里直接用编辑器的视口变换，缩放、平移都和节点一致。 -->
+            <Canvas Background="#1B1B1E" ClipToBounds="True" IsHitTestVisible="False">
+                <local:CuiPreviewRenderer Element="{Binding Root}" SourceFilePath="{Binding FilePath}" Opacity="0.45"
+                                          RenderTransform="{Binding ViewportTransform, ElementName=Editor}"/>
+            </Canvas>
+            <nodify:NodifyEditor x:Name="Editor"
+                                 ItemsSource="{Binding Nodes}"
+                                 Connections="{Binding Links}"
+                                 PendingConnection="{Binding PendingLink}"
+                                 SelectedItem="{Binding SelectedNode, Mode=TwoWay}"
+                                 SelectedConnection="{Binding SelectedLink, Mode=TwoWay}"
+                                 CanSelectMultipleItems="False"
+                                 CanSelectMultipleConnections="False"
+                                 DisplayConnectionsOnTop="True"
+                                 GridCellSize="1"
+                                 MinViewportZoom="0.25"
+                                 MaxViewportZoom="4"
+                                 Background="Transparent"
+                                 PreviewKeyDown="Editor_PreviewKeyDown">
+
+                <nodify:NodifyEditor.PendingConnectionTemplate>
+                    <DataTemplate DataType="{x:Type local:CuiNavPendingLink}">
+                        <nodify:PendingConnection StartedCommand="{Binding StartCommand}"
+                                                  CompletedCommand="{Binding FinishCommand}"
+                                                  AllowOnlyConnectors="False" EnablePreview="True"
+                                                  Stroke="{StaticResource ManualBrush}" StrokeThickness="2"/>
+                    </DataTemplate>
+                </nodify:NodifyEditor.PendingConnectionTemplate>
+
+                <nodify:NodifyEditor.ItemContainerStyle>
+                    <Style TargetType="nodify:ItemContainer">
+                        <Setter Property="Location" Value="{Binding Location, Mode=OneWay}"/>
+                        <Setter Property="IsDraggable" Value="False"/>
+                        <!-- 不留边框和内边距：节点的左上角正好在元素的左上角，线的端点（按元素的边算）对得上连接点。
+                             选中的框在节点模板里自己画；选中边框也设成 0，不然 Nodify 选中时按边框粗细把内容往左上挪。 -->
+                        <Setter Property="BorderThickness" Value="0"/>
+                        <Setter Property="Padding" Value="0"/>
+                        <Setter Property="SelectedBorderThickness" Value="0"/>
+                        <Setter Property="BorderBrush" Value="Transparent"/>
+                        <Setter Property="SelectedBrush" Value="#3399FF"/>
+                        <Setter Property="HighlightBrush" Value="{StaticResource ManualBrush}"/>
+                        <Setter Property="ToolTip" Value="{Binding Label}"/>
+                    </Style>
+                </nodify:NodifyEditor.ItemContainerStyle>
+                <nodify:NodifyEditor.ItemTemplate>
+                    <DataTemplate DataType="{x:Type local:CuiNavNodeViewModel}">
+                        <!-- 节点和元素一样大，四个连接点的中心在四条边的中点上。 -->
+                        <Grid Width="{Binding Width}" Height="{Binding Height}">
+                            <!-- 选中、拖线经过时的框自己画（容器的边框设成 0，免得内容跟着边框挪位置）。 -->
+                            <Border Background="#18FFFFFF">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="BorderBrush" Value="#B0FFFFFF"/>
+                                        <Setter Property="BorderThickness" Value="1"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=nodify:ItemContainer}}" Value="True">
+                                                <Setter Property="BorderBrush" Value="#3399FF"/>
+                                                <Setter Property="BorderThickness" Value="2"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding (nodify:PendingConnection.IsOverElement), RelativeSource={RelativeSource AncestorType=nodify:ItemContainer}}" Value="True">
+                                                <Setter Property="BorderBrush" Value="{StaticResource ManualBrush}"/>
+                                                <Setter Property="BorderThickness" Value="2"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                            </Border>
+                            <nodify:Connector DataContext="{Binding Left}" Style="{StaticResource NavConnectorStyle}"
+                                              HorizontalAlignment="Left" VerticalAlignment="Center" Margin="-5.5,0,0,0"/>
+                            <nodify:Connector DataContext="{Binding Up}" Style="{StaticResource NavConnectorStyle}"
+                                              HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-5.5,0,0"/>
+                            <nodify:Connector DataContext="{Binding Right}" Style="{StaticResource NavConnectorStyle}"
+                                              HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,-5.5,0"/>
+                            <nodify:Connector DataContext="{Binding Down}" Style="{StaticResource NavConnectorStyle}"
+                                              HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,-5.5"/>
+                        </Grid>
+                    </DataTemplate>
+                </nodify:NodifyEditor.ItemTemplate>
+
+                <nodify:NodifyEditor.ConnectionTemplate>
+                    <DataTemplate DataType="{x:Type local:CuiNavLinkViewModel}">
+                        <nodify:LineConnection Source="{Binding Source}" Target="{Binding Target}"
+                                               Spacing="0" SourceOffsetMode="None" TargetOffsetMode="None"
+                                               ArrowSize="7,7" ToolTip="{Binding ToolTip}"
+                                               DisconnectCommand="{Binding RemoveCommand}">
+                            <nodify:LineConnection.Style>
+                                <Style TargetType="nodify:LineConnection">
+                                    <Setter Property="Stroke" Value="{StaticResource AutoBrush}"/>
+                                    <Setter Property="Fill" Value="{StaticResource AutoBrush}"/>
+                                    <Setter Property="StrokeThickness" Value="1.5"/>
+                                    <Setter Property="StrokeDashArray" Value="4 3"/>
+                                    <Setter Property="ArrowEnds" Value="End"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding TwoWay}" Value="True">
+                                            <Setter Property="ArrowEnds" Value="Both"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsManual}" Value="True">
+                                            <Setter Property="Stroke" Value="{StaticResource ManualBrush}"/>
+                                            <Setter Property="Fill" Value="{StaticResource ManualBrush}"/>
+                                            <Setter Property="StrokeThickness" Value="2"/>
+                                            <Setter Property="StrokeDashArray" Value="{x:Null}"/>
+                                            <Setter Property="ContextMenu">
+                                                <Setter.Value>
+                                                    <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                                        <MenuItem Header="Remove link" Command="{Binding RemoveCommand}"/>
+                                                    </ContextMenu>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </nodify:LineConnection.Style>
+                        </nodify:LineConnection>
+                    </DataTemplate>
+                </nodify:NodifyEditor.ConnectionTemplate>
+            </nodify:NodifyEditor>
+
+            <!-- 没有画布时：流式布局的导航是原版按行自动连的，这里没东西可编辑。 -->
+            <Border Background="#C01B1B1E">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasCanvas}" Value="False">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="360"
+                           Foreground="#DDFFFFFF"
+                           Text="Navigation is edited inside canvases. This window uses the flow layout and has no canvas, so the arrow keys follow the game's own row-by-row order. Switch Layout to Position, or add a Canvas, to link controls yourself."/>
+            </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>

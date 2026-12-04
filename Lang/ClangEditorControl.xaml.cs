@@ -23,103 +23,24 @@ namespace CradleToolkit.Lang
         // 自己维护一份列表来跟踪由 RebuildLanguageColumns 加进去的列，方便下次重建时精确摘除。
         readonly List<DataGridColumn> languageColumns = new();
 
-        readonly bool isToolWindowHost;
         string searchText = "";
 
-        public ClangEditorControl() : this(isToolWindowHost: false)
+        public ClangEditorControl()
         {
-        }
-
-        public ClangEditorControl(bool isToolWindowHost)
-        {
-            this.isToolWindowHost = isToolWindowHost;
             InitializeComponent();
             DataContext = ViewModel;
 
             ViewModel.Languages.CollectionChanged += Languages_CollectionChanged;
-
-            // 双击 .clang 打开的编辑器（ClangEditorPane）文件是现成的，不需要"新建/打开现有"这一步。
-            if (!isToolWindowHost)
-                HideStartOverlay();
         }
 
-        /// <summary>工具窗口每次被打开时调用：重新显示「新建 / 打开现有」。</summary>
-        public void ShowStartOverlay()
-        {
-            if (isToolWindowHost && StartOverlay != null)
-                StartOverlay.Visibility = Visibility.Visible;
-        }
-
-        public void HideStartOverlay()
-        {
-            if (StartOverlay != null)
-                StartOverlay.Visibility = Visibility.Collapsed;
-        }
+        /// <summary>工具栏上的"保存"：由 <see cref="ClangEditorPane"/> 交给 VS 保存，和 Ctrl+S 一样。</summary>
+        public event EventHandler? SaveRequested;
 
         /// <summary>
-        /// 新建：先让用户定好文件落在哪儿（工具窗口没有 VS 的文档持久化，没有路径就无从保存），
-        /// 写一份空文档到磁盘再按普通流程加载——这样保存、代码生成全都走和"打开现有"完全一样的
-        /// 那条路径。
-        /// </summary>
-        void New_Click(object sender, RoutedEventArgs e)
-        {
-            var dialog = new SaveFileDialog
-            {
-                Title = "New CLang localization file",
-                Filter = "CLang File (*.clang)|*.clang|All files (*.*)|*.*",
-                DefaultExt = ".clang",
-                FileName = "NewLangFile.clang",
-                OverwritePrompt = true,
-            };
-
-            if (ShowFileDialog(dialog) != true) return;
-
-            try
-            {
-                // 已存在就直接打开，不用空文档覆盖掉用户现有的内容（SaveFileDialog 的覆盖提示
-                // 问的是"要不要选这个文件"，这里理解成"就打开它"比清空它更符合预期）。
-                if (!File.Exists(dialog.FileName))
-                    new ClangDocument().Save(dialog.FileName);
-
-                LoadFromFile(dialog.FileName);
-                HideStartOverlay();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Create failed: {ex.Message}", "CLang Editor", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        void Open_Click(object sender, RoutedEventArgs e)
-        {
-            var dialog = new OpenFileDialog
-            {
-                Title = "Open CLang localization file",
-                Filter = "CLang File (*.clang)|*.clang|All files (*.*)|*.*",
-                DefaultExt = ".clang",
-                CheckFileExists = true,
-                Multiselect = false,
-            };
-
-            if (ShowFileDialog(dialog) != true) return;
-
-            try
-            {
-                LoadFromFile(dialog.FileName);
-                HideStartOverlay();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Open failed: {ex.Message}", "CLang Editor", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        /// <summary>
-        /// 这个控件承载在 ToolWindowPane/WindowPane 里，视觉树上没有真正的 Window 祖先，
+        /// 这个控件承载在 VS 的文档窗格里，视觉树上没有真正的 Window 祖先，
         /// 不给 owner 的文件对话框会撞上 Windows 的前台激活保护（窗口建出来了却只在任务栏闪，
         /// 看起来像"点了没反应"）。用承载它的 HwndSource 句柄造一个不可见的占位 Window 当 owner，
-        /// EnsureHandle() 就够了，不需要真的 Show()。细节同
-        /// <c>CuiVisualEditorControl.ShowFileDialog</c>。
+        /// EnsureHandle() 就够了，不需要真的 Show()。
         /// </summary>
         bool? ShowFileDialog(CommonDialog dialog)
         {
@@ -151,10 +72,7 @@ namespace CradleToolkit.Lang
             RebuildLanguageColumns();
         }
 
-        /// <summary>
-        /// 存盘。存完顺手跑一遍代码生成——"保存"就是唯一的动作，不再需要用户记着另外点一下
-        /// "生成类"（Ctrl+S 走 <c>ClangEditorPane.SaveDocData</c> 也会到这儿，两条路一致）。
-        /// </summary>
+        /// <summary>存盘（VS 保存时由 <see cref="ClangEditorPane"/> 调），存完跑一遍代码生成，结果显示在状态栏。</summary>
         public void SaveToFile(string path)
         {
             filePath = path;
@@ -225,21 +143,7 @@ namespace CradleToolkit.Lang
         void Save_Click(object sender, RoutedEventArgs e)
         {
             KeyGrid.CommitEdit(DataGridEditingUnit.Row, true);
-
-            if (string.IsNullOrEmpty(filePath))
-            {
-                ViewModel.StatusMessage = "There is no file yet -- create a .clang first";
-                return;
-            }
-
-            try
-            {
-                SaveToFile(filePath);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Save failed: {ex.Message}", "CLang Editor", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+            SaveRequested?.Invoke(this, EventArgs.Empty);
         }
 
         /// <summary>

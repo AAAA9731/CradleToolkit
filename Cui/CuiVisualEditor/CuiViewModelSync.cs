@@ -177,11 +177,13 @@ internal static class CuiViewModelSync
         if (ClassBody(path, shortName, out int closeBrace) == null)
             throw new InvalidOperationException($"class {shortName} was not found in {Path.GetFileName(path)}.");
 
-        // 类成员的缩进：类声明那一行的缩进再加四格。
-        int lineStart = text.LastIndexOf('\n', closeBrace) + 1;
-        string classIndent = new string(' ', closeBrace - lineStart);
-        string indent = classIndent + "    ";
+        // 类成员的缩进：类声明那一行的缩进再加一级（文件用 Tab 缩进时加一个 Tab，否则四格）。
+        int classLine = text.LastIndexOf('\n', ClassStart(text, shortName)) + 1;
+        string classIndent = new string(text.Skip(classLine).TakeWhile(c => c == ' ' || c == '\t').ToArray());
+        string indent = classIndent + (classIndent.Contains('\t') ? "\t" : "    ");
         string newline = text.Contains("\r\n") ? "\r\n" : "\n";
+        int lineStart = text.LastIndexOf('\n', closeBrace) + 1;
+        bool braceOnOwnLine = text.Substring(lineStart, closeBrace - lineStart).Trim().Length == 0;
 
         string field = FieldName(propertyName, text);
         var sb = new StringBuilder();
@@ -222,9 +224,21 @@ internal static class CuiViewModelSync
                 break;
         }
 
-        string updated = text.Substring(0, lineStart) + sb + text.Substring(lineStart);
-        File.WriteAllText(path, updated, new UTF8Encoding(true));
+        // 右花括号和别的代码在同一行（比如 "class Foo : CuiViewModel { }"）时，新成员放在花括号前面另起的几行里。
+        string updated = braceOnOwnLine
+            ? text.Substring(0, lineStart) + sb + text.Substring(lineStart)
+            : text.Substring(0, closeBrace).TrimEnd(' ', '\t') + newline + sb + classIndent + text.Substring(closeBrace);
+        File.WriteAllText(path, updated, new UTF8Encoding(HasBom(path)));
         return true;
+    }
+
+    static bool HasBom(string path)
+    {
+        byte[] head = new byte[3];
+        using (FileStream stream = File.OpenRead(path))
+        {
+            return stream.Read(head, 0, 3) == 3 && head[0] == 0xEF && head[1] == 0xBB && head[2] == 0xBF;
+        }
     }
 
     static string CommandMethodName(string propertyName)
@@ -241,8 +255,8 @@ internal static class CuiViewModelSync
         return camel;
     }
 
-    static bool IsKeyword(string name) => name is "string" or "object" or "bool" or "int" or "float" or "double" or "event" or "class"
-        or "default" or "new" or "this" or "base" or "value" or "params" or "checked" or "fixed" or "lock" or "operator" or "out" or "ref";
+    // value 在 setter 里是参数名，字段也不能叫它。
+    static bool IsKeyword(string name) => CSharpLiteral.IsKeyword(name) || name == "value";
 
     static int ClassStart(string text, string shortName)
     {
@@ -250,14 +264,19 @@ internal static class CuiViewModelSync
         return match.Success ? match.Index : -1;
     }
 
-    // 类的花括号里面的内容；closeBrace 是类的右花括号位置。按花括号配对找，跳过字符串、字符和注释。
     static string ClassBody(string path, string shortName, out int closeBrace)
     {
         closeBrace = -1;
-        if (!File.Exists(path))
-            return null;
+        return File.Exists(path) ? ClassBodyOf(File.ReadAllText(path), shortName, out closeBrace) : null;
+    }
 
-        string text = File.ReadAllText(path);
+    /// <summary>
+    /// <paramref name="text"/> 里 class <paramref name="shortName"/> 花括号里面的内容，<paramref name="closeBrace"/> 是类的右花括号位置；
+    /// 找不到时为 null。按花括号配对找，跳过字符串、字符和注释。
+    /// </summary>
+    internal static string ClassBodyOf(string text, string shortName, out int closeBrace)
+    {
+        closeBrace = -1;
         int start = ClassStart(text, shortName);
         if (start < 0)
             return null;

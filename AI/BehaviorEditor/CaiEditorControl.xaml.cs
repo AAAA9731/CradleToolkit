@@ -17,7 +17,6 @@ namespace CradleToolkit.AI.BehaviorEditor;
 public partial class CaiEditorControl : UserControl
 {
     readonly CaiEditorViewModel viewModel = new CaiEditorViewModel();
-    string? path;
 
     public CaiEditorControl()
     {
@@ -30,9 +29,19 @@ public partial class CaiEditorControl : UserControl
     public bool IsDirty => viewModel.IsDirty;
     public event EventHandler? DirtyChanged;
 
+    /// <summary>"保存"按钮发出，由 <see cref="CaiEditorPane"/> 交给 VS 保存，和 Ctrl+S 一样。</summary>
+    public event EventHandler? SaveRequested;
+
+    public bool CanUndo => viewModel.CanUndo;
+    public bool CanRedo => viewModel.CanRedo;
+    public void Undo() => viewModel.Undo();
+    public void Redo() => viewModel.Redo();
+
+    /// <summary>结构有错误时不能存盘，返回原因；能存时为 null。</summary>
+    public string? SaveBlockedReason => viewModel.CanSave ? null : "Fix the .cai structural errors before saving.";
+
     public void LoadFile(string filePath)
     {
-        path = filePath;
         CaiDocument document;
         if (!File.Exists(filePath) || new FileInfo(filePath).Length == 0)
             document = CaiEditorViewModel.CreateNew(Path.GetFileNameWithoutExtension(filePath));
@@ -42,19 +51,10 @@ public partial class CaiEditorControl : UserControl
         RefreshJsonEditors();
     }
 
-    public bool TrySaveFile(string filePath)
+    public void SaveFile(string filePath)
     {
-        if (string.IsNullOrWhiteSpace(filePath)) return false;
-        if (!viewModel.CanSave)
-        {
-            MessageBox.Show("Fix the .cai structural errors before saving.", "CradleLoader AI Tree",
-                MessageBoxButton.OK, MessageBoxImage.Warning);
-            return false;
-        }
         CaiJson.Save(filePath, viewModel.Document);
-        path = filePath;
-        viewModel.ClearDirty();
-        return true;
+        viewModel.MarkSaved();
     }
 
     void RefreshJsonEditors()
@@ -84,7 +84,7 @@ public partial class CaiEditorControl : UserControl
     void AutoLayout_Click(object sender, RoutedEventArgs e) => viewModel.AutoLayout();
     void Undo_Click(object sender, RoutedEventArgs e) => viewModel.Undo();
     void Redo_Click(object sender, RoutedEventArgs e) => viewModel.Redo();
-    void Save_Click(object sender, RoutedEventArgs e) { if (path != null) TrySaveFile(path); }
+    void Save_Click(object sender, RoutedEventArgs e) => SaveRequested?.Invoke(this, EventArgs.Empty);
 
     void Node_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -312,11 +312,13 @@ public sealed class CaiEditorViewModel : NotifyObject
         Rebuild();
     }
 
-    public void ClearDirty()
+    public bool CanUndo => undo.Count > 0;
+    public bool CanRedo => redo.Count > 0;
+
+    /// <summary>存盘之后调：只清脏标记，撤销记录留着。</summary>
+    public void MarkSaved()
     {
         IsDirty = false;
-        undo.Clear();
-        redo.Clear();
         DirtyChanged?.Invoke(this, EventArgs.Empty);
     }
 

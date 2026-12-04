@@ -10,10 +10,8 @@ using System.Windows.Controls;
 namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 {
     /// <summary>
-    /// 单行数据：Primary（单列模式下的唯一值，配对模式下的 Key）+ Secondary（配对模式下的 Desc）。
-    /// 每次 Primary/Secondary 变化都直接回调 <see cref="_onChanged"/>——不用订阅/退订
-    /// PropertyChanged 事件（ObservableCollection.Clear() 触发的 Reset 动作不带 OldItems，
-    /// 没法在那种情况下正确退订，索性从一开始就不用事件，构造时把回调传进来最简单可靠）。
+    /// 一行：Primary（单列时的值，配对时的 Key）、Secondary（配对时的 Desc）。改了直接调 <see cref="_onChanged"/>，
+    /// 不订阅 PropertyChanged：ObservableCollection.Clear() 发的 Reset 不带 OldItems，退订不了。
     /// </summary>
     public partial class CuiStringListRow : ObservableObject
     {
@@ -36,10 +34,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
     }
 
     /// <summary>
-    /// 替换 Titles/Keys/Descs/DescKeys 这几个 `;` 分隔字符串字段的裸 TextBox：拆成一行一项的
-    /// 可拖拽排序列表。<see cref="ItemsText"/> 是主列（单列模式下唯一列，配对模式下是 Key）；
-    /// <see cref="SecondaryItemsText"/> 只在 <see cref="IsPaired"/>=true 时使用（比如 Checks/Radio
-    /// 的 Keys+Descs 是按下标一一对应的两个数组，必须一起排序，不能分开编辑）。
+    /// Titles、Keys、Descs、DescKeys 这些 ";" 分隔的字段：一行一项，可以拖动排序。<see cref="ItemsText"/> 是主列（配对时是 Key）；
+    /// <see cref="IsPaired"/> 时还有 <see cref="SecondaryItemsText"/>（Checks、Radio 的 Keys 和 Descs 按下标对应，一起排序）。
     /// </summary>
     public partial class CuiStringListEditor : UserControl
     {
@@ -90,9 +86,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             set => SetValue(SecondaryCaptionProperty, value);
         }
 
-        /// <summary>只在用户真的增删/编辑/拖拽重排了某一行时触发，外部整体重灌列表（比如切换了
-        /// SelectedElement）不算——跟 CuiNumberBox.ValueChanged / CuiColorPicker.HexRgbaChanged
-        /// 是同一个原则，避免单纯切换选中就把文档误标记为已修改。</summary>
+        /// <summary>用户增删、编辑、拖动某一行时触发；绑定整体换列表（换选元素）时不触发。</summary>
         public event EventHandler ListChanged;
 
         private readonly ObservableCollection<CuiStringListRow> _rows = new ObservableCollection<CuiStringListRow>();

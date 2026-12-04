@@ -6,14 +6,8 @@ using CradleToolkit.Res;
 namespace CradleToolkit.Cui.CuiVisualEditor
 {
     /// <summary>
-    /// 编辑器专用的"项目里有哪些自定义控件后端类型"清单：把某个 <c>.cui</c> 所属项目里全部 <c>.cs</c>
-    /// 扫一遍，找出实现了 <c>CradleLoader.UI.ICuiCustomControl</c> 的具体类型，供 Custom 元素的
-    /// BackendType 下拉框选择——避免用户手填类型全名时漏写命名空间、导致生成代码里
-    /// <c>new global::Xxx()</c> 编译不过（不是自己写的名字，是编辑器直接抄源码里扫到的引用）。
-    /// <para>
-    /// 跟 <see cref="CradleResourceCatalog"/> 是同一个思路，也复用同一个共享扫描器
-    /// <see cref="CSharpResourceScanner"/>：文本扫描 + 花括号配对，不接 Roslyn 工作区。
-    /// </para>
+    /// 项目里实现了 <c>CradleLoader.UI.ICuiCustomControl</c> 的类（编辑器用），给 Custom 的 BackendType 下拉框选，
+    /// 免得手填时漏了命名空间、生成的 <c>new global::Xxx()</c> 编译不过。扫描同 <see cref="CradleResourceCatalog"/>（<see cref="CSharpResourceScanner"/>）。
     /// </summary>
     internal sealed class CradleCustomControlCatalog
     {
@@ -30,7 +24,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private Dictionary<string, TypeImplementation> _byQualifiedName;
         private FileSystemWatcher _watcher;
 
-        /// <summary>扫描结果失效（有 <c>.cs</c> 被增删改）时触发，供下拉框重取。</summary>
+        /// <summary>扫描结果失效（有 <c>.cs</c> 被增删改）时触发，在线程池线程上。</summary>
         public event EventHandler Changed;
 
         private CradleCustomControlCatalog(string rootDir)
@@ -38,10 +32,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             _rootDir = rootDir;
         }
 
-        /// <summary>
-        /// 取某个 <c>.cui</c> 对应的后端类型清单。路径为空、或定位不到任何目录时返回一份永远为空的
-        /// 清单——下拉框会显示"没有找到类型"，不会报错。
-        /// </summary>
+        /// <summary><c>.cui</c> 所在项目的类型清单；路径为空或找不到项目目录时返回空清单。</summary>
         public static CradleCustomControlCatalog ForCuiFile(string cuiFilePath)
         {
             string root = CuiProjectLocator.ResolveProjectDir(cuiFilePath);
@@ -64,7 +55,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         /// <summary>按 <see cref="TypeImplementation.DisplayName"/> 排好序的全部后端类型。</summary>
         public IReadOnlyList<TypeImplementation> Types => EnsureScanned().Types;
 
-        /// <summary>按完整引用（<c>.cui</c> 里存的那个字符串）查回条目。查不到返回 false。</summary>
+        /// <summary>按全名（<c>.cui</c> 里存的字符串）找条目；找不到时返回 false。</summary>
         public bool TryGet(string qualifiedName, out TypeImplementation type)
         {
             type = null;
@@ -124,7 +115,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 }
                 catch
                 {
-                    // 单个文件读不了/解析炸了只跳过它，不影响其它文件。
+                    // 读不了或解析出错的文件跳过。
                 }
             }
 
@@ -132,7 +123,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return result;
         }
 
-        /// <summary>挂一个只置脏、不做解析的监视器，跟 <see cref="CradleResourceCatalog"/> 是同一套约定。</summary>
+        /// <summary>挂文件监视器，同 <see cref="CradleResourceCatalog"/>。</summary>
         private void EnsureWatcher()
         {
             if (_watcher != null || _rootDir == null)

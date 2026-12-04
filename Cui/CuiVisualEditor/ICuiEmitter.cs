@@ -1,4 +1,5 @@
 using CradleToolkit.Cui.Wire;
+using System.Collections.Generic;
 
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
@@ -24,6 +25,27 @@ internal interface ICuiEmitter
     void BeginList(CuiListParams p);
 
     void EndList();
+
+    /// <summary>CanvasBegin：之后到 <see cref="EndRegion"/> 之间的元素按坐标放（运行时 CuiCanvas.Begin）。</summary>
+    void BeginCanvas(CuiRegionParams p);
+
+    /// <summary>PanelBegin：一块流式面板（运行时 CuiCanvas.BeginPanel）。</summary>
+    void BeginPanel(CuiRegionParams p);
+
+    /// <summary>Window.Layout=Canvas：整个窗口按位置放（运行时 CuiCanvas.BeginWindow），在所有元素之前。</summary>
+    void BeginWindowCanvas();
+
+    /// <summary>按位置布局的窗口放完了（运行时 CuiCanvas.EndWindow，按重叠分层），在导航语句之后。</summary>
+    void EndWindowCanvas();
+
+    /// <summary>CanvasEnd、PanelEnd：结束最里层的画布或面板。</summary>
+    void EndRegion();
+
+    /// <summary>画布里下一个元素的位置（运行时 CuiCanvas.At），紧接着就是那个元素的语句。</summary>
+    void PlaceAt(double x, double y, CuiAnchor anchor);
+
+    /// <summary>一块画布的方向键导航，在画布结束之后发出；语句里的元素用 NavId 指。</summary>
+    void Navigate(IReadOnlyList<CuiNavStatement> statements);
 
     void AddText(CuiTextParams p);
     void AddButton(CuiButtonParams p);

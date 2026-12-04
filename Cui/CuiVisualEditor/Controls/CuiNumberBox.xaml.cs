@@ -7,12 +7,8 @@ using System.Windows.Input;
 namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 {
     /// <summary>
-    /// 数值输入控件：替换属性面板里直接绑到 double/int 字段的裸 TextBox。
-    /// 根治原来的问题——TextBox.Text 直接双向绑定数值属性、UpdateSourceTrigger=PropertyChanged 时，
-    /// 打完整数部分刚输入的小数点会在同一帧里被"属性变了 -> 绑定把 Text 格式化回不带小数点的字符串"
-    /// 吃掉。这里改成：输入过程中只要文本能被"宽松解析"（允许如 "12." 这种尚未打完的中间态）就把
-    /// Value 推出去（保持实时预览），但 Value 变化时只有在 EditBox 没有焦点的情况下才会反过来
-    /// 重新格式化 Text——正在编辑时绝不会覆盖用户刚打的字符，小数点也就不会再被吃掉。
+    /// 属性面板的数值框。TextBox 直接逐字双向绑数值时，刚打的小数点会被格式化回去吃掉；
+    /// 这里打字时只要能解析（"12." 这种打到一半的也行）就推 Value，实时预览，但只在没有焦点时才按 Value 重写文本。
     /// </summary>
     public partial class CuiNumberBox : UserControl
     {
@@ -62,11 +58,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             set => SetValue(IsIntegerProperty, value);
         }
 
-        /// <summary>
-        /// 只在用户真的编辑了这个控件时触发（打字/回车/上下键/滚轮/stepper），不包括外部直接把
-        /// Value 设成新值的情况（比如属性面板切换了 SelectedElement，绑定把这里重新赋值）——
-        /// 否则单纯切换选中元素就会被当成"编辑"，连带把整个文档误标记为已修改。
-        /// </summary>
+        /// <summary>用户编辑时（打字、回车、上下键、滚轮、增减按钮）触发；绑定改 Value（换选元素）时不触发，免得文档被标成已修改。</summary>
         public event EventHandler ValueChanged;
 
         private bool _isUserEdit;
@@ -100,8 +92,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
                 box.ValueChanged?.Invoke(box, EventArgs.Empty);
         }
 
-        // EditBox_TextChanged / Nudge / CommitAndReformat 是仅有的三个"用户真的动了这个控件"的
-        // 入口，统一从这里推 Value，让 OnValueChanged 能分清这次改动是不是该对外通知。
+        // 用户编辑的入口（EditBox_TextChanged、Nudge、CommitAndReformat）都从这里推 Value，OnValueChanged 据此决定发不发 ValueChanged。
         private void SetUserValue(double v)
         {
             _isUserEdit = true;
@@ -122,8 +113,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
                 : v.ToString("0.####", CultureInfo.InvariantCulture);
         }
 
-        // 允许 "12." "-" "-." 这类尚未打完的中间态先原样留在文本框里，不当成解析失败去清空/报错，
-        // 只是暂时不推 Value——真正推送/校验发生在下一次多输入一位数字、或 LostFocus/Enter 提交时。
+        // "12."、"-"、"-." 这类打到一半的留在框里，先不推 Value；再打一位数字、离开或回车时再推。
         private static bool TryParseLenient(string text, out double value)
         {
             value = 0;
@@ -184,8 +174,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 
         private void EditBox_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) => EditBox.SelectAll();
 
-        // Blur 时无条件重新格式化（不管 OnValueChanged 是否已经因为"当时还有焦点"跳过了这一步），
-        // 保证离开输入框后文本永远跟 Value 一致——清掉多余的尾随小数点、超出 Min/Max 被夹回的值等。
+        // 离开时按 Value 重写文本：去掉末尾的小数点，显示夹到 Min、Max 之内的值。
         private void EditBox_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) => EditBox.Text = FormatValue(Value);
 
         private void UpButton_Click(object sender, RoutedEventArgs e) => Nudge(Step);

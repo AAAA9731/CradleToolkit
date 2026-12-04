@@ -10,14 +10,10 @@ using CradleToolkit.Res;
 namespace CradleToolkit.Cui.CuiVisualEditor
 {
     /// <summary>
-    /// 一个可以被 CUI <c>Image</c> 元素引用的 CradleLoader.Res 图片资源：项目源码里某个打了
-    /// <c>[CLResourceFolder]</c> 的 static 类里、打了 <c>[CLResource]</c> 的
-    /// <c>MImage</c> static 字段。
+    /// CUI <c>Image</c> 能引用的图片资源：项目里打了 <c>[CLResourceFolder]</c> 的 static 类中、打了 <c>[CLResource]</c> 的 <c>MImage</c> static 字段。
     /// <para>
-    /// <see cref="Reference"/> 是存进 <c>.cui</c>、也是生成代码里直接写出来的那个字段引用
-    /// （生成时加 <c>global::</c> 前缀）——运行时的 <c>MImage</c> 由 CradleLoader.Res 的
-    /// <c>AutoBindScanner</c> 早已回填进这个字段，CUI 只是把它读出来塞给 <c>DsnDataImg.MI</c>，
-    /// 不需要在 CUI 侧再挂载一遍目录、再解码一遍图片。
+    /// <see cref="Reference"/> 存进 <c>.cui</c>，生成代码原样写出（加 <c>global::</c>）。运行时 CradleLoader.Res 的 <c>AutoBindScanner</c>
+    /// 已经把图片填进这个字段，CUI 读出来交给 <c>DsnDataImg.MI</c>。
     /// </para>
     /// </summary>
     public sealed class CradleImageResource
@@ -27,10 +23,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private bool _fullImageLoaded;
         private BitmapSource _fullImage;
 
-        /// <summary>C# 字段引用，形如 <c>MyMod.Res.testImage</c>（无命名空间时就是 <c>Res.testImage</c>）。</summary>
+        /// <summary>C# 字段引用，如 <c>MyMod.Res.testImage</c>（没有命名空间时是 <c>Res.testImage</c>）。</summary>
         public string Reference { get; }
 
-        /// <summary>面板/下拉里显示的短名，形如 <c>Res.testImage</c>（去掉命名空间）。</summary>
+        /// <summary>下拉里显示的短名，如 <c>Res.testImage</c>（去掉命名空间）。</summary>
         public string DisplayName { get; }
 
         /// <summary><c>[CLResourceFolder]</c> 里写的文件夹（相对 dll 目录；编辑器按项目目录找）。</summary>
@@ -39,10 +35,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         /// <summary><c>[CLResource]</c> 里写的挂载相对路径（通常不带扩展名）。</summary>
         public string ResourcePath { get; }
 
-        /// <summary>磁盘上探测到的图片文件绝对路径；探测不到为 null（引用本身依然可用，只是没有预览）。</summary>
+        /// <summary>磁盘上找到的图片文件的绝对路径；找不到时为 null（引用照样能用，只是没有预览）。</summary>
         public string FilePath { get; }
 
-        /// <summary>下拉里显示的副标题：<c>文件夹/路径</c>，探测不到文件时额外标注一句。</summary>
+        /// <summary>下拉里的副标题：<c>文件夹/路径</c>，找不到文件时加一句说明。</summary>
         public string Detail { get; }
 
         private readonly string _searchText;
@@ -55,8 +51,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             ResourcePath = resourcePath ?? "";
             FilePath = filePath;
 
-            // 显示用的挂载路径统一成 '/' 分隔：特性里两种写法都合法（"sub\inner" / "sub/inner"），
-            // 下拉里混着显示只会让人以为是两个不同的东西。
+            // 特性里 "sub\inner" 和 "sub/inner" 都行，显示时统一成 '/'。
             string displayPath = ResourcePath.Replace('\\', '/');
             string mountPath = string.IsNullOrEmpty(Folder)
                 ? displayPath
@@ -65,7 +60,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             _searchText = (reference + " " + mountPath).ToLowerInvariant();
         }
 
-        /// <summary>下拉列表里的小图（32px 解码）；文件不存在/解码失败为 null。</summary>
+        /// <summary>下拉里的小图（按 32px 解码）；文件不存在或解码失败时为 null。</summary>
         public ImageSource Thumbnail
         {
             get
@@ -79,11 +74,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        /// <summary>
-        /// 画布预览用的原尺寸图；文件不存在/解码失败为 null。类型是 <see cref="BitmapSource"/> 而不是
-        /// <see cref="ImageSource"/>：预览要按 Uv 的像素矩形裁剪（<see cref="CroppedBitmap"/>），
-        /// 那要求源是位图而不是任意可绘制对象。
-        /// </summary>
+        /// <summary>预览用的原尺寸图（<see cref="BitmapSource"/>，按 Uv 裁剪要用 <see cref="CroppedBitmap"/>）；文件不存在或解码失败时为 null。</summary>
         public BitmapSource FullImage
         {
             get
@@ -97,10 +88,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        /// <summary>
-        /// 搜索匹配：空词一律算命中，多个词之间是"全部都要出现"（顺序无关），匹配范围是
-        /// 字段引用 + 挂载路径，所以按类名、字段名、文件夹、文件名任一片段都能搜到。
-        /// </summary>
+        /// <summary>搜索：每个词都要出现在字段引用或挂载路径里（不分顺序）；没有词时都算匹配。</summary>
         public bool Matches(string[] terms)
         {
             if (terms == null)
@@ -118,8 +106,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return true;
         }
 
-        // OnLoad + Freeze：解码后立刻释放文件句柄（否则会锁住用户项目里的 png，重新导出图片时
-        // 报"文件被占用"），并且允许跨线程共享/长期缓存这一份位图。
+        // OnLoad：解码完就放开文件，不锁住项目里的图片；Freeze 后可以跨线程用、长期缓存。
         private BitmapSource Load(int decodePixelWidth)
         {
             if (string.IsNullOrEmpty(FilePath) || !File.Exists(FilePath))
@@ -144,41 +131,29 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
             catch
             {
-                // 图片坏了/格式不认（比如占位的 0 字节文件）就当没有预览，引用本身照样能用。
+                // 图片坏了或格式不认（比如 0 字节的占位文件）时没有预览，引用照样能用。
                 return null;
             }
         }
     }
 
     /// <summary>
-    /// 编辑器专用的"项目里有哪些 CradleLoader.Res 图片资源"清单：把某个 <c>.cui</c> 所属项目里全部
-    /// <c>.cs</c> 扫一遍，找出打了 <c>[CLResourceFolder]</c> 的类里那些打了
-    /// <c>[CLResource]</c> 的 <c>MImage</c> static 字段，供 Image 元素的资源下拉框选择、
-    /// 供画布预览直接画出真实图片。
+    /// 项目里的图片资源清单（编辑器用）：扫 <c>.cui</c> 所在项目的全部 <c>.cs</c>，找出 <see cref="CradleImageResource"/> 那样的字段，
+    /// 给 Image 的资源下拉框和预览用。
     /// <para>
-    /// <b>用文本扫描而不是 Roslyn</b>：这里要的信息只有"哪个类打了文件夹特性、里面哪些
-    /// MImage 字段打了资源特性"，正则 + 花括号配对足够；接 Roslyn 工作区要拉一整套
-    /// Microsoft.CodeAnalysis 依赖进 VSIX，还得处理项目未加载/编译中间态。跟
-    /// <see cref="ClangKeyCatalog"/> 扫 <c>.clang</c> 是同一个思路：编辑器侧的辅助查表，
-    /// 查不到就退化成"没有预览"，绝不能因为解析失败打断编辑。
-    /// </para>
-    /// <para>
-    /// 真正的取值永远在运行时：CradleLoader.Res 的 <c>AutoBindScanner</c> 按类特性挂载目录、回填字段，
-    /// 编辑器只是把字段名抄进生成代码。因此这里对文件夹的解析（项目目录下找同名子目录）只影响
-    /// 预览图能不能显示，影响不到运行时行为。
+    /// 用文本扫描，不用 Roslyn：只要找特性和字段，不值得把 Microsoft.CodeAnalysis 打进 VSIX。解析失败时只是没有预览，不影响编辑。
+    /// 图片在运行时由 <c>AutoBindScanner</c> 填进字段，这里找文件夹只影响预览。
     /// </para>
     /// </summary>
     internal sealed class CradleResourceCatalog
     {
-        // 按项目根缓存：同一个项目下开多个 .cui 编辑器共用一份扫描结果和一个 FileSystemWatcher。
+        // 按项目根目录缓存，同一个项目的编辑器共用一份扫描结果和一个监视器，VS 关掉前一直留着。
         private static readonly Dictionary<string, CradleResourceCatalog> Cache =
             new Dictionary<string, CradleResourceCatalog>(StringComparer.OrdinalIgnoreCase);
 
         private static readonly CradleResourceCatalog EmptyCatalog = new CradleResourceCatalog(null);
 
-        // 图片候选扩展名与探测顺序跟运行时 CradleLoader.Res.Mounts.ResourceKindExtensions 的
-        // TextureExtensions 保持一致：那边先 .png 再 .jpg/.jpeg，这里也一样，免得同名的
-        // png/jpg 同时存在时预览显示的跟运行时加载的不是同一个文件。
+        // 和运行时 ResourceKindExtensions.TextureExtensions 同样的顺序，同名的 png、jpg 都在时预览和游戏里用的是同一个。
         private static readonly string[] ImageExtensions = { ".png", ".jpg", ".jpeg" };
 
         private readonly string _rootDir;
@@ -188,7 +163,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private string[] _directoryCache;
         private FileSystemWatcher _watcher;
 
-        /// <summary>扫描结果失效（有 <c>.cs</c> 被增删改）时触发，供下拉框/预览重取。</summary>
+        /// <summary>扫描结果失效（项目里的 <c>.cs</c> 或图片有增删改）时触发，在线程池线程上。</summary>
         public event EventHandler Changed;
 
         private CradleResourceCatalog(string rootDir)
@@ -196,10 +171,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             _rootDir = rootDir;
         }
 
-        /// <summary>
-        /// 取某个 <c>.cui</c> 对应的资源清单。路径为空、或定位不到任何目录时返回一份永远为空的
-        /// 清单——下拉框会显示"没有找到资源"，不会报错。
-        /// </summary>
+        /// <summary><c>.cui</c> 所在项目的资源清单；路径为空或找不到项目目录时返回空清单。</summary>
         public static CradleResourceCatalog ForCuiFile(string cuiFilePath)
         {
             string root = CuiProjectLocator.ResolveProjectDir(cuiFilePath);
@@ -222,11 +194,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         /// <summary>按 <see cref="CradleImageResource.DisplayName"/> 排好序的全部图片资源。</summary>
         public IReadOnlyList<CradleImageResource> Images => EnsureScanned().Images;
 
-        /// <summary>
-        /// 按字段引用（<c>.cui</c> 里存的那个字符串）查回条目。查不到返回 false——通常意味着
-        /// 字段被改名/删掉了，调用方应该把这个引用当作"仍然写在文档里但已失效"提示出来，
-        /// 而不是悄悄清掉用户填的值。
-        /// </summary>
+        /// <summary>按字段引用（<c>.cui</c> 里存的字符串）找条目。找不到（字段改名或删了）时返回 false，调用方提示出来，不清掉填的值。</summary>
         public bool TryGet(string reference, out CradleImageResource resource)
         {
             resource = null;
@@ -248,8 +216,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     _byReference = new Dictionary<string, CradleImageResource>(StringComparer.Ordinal);
                     foreach (CradleImageResource image in _images)
                     {
-                        // 同一个引用理论上只会出现一次（同名字段不可能在同一个类里声明两遍）；
-                        // 真撞上（比如同一个类被 #if 分支写了两份）保留先扫到的那份。
+                        // 同一个引用出现两次（比如 #if 两个分支各写一份）时留先扫到的。
                         if (!_byReference.ContainsKey(image.Reference))
                         {
                             _byReference[image.Reference] = image;
@@ -264,7 +231,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private List<CradleImageResource> Scan()
         {
             var result = new List<CradleImageResource>();
-            // 每次重扫都重新枚举一遍目录：上次扫描之后作者很可能刚把资源目录建出来/挪了位置。
+            // 资源目录可能刚建或挪过，每次重扫都重新列目录。
             _directoryCache = null;
 
             string[] files;
@@ -290,7 +257,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 }
                 catch
                 {
-                    // 单个文件读不了/解析炸了只跳过它，不影响其它文件。
+                    // 读不了或解析出错的文件跳过。
                 }
             }
 
@@ -299,11 +266,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 扫一个 <c>.cs</c>，挑出能被 CUI <c>Image</c> 引用的资源字段。
-        ///
-        /// 掩码、花括号配对和特性识别走共享的 <see cref="CSharpResourceScanner"/>。
-        /// 这里只保留 CUI 自己的取舍：必须是 <c>MImage</c>、必须能被同程序集的生成代码引用、
-        /// 所属类必须打了文件夹特性（否则运行时 AutoBindScanner 根本不会回填，列出来只会误导）。
+        /// 扫一个 <c>.cs</c>，挑出 CUI <c>Image</c> 能引用的字段（解析用 <see cref="CSharpResourceScanner"/>）：
+        /// 类型是 <c>MImage</c>，同程序集的生成代码能访问，所在类打了文件夹特性（没打时 AutoBindScanner 不会填）。
         /// </summary>
         private void ScanFile(string text, List<CradleImageResource> result)
         {
@@ -330,10 +294,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
 
         /// <summary>
-        /// 预览用的文件探测：先按"项目目录 + 特性里的文件夹"直接找（普通插件的布局：资源目录放在项目里，
-        /// 生成时原样拷到 dll 同级），再按"项目目录\Res + 文件夹"找（模组包的布局），都找不到再在项目里
-        /// 递归找一个末尾同名的目录试一次（资源目录被塞进更深一层的情况）。全找不到就返回 null：引用照样
-        /// 能用，只是画布上画不出真实图片。
+        /// 找预览用的图片文件：先找"项目目录\文件夹"（插件：生成时拷到 dll 旁边），再找"项目目录\Res\文件夹"（模组包），
+        /// 再在项目里找末尾同名的目录。都没有时返回 null。
         /// </summary>
         private string ResolveImageFile(string folder, string resourcePath)
         {
@@ -387,9 +349,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 兜底探测用的项目目录清单，一次扫描过程里只枚举一遍：好几个资源都探测不到时（比如资源
-        /// 目录压根不在项目里），逐个去递归枚举整个项目会把一次扫描拖成好几秒。
-        /// 调用点都在 <see cref="Scan"/> 里，已经被 <see cref="_gate"/> 串行化。
+        /// 最后一步用的项目目录列表，一次扫描只列一遍（好几个资源都找不到时，每个都递归列一遍会慢好几秒）。
+        /// 只在 <see cref="Scan"/> 里用，已经在 <see cref="_gate"/> 里。
         /// </summary>
         private IReadOnlyList<string> AllDirectories()
         {
@@ -419,10 +380,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        /// <summary>
-        /// 路径自带扩展名就直接看那个文件，否则按候选扩展名顺序探测——跟运行时
-        /// <c>DirectoryMount</c> 的规则一致（<c>[CLResource("test")]</c> 对应 test.png）。
-        /// </summary>
+        /// <summary>路径带扩展名时就找那个文件，否则按候选扩展名依次找，同运行时 <c>DirectoryMount</c>（<c>[CLResource("test")]</c> 对应 test.png）。</summary>
         private static string ProbeExtensions(string pathWithoutExtension)
         {
             if (string.IsNullOrEmpty(pathWithoutExtension))
@@ -454,10 +412,16 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return null;
         }
 
+        private static bool Watched(string path)
+        {
+            string ext = Path.GetExtension(path);
+            return string.Equals(ext, ".cs", StringComparison.OrdinalIgnoreCase)
+                || Array.Exists(ImageExtensions, e => string.Equals(e, ext, StringComparison.OrdinalIgnoreCase));
+        }
+
         /// <summary>
-        /// 挂一个只置脏、不做解析的监视器：回调跑在线程池线程上，这里只把缓存清掉再抛事件，
-        /// 真正的重扫推迟到下一次取用。监视器跟着缓存的实例走，一个项目根只有一个，随 VS
-        /// 进程存活，不需要显式释放（同 <see cref="ClangKeyCatalog"/>）。
+        /// 挂文件监视器：回调在线程池线程上，只清掉扫描结果、发 <see cref="Changed"/>，下次取用时重扫。
+        /// 每个项目根目录一个，随缓存留到 VS 关掉（同 <see cref="ClangKeyCatalog"/>）。
         /// </summary>
         private void EnsureWatcher()
         {
@@ -468,7 +432,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
             try
             {
-                _watcher = new FileSystemWatcher(_rootDir, "*.cs")
+                // 代码（[CLResource] 声明）和图片文件都要看：FileSystemWatcher 只能设一个通配，在回调里按扩展名筛。
+                _watcher = new FileSystemWatcher(_rootDir)
                 {
                     IncludeSubdirectories = true,
                     NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size,
@@ -481,17 +446,21 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
             catch
             {
-                // 挂不上（路径太长、权限不足）就退化成"这次会话内不自动刷新"，重开编辑器仍会重扫。
+                // 挂不上（路径太长、没权限）时不自动刷新：清单缓存着，这个项目的资源要重启 VS 才重扫。
                 _watcher = null;
             }
         }
 
         private void OnSourceFileChanged(object sender, FileSystemEventArgs e)
         {
+            if (!Watched(e.FullPath) && !(e is RenamedEventArgs renamed && Watched(renamed.OldFullPath)))
+            {
+                return;
+            }
+
             if (CuiProjectLocator.IsBuildOutput(e.FullPath))
             {
-                // obj\ 下的生成代码（.cui.g.cs、AssemblyInfo 之类）改一下就重扫一遍整个项目太浪费，
-                // 而且它们本来就不参与扫描。
+                // obj\、bin\ 下的文件不参与扫描，改了不用重扫。
                 return;
             }
 

@@ -16,9 +16,6 @@
 		</Menus>
 
 		<Groups>
-			<Group guid="guidCradleToolkitPackageCmdSet" id="CradleToolkitMenuGroupId" priority="0x0100">
-				<Parent guid="guidCradleToolkitPackageCmdSet" id="CradleToolkitMenu"/>
-			</Group>
 			<!-- 菜单栏里的模组命令：作用于选中的模组项目。 -->
 			<Group guid="guidCradleToolkitPackageCmdSet" id="ModMenuGroupId" priority="0x0200">
 				<Parent guid="guidCradleToolkitPackageCmdSet" id="CradleToolkitMenu"/>
@@ -30,18 +27,6 @@
 		</Groups>
 
 		<Buttons>
-			<Button guid="guidCradleToolkitPackageCmdSet" id="OpenCuiVisualEditorCommandId" priority="0x0100" type="Button">
-				<Parent guid="guidCradleToolkitPackageCmdSet" id="CradleToolkitMenuGroupId"/>
-				<Strings>
-					<ButtonText>CUI Visual Editor</ButtonText>
-				</Strings>
-			</Button>
-			<Button guid="guidCradleToolkitPackageCmdSet" id="ClangEditorWindowCommandId" priority="0x0300" type="Button">
-				<Parent guid="guidCradleToolkitPackageCmdSet" id="CradleToolkitMenuGroupId"/>
-				<Strings>
-					<ButtonText>CLang Localization Tool Window</ButtonText>
-				</Strings>
-			</Button>
 			<Button guid="guidCradleToolkitPackageCmdSet" id="ModSettingsMenuCommandId" priority="0x0100" type="Button">
 				<Parent guid="guidCradleToolkitPackageCmdSet" id="ModMenuGroupId"/>
 				<Strings>
@@ -78,9 +63,6 @@
 
 		<GuidSymbol name="guidCradleToolkitPackageCmdSet" value="{1ba8fc7a-877c-43a5-8937-e1ed1b2dacea}">
 			<IDSymbol name="CradleToolkitMenu" value="0x1000" />
-			<IDSymbol name="CradleToolkitMenuGroupId" value="0x1010" />
-			<IDSymbol name="OpenCuiVisualEditorCommandId" value="0x0101" />
-			<IDSymbol name="ClangEditorWindowCommandId" value="0x0102" />
 			<IDSymbol name="ModMenuGroupId" value="0x1020" />
 			<IDSymbol name="ProjectContextGroupId" value="0x1030" />
 			<IDSymbol name="ModSettingsMenuCommandId" value="0x0110" />

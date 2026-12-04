@@ -1,7 +1,7 @@
 using CradleToolkit.Cui.Wire;
 using System;
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
+
 
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
@@ -11,20 +11,6 @@ namespace CradleToolkit.Cui.CuiVisualEditor;
 /// </summary>
 internal static class CuiTreeWalker
 {
-    private static readonly Regex Identifier = new Regex(@"^[A-Za-z_][A-Za-z0-9_]*$");
-
-    // C# 关键字不能直接当属性名。
-    private static readonly HashSet<string> Keywords = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char", "checked", "class", "const", "continue",
-        "decimal", "default", "delegate", "do", "double", "else", "enum", "event", "explicit", "extern", "false", "finally",
-        "fixed", "float", "for", "foreach", "goto", "if", "implicit", "in", "int", "interface", "internal", "is", "lock",
-        "long", "namespace", "new", "null", "object", "operator", "out", "override", "params", "private", "protected",
-        "public", "readonly", "ref", "return", "sbyte", "sealed", "short", "sizeof", "stackalloc", "static", "string",
-        "struct", "switch", "this", "throw", "true", "try", "typeof", "uint", "ulong", "unchecked", "unsafe", "ushort",
-        "using", "virtual", "void", "volatile", "while",
-    };
-
     /// <param name="className">生成的类名；和它同名的元素不生成属性（C# 不允许成员与类同名）。</param>
     public static void Walk(CuiElement root, ICuiEmitter emitter, string className = null)
     {
@@ -39,7 +25,12 @@ internal static class CuiTreeWalker
             root.Mask);
 
         if (!string.IsNullOrWhiteSpace(root.ViewModel))
-            emitter.SetViewModel(root.ViewModel.Trim());
+        {
+            string viewModel = root.ViewModel.Trim();
+            if (!CSharpLiteral.IsQualifiedName(viewModel))
+                throw new InvalidOperationException($"Window: ViewModel \"{viewModel}\" isn't a C# class name (write the full name, e.g. MyMod.SettingsViewModel).");
+            emitter.SetViewModel(viewModel);
+        }
         if (root.Scroll)
             emitter.SetScroll();
 
@@ -48,39 +39,205 @@ internal static class CuiTreeWalker
         if (root.Focusable)
             emitter.SetFocusable();
 
-        var reserved = new HashSet<string>(StringComparer.Ordinal) { "Name", "ViewModel", "GetUIWindow", "BuildUI" };
+        var names = new NameTable();
         if (!string.IsNullOrEmpty(className))
-            reserved.Add(className);
+            names.Reserved.Add(className);
 
+        // 列表区、画布、流式面板可以互相嵌套（画布里的列表要放在面板里）；栈顶是最里层。
+        var regions = new Stack<Region>();
         int listDepth = 0;
+        int navSeq = 0;
+
+        // 按位置布局的窗口：整个内容区是一块画布，压在栈底（IsWindow，不和任何结尾标记配对）。
+        bool windowCanvas = root.Layout == CuiWindowLayout.Canvas;
+        if (windowCanvas)
+        {
+            System.Windows.Rect content = CuiCanvasGeometry.WindowContent(root);
+            emitter.BeginWindowCanvas();
+            regions.Push(new Region { Kind = CuiElementType.CanvasBegin, Begin = root, IsWindow = true, Width = content.Width, Height = content.Height });
+        }
         foreach (CuiElement child in root.Children)
         {
-            if (child.ElementType == CuiElementType.ListBegin)
+            Region? innermost = regions.Count == 0 ? null : regions.Peek();
+            bool inCanvas = innermost != null && innermost.Kind == CuiElementType.CanvasBegin;
+            CuiElementType type = child.ElementType;
+
+            if (type == CuiElementType.ListBegin)
             {
+                if (inCanvas)
+                    throw new InvalidOperationException("A list area can't sit directly in a canvas (elements there are placed by X and Y); put it in a Panel inside the canvas.");
+
                 CuiBindingSpec itemsSpec = ParseBindings(child)?.Find(b => b.Target == "Items")
                     ?? throw new InvalidOperationException("A list area (ListBegin) needs Items=\"{Binding ...}\" pointing at a collection.");
                 emitter.BeginList(new CuiListParams { Items = itemsSpec });
+                regions.Push(new Region { Kind = type, Begin = child });
                 listDepth++;
                 continue;
             }
 
-            if (child.ElementType == CuiElementType.ListEnd)
+            if (CuiElement.IsRegionBegin(type))
             {
-                if (listDepth == 0)
-                    throw new InvalidOperationException("ListEnd has no matching ListBegin.");
-                emitter.EndList();
-                listDepth--;
+                string? navId = null;
+                if (inCanvas)
+                {
+                    emitter.PlaceAt(child.X, child.Y, child.Anchor);
+                    if (CuiNavigationPlanner.IsNode(child, root.Children))
+                    {
+                        navId = "n" + navSeq++;
+                        innermost!.Nodes.Add(NodeOf(child, navId, child.Width, child.Height, innermost));
+                    }
+                    else if (HasNavigation(child))
+                    {
+                        throw new InvalidOperationException($"{Describe(child)}: NaviUp/NaviDown/NaviLeft/NaviRight need a button, slider, input or color cell placed directly in this {type}; buttons inside groups or inner panels don't count.");
+                    }
+                }
+                else
+                {
+                    RejectNavigation(child);
+                }
+
+                var p = new CuiRegionParams
+                {
+                    Bindings = ParseBindings(child),
+                    Field = FieldName(child, listDepth > 0, names),
+                    NavId = navId,
+                    Name = child.Name,
+                    Width = Math.Max(1, child.Width),
+                    Height = Math.Max(1, child.Height),
+                    Scroll = child.Scroll,
+                };
+                if (type == CuiElementType.CanvasBegin)
+                    emitter.BeginCanvas(p);
+                else
+                    emitter.BeginPanel(p);
+
+                regions.Push(new Region
+                {
+                    Kind = type,
+                    Begin = child,
+                    // 原版可滚动的面板给滚动条留 16 像素（Designer.fineRow），锚点按扣掉之后的宽度算。
+                    Width = p.Width - (p.Scroll ? CuiLineLayout.ScrollBarWidth : 0),
+                    Height = p.Height,
+                });
                 continue;
             }
 
-            WalkChild(child, emitter, listDepth > 0, reserved);
+            if (type == CuiElementType.ListEnd || CuiElement.IsRegionEnd(type))
+            {
+                CuiElementType expected = type == CuiElementType.ListEnd ? CuiElementType.ListBegin
+                    : type == CuiElementType.CanvasEnd ? CuiElementType.CanvasBegin
+                    : CuiElementType.PanelBegin;
+                if (innermost == null || innermost.IsWindow || innermost.Kind != expected)
+                {
+                    string open = innermost == null || innermost.IsWindow ? "nothing is open" : innermost.Kind + " is still open";
+                    throw new InvalidOperationException($"{type} has no matching {expected} ({open}).");
+                }
+
+                regions.Pop();
+                if (type == CuiElementType.ListEnd)
+                {
+                    emitter.EndList();
+                    listDepth--;
+                    continue;
+                }
+
+                emitter.EndRegion();
+                if (type == CuiElementType.CanvasEnd)
+                {
+                    List<CuiNavStatement> statements = CuiNavigationPlanner.Plan(innermost.Nodes);
+                    if (statements.Count != 0)
+                        emitter.Navigate(statements);
+                }
+
+                continue;
+            }
+
+            if (inCanvas)
+            {
+                if (type == CuiElementType.LineBreak || CuiElement.IsMarker(type))
+                    throw new InvalidOperationException($"{type} can't sit directly in a canvas (elements there are placed by X and Y); put rows in a Panel inside the canvas.");
+
+                System.Windows.Size size = CuiCanvasGeometry.SizeIn(child, new System.Windows.Size(innermost!.Width, innermost.Height));
+                double w = size.Width, h = size.Height;
+
+                // 滑条（滑条 + 数值框）、搜索栏在运行时是几块，锚点只按第一块的宽度算，后面的块往右接。
+                // 编辑器按整体算位置，这里按整体换算成左上角再登记，游戏里的位置才和预览一致（画布大小固定，换算不丢信息）。
+                if ((type == CuiElementType.Slider || type == CuiElementType.SearchBar) && child.Anchor != CuiAnchor.TopLeft)
+                {
+                    System.Windows.Point topLeft = CuiNavigationPlanner.TopLeft(child.Anchor, child.X, child.Y, w, h, innermost.Width, innermost.Height);
+                    emitter.PlaceAt(topLeft.X, topLeft.Y, CuiAnchor.TopLeft);
+                }
+                else
+                {
+                    emitter.PlaceAt(child.X, child.Y, child.Anchor);
+                }
+
+                string? navId = IsNavigable(type) ? "n" + navSeq++ : null;
+                WalkChild(child, emitter, listDepth > 0, names, navId, innermost.Width);
+                if (navId != null)
+                    innermost.Nodes.Add(NodeOf(child, navId, w, h, innermost));
+
+                continue;
+            }
+
+            RejectNavigation(child);
+            WalkChild(child, emitter, listDepth > 0, names, null, null);
         }
 
-        if (listDepth != 0)
-            throw new InvalidOperationException("ListBegin has no matching ListEnd.");
+        if (regions.Count > (windowCanvas ? 1 : 0))
+            throw new InvalidOperationException($"{regions.Peek().Kind} has no matching {CuiElement.EndOf(regions.Peek().Kind)}.");
 
-        if (!string.IsNullOrEmpty(root.OnBuildCompleted))
-            emitter.OnBuildCompleted(root.OnBuildCompleted);
+        if (windowCanvas)
+        {
+            List<CuiNavStatement> statements = CuiNavigationPlanner.Plan(regions.Pop().Nodes);
+            if (statements.Count != 0)
+                emitter.Navigate(statements);
+            emitter.EndWindowCanvas();
+        }
+
+        string onBuildCompleted = Callback(root, "OnBuildCompleted", root.OnBuildCompleted);
+        if (onBuildCompleted != null)
+            emitter.OnBuildCompleted(onBuildCompleted);
+    }
+
+    /// <summary>还开着的列表区、画布或流式面板。</summary>
+    private sealed class Region
+    {
+        public CuiElementType Kind;
+        public CuiElement? Begin;
+
+        /// <summary>按位置布局的窗口本身（压在栈底的那块画布）。</summary>
+        public bool IsWindow;
+
+        /// <summary>画布、面板里能放东西的宽高（锚点按它算；可滚动的扣掉滚动条）。</summary>
+        public double Width;
+        public double Height;
+
+        /// <summary>画布里参与导航的元素（只算直接放在画布里的）。</summary>
+        public readonly List<CuiNavigationPlanner.Node> Nodes = new List<CuiNavigationPlanner.Node>();
+    }
+
+    /// <summary>能被方向键选中的元素：按钮类、滑条、输入框、单选、多选、按钮组、搜索栏。画布、面板的开头另外处理（直接放着按钮时才是节点）。</summary>
+    private static bool IsNavigable(CuiElementType type) => !CuiElement.IsRegionBegin(type) && CuiNavigationPlanner.IsNodeType(type);
+
+    private static CuiNavigationPlanner.Node NodeOf(CuiElement e, string navId, double width, double height, Region canvas)
+    {
+        System.Windows.Point topLeft = CuiNavigationPlanner.TopLeft(e.Anchor, e.X, e.Y, width, height, canvas.Width, canvas.Height);
+        return CuiNavigationPlanner.NodeFor(e, navId, new System.Windows.Rect(topLeft.X, topLeft.Y, Math.Max(0, width), Math.Max(0, height)));
+    }
+
+    private static bool HasNavigation(CuiElement e)
+        => !string.IsNullOrWhiteSpace(e.NaviUp) || !string.IsNullOrWhiteSpace(e.NaviDown)
+            || !string.IsNullOrWhiteSpace(e.NaviLeft) || !string.IsNullOrWhiteSpace(e.NaviRight);
+
+    // 手动导航只在画布里有意义（流式布局用原版按行自动连的导航），写在别处时报错，免得以为生效了。
+    private static void RejectNavigation(CuiElement e)
+    {
+        if (HasNavigation(e))
+        {
+            string who = Describe(e);
+            throw new InvalidOperationException($"{who}: NaviUp/NaviDown/NaviLeft/NaviRight only work for elements placed directly in a canvas.");
+        }
     }
 
     /// <summary>元素上写的绑定；没有时为 null。格式不对时抛异常，消息里带元素名。</summary>
@@ -101,19 +258,57 @@ internal static class CuiTreeWalker
         return specs;
     }
 
-    // 有名字、不在列表区里的元素生成成 code-behind 能直接用的属性；名字得是合法的 C# 标识符，且不和生成的成员撞名。
-    private static string FieldName(CuiElement e, bool inList, HashSet<string> reserved)
+    /// <summary>元素名：生成属性时要避开的名字（生成的成员、类名），和已经用过的名字。</summary>
+    private sealed class NameTable
     {
-        string name = e.Name?.Trim();
-        if (inList || string.IsNullOrEmpty(name) || !Identifier.IsMatch(name) || reserved.Contains(name) || Keywords.Contains(name))
+        public readonly HashSet<string> Reserved = new HashSet<string>(StringComparer.Ordinal) { "Name", "ViewModel", "GetUIWindow", "BuildUI" };
+        public readonly HashSet<string> Used = new HashSet<string>(StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// 有名字、不在列表区里的元素生成成 code-behind 能直接用的属性：名字是 C# 标识符（中文也行），不和生成的成员撞名，
+    /// 不以两个下划线开头（生成代码自己用）。不在列表区里的名字在窗口里不能重复（原版按名字找控件）。
+    /// </summary>
+    private static string FieldName(CuiElement e, bool inList, NameTable names)
+    {
+        string? name = e.Name?.Trim();
+        if (inList || name == null || name.Length == 0)
+            return null;
+        if (!names.Used.Add(name))
+            throw new InvalidOperationException($"Two elements are named \"{name}\"; names must be unique in a window.");
+        if (!CSharpLiteral.IsIdentifier(name) || names.Reserved.Contains(name) || name.StartsWith("__", StringComparison.Ordinal))
             return null;
         return name;
     }
 
-    private static void WalkChild(CuiElement e, ICuiEmitter emitter, bool inList, HashSet<string> reserved)
+    /// <summary>回调方法名：空时为 null，不是合法的方法名时报错。</summary>
+    private static string Callback(CuiElement e, string property, string method)
+    {
+        string? name = method?.Trim();
+        if (name == null || name.Length == 0)
+            return null;
+        if (!CSharpLiteral.IsIdentifier(name))
+            throw new InvalidOperationException($"{Describe(e)}: {property} \"{name}\" isn't a C# method name.");
+        return name;
+    }
+
+    private static string Describe(CuiElement e) => string.IsNullOrWhiteSpace(e.Name) ? e.ElementType.ToString() : e.Name.Trim();
+
+    /// <param name="navId">画布里参与导航的元素的编号；不参与时为 null。</param>
+    /// <param name="canvasWidth">直接放在画布里时画布的宽度（FullWidth 换算成"到画布右边"的宽度）；不在画布里时为 null。</param>
+    private static void WalkChild(CuiElement e, ICuiEmitter emitter, bool inList, NameTable names, string? navId, double? canvasWidth)
     {
         List<CuiBindingSpec> bindings = ParseBindings(e);
-        string field = FieldName(e, inList, reserved);
+        string field = FieldName(e, inList, names);
+
+        // 画布里没有"这一行剩下的宽度"：FullWidth 是从 X 到画布右边。
+        double width = e.Width;
+        bool fullWidth = e.FullWidth;
+        if (canvasWidth is double available && fullWidth)
+        {
+            width = Math.Max(0, available - e.X);
+            fullWidth = false;
+        }
         switch (e.ElementType)
         {
             case CuiElementType.Text:
@@ -121,10 +316,11 @@ internal static class CuiTreeWalker
                 {
                     Bindings = bindings,
                     Field = field,
+                    NavId = navId,
                     Name = e.Name,
                     Text = e.Text,
                     Align = e.Align,
-                    Width = e.Width,
+                    Width = width,
                     Height = e.Height,
                     Html = e.Html,
                     Size = e.Size,
@@ -132,7 +328,7 @@ internal static class CuiTreeWalker
                     LetterSpacing = e.LetterSpacing,
                     Radius = e.Radius,
                     MarginX = e.MarginX,
-                    FullWidth = e.FullWidth,
+                    FullWidth = fullWidth,
                     TextColor = CuiColor.Parse(e.Color, "FFFFFFFF"),
                     BackgroundColor = CuiColor.Parse(e.BackgroundColor, "00000000"),
                     BorderColor = CuiColor.Parse(e.BorderColor, "00000000"),
@@ -144,23 +340,21 @@ internal static class CuiTreeWalker
                 {
                     Bindings = bindings,
                     Field = field,
+                    NavId = navId,
                     Name = e.Name,
                     Title = e.Text,
                     Skin = e.Skin,
-                    Width = e.Width,
+                    Width = width,
                     Height = e.Height,
-                    OnClick = e.OnClick,
+                    OnClick = Callback(e, "OnClick", e.OnClick),
+                    FullWidth = fullWidth,
                 });
                 break;
 
             case CuiElementType.Separator:
             {
-                // 反编译真机 nel.UiBoxDesigner.Hr() / XX.Designer.addHr 确认：swidth<=0 时，真机会先自动
-                // Br() 换到新的一行，再用 Designer.use_w（当前行剩余可用宽度）当占位宽度；"比例"参数在原版里
-                // 从来都只喂给 draw_width_rate（绘制覆盖率），跟占多少布局宽度无关。这里不再自己拿
-                // containerWidth * Ratio 猜一个像素值——那是之前对 Hr() 参数名的误读，且这个误读同时污染了
-                // 生成的运行时代码。直接把 0 传给真机，让它按自己的规则决定宽度；编辑器预览
-                // （CuiLineLayout.Compute）用同一套"整行独占"语义模拟，两边不会再各算一套。
+                // 原版 addHr 在 swidth<=0 时先 Br() 换行，再占满这一行的可用宽度（use_w）；画多长由 DrawWidthRate 决定，不影响占的宽度。
+                // 横线传 0 让原版自己算；编辑器预览（CuiLineLayout）按同样的"独占一行"排。
                 double pixelWidth = e.Vertical ? e.Height : 0;
                 emitter.AddSeparator(new CuiSeparatorParams
                 {
@@ -193,6 +387,7 @@ internal static class CuiTreeWalker
                 {
                     Bindings = bindings,
                     Field = field,
+                    NavId = navId,
                     Name = e.Name,
                     Titles = SplitList(e.Titles),
                     Skin = e.Skin,
@@ -204,7 +399,7 @@ internal static class CuiTreeWalker
                     NaviLoop = e.NaviLoop,
                     DefMask = e.DefMask,
                     LockedMask = e.LockedMask,
-                    OnClick = e.OnClick,
+                    OnClick = Callback(e, "OnClick", e.OnClick),
                 });
                 break;
 
@@ -213,6 +408,7 @@ internal static class CuiTreeWalker
                 {
                     Bindings = bindings,
                     Field = field,
+                    NavId = navId,
                     Name = e.Name,
                     Keys = SplitList(e.Keys),
                     Descs = SplitList(e.Descs),
@@ -225,7 +421,7 @@ internal static class CuiTreeWalker
                     MarginH = RoundToInt(e.MarginH),
                     NaviLoop = e.NaviLoop,
                     DefMask = e.DefMask,
-                    OnClick = e.OnClick,
+                    OnClick = Callback(e, "OnClick", e.OnClick),
                 });
                 break;
 
@@ -234,6 +430,7 @@ internal static class CuiTreeWalker
                 {
                     Bindings = bindings,
                     Field = field,
+                    NavId = navId,
                     Name = e.Name,
                     Keys = SplitList(e.Keys),
                     Descs = SplitList(e.Descs),
@@ -249,8 +446,8 @@ internal static class CuiTreeWalker
                     AllFunctionSame = e.AllFunctionSame,
                     NaviLoop = e.NaviLoop,
                     RowMode = e.RowMode,
-                    OnClick = e.OnClick,
-                    OnChanged = e.OnChanged,
+                    OnClick = Callback(e, "OnClick", e.OnClick),
+                    OnChanged = Callback(e, "OnChanged", e.OnChanged),
                 });
                 break;
 
@@ -259,6 +456,7 @@ internal static class CuiTreeWalker
                 {
                     Bindings = bindings,
                     Field = field,
+                    NavId = navId,
                     Name = e.Name,
                     Title = e.Text,
                     Skin = e.Skin,
@@ -273,8 +471,8 @@ internal static class CuiTreeWalker
                     CheckboxMode = e.CheckboxMode,
                     DescKeys = SplitList(e.DescKeys),
                     SetterWidth = e.SetterWidth,
-                    OnClick = e.OnClick,
-                    OnChanged = e.OnChanged,
+                    OnClick = Callback(e, "OnClick", e.OnClick),
+                    OnChanged = Callback(e, "OnChanged", e.OnChanged),
                 });
                 break;
 
@@ -283,6 +481,7 @@ internal static class CuiTreeWalker
                 {
                     Bindings = bindings,
                     Field = field,
+                    NavId = navId,
                     Name = e.Name,
                     Def = e.Text,
                     Label = e.Label,
@@ -303,8 +502,8 @@ internal static class CuiTreeWalker
                     Editable = e.Editable,
                     AllocEmpty = e.AllocEmpty,
                     ChangedDelayMaxT = e.ChangedDelayMaxT,
-                    OnChanged = e.OnChanged,
-                    OnChangedDelay = e.OnChangedDelay,
+                    OnChanged = Callback(e, "OnChanged", e.OnChanged),
+                    OnChangedDelay = Callback(e, "OnChangedDelay", e.OnChangedDelay),
                 });
                 break;
 
@@ -313,6 +512,7 @@ internal static class CuiTreeWalker
                 {
                     Bindings = bindings,
                     Field = field,
+                    NavId = navId,
                     Name = e.Name,
                     Def = RoundToInt(e.Def),
                     Locked = e.Locked,
@@ -324,7 +524,7 @@ internal static class CuiTreeWalker
                     MaxVal = e.MaxVal,
                     Digit = e.Digit,
                     SlideCurDigitOnly = e.SlideCurDigitOnly,
-                    OnClick = e.OnClick,
+                    OnClick = Callback(e, "OnClick", e.OnClick),
                 });
                 break;
 
@@ -343,7 +543,7 @@ internal static class CuiTreeWalker
                     SkinTitle = e.SkinTitle,
                     Width = e.Width,
                     Height = e.Height,
-                    OnColorPromptDone = e.OnColorPromptDone,
+                    OnColorPromptDone = Callback(e, "OnColorChanged", e.OnColorPromptDone),
                 });
                 break;
 
@@ -352,6 +552,7 @@ internal static class CuiTreeWalker
                 {
                     Bindings = bindings,
                     Field = field,
+                    NavId = navId,
                     Name = e.Name,
                     Width = e.Width,
                     Height = e.Height,
@@ -371,6 +572,7 @@ internal static class CuiTreeWalker
                 {
                     Bindings = bindings,
                     Field = field,
+                    NavId = navId,
                     Name = e.Name,
                     Hint = e.Label,
                     Width = e.Width,
@@ -382,16 +584,19 @@ internal static class CuiTreeWalker
                 {
                     Bindings = bindings,
                     Field = field,
+                    NavId = navId,
                     Name = e.Name,
                     Width = e.Width,
                     Height = e.Height,
-                    BackendType = e.BackendType,
+                    BackendType = string.IsNullOrWhiteSpace(e.BackendType) || CSharpLiteral.IsQualifiedName(e.BackendType.Trim())
+                        ? e.BackendType?.Trim()
+                        : throw new InvalidOperationException($"{Describe(e)}: BackendType \"{e.BackendType.Trim()}\" isn't a C# class name."),
                 });
                 break;
         }
     }
 
-    /// <summary>把 ';' 分隔的字符串拆成数组；空输入返回 null（对应生成器里 SplitListLiteral 的 "null" 分支）。</summary>
+    /// <summary>把 ';' 分隔的字符串拆成数组；空输入返回 null（生成成 null）。</summary>
     internal static string[] SplitList(string delimited)
     {
         if (string.IsNullOrWhiteSpace(delimited))

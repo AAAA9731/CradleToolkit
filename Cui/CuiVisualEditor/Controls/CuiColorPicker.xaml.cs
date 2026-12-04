@@ -8,9 +8,8 @@ using System.Windows.Media;
 namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 {
     /// <summary>
-    /// RRGGBBAA 十六进制颜色输入控件：替换 Text.Color/BackgroundColor/BorderColor、ColorCell.DefColor
-    /// 这四处直接编辑十六进制字符串的裸 TextBox。色块 + hex 文本框可以直接粘贴/看到原始值，
-    /// 点色块展开的面板给 R/G/B/A 四个滑条 + 数字框，不用死记十六进制去调某一个通道。
+    /// RRGGBBAA 颜色框（Text 的 Color、BackgroundColor、BorderColor，ColorCell 的 DefColor）：色块加十六进制文本框，
+    /// 点色块展开 R、G、B、A 四个滑条和数字框。
     /// </summary>
     public partial class CuiColorPicker : UserControl
     {
@@ -24,11 +23,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             set => SetValue(HexRgbaProperty, value);
         }
 
-        /// <summary>
-        /// 只在用户真的通过 hex 文本框或 RGBA 通道改了颜色时触发（即 PushHex 发起的这一次），
-        /// 不包括外部直接把 HexRgba 设成新值的情况（比如属性面板切换了 SelectedElement）——
-        /// 否则单纯切换选中元素就会被当成"编辑"，连带把整个文档误标记为已修改。
-        /// </summary>
+        /// <summary>用户在文本框或通道里改颜色时（PushHex）触发；绑定改 HexRgba（换选元素）时不触发。</summary>
         public event EventHandler HexRgbaChanged;
 
         private bool _syncingFromHex;
@@ -51,8 +46,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
                 picker.SyncControlsFromHex((string)e.NewValue);
         }
 
-        // RRGGBBAA（跟 CuiElement.Color/BackgroundColor/BorderColor/DefColor 的字段顺序一致），
-        // 不是 WPF 惯用的 AARRGGBB——解析走 CuiColor.TryParse，跟生成器/预览渲染同一份实现。
+        // RRGGBBAA，不是 WPF 的 AARRGGBB；解析用 CuiColor.TryParse，和生成器、预览一样。
         private void SyncControlsFromHex(string hex)
         {
             if (!CuiColor.TryParse(hex, out CuiColor color))
@@ -66,10 +60,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             if (!HexBox.IsKeyboardFocused)
                 HexBox.Text = hex.ToUpperInvariant();
 
-            // 四个通道框的 Value 挨个赋值，每一下都会同步触发 ChannelBox_ValueChanged——如果不拦截，
-            // 赋值 R 的那一刻 G/B/A 还是上一次的旧值，会用"只改了 R、其余三个还没来得及更新"的
-            // 错误中间态拼出一个错的 hex 又推回 HexRgba（绑的可能是 CuiElement.Color 之类的真实数据）。
-            // 这里只是把 hex 单向同步进四个框，不需要它们再反过来推一次 hex。
+            // 四个通道逐个赋值时各会触发一次 ChannelSlider_ValueChanged，那时其余通道还是旧值，拼出的颜色是错的；同步期间不往回推。
             _updatingChannelsFromHex = true;
             try
             {
@@ -103,12 +94,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 
         private void HexBox_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) => HexBox.Text = HexRgba.ToUpperInvariant();
 
-        // 挂在 Slider.ValueChanged 上，不是 CuiNumberBox.ValueChanged——后者现在只在用户直接在
-        // 数字框里打字/点 stepper/滚轮时才触发（这是上一轮为了不让"切换选中元素"被误判成"用户
-        // 编辑"特意收紧的），拖动滑条只是通过双向绑定改了 CuiNumberBox.Value，不会经过那条
-        // "用户编辑"路径，CuiNumberBox.ValueChanged 就不会响，导致拖滑条时 hex/预览色完全不跟着
-        // 变。Slider.ValueChanged 是标准 WPF 事件，不管 Value 是拖出来的还是绑定改的都会触发，
-        // 两个方向（拖滑条、在数字框里直接打字）都能覆盖到。
+        // 挂在 Slider.ValueChanged 上：拖滑条经绑定改的是 CuiNumberBox.Value，CuiNumberBox.ValueChanged 不触发；
+        // 在数字框里打字也经绑定改到滑条，两种都能收到。
         private void ChannelSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
             if (_updatingChannelsFromHex) return;

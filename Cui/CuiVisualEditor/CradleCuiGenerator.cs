@@ -65,38 +65,29 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
     }
 
     internal static string ComputeClassName(string inputFilePath)
-        => Path.GetFileNameWithoutExtension(inputFilePath).ToUpper();
+        => CradleToolkit.Cui.CSharpLiteral.SanitizeIdentifier(Path.GetFileNameWithoutExtension(inputFilePath)).ToUpperInvariant();
 
     internal static string ResolveNamespace(string defaultNamespace)
         => string.IsNullOrWhiteSpace(defaultNamespace) ? "Cradle.Generated" : defaultNamespace;
 
     /// <summary>
-    /// 把 .cui 的 XML 内容解析成 CuiElement 树；内容为空或暂时不是合法 XML
-    /// （比如刚新建、还没保存过一次）时回退成一个空面板，不让生成过程整体失败。
+    /// 把 .cui 的 XML 内容解析成 CuiElement 树；内容为空（刚新建）时是一个空窗口。
+    /// XML 写错、数值写错、根元素不是 Window、有不认识的元素时抛异常（由调用方报成生成错误，不把 .g.cs 覆盖成空界面）。
     /// </summary>
     internal static CuiElement ParseRoot(string xml, string fallbackName)
     {
-        try
-        {
-            if (!string.IsNullOrWhiteSpace(xml))
-            {
-                XElement doc = XElement.Parse(xml);
-                CuiElement parsed = CuiElement.FromXml(doc);
-                if (parsed != null)
-                    return parsed;
-            }
-        }
-        catch
-        {
-            // 忽略：回退到下面的默认空面板。
-        }
+        if (string.IsNullOrWhiteSpace(xml))
+            return new CuiElement(CuiElementType.Window) { Name = fallbackName };
 
-        return new CuiElement(CuiElementType.Window) { Name = fallbackName };
+        XElement doc = XElement.Parse(xml, LoadOptions.SetLineInfo);
+        CuiElement parsed = CuiElement.FromXml(doc);
+        if (parsed == null || parsed.ElementType != CuiElementType.Window)
+            throw new InvalidDataException($"The root element must be <Window>, not <{doc.Name.LocalName}>.");
+        return parsed;
     }
 
-    // 回调签名表（照抄 DsnData 技术文档 §3.4）。CollectRequiredHandlers（按已填的方法名反查）和
-    // GetHandlerSignature（按 (元素类型, hook 种类) 正查）两条路径必须给出完全相同的签名，
-    // 所以两边都只引用这里的常量，不再各自写一遍字符串字面量。
+    // 回调的参数，照原版的委托（FnBtnBindings、FnRadioBindings、aBtnMeter.FnMeterBindings 等）。
+    // CollectRequiredHandlers 和 GetHandlerSignature 都用这几个常量，签名才一样。
     private const string ClickSig = "XX.aBtn _B";
     private const string RadioChangedSig = "XX.BtnContainerRadio<XX.aBtn> container, int previous, int current";
     private const string SliderChangedSig = "XX.aBtnMeter button, float previous, float current";
@@ -105,10 +96,7 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
     private const string BuildCompletedSig = "UiBoxDesigner designer";
     private const string ReturnFalse = "return false;";
 
-    /// <summary>
-    /// 一个需要在 .cui.cs 里存在的回调/配置方法桩：方法名、返回类型、参数列表、缺省方法体。
-    /// 签名照抄 DsnData 技术文档 §3.4 的回调签名表；OnBuildCompleted 返回 void，其余返回 bool。
-    /// </summary>
+    /// <summary>.cui.cs 里要有的一个回调方法：方法名、返回类型、参数、桩的方法体。OnBuildCompleted 返回 void，其余返回 bool。</summary>
     internal sealed class HandlerRequirement
     {
         public string MethodName;
@@ -117,10 +105,7 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
         public string DefaultBody;
     }
 
-    /// <summary>
-    /// 收集这个 .cui 里所有 OnClick/OnChanged/OnChangedDelay/OnColorChanged
-    /// 属性指向的方法名及其应有签名，供 package 侧检查 .cui.cs 里是否已有对应的桩方法。
-    /// </summary>
+    /// <summary>这个 .cui 里填了的回调方法（OnClick、OnChanged、OnChangedDelay、OnColorChanged、OnBuildCompleted）和它们的签名。</summary>
     internal static IReadOnlyList<HandlerRequirement> CollectRequiredHandlers(string inputFileContents)
     {
         var result = new List<HandlerRequirement>();
@@ -176,11 +161,8 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
     }
 
     /// <summary>
-    /// 给定元素类型和 hook 种类（"OnClick"/"OnChanged"/"OnChangedDelay"/"OnColorChanged"/"OnBuildCompleted"），
-    /// 返回它应有的方法签名（不含方法名，调用方自行填），跟 <see cref="CollectRequiredHandlers"/>
-    /// 用的是同一套签名表。用于可视化编辑器"一键创建回调"按钮：那时属性可能还是空的，
-    /// 没法像 CollectRequiredHandlers 那样从已填的方法名反查，所以单独按 (类型, hook 种类) 查表。
-    /// 该类型不支持这种 hook 时返回 null。
+    /// 元素类型加回调种类（OnClick、OnChanged、OnChangedDelay、OnColorChanged、OnBuildCompleted）对应的签名，方法名由调用方填。
+    /// 编辑器回调页的"创建"按钮用（那时方法名可能还空着）。这种元素没有这个回调时返回 null。
     /// </summary>
     internal static HandlerRequirement GetHandlerSignature(CuiElementType elementType, string hookKind)
     {
@@ -239,8 +221,7 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
         string ns = CuiViewModelSync.NamespaceOf(inputFilePath + ".cs") ?? ResolveNamespace(defaultNamespace);
 
         CuiElement root = ParseRoot(inputFileContents, name);
-        // Window.Name 已经不在属性面板里编辑、也不落盘了（见 CuiElement.ToXml），生成时统一
-        // 强制成文件名本身，不管 .cui 文件里当年是不是还留着旧版本手填的 Name 属性。
+        // Window 的名字就是文件名，.cui 里写了 Name 也不用（见 CuiElement.ToXml）。
         root.Name = name;
 
         var emitter = new CSharpTextEmitter();
@@ -249,6 +230,10 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
         string buildUIBody = emitter.BuildUIBody();
         string members = emitter.ClassMembers;
 
+        // Window 上的 Internal、AutoRegister：类的可访问性、要不要按名字自动注册（启动时登记名字，第一次取时才创建）。
+        string attributes = root.AutoRegister ? $"[CUIAutoRegistration(\"{Esc(name)}\")]\n" : "";
+        string modifier = root.Internal ? "internal" : "public";
+
         // 这个类是完全自动生成的，用户不需要看也不需要改。
         // 它和 {{name}}.cui.cs 里的同名 partial class 拼在一起；交互逻辑写在那边。
         return $$"""
@@ -256,10 +241,12 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
 
             namespace {{ns}};
 
-            [CUIAutoRegistration]
-            public partial class {{className}} : ICUI
+            {{attributes}}{{modifier}} partial class {{className}} : ICUI
             {
-                public string Name { get => "{{Esc(name)}}"; }
+                private string __name;
+
+                /// <summary>按名字共享时的名字：模组 Id/文件名。</summary>
+                public string Name => __name ??= global::CradleLoader.UI.UIAPI.Cui.NameFor(typeof({{className}}).Assembly, "{{Esc(name)}}");
             {{members}}
                 public UiBoxDesigner GetUIWindow(UiBoxDesignerFamily source)
                 {
@@ -276,10 +263,7 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
 
     private static string Esc(string value) => CSharpLiteral.Escape(value);
 
-    /// <summary>
-    /// 生成 .cui.cs 的初始骨架（仅在文件不存在时使用一次，之后不会被覆盖；
-    /// 缺失的回调/配置方法桩由 package 侧按需追加，见 CradleToolkitPackage）。
-    /// </summary>
+    /// <summary>.cui.cs 的骨架，只在文件不存在时写一次；缺的回调方法桩之后由 <see cref="CuiCodeBehindSync"/> 补。</summary>
     internal static string GenerateCodeBehindSkeleton(string inputFilePath, string defaultNamespace)
     {
         string name = Path.GetFileNameWithoutExtension(inputFilePath);
@@ -290,7 +274,7 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
             // {{name}}.cui 的代码文件。
             // 在 {{name}}.cui 里把界面搭好之后，按钮点击等交互逻辑写在这里。
             // 这个文件只会创建一次，以后保存 {{name}}.cui 也不会覆盖它，可以放心修改。
-            // 新增的 OnClick/OnChanged/OnColorChanged 方法桩会自动追加到这个文件末尾，已有方法不会被改动。
+            // .cui 里填了方法名的回调（按钮的 OnClick、窗口的 OnBuildCompleted 等）没有声明时，保存 .cui 会在下面这个类的末尾补一个方法桩，已有的方法不动。
 
             using CradleLoader;
             using CradleLoader.UI;
@@ -299,7 +283,7 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
 
             namespace {{ns}};
 
-            public partial class {{className}}
+            partial class {{className}}
             {
 
             }

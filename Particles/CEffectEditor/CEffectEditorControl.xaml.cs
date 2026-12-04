@@ -15,8 +15,24 @@ public partial class CEffectEditorControl : UserControl
 {
     private string? _filePath;
     private bool _loading;
+    private bool _isDirty;
 
-    internal bool IsDirty { get; private set; }
+    internal bool IsDirty
+    {
+        get => _isDirty;
+        private set
+        {
+            if (_isDirty == value)
+                return;
+            _isDirty = value;
+            DirtyChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    internal event EventHandler? DirtyChanged;
+
+    /// <summary>"保存"、"调试"按钮要存盘时发出，由 <see cref="CEffectEditorPane"/> 交给 VS 保存，和 Ctrl+S 一样。</summary>
+    internal event EventHandler? SaveRequested;
 
     public CEffectEditorControl()
     {
@@ -51,24 +67,17 @@ public partial class CEffectEditorControl : UserControl
         StatusText.Text = "Saved " + target;
     }
 
-    private void Save_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            SaveFile();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, "CEffect Editor", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
-    }
+    private void Save_Click(object sender, RoutedEventArgs e) => SaveRequested?.Invoke(this, EventArgs.Empty);
 
     [SuppressMessage("Usage", "VSTHRD100:Avoid async void methods", Justification = "WPF routed event handlers must return void; all exceptions are handled in this method.")]
     private async void Debug_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            SaveFile();
+            // 推送的是盘上的文件。没存成（出错或取消）时 VS 已经提示过，不推。
+            SaveRequested?.Invoke(this, EventArgs.Empty);
+            if (IsDirty)
+                return;
             IReadOnlyList<CEffectDebugWireFile> files = BuildSnapshot();
             StatusText.Text = $"Pushing {files.Count} .ceffect file(s)…";
             (bool ok, string message) = await CEffectDebugClient.SendAsync(files, TimeSpan.FromSeconds(4));

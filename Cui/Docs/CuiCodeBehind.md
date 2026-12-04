@@ -1,49 +1,47 @@
-# .cui 文件是怎么变成 C# 代码的
+# .cui 生成的代码和代码文件
 
-每次你添加或保存一个 `Foo.cui` 文件，插件都会自动帮你生成/更新两个 C# 文件。这两个文件是**同一个类**（`public partial class FOO`）的两半，用途完全不同，要分清楚。
+保存 `Foo.cui` 时插件生成两个文件，它们是同一个类 `FOO` 的两半（`partial class`）：
 
-## 两个文件分别是干什么的
+| 文件 | 谁写 | 内容 |
+|------|------|------|
+| `Foo.g.cs` | 插件，每次保存整个重写；解决方案资源管理器里隐藏 | `ICUI` 的 `Name`、`GetUIWindow`、`BuildUI`，以及有名字的元素对应的属性 |
+| `Foo.cui.cs` | 你。第一次保存时建一个骨架，之后插件只往里补方法桩 | 回调方法和其余交互逻辑 |
 
-| 文件 | 要不要看/改 | 干什么的 |
-|------|------------|----------|
-| `Foo.g.cs` | **不需要** | 全部由插件根据 `Foo.cui` 里搭的界面自动写出来的代码：`GetUIWindow`（建面板）和 `BuildUI`（往面板里加文字/按钮/分割线等）。每次保存 `Foo.cui` 都会被重新覆盖。在"解决方案资源管理器"里默认是隐藏的，你基本不会看到它。 |
-| `Foo.cui.cs` | **需要** | 第一次创建时是空骨架，以后永远不会被整体覆盖。你要写的交互逻辑（比如按钮点击之后要做什么）都写在这里面。 |
+类名是文件名净化成标识符后转大写（`Foo.cui` → `FOO`，`my ui.cui` → `MY_UI`）。生成的一半是 `public partial class FOO : ICUI`（Window 勾了 Internal 时是 `internal`），`Foo.cui.cs` 里写 `partial class FOO`，不带访问修饰符。改文件名后生成的类名跟着变，`Foo.cui.cs` 里的类名和文件名要自己改。
 
-简单说：`Foo.g.cs` 你不用管，`Foo.cui.cs` 才是你自己的代码文件。
+## 名字
 
-## 两者是怎么连起来的
+生成的 `Name` 是 `模组 Id/文件名`，例如 `MyMod/Settings`（模组 Id 是模组包的 Id；不在模组包里时是程序集名）。按名字取界面时写全名：`UIAPI.Cui.Show("MyMod/Settings")`。
 
-`Foo.g.cs` 和 `Foo.cui.cs` 声明的是**同一个类名**（`public partial class FOO : ICUI { ... }`），靠 C# 的 `partial class` 拼在一起，不是继承关系：
+Window 的 `AutoRegister` 默认打开：类上标 `[CUIAutoRegistration("文件名")]`，启动时登记名字，第一次按名字取（`UIAPI.Cui.Get`/`Show`、按名字加的标题按钮和 ESC 菜单分类被打开）时才创建实例和视图模型。
 
-- `Foo.g.cs`：`Name` / `GetUIWindow` / `BuildUI` 三个 `ICUI` 成员，内容由 `Foo.cui` 里的元素树直接翻译过来（一个 `Text` 元素对应一行 `designer.P(...)`，一个 `Button` 元素对应一行 `designer.addButton(...)`，以此类推）。
-- `Foo.cui.cs`：你自己的代码，主要是按钮的点击回调方法。
+## 回调
 
-这样设计的好处：`Foo.cui` 改名成 `Bar.cui` 之后，两个文件里的类名会**一起**变成 `BAR`（因为类名固定是文件名的大写形式，两侧各自独立计算，不存在"一个引用另一个的名字"），不会出现"改名后编译报错，要去另一个文件手动改类名"的老问题。
+元素上填方法名的属性接到 `Foo.cui.cs` 里的方法上：
 
-## 回调/配置钩子是怎么接上的
-
-不只是按钮的点击，`.cui` 里每种控件都可能需要挂一段代码——单选组选中项变了要通知谁、滑块拖动之后要做什么、颜色格选完颜色要干什么、图像控件要显示哪张图。这些统一靠几个同名约定的属性表达，机制都一样：属性值是方法名，生成器在 `Foo.g.cs` 里把这个方法名接到对应的委托字段上，`Foo.cui.cs` 里缺这个方法就自动追加一个桩。
-
-| 属性 | 出现在哪些控件上 | 桩方法签名（`XX.` 前缀省略的都在 `XX` 命名空间里） |
-| --- | --- | --- |
+| 属性 | 元素 | 方法签名 |
+|------|------|----------|
 | `OnClick` | Button、ButtonMulti、Checks、Radio、Slider、NumCounter | `bool 方法名(XX.aBtn _B)` |
-| `OnChanged` | Radio（选中项变化）、Slider（数值变化）、Input（内容变化） | Radio: `bool 方法名(XX.BtnContainerRadio<XX.aBtn> container, int previous, int current)`；Slider: `bool 方法名(XX.aBtnMeter button, float previous, float current)`；Input: `bool 方法名(XX.LabeledInputField field)` |
-| `OnChangedDelay` | Input（延迟变化，用于减少高频回调） | `bool 方法名(XX.LabeledInputField field)` |
+| `OnChanged` | Radio | `bool 方法名(XX.BtnContainerRadio<XX.aBtn> container, int previous, int current)` |
+| `OnChanged` | Slider | `bool 方法名(XX.aBtnMeter button, float previous, float current)` |
+| `OnChanged`、`OnChangedDelay` | Input | `bool 方法名(XX.LabeledInputField field)`（`OnChangedDelay` 在停止输入一会儿后才调） |
 | `OnColorChanged` | ColorCell | `bool 方法名(XX.aBtnColorCell button, UnityEngine.Color32 previous, UnityEngine.Color32 current)` |
+| `OnBuildCompleted` | Window | `void 方法名(XX.UiBoxDesigner designer)`：所有控件建完、绑定填好初值之后调 |
 
-> `Image` 控件不走方法名钩子：图片在属性面板里选，来源是项目里 `[CLResourceFolder]` 类中打了 `[CLResource]` 的 `MImage` static 字段，生成代码直接读那个字段。
+方法名要是合法的 C# 方法名，否则生成时报错。
 
-`Custom`（自定义控件）不走上面的"方法名钩子 + 自动补桩"机制：属性面板里填的 `BackendType` 是一个**已经编译好的类型全名**（如 `MyMod.Controls.MyGraphControl`），不是留给插件自动生成方法桩的方法名——这个类必须实现 `CradleLoader.UI.ICuiCustomControl`、有公共无参构造函数，你要自己在项目里手写它，插件既不会、也没法帮你生成或补全。生成的 `Foo.g.cs` 只是 `new global::MyMod.Controls.MyGraphControl()` 加一句 `CradleLoader.UI.CuiCustomControl.Attach(...)`；控件实际画什么，全部由这个类的 `Draw(DrawContext ctx, CuiCustomControlBounds bounds)` 方法用 `CradleLoader.Drawing` 决定，画布上同样只能看到一个占位方块。
+保存 `.cui` 时，填了方法名但 `Foo.cui.cs` 里还没有这个方法的，插件按上表的签名在 `partial class FOO` 的末尾补一个桩（`bool` 的返回 `false`，`void` 的方法体为空）。已有的方法不动；几个元素用同一个方法名只补一个。属性面板里回调旁边的按钮会立刻补桩并跳到那个方法。
 
-**这些方法桩都不需要你手写**：只要 `.cui` 里某个属性指向的方法名在 `.cui.cs` 里还不存在，插件保存时会按上表的签名自动把桩追加到 `.cui.cs` 的末尾（`bool` 类型默认 `return false;`，`void` 类型默认空方法体），你只要把方法体改成真正的逻辑就行。已经存在的方法（不管是不是自动加的）永远不会被改动或删除，多个控件复用同一个方法名时也只会生成一份桩。
+## 有名字的元素
 
-## 什么时候会重新生成 / 追加
+不在列表区里、名字是合法 C# 标识符（可以是中文）的元素，生成同名属性，代码里直接用。属性的类型是原版加这个控件时返回的块：Text 是 `FillBlock`，Button 是 `aBtn`，画布、面板是 `Designer`，搜索栏是 `CuiSearchBar`。名字和生成的成员（`Name`、`ViewModel`、`GetUIWindow`、`BuildUI`、类名）重名、或以两个下划线开头的不生成属性。同一个窗口里，列表区外的元素不能重名，否则生成时报错。
 
-只要你保存 `Foo.cui`：
+## Image 和 Custom
 
-- `Foo.g.cs` 会被整个重新生成一次，这是正常现象，不用担心——反正你也不会去改那个文件。
-- `Foo.cui.cs` 只会被"追加缺失的 OnClick 方法桩"，已有内容原样保留，不会被覆盖。
+`Image` 的图片在属性面板里选，来源是项目里 `[CLResourceFolder]` 类中标了 `[CLResource]` 的 `MImage` 静态字段。
 
-## 如果不小心删掉了 `.cui.cs`
+`Custom` 的 `BackendType` 填一个类的全名（如 `MyMod.Controls.Graph`），这个类自己写：实现 `CradleLoader.UI.ICuiCustomControl`，有公开的无参构造函数。生成代码 `new` 出这个类并用 `CuiCustomControl.Attach` 挂到占位块上；内容由它的 `Draw(DrawContext ctx, CuiCustomControlBounds bounds)` 用 `CradleLoader.Drawing` 画，状态变了要重画时调 `CuiCustomControl.Invalidate(this)`。编辑器预览里只显示一个占位方块。
 
-`Foo.cui.cs` 是第一次保存 `Foo.cui` 的时候自动创建出来的。如果你把它删了，下次保存 `Foo.cui`，它会被重新创建成一个空骨架（外加当时 `Foo.cui` 里已有按钮对应的 OnClick 桩）——里面原来写的代码不会恢复，所以不要手动删它。
+## 删掉了 Foo.cui.cs
+
+下次保存 `Foo.cui` 时重建一个骨架，补上当时用到的方法桩；原来写的代码不会回来。
