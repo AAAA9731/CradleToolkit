@@ -11,13 +11,19 @@ namespace CradleToolkit.Addons.ProjectSystem;
 
 /// <summary>
 /// .citem/.cplugin/.cskill 的回调文件 <c>X.citem.cs</c>：作者手写的 partial 类，生成代码转调里面的
-/// OnUse/OnEquip/OnEnable/OnTrigger。编辑器的回调按钮和保存前的 <see cref="AddonFileCoordinator.Prepare"/> 都走这里。
+/// OnUse/OnExplode/OnEquip/OnEnable/OnTrigger。编辑器的回调按钮和保存前的 <see cref="AddonFileCoordinator.Prepare"/> 都走这里。
 /// 回调文件在 VS 里开着时读写编辑器里的内容（含没存的改动），否则读写磁盘。
 /// </summary>
 internal static class AddonCodeBehind
 {
     /// <summary>生成器在拿不到默认命名空间时用的命名空间，回调文件骨架和它一致。</summary>
     public const string FallbackNamespace = "Cradle.Generated";
+
+    /// <summary>手雷的主回调名，和 ItemDefinitionDocument.CallbackName 一致；<see cref="CallbackNameOf"/> 不认手雷，手雷要显式传它。</summary>
+    public const string GrenadeCallbackName = "OnExplode";
+
+    /// <summary>食物的主回调名，和 ItemDefinitionDocument.CallbackName 一致；<see cref="CallbackNameOf"/> 不认食物，食物要显式传它。</summary>
+    public const string FoodCallbackName = "OnEat";
 
     private sealed class Signature
     {
@@ -56,7 +62,7 @@ internal static class AddonCodeBehind
     /// 保证回调文件存在、里面有回调方法（没有就补在类的右花括号前，已有的不动），definitionItem 不为 null 时挂到定义文件下面。
     /// 返回回调文件路径和方法所在行（从 1 数）。
     /// </summary>
-    /// <param name="callback">要保证的方法，默认是这种定义的主回调（OnUse/OnEquip/OnEnable）；技能的按键回调传 OnTrigger。</param>
+    /// <param name="callback">要保证的方法，默认是这种定义的主回调（OnUse/OnEquip/OnEnable）；手雷传 OnExplode，食物传 OnEat，技能的按键回调传 OnTrigger。</param>
     /// <exception cref="InvalidOperationException">文件里找不到 partial class。</exception>
     public static (string Path, int Line) Ensure(string definitionPath, string namespaceName, AddonDocumentKind kind, ProjectItem? definitionItem, string? callback = null)
     {
@@ -65,7 +71,10 @@ internal static class AddonCodeBehind
         string codeBehindPath = PathOf(definitionPath);
         string className = ClassNameOf(definitionPath);
         callback ??= CallbackNameOf(kind);
-        Signature signature = callback == SkillDefinitionDocument.TriggerCallbackName ? TriggerSignature : SignatureOf(kind);
+        Signature signature = callback == SkillDefinitionDocument.TriggerCallbackName ? TriggerSignature
+            : callback == GrenadeCallbackName ? GrenadeSignature
+            : callback == FoodCallbackName ? FoodSignature
+            : SignatureOf(kind);
 
         TextDocument? buffer = OpenBuffer(codeBehindPath);
         if (buffer == null && !File.Exists(codeBehindPath))
@@ -346,6 +355,18 @@ internal static class AddonCodeBehind
         "ISkillContext context",
         "",
         "Runs when the player presses the skill's trigger keys while the skill is on (or code calls CLAddonsAPI.TriggerSkill).");
+
+    private static readonly Signature GrenadeSignature = new Signature(
+        "void",
+        "IGrenadeExplosion explosion",
+        "",
+        "Runs once when this grenade explodes: explosion.X/Y is where, explosion.Grade its grade.");
+
+    private static readonly Signature FoodSignature = new Signature(
+        "void",
+        "IFoodEaten food",
+        "",
+        "Runs when the player eats or drinks this food: food.Amount is how much of it fitted in the stomach.");
 
     private static Signature SignatureOf(AddonDocumentKind kind) => kind switch
     {

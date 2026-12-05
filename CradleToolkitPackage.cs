@@ -141,6 +141,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
+        MagicFileCoordinator.OnAdded(projectItem);
         AddonFileCoordinator.OnAdded(projectItem);
         EnableAndGenerate(projectItem);
     }
@@ -220,7 +221,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
     /// 并触发一次生成，然后在解决方案资源管理器里隐藏生成文件，作者只需要看到自己写的 Foo.cui.cs 这类文件。
     /// 其它项目项直接忽略。
     /// </summary>
-    private static void EnableAndGenerate(ProjectItem projectItem)
+    internal static void EnableAndGenerate(ProjectItem projectItem)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 

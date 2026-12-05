@@ -3,53 +3,22 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Microsoft.VisualStudio.Shell;
 using CradleLoader.Magic.Authoring;
+using CradleToolkit.Addons.DefinitionEditor;
+using CradleToolkit.Addons.ProjectSystem;
+using CradleToolkit.Cui.CuiVisualEditor;
+using CradleToolkit.Magic.Generation;
+using Microsoft.VisualStudio.Shell;
 
 namespace CradleToolkit.Magic.DefinitionEditor;
 
-/// <summary>左栏一个基本属性。数值类型只有整数和浮点两种，因此用一个字段模型覆盖全部九项。</summary>
-public partial class MagicBaseFieldViewModel : ObservableObject
-{
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NeedsValue))]
-    private string text = "0";
-
-    public MagicBaseFieldViewModel(string name, string label, bool required, bool integer)
-    {
-        Name = name;
-        Label = label;
-        Required = required;
-        Integer = integer;
-    }
-
-    /// <summary><c>.cmagic</c> 里的属性名，也是回写文档时的分派键。</summary>
-    public string Name { get; }
-
-    public string Label { get; }
-
-    /// <summary>必填项在标题后显示星号。</summary>
-    public bool Required { get; }
-
-    public bool Integer { get; }
-
-    public string Header => Required ? Label + " *" : Label;
-
-    /// <summary>
-    /// 这个框里填的不是一个数。
-    ///
-    /// 不区分必填与选填：存盘时读不出数值的框一律按 0 写出，也就是说任何一个填坏了的框都会丢内容。
-    /// 星号只表示"这一项没有可依赖的默认值"，提示的是"这里得填个数"。
-    /// </summary>
-    public bool NeedsValue => Integer
-        ? !MagicPropertyValue.TryParseInt(Text ?? string.Empty, out _)
-        : !MagicPropertyValue.TryParseFloat(Text ?? string.Empty, out _);
-}
-
-/// <summary>右栏一行自定义静态属性。</summary>
+/// <summary>右栏自定义静态属性的一行。</summary>
 public partial class MagicPropertyRowViewModel : ObservableObject
 {
     [ObservableProperty]
@@ -62,21 +31,28 @@ public partial class MagicPropertyRowViewModel : ObservableObject
 
     private MagicPropertyType type = MagicPropertyType.Int;
 
-    /// <summary>改型时按新类型重置 Value：留着旧类型的文本只会变成一个填坏了的格子。</summary>
+    /// <summary>
+    /// 改型时按新类型重置 Value：留着旧类型的文本只会变成一个填坏了的格子。
+    /// 先写 Value 再通知 Type，撤消记录里只多出一步。
+    /// </summary>
     public MagicPropertyType Type
     {
         get => type;
         set
         {
-            if (SetProperty(ref type, value))
+            if (type == value)
             {
-                Value = MagicPropertyValue.DefaultText(value);
-                OnPropertyChanged(nameof(NeedsValue));
+                return;
             }
+
+            type = value;
+            Value = MagicPropertyValue.DefaultText(value);
+            OnPropertyChanged(nameof(Type));
+            OnPropertyChanged(nameof(NeedsValue));
         }
     }
 
-    /// <summary>名字直接变成生成代码里的属性名，所以必须是个合法 C# 标识符。</summary>
+    /// <summary>名字直接变成生成代码里的属性名，所以必须是合法 C# 标识符。</summary>
     public bool NeedsName => !MagicIdentifier.IsValidName(Name);
 
     public bool NeedsValue => !MagicPropertyValue.IsValid(Type, Value ?? string.Empty);
@@ -91,20 +67,53 @@ public partial class MagicPropertyRowViewModel : ObservableObject
 }
 
 /// <summary>
-/// <c>.cmagic</c> 定义编辑器的数据模型。
-///
-/// 只有两栏：左边是原版需要的九个基本数值，右边是作者自己的静态参数表。没有资源页、本地化页或
-/// 可插拔属性页——那些东西在这一版里不由 <c>.cmagic</c> 承载。
-///
-/// 也没有诊断列表：这是一张十来个字段的属性表，不是编程语言。填坏的格子当场高亮，底下一行说清
-/// 该填什么，就够了。文件本身读不下去时（XML 坏了、有认不出的元素、版本过新）只读打开，
-/// 把那句话显示在顶部。
+/// <c>.cmagic</c> 定义编辑器的数据模型：字段 ↔ 定义文档，每个字段下面的错误和提示、顶部预览都在这里算。
+/// 打开文件、跳到 RunAsync 这类要碰 VS 的事由控件做（<see cref="CmagicEditorControl"/>）。
+/// 数字字段保留编辑中的文本，写文档时才解析；填坏的字段只标红，存盘由 <see cref="SaveProblem"/> 拦住。
 /// </summary>
 public partial class CmagicEditorViewModel : ObservableObject
 {
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IdNeedsValue))]
-    private string magicId = MagicDefinitionDocument.TemplateId;
+    private const string WholeError = "Write a whole number, 0 or more.";
+    private const string NumberError = "Write a number, 0 or more.";
+    private const string RatioError = "Write a number from 0 to 1.";
+    private const float FramesPerSecond = 60f;
+    private const int MaxUndoSteps = 200;
+
+    // 这些属性变了不算改动，也不进撤消记录。
+    private static readonly HashSet<string> Untracked = new HashSet<string>(StringComparer.Ordinal)
+    {
+        nameof(IsDirty), nameof(StatusMessage), nameof(IsReadOnly), nameof(IsEditable),
+        nameof(FilePath), nameof(ClassName), nameof(CodeFileName),
+    };
+
+    private ClangKeyCatalog? texts; // 文件路径定了才有
+    private CradleResourceCatalog? images;
+    private string filePath = string.Empty;
+    private int suspend;
+
+    // 撤消、重做：每一步是整份文档的 XML 文本；同一属性一秒内接着改，合成一步。
+    private readonly List<string> undoStack = new List<string>();
+    private readonly List<string> redoStack = new List<string>();
+    private string current = string.Empty; // 当前状态的快照
+    private string saved = string.Empty; // 上次读入或存盘时的快照
+    private string? lastProperty; // 上一次记录的改动属性；为 null 的改动不合并
+    private DateTime lastChange;
+
+    [ObservableProperty] private string id = string.Empty;
+    [ObservableProperty] private string name = string.Empty;
+    [ObservableProperty] private string description = string.Empty;
+    [ObservableProperty] private string icon = string.Empty;
+
+    // 数字字段保存编辑中的文本，取值与校验见 ...Error 属性。
+    [ObservableProperty] private string mpCost = "0";
+    [ObservableProperty] private string castTime = "0";
+    [ObservableProperty] private string prepareTime = "0";
+    [ObservableProperty] private string mpCrystalizeRatio = "0";
+    [ObservableProperty] private string neutralCrystalizeRatio = "0";
+    [ObservableProperty] private string manaDrainLock = "0";
+    [ObservableProperty] private string projectilePower = "0";
+    [ObservableProperty] private string shotgunRatio = "0";
+    [ObservableProperty] private string superArmorTiredTime = "0";
 
     [ObservableProperty] private bool isDirty;
 
@@ -115,43 +124,239 @@ public partial class CmagicEditorViewModel : ObservableObject
     /// <summary>顶部横幅：只在文件读不下去时有内容。</summary>
     [ObservableProperty] private string statusMessage = string.Empty;
 
-    /// <summary>底部一行：当前有哪些格子需要填。清干净时为空，那一行整体隐藏。</summary>
-    [ObservableProperty] private string hint = string.Empty;
-
-    private bool suspendTracking;
-
     public CmagicEditorViewModel()
     {
-        BaseFields = new ObservableCollection<MagicBaseFieldViewModel>
-        {
-            new MagicBaseFieldViewModel("MpCost", "MP Cost", true, true),
-            new MagicBaseFieldViewModel("CastTime", "Cast Time (frames)", true, false),
-            new MagicBaseFieldViewModel("MpCrystalizeRatio", "MP Crystalize Ratio", true, false),
-            new MagicBaseFieldViewModel("NeutralCrystalizeRatio", "Neutral Crystalize Ratio", true, false),
-            new MagicBaseFieldViewModel("PrepareTime", "Prepare Time (frames)", false, false),
-            new MagicBaseFieldViewModel("ManaDrainLock", "Mana Drain Lock", false, false),
-            new MagicBaseFieldViewModel("ProjectilePower", "Projectile Power", false, true),
-            new MagicBaseFieldViewModel("ShotgunRatio", "Shotgun Ratio", false, false),
-            new MagicBaseFieldViewModel("SuperArmorTiredTime", "Super Armor Tired Time", false, false),
-        };
-
-        foreach (MagicBaseFieldViewModel field in BaseFields)
-        {
-            field.PropertyChanged += OnChildChanged;
-        }
-
-        Properties.CollectionChanged += OnPropertiesChanged;
+        PropertyChanged += OnAnyPropertyChanged;
+        Properties.CollectionChanged += (_, _) => TrackChange(null);
     }
 
-    /// <summary>只读时整个编辑区域禁用。取反属性放在这里，省得为一个布尔值写一个转换器。</summary>
+    public string FilePath => filePath;
+
     public bool IsEditable => !IsReadOnly;
 
-    /// <summary>Id 必须是至少两段的点分名——它要进注册表，还决定分配给玩家存档的数字 Id。</summary>
-    public bool IdNeedsValue => !MagicIdentifier.IsValidMagicId(MagicId ?? string.Empty);
+    /// <summary>文件基名，也是生成的类名。</summary>
+    public string ClassName => MagicFileGroup.ClassNameOf(filePath);
 
-    public ObservableCollection<MagicBaseFieldViewModel> BaseFields { get; }
+    /// <summary>代码文件名，如 <c>Fireball.cmagic.cs</c>。</summary>
+    public string CodeFileName => Path.GetFileName(MagicFileGroup.CodeBehindPathOf(filePath));
 
-    public ObservableCollection<MagicPropertyRowViewModel> Properties { get; } = new();
+    public ObservableCollection<MagicPropertyRowViewModel> Properties { get; } = new ObservableCollection<MagicPropertyRowViewModel>();
+
+    // ==================== 名字、图标 ====================
+
+    /// <summary>Id 进注册表，还决定存档里分配的数字 Id，所以必须是至少两段的点分名。</summary>
+    public string IdError => MagicIdentifier.IsValidMagicId(Trim(Id))
+        ? string.Empty
+        : "Use at least two dot-separated parts, like mymod.fireball.";
+
+    public string NameResolved => AddonText.Resolution(Name, texts, out _);
+
+    public bool NameMissing
+    {
+        get
+        {
+            AddonText.Resolution(Name, texts, out bool missing);
+            return missing;
+        }
+    }
+
+    public string DescriptionResolved => AddonText.Resolution(Description, texts, out _);
+
+    public bool DescriptionMissing
+    {
+        get
+        {
+            AddonText.Resolution(Description, texts, out bool missing);
+            return missing;
+        }
+    }
+
+    /// <summary>Icon 写的名字在 Res 里对上的所有图（不同命名空间可能同名）。</summary>
+    private IReadOnlyList<CradleImageResource> IconMatches =>
+        images == null ? Array.Empty<CradleImageResource>() : AddonIcons.Matches(images, Icon);
+
+    private CradleImageResource? IconResource => images == null ? null : AddonIcons.Find(images, Icon);
+
+    public string IconError
+    {
+        get
+        {
+            IReadOnlyList<CradleImageResource> matches = IconMatches;
+            if (matches.Count > 1)
+            {
+                return "Several Res images are called this: " + string.Join(", ", matches.Select(image => image.Reference)) + ". Write the full name.";
+            }
+
+            return Trim(Icon).Length > 0 && matches.Count == 0 ? "No Res image has this id." : string.Empty;
+        }
+    }
+
+    /// <summary>Icon 是 Res 里的图时，字段下面那一行：图在哪。</summary>
+    public string IconResolved
+    {
+        get
+        {
+            CradleImageResource? image = IconResource;
+            return image == null ? string.Empty : "→ Res image " + image.DisplayName + ": " + image.Detail;
+        }
+    }
+
+    public ImageSource? IconThumbnail => IconResource?.FullImage;
+
+    public bool HasIconThumbnail => IconThumbnail != null;
+
+    // ==================== 数字 ====================
+
+    public string MpCostError => TryWhole(MpCost, out _) ? string.Empty : WholeError;
+
+    public string ProjectilePowerError => TryWhole(ProjectilePower, out _) ? string.Empty : WholeError;
+
+    public string CastTimeError => TryNumber(CastTime, out _) ? string.Empty : NumberError;
+
+    public string PrepareTimeError => TryNumber(PrepareTime, out _) ? string.Empty : NumberError;
+
+    public string ManaDrainLockError => TryNumber(ManaDrainLock, out _) ? string.Empty : NumberError;
+
+    public string ShotgunRatioError => TryNumber(ShotgunRatio, out _) ? string.Empty : NumberError;
+
+    public string SuperArmorTiredTimeError => TryNumber(SuperArmorTiredTime, out _) ? string.Empty : NumberError;
+
+    public string MpCrystalizeRatioError => TryRatio(MpCrystalizeRatio, out _) ? string.Empty : RatioError;
+
+    public string NeutralCrystalizeRatioError => TryRatio(NeutralCrystalizeRatio, out _) ? string.Empty : RatioError;
+
+    /// <summary>读得出时，字段下面的换算：帧数和秒数。</summary>
+    public string CastTimeHint => TryNumber(CastTime, out float frames)
+        ? MagicPropertyValue.FormatFloat(frames) + " frames ≈ " + Seconds(frames) + " s"
+        : string.Empty;
+
+    private bool HasNumberError => new[]
+    {
+        MpCostError, CastTimeError, PrepareTimeError, MpCrystalizeRatioError, NeutralCrystalizeRatioError,
+        ManaDrainLockError, ProjectilePowerError, ShotgunRatioError, SuperArmorTiredTimeError,
+    }.Any(error => error.Length > 0);
+
+    // ==================== 自定义属性 ====================
+
+    /// <summary>
+    /// 表格的错误：名字不是合法标识符、名字重复、名字与生成的成员或类名同名、值和类型对不上。没有问题时为空串。
+    /// 每一类只列出有问题的行。
+    /// </summary>
+    public string CustomPropertiesError
+    {
+        get
+        {
+            var parts = new List<string>();
+
+            List<string> invalidNames = Properties.Where(row => row.NeedsName).Select(RowLabel).ToList();
+            if (invalidNames.Count > 0)
+            {
+                parts.Add("Names must be C# identifiers: " + string.Join(", ", invalidNames) + ".");
+            }
+
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            var duplicates = new List<string>();
+            foreach (MagicPropertyRowViewModel row in Properties)
+            {
+                string name = row.Name ?? string.Empty;
+                if (name.Length > 0 && !seen.Add(name) && !duplicates.Contains(name))
+                {
+                    duplicates.Add(name);
+                }
+            }
+
+            if (duplicates.Count > 0)
+            {
+                parts.Add("Names must be unique: " + string.Join(", ", duplicates) + ".");
+            }
+
+            List<string> reserved = Properties
+                .Select(row => row.Name ?? string.Empty)
+                .Where(name => name.Length > 0 && MagicCSharpEmitter.IsReservedMemberName(name, ClassName))
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+            if (reserved.Count > 0)
+            {
+                parts.Add("Names already used by the generated class: " + string.Join(", ", reserved) + ".");
+            }
+
+            List<string> mismatched = Properties.Where(row => row.NeedsValue).Select(RowLabel).ToList();
+            if (mismatched.Count > 0)
+            {
+                parts.Add("Values don't match their type: " + string.Join(", ", mismatched) + ".");
+            }
+
+            return string.Join("  ", parts);
+        }
+    }
+
+    /// <summary>表格下面的说明；类名取自文件名。</summary>
+    public string CustomPropertiesHint =>
+        "Static values your code reads as " + ClassNameForText + ".<Name>, like " + ClassNameForText
+        + ".Damage. Row order is the order in the generated class.";
+
+    // ==================== 代码 ====================
+
+    public string CodeHint =>
+        "RunAsync runs once per cast. The magic lasts while its Task runs and ends when the Task finishes, is cancelled or throws. "
+        + "Players learn the magic when your code calls MagicAPI.Grant(" + ClassNameForText + ".Id).";
+
+    // ==================== 预览 ====================
+
+    /// <summary>标题：名字（&amp;&amp;key 时用查到的文字）；名字为空时用 Id。</summary>
+    public string PreviewTitle
+    {
+        get
+        {
+            string text = Trim(AddonText.Display(Name, texts));
+            if (text.Length > 0)
+            {
+                return text;
+            }
+
+            return Trim(Id).Length > 0 ? Trim(Id) : "(No name)";
+        }
+    }
+
+    public string PreviewDescription => AddonText.Display(Description, texts);
+
+    public bool HasPreviewDescription => PreviewDescription.Length > 0;
+
+    /// <summary>Magic · MP · 咏唱帧数和秒数；读不出来的那一项省略。</summary>
+    public string PreviewDetails
+    {
+        get
+        {
+            var parts = new List<string> { "Magic" };
+            if (TryWhole(MpCost, out int mp))
+            {
+                parts.Add(MagicPropertyValue.FormatInt(mp) + " MP");
+            }
+
+            if (TryNumber(CastTime, out float frames))
+            {
+                parts.Add("chant " + MagicPropertyValue.FormatFloat(frames) + " f (" + Seconds(frames) + " s)");
+            }
+
+            return string.Join("  ·  ", parts);
+        }
+    }
+
+    // ==================== 存盘拦截 ====================
+
+    /// <summary>有数字没写对或自定义属性有问题，存盘会被挡住：返回要给用户看的原因；没有问题时为空串。</summary>
+    public string SaveProblem
+    {
+        get
+        {
+            if (HasNumberError)
+            {
+                return "Fix the numbers marked in red first.";
+            }
+
+            return CustomPropertiesError.Length > 0 ? "Fix the custom properties marked in red first." : string.Empty;
+        }
+    }
 
     // ==================== 读 ====================
 
@@ -159,52 +364,65 @@ public partial class CmagicEditorViewModel : ObservableObject
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        suspendTracking = true;
+        suspend++;
         try
         {
-            string xml = File.Exists(path)
-                ? File.ReadAllText(path)
-                : MagicDefinitionDocument.CreateTemplate().ToXml();
-
-            MagicDefinitionDocument document;
+            SetPath(path);
             try
             {
-                document = MagicDefinitionDocument.Parse(xml);
+                string xml = File.Exists(path)
+                    ? File.ReadAllText(path)
+                    : MagicDefinitionDocument.CreateTemplate().ToXml();
+                Apply(MagicDefinitionDocument.Parse(xml));
+                IsReadOnly = false;
+                StatusMessage = string.Empty;
             }
-            catch (MagicFormatException ex)
+            // 读不下去（格式错误、IO 错误）：设为只读，原因放进 StatusMessage，不用空模板顶掉作者的文件。
+            catch (Exception ex) when (ex is MagicFormatException || ex is IOException || ex is UnauthorizedAccessException)
             {
-                // 读不下去：只读打开并把原因显示在顶部，不用一份空模板把作者的文件顶掉。
                 IsReadOnly = true;
                 StatusMessage = ex.Message;
-                Hint = string.Empty;
-                return;
             }
 
-            Apply(document);
-            IsReadOnly = false;
-            StatusMessage = string.Empty;
-            RefreshHint();
+            // 读进来的内容是撤消的起点；只读的不记。
+            undoStack.Clear();
+            redoStack.Clear();
+            lastProperty = null;
+            if (!IsReadOnly)
+            {
+                current = saved = Snapshot();
+            }
         }
         finally
         {
-            suspendTracking = false;
+            suspend--;
             IsDirty = false;
         }
+
+        RefreshAll();
     }
 
     private void Apply(MagicDefinitionDocument document)
     {
-        MagicId = document.Id;
+        Id = document.Id;
+        Name = document.Name;
+        Description = document.Description;
+        Icon = document.Icon;
 
-        SetField("MpCost", MagicPropertyValue.FormatInt(document.MpCost));
-        SetField("CastTime", MagicPropertyValue.FormatFloat(document.CastTime));
-        SetField("MpCrystalizeRatio", MagicPropertyValue.FormatFloat(document.MpCrystalizeRatio));
-        SetField("NeutralCrystalizeRatio", MagicPropertyValue.FormatFloat(document.NeutralCrystalizeRatio));
-        SetField("PrepareTime", MagicPropertyValue.FormatFloat(document.PrepareTime));
-        SetField("ManaDrainLock", MagicPropertyValue.FormatFloat(document.ManaDrainLock));
-        SetField("ProjectilePower", MagicPropertyValue.FormatInt(document.ProjectilePower));
-        SetField("ShotgunRatio", MagicPropertyValue.FormatFloat(document.ShotgunRatio));
-        SetField("SuperArmorTiredTime", MagicPropertyValue.FormatFloat(document.SuperArmorTiredTime));
+        MpCost = MagicPropertyValue.FormatInt(document.MpCost);
+        CastTime = MagicPropertyValue.FormatFloat(document.CastTime);
+        PrepareTime = MagicPropertyValue.FormatFloat(document.PrepareTime);
+        MpCrystalizeRatio = MagicPropertyValue.FormatFloat(document.MpCrystalizeRatio);
+        NeutralCrystalizeRatio = MagicPropertyValue.FormatFloat(document.NeutralCrystalizeRatio);
+        ManaDrainLock = MagicPropertyValue.FormatFloat(document.ManaDrainLock);
+        ProjectilePower = MagicPropertyValue.FormatInt(document.ProjectilePower);
+        ShotgunRatio = MagicPropertyValue.FormatFloat(document.ShotgunRatio);
+        SuperArmorTiredTime = MagicPropertyValue.FormatFloat(document.SuperArmorTiredTime);
+
+        foreach (MagicPropertyRowViewModel row in Properties)
+        {
+            DetachRow(row);
+        }
 
         Properties.Clear();
         foreach (MagicCustomProperty property in document.Properties)
@@ -214,14 +432,14 @@ public partial class CmagicEditorViewModel : ObservableObject
             // 先设类型会重置 Value，所以顺序固定为"类型 → 值"。
             row.Type = property.Type;
             row.Value = property.Value;
-            row.PropertyChanged += OnChildChanged;
+            AttachRow(row);
             Properties.Add(row);
         }
     }
 
     // ==================== 写 ====================
 
-    /// <summary>把当前编辑值写成规范 XML。填坏的格子按 0 写出——底下那行提示已经指出它们了。</summary>
+    /// <summary>存盘。有问题的字段由 <see cref="SaveProblem"/> 挡住，调用方应先检查。</summary>
     public void SaveToFile(string path)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -231,26 +449,31 @@ public partial class CmagicEditorViewModel : ObservableObject
             return;
         }
 
-        File.WriteAllText(path, ToDocument().ToXml(), new UTF8Encoding(false));
-        IsDirty = false;
-        RefreshHint();
+        string xml = Snapshot();
+        File.WriteAllText(path, xml, new UTF8Encoding(false));
+        saved = xml;
+        IsDirty = current != saved;
     }
 
+    /// <summary>当前编辑值对应的文档。读不出的数字按 0 处理，存盘前由 <see cref="SaveProblem"/> 挡住。</summary>
     public MagicDefinitionDocument ToDocument()
     {
         var document = new MagicDefinitionDocument
         {
             Version = MagicFormatVersion.Current,
-            Id = MagicId ?? string.Empty,
-            MpCost = Int("MpCost"),
-            CastTime = Float("CastTime"),
-            MpCrystalizeRatio = Float("MpCrystalizeRatio"),
-            NeutralCrystalizeRatio = Float("NeutralCrystalizeRatio"),
-            PrepareTime = Float("PrepareTime"),
-            ManaDrainLock = Float("ManaDrainLock"),
-            ProjectilePower = Int("ProjectilePower"),
-            ShotgunRatio = Float("ShotgunRatio"),
-            SuperArmorTiredTime = Float("SuperArmorTiredTime"),
+            Id = Trim(Id),
+            Name = Name ?? string.Empty,
+            Description = Description ?? string.Empty,
+            Icon = Trim(Icon),
+            MpCost = WholeOrZero(MpCost),
+            CastTime = NumberOrZero(CastTime),
+            PrepareTime = NumberOrZero(PrepareTime),
+            MpCrystalizeRatio = RatioOrZero(MpCrystalizeRatio),
+            NeutralCrystalizeRatio = RatioOrZero(NeutralCrystalizeRatio),
+            ManaDrainLock = NumberOrZero(ManaDrainLock),
+            ProjectilePower = WholeOrZero(ProjectilePower),
+            ShotgunRatio = NumberOrZero(ShotgunRatio),
+            SuperArmorTiredTime = NumberOrZero(SuperArmorTiredTime),
         };
 
         foreach (MagicPropertyRowViewModel row in Properties)
@@ -266,12 +489,14 @@ public partial class CmagicEditorViewModel : ObservableObject
         return document;
     }
 
+    private string Snapshot() => ToDocument().ToXml();
+
     // ==================== 编辑 ====================
 
     public void AddProperty()
     {
         var row = new MagicPropertyRowViewModel { Name = NextPropertyName() };
-        row.PropertyChanged += OnChildChanged;
+        AttachRow(row);
         Properties.Add(row);
     }
 
@@ -282,11 +507,11 @@ public partial class CmagicEditorViewModel : ObservableObject
             return;
         }
 
-        row.PropertyChanged -= OnChildChanged;
+        DetachRow(row);
         Properties.Remove(row);
     }
 
-    /// <summary>行顺序就是生成的属性顺序，所以上移/下移是有意义的编辑操作，不只是排版。</summary>
+    /// <summary>行顺序就是生成的属性顺序，上移下移会改变生成代码。</summary>
     public void MoveProperty(MagicPropertyRowViewModel row, int delta)
     {
         int index = Properties.IndexOf(row);
@@ -299,109 +524,196 @@ public partial class CmagicEditorViewModel : ObservableObject
         Properties.Move(index, target);
     }
 
-    // ==================== 提示 ====================
+    // ==================== 撤消、重做 ====================
 
-    /// <summary>重算底部那一行提示。只说"哪里要填什么"，不分级也不写错误码。</summary>
-    public void RefreshHint()
+    public bool CanUndo => undoStack.Count > 0 && !IsReadOnly;
+
+    public bool CanRedo => redoStack.Count > 0 && !IsReadOnly;
+
+    /// <summary>撤消一步：当前状态进重做栈，恢复撤消栈顶的快照。</summary>
+    public void Undo()
     {
-        var parts = new List<string>();
-
-        if (IdNeedsValue)
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (!CanUndo)
         {
-            parts.Add("Id needs at least two dot-separated segments, for example mymod.fireball.");
+            return;
         }
 
-        var numbers = new List<string>();
-        foreach (MagicBaseFieldViewModel field in BaseFields)
+        redoStack.Add(current);
+        string text = undoStack[undoStack.Count - 1];
+        undoStack.RemoveAt(undoStack.Count - 1);
+        Restore(text);
+    }
+
+    /// <summary>重做一步，和 <see cref="Undo"/> 对称。</summary>
+    public void Redo()
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (!CanRedo)
         {
-            if (field.NeedsValue)
+            return;
+        }
+
+        undoStack.Add(current);
+        string text = redoStack[redoStack.Count - 1];
+        redoStack.RemoveAt(redoStack.Count - 1);
+        Restore(text);
+    }
+
+    /// <summary>把快照文本读回字段；不记撤消，脏标记按和存盘时的快照比。</summary>
+    private void Restore(string text)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        suspend++;
+        try
+        {
+            Apply(MagicDefinitionDocument.Parse(text));
+        }
+        finally
+        {
+            suspend--;
+        }
+
+        current = text;
+        lastProperty = null;
+        IsDirty = current != saved;
+        RefreshAll();
+    }
+
+    // ==================== 路径 ====================
+
+    /// <summary>路径变了（另存为、改名）之后，重新找 .clang 和 Res 图片清单，并刷新类名相关的文字。</summary>
+    public void SetPath(string path)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        filePath = path ?? string.Empty;
+        texts = ClangKeyCatalog.ForCuiFile(filePath);
+        images = AddonIcons.CatalogFor(filePath);
+        OnPropertyChanged(nameof(FilePath));
+        OnPropertyChanged(nameof(ClassName));
+        OnPropertyChanged(nameof(CodeFileName));
+        RefreshAll();
+    }
+
+    // ==================== 改动跟踪 ====================
+
+    private void OnAnyPropertyChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        string? property = args.PropertyName;
+        if (property == null || Untracked.Contains(property) || IsDerived(property))
+        {
+            return;
+        }
+
+        TrackChange(property);
+    }
+
+    /// <summary>自定义属性行的改动（名字、类型、值）记进撤消。派生的 NeedsName、NeedsValue 不记。</summary>
+    private void OnRowChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        string? property = args.PropertyName;
+        if (property == null || property is nameof(MagicPropertyRowViewModel.NeedsName) or nameof(MagicPropertyRowViewModel.NeedsValue))
+        {
+            return;
+        }
+
+        TrackChange("Row." + property);
+    }
+
+    /// <summary>
+    /// 文档有改动时记一步撤消，脏标记按和存盘时的快照比较。
+    /// key 为 null 表示不和上一步合并（增删、移动行）。
+    /// </summary>
+    private void TrackChange(string? key)
+    {
+        if (suspend == 0 && !IsReadOnly)
+        {
+            string now = Snapshot();
+            if (now != current)
             {
-                numbers.Add(field.Label);
+                // 同一属性一秒内接着改（打字），合成一步撤消，不压栈。
+                bool merge = key != null && key == lastProperty && DateTime.UtcNow - lastChange < TimeSpan.FromSeconds(1);
+                if (!merge)
+                {
+                    undoStack.Add(current);
+                    if (undoStack.Count > MaxUndoSteps)
+                    {
+                        undoStack.RemoveAt(0);
+                    }
+                }
+
+                redoStack.Clear();
+                current = now;
+                lastProperty = key;
+                lastChange = DateTime.UtcNow;
             }
+
+            IsDirty = current != saved;
         }
 
-        if (numbers.Count > 0)
+        RefreshAll();
+    }
+
+    private void AttachRow(MagicPropertyRowViewModel row) => row.PropertyChanged += OnRowChanged;
+
+    private void DetachRow(MagicPropertyRowViewModel row) => row.PropertyChanged -= OnRowChanged;
+
+    /// <summary>派生的文字、错误和预览：跟着文档改动刷新，不记撤消。</summary>
+    private static bool IsDerived(string property) =>
+        property.EndsWith("Error", StringComparison.Ordinal)
+        || property.EndsWith("Resolved", StringComparison.Ordinal)
+        || property.EndsWith("Missing", StringComparison.Ordinal)
+        || property.EndsWith("Hint", StringComparison.Ordinal)
+        || property.EndsWith("Thumbnail", StringComparison.Ordinal)
+        || property.StartsWith("Preview", StringComparison.Ordinal)
+        || property.StartsWith("HasPreview", StringComparison.Ordinal)
+        || property.StartsWith("HasIcon", StringComparison.Ordinal)
+        || property.StartsWith("Can", StringComparison.Ordinal);
+
+    /// <summary>派生属性一起刷新；量很小，不必逐个追依赖。</summary>
+    private void RefreshAll()
+    {
+        foreach (string property in new[]
         {
-            parts.Add("Needs a number: " + string.Join(", ", numbers) + ".");
-        }
-
-        var names = new List<string>();
-        var values = new List<string>();
-        foreach (MagicPropertyRowViewModel row in Properties)
+            nameof(IdError), nameof(NameResolved), nameof(NameMissing), nameof(DescriptionResolved), nameof(DescriptionMissing),
+            nameof(IconError), nameof(IconResolved), nameof(IconThumbnail), nameof(HasIconThumbnail),
+            nameof(MpCostError), nameof(CastTimeError), nameof(CastTimeHint), nameof(PrepareTimeError),
+            nameof(MpCrystalizeRatioError), nameof(NeutralCrystalizeRatioError), nameof(ManaDrainLockError),
+            nameof(ProjectilePowerError), nameof(ShotgunRatioError), nameof(SuperArmorTiredTimeError),
+            nameof(CustomPropertiesError), nameof(CustomPropertiesHint), nameof(CodeHint),
+            nameof(PreviewTitle), nameof(PreviewDescription), nameof(HasPreviewDescription), nameof(PreviewDetails),
+        })
         {
-            if (row.NeedsName)
-            {
-                names.Add(string.IsNullOrEmpty(row.Name) ? "(unnamed)" : row.Name);
-            }
-            else if (row.NeedsValue)
-            {
-                values.Add(row.Name);
-            }
+            OnPropertyChanged(property);
         }
-
-        if (names.Count > 0)
-        {
-            parts.Add("Custom property names must be C# identifiers: " + string.Join(", ", names) + ".");
-        }
-
-        if (values.Count > 0)
-        {
-            parts.Add("These custom property values do not match their type: " + string.Join(", ", values) + ".");
-        }
-
-        Hint = string.Join("  ", parts);
     }
 
     // ==================== 辅助 ====================
 
-    private void OnChildChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        MarkDirty();
-        RefreshHint();
-    }
+    private string ClassNameForText => ClassName.Length > 0 ? ClassName : "ClassName";
 
-    private void OnPropertiesChanged(object? sender, NotifyCollectionChangedEventArgs e)
-    {
-        MarkDirty();
-        RefreshHint();
-    }
+    private static string RowLabel(MagicPropertyRowViewModel row) => string.IsNullOrEmpty(row.Name) ? "(unnamed)" : row.Name;
 
-    private void MarkDirty()
-    {
-        if (!suspendTracking && !IsReadOnly)
-        {
-            IsDirty = true;
-        }
-    }
+    private static string Seconds(float frames) => (frames / FramesPerSecond).ToString("0.##", CultureInfo.InvariantCulture);
 
-    private MagicBaseFieldViewModel? Field(string name)
-    {
-        foreach (MagicBaseFieldViewModel field in BaseFields)
-        {
-            if (string.Equals(field.Name, name, StringComparison.Ordinal))
-            {
-                return field;
-            }
-        }
+    private static string Trim(string? value) => (value ?? string.Empty).Trim();
 
-        return null;
-    }
+    private static bool TryWhole(string? text, out int value) =>
+        MagicPropertyValue.TryParseInt(Trim(text), out value) && value >= 0;
 
-    private void SetField(string name, string text)
-    {
-        MagicBaseFieldViewModel? field = Field(name);
-        if (field != null)
-        {
-            field.Text = text;
-        }
-    }
+    private static bool TryNumber(string? text, out float value) => TryFloat(text, out value) && value >= 0f;
 
-    /// <summary>取不出合法数值时回落到 0：底下那行提示已经指出这个框了，不必再让存盘失败。</summary>
-    private int Int(string name) =>
-        MagicPropertyValue.TryParseInt(Field(name)?.Text ?? string.Empty, out int value) ? value : 0;
+    private static bool TryRatio(string? text, out float value) =>
+        TryFloat(text, out value) && value >= 0f && value <= 1f;
 
-    private float Float(string name) =>
-        MagicPropertyValue.TryParseFloat(Field(name)?.Text ?? string.Empty, out float value) ? value : 0f;
+    private static bool TryFloat(string? text, out float value) =>
+        MagicPropertyValue.TryParseFloat(Trim(text), out value) && !float.IsNaN(value) && !float.IsInfinity(value);
+
+    private static int WholeOrZero(string? text) => TryWhole(text, out int value) ? value : 0;
+
+    private static float NumberOrZero(string? text) => TryNumber(text, out float value) ? value : 0f;
+
+    private static float RatioOrZero(string? text) => TryRatio(text, out float value) ? value : 0f;
 
     private string NextPropertyName()
     {

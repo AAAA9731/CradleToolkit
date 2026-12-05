@@ -31,7 +31,6 @@ internal static class AddonGameKeys
         ("F3", "Spell ↓"),
         ("F4", "Spell ↑"),
         ("F5", "Spell →"),
-        ("F9", "CradleLoader's .ceffect debugging, when a mod enables it"),
         ("Backquote", "the CradleLoader console (its default key)"),
     };
 

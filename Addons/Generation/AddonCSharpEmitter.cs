@@ -22,7 +22,8 @@ internal static class AddonCSharpEmitter
         string namespaceName,
         string sourceExtension,
         bool register = true,
-        string? iconImage = null)
+        string? iconImage = null,
+        string? staffLookImage = null)
     {
         var text = new StringBuilder();
         text.Append("//------------------------------------------------------------------------------").Append(Nl);
@@ -36,7 +37,7 @@ internal static class AddonCSharpEmitter
         switch (document)
         {
             case ItemDefinitionDocument item:
-                EmitItem(text, item, className, iconImage);
+                EmitItem(text, item, className, iconImage, staffLookImage);
                 break;
             case PluginDefinitionDocument plugin:
                 EmitPlugin(text, plugin, className, register, iconImage);
@@ -52,8 +53,12 @@ internal static class AddonCSharpEmitter
         return text.ToString();
     }
 
-    private static void EmitItem(StringBuilder text, ItemDefinitionDocument item, string className, string? iconImage)
+    private static void EmitItem(StringBuilder text, ItemDefinitionDocument item, string className, string? iconImage, string? staffLookImage)
     {
+        bool staff = item.ItemKind == AddonItemKind.Staff;
+        bool grenade = item.ItemKind == AddonItemKind.Grenade;
+        bool chest = item.ItemKind == AddonItemKind.Chest;
+        bool food = item.ItemKind == AddonItemKind.Food;
         string provider = className + "__CradleItemProvider";
         ProviderStart(text, "ItemDefinitionProvider", provider, "ItemDefinition", "ItemDefinitionBuilder", item.Id);
         Line(text, "builder.SetPresentation(" + Str(item.NameKey) + ", " + Str(item.DescriptionKey) + ", " + Str(iconImage == null ? item.Icon : "") + ");");
@@ -63,11 +68,56 @@ internal static class AddonCSharpEmitter
             Line(text, "builder.SetColor(" + Str(item.Color.Trim()) + ");");
         }
 
-        Line(text, "builder.SetInventory(" + Int(item.Price) + ", " + Int(item.StackLimit) + ", " + Str(item.Category) + ");");
-        ProviderEnd(text, item.HasCallback, className);
+        // 箱子总是堆叠 1。
+        Line(text, "builder.SetInventory(" + Int(item.Price) + ", " + Int(chest ? 1 : item.StackLimit) + ", " + Str(item.Category) + ");");
+        if (staff)
+        {
+            Line(text, "builder.SetKind(global::CradleLoader.Addons.Authoring.AddonItemKind.Staff);");
+            EmitStaff(text, item.Staff, staffLookImage);
+        }
+        else if (grenade)
+        {
+            Line(text, "builder.SetKind(global::CradleLoader.Addons.Authoring.AddonItemKind.Grenade);");
+            EmitGrenade(text, item.Grenade);
+        }
+        else if (chest)
+        {
+            Line(text, "builder.SetKind(global::CradleLoader.Addons.Authoring.AddonItemKind.Chest);");
+            EmitChest(text, item.Chest);
+        }
+        else if (food)
+        {
+            Line(text, "builder.SetKind(global::CradleLoader.Addons.Authoring.AddonItemKind.Food);");
+            EmitFood(text, item.Food);
+        }
+        else
+        {
+            if (!item.Use.IsEmpty)
+            {
+                Line(text, "builder.SetUseEffect(" + NullableInt(item.Use.Hp) + ", " + NullableInt(item.Use.MpCrack) + ", " + NullableInt(item.Use.Mp) + ", " + NullableInt(item.Use.Ep) + ", "
+                    + Str(item.Use.Cure) + ", " + Str(item.Use.Apply) + ", " + Int(item.Use.ApplyLevel) + ", " + Float(item.Use.GradeMultiplier) + ");");
+            }
 
-        IdClass(text, className, item.Id, item.HasCallback ? Rt + "IItemBehavior" : null);
-        if (item.HasCallback)
+            if (!item.Cooking.IsEmpty)
+            {
+                Line(text, "builder.SetCooking(" + Str(item.Cooking.Type) + ", " + Int(item.Cooking.Fullness) + ", " + Str(item.Cooking.Effects) + ");");
+            }
+        }
+
+        // 法杖和箱子没有回调；手雷的回调是 OnExplode，食物是 OnEat。
+        bool callback = item.HasCallback && !staff && !chest;
+        ProviderEnd(text, callback, className);
+
+        IdClass(text, className, item.Id, callback ? Rt + (grenade ? "IGrenadeBehavior" : food ? "IFoodBehavior" : "IItemBehavior") : null);
+        if (callback && grenade)
+        {
+            text.Append("        void ").Append(Rt).Append("IGrenadeBehavior.OnExplode(").Append(Rt).Append("IGrenadeExplosion explosion) => OnExplode(explosion);").Append(Nl);
+        }
+        else if (callback && food)
+        {
+            text.Append("        void ").Append(Rt).Append("IFoodBehavior.OnEat(").Append(Rt).Append("IFoodEaten food) => OnEat(food);").Append(Nl);
+        }
+        else if (callback)
         {
             // NelItem.Use 是同步的，运行时要求 UseAsync 返回的 ValueTask 当场完成，所以 OnUse 写成同步方法。
             text.Append("        ").Append("global::System.Threading.Tasks.ValueTask<").Append(Rt).Append("ItemUseResult> ")
@@ -77,6 +127,47 @@ internal static class AddonCSharpEmitter
 
         IdClassEnd(text);
     }
+
+    /// <summary>法杖：属性、光球颜色和头的位置、光球形状；Look 有值时把 Res 图交给运行时。颜色空时用游戏默认色。</summary>
+    private static void EmitStaff(StringBuilder text, ItemStaffDocument staff, string? lookImage)
+    {
+        string color = string.IsNullOrWhiteSpace(staff.Color) ? AddonStaffStats.DefaultColor : staff.Color.Trim();
+        Line(text, "builder.SetStaff(" + Str(AddonStaffStats.ComposeStats(staff.Stats)) + ", " + Str(color) + ", "
+            + Float(staff.HeadX) + ", " + Float(staff.HeadY) + ", " + Str(staff.GlowPath) + ");");
+        if (lookImage != null)
+        {
+            Line(text, "builder.SetStaffLook(() => global::" + lookImage + ");");
+        }
+    }
+
+    /// <summary>手雷：类型、伤害、MP 伤害、半径和颜色（颜色空时由运行时用这种手雷的游戏颜色）。</summary>
+    private static void EmitGrenade(StringBuilder text, ItemGrenadeDocument grenade)
+    {
+        Line(text, "builder.SetGrenade(" + Str(grenade.Type.Trim()) + ", " + Str(grenade.Damage.Trim()) + ", " + Str(grenade.MpDamage.Trim()) + ", "
+            + Str(grenade.Radius.Trim()) + ", " + Str(grenade.Color.Trim()) + ");");
+    }
+
+    /// <summary>箱子：是否闪光、箱子颜色（空时用默认色）和奖品。箱子没有用途、食材和回调。</summary>
+    private static void EmitChest(StringBuilder text, ItemChestDocument chest)
+    {
+        string color = string.IsNullOrWhiteSpace(chest.Color) ? AddonChestPrizes.DefaultColor : chest.Color.Trim();
+        Line(text, "builder.SetChest(" + Bool(chest.Rare) + ", " + Str(color) + ", " + Str(ComposedPrizes(chest.Prizes)) + ");");
+    }
+
+    /// <summary>食物：饱腹、效果、喝、战斗中能吃、会变质和消化速度。食物没有用途和食材。</summary>
+    private static void EmitFood(StringBuilder text, ItemFoodDocument food)
+    {
+        Line(text, "builder.SetFood(" + Int(food.Fullness) + ", " + Str(ComposedEffects(food.Effects)) + ", " + Bool(food.Drink) + ", "
+            + Bool(food.EdibleInBattle) + ", " + Bool(food.Rots) + ", " + Float(food.DigestRate) + ");");
+    }
+
+    /// <summary>按 <see cref="AddonChestPrizes"/> 的写法重新拼奖品；解析不了时原样写出（生成前已经报错）。</summary>
+    private static string ComposedPrizes(string? prizes) =>
+        AddonChestPrizes.TryParse(prizes ?? string.Empty, out var parsed, out _) ? AddonChestPrizes.Compose(parsed) : prizes ?? string.Empty;
+
+    /// <summary>按 <see cref="AddonFoodEffects"/> 的写法重新拼效果；解析不了时原样写出。</summary>
+    private static string ComposedEffects(string? effects) =>
+        AddonFoodEffects.TryParse(effects ?? string.Empty, out var parsed, out _) ? AddonFoodEffects.Compose(parsed) : effects ?? string.Empty;
 
     private static void EmitPlugin(StringBuilder text, PluginDefinitionDocument plugin, string className, bool register, string? iconImage)
     {
@@ -200,4 +291,10 @@ internal static class AddonCSharpEmitter
     private static string Str(string? value) => "\"" + CSharpLiteral.Escape(value ?? string.Empty).Replace("\r", "\\r").Replace("\n", "\\n") + "\"";
 
     private static string Int(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+    private static string NullableInt(int? value) => value is int number ? Int(number) : "null";
+
+    private static string Float(float value) => value.ToString("R", CultureInfo.InvariantCulture) + "f";
+
+    private static string Bool(bool value) => value ? "true" : "false";
 }

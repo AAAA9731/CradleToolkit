@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.VisualStudio;
@@ -73,6 +74,7 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
     /// <summary>生成流程。读不下去或名字用不了时抛异常，由调用方转成 Error List 里的一行。</summary>
     internal static string Build(string inputFilePath, string inputFileContents, string defaultNamespace)
     {
+        ThreadHelper.ThrowIfNotOnUIThread();
         string className = MagicFileGroup.ClassNameOf(inputFilePath);
         if (!MagicIdentifier.IsValidName(className))
         {
@@ -97,6 +99,18 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
                 "for example 'mymod.fireball'.");
         }
 
+        // 自定义属性会成为生成类的静态成员；与已有成员或类名同名时编译失败，这里提前报出来。
+        foreach (MagicCustomProperty property in document.Properties)
+        {
+            if (MagicCSharpEmitter.IsReservedMemberName(property.Name, className))
+            {
+                throw new MagicFormatException(
+                    "Property '" + property.Name + "' has a name the generated class already uses; rename it.");
+            }
+        }
+
+        string? iconImage = ResolveIconImage(inputFilePath, document);
+
         string codeBehindPath = MagicFileGroup.CodeBehindPathOf(inputFilePath);
         if (!File.Exists(codeBehindPath))
         {
@@ -107,11 +121,41 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
                 className + "' with " + MagicCodeBehindContract.SignatureText + ".");
         }
 
-        return MagicCSharpEmitter.Emit(document, className, namespaceName);
+        return MagicCSharpEmitter.Emit(document, className, namespaceName, iconImage);
     }
 
     internal static string ResolveNamespace(string defaultNamespace) =>
         string.IsNullOrWhiteSpace(defaultNamespace)
             ? MagicCodeBehindContract.FallbackNamespace
             : defaultNamespace;
+
+    /// <summary>
+    /// Icon 写的是 Res 里一张图的 id 时返回它的全名，生成代码在运行时把图交给 CradleLoader。
+    /// Icon 为空时返回 null；找不到或有几张同名时抛异常。
+    /// </summary>
+    private static string? ResolveIconImage(string inputFilePath, MagicDefinitionDocument document)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        string icon = (document.Icon ?? "").Trim();
+        if (icon.Length == 0)
+        {
+            return null;
+        }
+
+        var images = CradleToolkit.Addons.ProjectSystem.AddonIcons.Matches(
+            CradleToolkit.Addons.ProjectSystem.AddonIcons.CatalogFor(inputFilePath), icon);
+        if (images.Count == 1)
+        {
+            return images[0].Reference;
+        }
+
+        if (images.Count > 1)
+        {
+            throw new MagicFormatException(
+                "Several Res images are called " + icon + " (" + string.Join(", ", images.Select(x => x.Reference)) + "). Write the full name.");
+        }
+
+        throw new MagicFormatException(
+            "Icon '" + icon + "': no Res image has this id (like Icons.Fireball: an Image entry in a .cres file).");
+    }
 }

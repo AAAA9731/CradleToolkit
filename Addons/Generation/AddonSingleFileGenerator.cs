@@ -69,7 +69,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         }
 
         // 生成的类里有 Id 常量和转调方法，类名和它们同名编译不过（CS0542）。
-        if (className is "Id" or "OnUse" or "OnEquip" or "OnEnable" or "OnTrigger")
+        if (className is "Id" or "OnUse" or "OnExplode" or "OnEat" or "OnEquip" or "OnEnable" or "OnTrigger")
         {
             throw new AddonFormatException("'" + className + "' is a member name of the generated class; rename the file.");
         }
@@ -96,8 +96,14 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
             warn?.Invoke(missingOwner);
         }
 
+        foreach (string removed in RemovedCategoryWarnings(document))
+        {
+            warn?.Invoke(removed);
+        }
+
         return AddonCSharpEmitter.Emit(document, className, namespaceName, SourceExtension, register: missingOwner == null,
-            iconImage: ResolveIconImage(path, document));
+            iconImage: ResolveIconImage(path, document),
+            staffLookImage: document is ItemDefinitionDocument item ? ResolveStaffLook(path, item) : null);
     }
 
     /// <summary>
@@ -113,16 +119,10 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
             return null;
         }
 
-        IReadOnlyList<CradleToolkit.Cui.CuiVisualEditor.CradleImageResource> images =
-            CradleToolkit.Addons.ProjectSystem.AddonIcons.Matches(CradleToolkit.Addons.ProjectSystem.AddonIcons.CatalogFor(path), icon);
-        if (images.Count == 1)
+        string? reference = FindResImage(path, icon);
+        if (reference != null)
         {
-            return images[0].Reference;
-        }
-
-        if (images.Count > 1)
-        {
-            throw new AddonFormatException("Several Res images are called " + icon + " (" + string.Join(", ", images.Select(x => x.Reference)) + "). Write the full name.");
+            return reference;
         }
 
         if (document.Kind == AddonDocumentKind.Plugin)
@@ -131,6 +131,59 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         }
 
         throw new AddonFormatException("Icon '" + icon + "' isn't a game icon number, and no Res image has this id (like Icons.Potion: an Image entry in a .cres file).");
+    }
+
+    /// <summary>id 对上一张 Res 图时返回这张图（含磁盘路径）；对不上返回 null；对上好几张（不同命名空间）时报错。</summary>
+    private static CradleToolkit.Cui.CuiVisualEditor.CradleImageResource? FindImage(string path, string id)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        var images = CradleToolkit.Addons.ProjectSystem.AddonIcons.Matches(CradleToolkit.Addons.ProjectSystem.AddonIcons.CatalogFor(path), id);
+        if (images.Count > 1)
+        {
+            throw new AddonFormatException("Several Res images are called " + id + " (" + string.Join(", ", images.Select(x => x.Reference)) + "). Write the full name.");
+        }
+
+        return images.Count == 1 ? images[0] : null;
+    }
+
+    /// <summary>id 对上一张 Res 图时返回它的字段全名；对不上返回 null；对上好几张（不同命名空间）时报错。</summary>
+    private static string? FindResImage(string path, string id)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        return FindImage(path, id)?.Reference;
+    }
+
+    /// <summary>法杖的 Look 只认 Res 里一张图的 id（不认游戏图标编号）；没写时返回 null。</summary>
+    private static string? ResolveStaffLook(string path, ItemDefinitionDocument item)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (item.ItemKind != AddonItemKind.Staff)
+        {
+            return null;
+        }
+
+        string look = (item.Staff.Look ?? string.Empty).Trim();
+        if (look.Length == 0)
+        {
+            return null;
+        }
+
+        CradleToolkit.Cui.CuiVisualEditor.CradleImageResource? image = FindImage(path, look);
+        if (image == null)
+        {
+            throw new AddonFormatException("Staff look '" + look + "' isn't the id of a Res image (like Icons.Staff: an Image entry in a .cres file).");
+        }
+
+        if (image.FilePath != null && File.Exists(image.FilePath))
+        {
+            string? problem = CradleToolkit.Addons.ProjectSystem.AddonStaffLooks.SizeProblem(image.FilePath);
+            if (problem != null)
+            {
+                throw new AddonFormatException("Staff look '" + look + "': " + problem);
+            }
+        }
+
+        return image.Reference;
     }
 
     /// <summary>同一文件夹里的 Potion.citem 和 Potion.cplugin 会生成两个同名的类（CS0102），报出来让作者改名。</summary>
@@ -160,6 +213,13 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
     private static void CheckCallbacks(string path, string className, string namespaceName, AddonDefinitionDocument document)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
+
+        // 法杖和箱子没有回调，不检查。
+        if (document is ItemDefinitionDocument item && (item.ItemKind == AddonItemKind.Staff || item.ItemKind == AddonItemKind.Chest))
+        {
+            return;
+        }
+
         var callbacks = new List<string>();
         if (document.HasCallback)
         {
@@ -203,6 +263,176 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         }
     }
 
+    /// <summary>法杖的属性、光球颜色、头的位置和光球形状，按运行时的解析规则检查。</summary>
+    private static void ValidateStaff(ItemStaffDocument staff)
+    {
+        foreach (KeyValuePair<string, string> stat in staff.Stats)
+        {
+            if (!AddonStaffStats.TryParseValue(stat.Value, out _))
+            {
+                throw new AddonFormatException(
+                    "Staff stats '" + stat.Value + "' aren't valid: write one number, or the grade 0 and grade 4 numbers, like 1 1.4.");
+            }
+        }
+
+        if (!AddonColor.IsValidOptional(staff.Color))
+        {
+            throw new AddonFormatException("Color '" + staff.Color + "' must look like #RRGGBB or #AARRGGBB.");
+        }
+
+        if (float.IsNaN(staff.HeadX) || float.IsInfinity(staff.HeadX) || float.IsNaN(staff.HeadY) || float.IsInfinity(staff.HeadY))
+        {
+            throw new AddonFormatException("HeadX and HeadY must be numbers.");
+        }
+
+        if (!AddonStaffStats.TryParseGlowPath(staff.GlowPath ?? string.Empty, out string glowError))
+        {
+            throw new AddonFormatException("Glow shape: " + glowError);
+        }
+    }
+
+    /// <summary>手雷的类型、伤害、MP 伤害、半径和颜色，按运行时的解析规则检查。</summary>
+    private static void ValidateGrenade(ItemGrenadeDocument grenade)
+    {
+        if (AddonGrenadeTypes.Find(grenade.Type.Trim()) == null)
+        {
+            throw new AddonFormatException(
+                "Grenade type '" + grenade.Type + "' isn't one of: " + string.Join(", ", AddonGrenadeTypes.All.Select(type => type.Name)) + ".");
+        }
+
+        CheckGrenadeNumbers("Damage", grenade.Damage, radius: false);
+        CheckGrenadeNumbers("MP damage", grenade.MpDamage, radius: false);
+        CheckGrenadeNumbers("Radius", grenade.Radius, radius: true);
+
+        if (!AddonColor.IsValidOptional(grenade.Color))
+        {
+            throw new AddonFormatException("Color '" + grenade.Color + "' must look like #RRGGBB or #AARRGGBB.");
+        }
+    }
+
+    /// <summary>一个数，或 Grade 0 和 Grade 4 两个数；都不能是负数。半径还不能是 0。</summary>
+    private static void CheckGrenadeNumbers(string field, string text, bool radius)
+    {
+        if (!AddonGradeValues.TryParse((text ?? string.Empty).Trim(), out float[] values) || values.Length == 0)
+        {
+            throw new AddonFormatException(
+                field + " '" + text + "' isn't valid: write one number, or the grade 0 and grade 4 numbers, like 220 350.");
+        }
+
+        if (radius && values.Any(number => number == 0f))
+        {
+            throw new AddonFormatException("The grenade radius can't be 0.");
+        }
+    }
+
+    /// <summary>箱子的奖品和颜色，按运行时的解析规则检查。</summary>
+    private static void ValidateChest(ItemChestDocument chest)
+    {
+        if (!AddonChestPrizes.TryParse(chest.Prizes ?? string.Empty, out var prizes, out string prizeError))
+        {
+            throw new AddonFormatException(prizeError);
+        }
+
+        if (prizes.Count == 0)
+        {
+            throw new AddonFormatException("A chest needs at least one prize.");
+        }
+
+        if (!AddonColor.IsValidOptional(chest.Color))
+        {
+            throw new AddonFormatException("Color '" + chest.Color + "' must look like #RRGGBB or #AARRGGBB.");
+        }
+    }
+
+    /// <summary>食物的饱腹、效果和消化速度，按运行时的解析规则检查。</summary>
+    private static void ValidateFood(ItemFoodDocument food)
+    {
+        if (food.Fullness < 1 || food.Fullness > AddonFoodEffects.MaxFullness)
+        {
+            throw new AddonFormatException("Fullness must be a whole number from 1 to " + AddonFoodEffects.MaxFullness + ".");
+        }
+
+        if (!string.IsNullOrWhiteSpace(food.Effects) && !AddonFoodEffects.TryParse(food.Effects, out _, out string effectError))
+        {
+            throw new AddonFormatException(effectError);
+        }
+
+        if (float.IsNaN(food.DigestRate) || float.IsInfinity(food.DigestRate) || food.DigestRate <= 0f)
+        {
+            throw new AddonFormatException("Digest rate must be a number above 0.");
+        }
+    }
+
+    /// <summary>Use 和 Cooking 的取值按运行时的解析规则检查（AddonItemEffects），错误信息直接给作者看。</summary>
+    private static void ValidateItemEffects(ItemDefinitionDocument item)
+    {
+        var use = item.Use;
+        if (!use.IsEmpty)
+        {
+            ValidateStatuses(use.Cure);
+            ValidateStatuses(use.Apply);
+
+            if (float.IsNaN(use.GradeMultiplier) || float.IsInfinity(use.GradeMultiplier) || use.GradeMultiplier < 0f)
+            {
+                throw new AddonFormatException("GradeMultiplier must be a number, 0 or more.");
+            }
+
+            if (use.ApplyLevel < 0)
+            {
+                throw new AddonFormatException("ApplyLevel can't be negative.");
+            }
+        }
+
+        var cooking = item.Cooking;
+        if (!cooking.IsEmpty)
+        {
+            var types = AddonItemEffects.Names(AddonItemEffects.CookingTypes);
+            if (!types.Contains(cooking.Type))
+            {
+                throw new AddonFormatException("Ingredient type '" + cooking.Type + "' isn't one of: " + string.Join(", ", types) + ".");
+            }
+
+            if (cooking.Fullness < 0)
+            {
+                throw new AddonFormatException("Fullness can't be negative.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(cooking.Effects) && !AddonItemEffects.TryParseCookingEffects(cooking.Effects, out _))
+            {
+                throw new AddonFormatException(
+                    "Cooking effects '" + cooking.Effects + "' should look like MAXHP:45|ATK_MAGIC:40 (known effects: "
+                    + string.Join(", ", AddonItemEffects.Names(AddonItemEffects.CookingEffects)) + ").");
+            }
+        }
+    }
+
+    private static void ValidateStatuses(string value)
+    {
+        if (!string.IsNullOrWhiteSpace(value) && !AddonItemEffects.TryParseList(value, AddonItemEffects.Names(AddonItemEffects.Statuses), out _))
+        {
+            throw new AddonFormatException(
+                "Status '" + value + "' isn't one of: " + string.Join(", ", AddonItemEffects.Names(AddonItemEffects.Statuses)) + ".");
+        }
+    }
+
+    /// <summary>普通物品的分类里还写着已删的标志（编辑器不再提供）时，每个标志给一条提示；生成时忽略它。</summary>
+    private static IEnumerable<string> RemovedCategoryWarnings(AddonDefinitionDocument document)
+    {
+        if (document is not ItemDefinitionDocument { ItemKind: AddonItemKind.Item } item)
+        {
+            yield break;
+        }
+
+        foreach (string part in (item.Category ?? string.Empty).Split('|'))
+        {
+            string flag = part.Trim();
+            if (CradleToolkit.Addons.DefinitionEditor.AddonRemovedCategories.Reasons.TryGetValue(flag, out string? reason))
+            {
+                yield return "Category flag '" + flag + "' isn't used any more (" + reason + "); it's ignored.";
+            }
+        }
+    }
+
     private static string? MissingOwner(AddonDefinitionDocument document) => document switch
     {
         PluginDefinitionDocument plugin when string.IsNullOrWhiteSpace(plugin.ItemId) =>
@@ -235,6 +465,28 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
                 if (!AddonColor.IsValidOptional(item.Color))
                 {
                     throw new AddonFormatException("Color '" + item.Color + "' must look like #RRGGBB or #AARRGGBB.");
+                }
+
+                // 法杖、手雷、箱子、食物不写用途和食材，那两块数据不生成，也不查。
+                if (item.ItemKind == AddonItemKind.Staff)
+                {
+                    ValidateStaff(item.Staff);
+                }
+                else if (item.ItemKind == AddonItemKind.Grenade)
+                {
+                    ValidateGrenade(item.Grenade);
+                }
+                else if (item.ItemKind == AddonItemKind.Chest)
+                {
+                    ValidateChest(item.Chest);
+                }
+                else if (item.ItemKind == AddonItemKind.Food)
+                {
+                    ValidateFood(item.Food);
+                }
+                else
+                {
+                    ValidateItemEffects(item);
                 }
 
                 break;

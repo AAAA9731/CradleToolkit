@@ -1,3 +1,4 @@
+using System.IO;
 using System.Runtime.InteropServices;
 using CradleToolkit.Editors;
 using Microsoft.VisualStudio.Shell;
@@ -33,6 +34,22 @@ public sealed class CmagicEditorPane : CradleDocumentPane
 
     protected override bool IsDocumentDirty => control.ViewModel.IsDirty;
 
+    protected override bool CanUndo => control.ViewModel.CanUndo;
+
+    protected override bool CanRedo => control.ViewModel.CanRedo;
+
+    protected override void Undo()
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        control.ViewModel.Undo();
+    }
+
+    protected override void Redo()
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        control.ViewModel.Redo();
+    }
+
     protected override void LoadDocument(string path, bool isReload)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -43,5 +60,24 @@ public sealed class CmagicEditorPane : CradleDocumentPane
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         control.SaveToFile(path);
+    }
+
+    protected override void OnFilePathChanged(string path)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        control.UpdateFilePath(path);
+    }
+
+    // 读不出来（只读）时不保存，免得覆盖原文；数字或自定义属性没填对时也不保存（SaveProblem），免得悄悄存成 0。
+    protected override string? SaveBlockedReason()
+    {
+        if (control.ViewModel.IsReadOnly)
+        {
+            return $"{Path.GetFileName(FilePath)} couldn't be read ({control.ViewModel.StatusMessage}), so it isn't saved over.";
+        }
+
+        return control.ViewModel.SaveProblem.Length > 0
+            ? $"{Path.GetFileName(FilePath)} isn't saved. {control.ViewModel.SaveProblem}"
+            : null;
     }
 }

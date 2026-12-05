@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
 using CradleLoader.Magic.Authoring;
@@ -60,6 +61,62 @@ internal static class MagicFileCoordinator
         if (MagicFileGroup.IsDefinition(definitionPath))
         {
             Nest(definitionItem, MagicFileGroup.GeneratedPathOf(definitionPath), generated: true);
+        }
+    }
+
+    /// <summary>
+    /// 刚从模板加进项目：id 还是模板里的占位（<c>local.magic</c>）时换成"项目名.文件名"，免得几个新文件撞 id。
+    /// 在 VS 打开新文件之前调，所以直接写磁盘，不会和编辑器冲突。
+    /// </summary>
+    internal static void OnAdded(ProjectItem item)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+
+        string? path = TryGetPath(item);
+        if (path == null || !MagicFileGroup.IsDefinition(path))
+        {
+            return;
+        }
+
+        MagicDefinitionDocument document;
+        try
+        {
+            document = MagicDefinitionDocument.Parse(File.ReadAllText(path));
+        }
+        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is MagicFormatException)
+        {
+            return;
+        }
+
+        if (!string.Equals(document.Id, MagicDefinitionDocument.TemplateId, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        string projectName;
+        try
+        {
+            projectName = item.ContainingProject?.Name ?? string.Empty;
+        }
+        catch
+        {
+            projectName = string.Empty;
+        }
+
+        string id = IdSegment(projectName, "mymod") + "." + IdSegment(Path.GetFileNameWithoutExtension(path), "magic");
+        if (!MagicIdentifier.IsValidMagicId(id))
+        {
+            return;
+        }
+
+        document.Id = id;
+        try
+        {
+            File.WriteAllText(path, document.ToXml(), new UTF8Encoding(false));
+        }
+        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+        {
+            System.Diagnostics.Debug.WriteLine("CradleToolkit: failed to set the id of " + path + ": " + ex);
         }
     }
 
@@ -272,5 +329,25 @@ internal static class MagicFileCoordinator
         {
             return null;
         }
+    }
+
+    /// <summary>名字转成 id 的一段：只留小写字母和数字。结果为空时用 fallback；以数字开头时在前面加 fallback。</summary>
+    private static string IdSegment(string name, string fallback)
+    {
+        var text = new StringBuilder();
+        foreach (char c in (name ?? string.Empty).ToLowerInvariant())
+        {
+            if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))
+            {
+                text.Append(c);
+            }
+        }
+
+        if (text.Length == 0)
+        {
+            return fallback;
+        }
+
+        return char.IsDigit(text[0]) ? fallback + text : text.ToString();
     }
 }

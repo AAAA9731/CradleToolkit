@@ -163,7 +163,7 @@ internal static class AddonFileCoordinator
             string namespaceName = CuiCodeBehindSync.NamespaceFor(item);
             if (document.HasCallback)
             {
-                AddonCodeBehind.Ensure(path, namespaceName, kind, item);
+                AddonCodeBehind.Ensure(path, namespaceName, kind, item, document.CallbackName);
             }
 
             if (trigger)

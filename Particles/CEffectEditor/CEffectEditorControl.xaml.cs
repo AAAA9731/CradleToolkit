@@ -1,18 +1,22 @@
-using CradleLoader.Particles.Debugging;
+using CradleLoader.Particles;
+using Microsoft.VisualStudio.Shell;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 
 namespace CradleToolkit.Particles.CEffectEditor;
 
 public partial class CEffectEditorControl : UserControl
 {
+    /// <summary>源码停止变化这么久（毫秒）后才重新解析，连续输入时不会每个按键都解析。</summary>
+    private const int ReparseDelayMs = 300;
+
+    private readonly DispatcherTimer _reparseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ReparseDelayMs) };
     private string? _filePath;
     private bool _loading;
     private bool _isDirty;
@@ -31,17 +35,20 @@ public partial class CEffectEditorControl : UserControl
 
     internal event EventHandler? DirtyChanged;
 
-    /// <summary>"保存"、"调试"按钮要存盘时发出，由 <see cref="CEffectEditorPane"/> 交给 VS 保存，和 Ctrl+S 一样。</summary>
+    /// <summary>"保存"按钮要存盘时发出，由 <see cref="CEffectEditorPane"/> 交给 VS 保存，和 Ctrl+S 一样。</summary>
     internal event EventHandler? SaveRequested;
 
     public CEffectEditorControl()
     {
         InitializeComponent();
+        _reparseTimer.Tick += ReparseTimer_Tick;
     }
 
     internal void LoadFile(string path)
     {
+        ThreadHelper.ThrowIfNotOnUIThread();
         _loading = true;
+        _reparseTimer.Stop();
         try
         {
             _filePath = path;
@@ -53,10 +60,12 @@ public partial class CEffectEditorControl : UserControl
         {
             _loading = false;
         }
+        Reparse();
     }
 
     internal void SaveFile(string? path = null)
     {
+        ThreadHelper.ThrowIfNotOnUIThread();
         string target = string.IsNullOrWhiteSpace(path) ? _filePath ?? string.Empty : path!;
         if (string.IsNullOrWhiteSpace(target))
             throw new InvalidOperationException("The .ceffect document has no file path.");
@@ -65,91 +74,110 @@ public partial class CEffectEditorControl : UserControl
         _filePath = target;
         IsDirty = false;
         StatusText.Text = "Saved " + target;
+        ShowFileName();
     }
 
     private void Save_Click(object sender, RoutedEventArgs e) => SaveRequested?.Invoke(this, EventArgs.Empty);
 
-    [SuppressMessage("Usage", "VSTHRD100:Avoid async void methods", Justification = "WPF routed event handlers must return void; all exceptions are handled in this method.")]
-    private async void Debug_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            // 推送的是盘上的文件。没存成（出错或取消）时 VS 已经提示过，不推。
-            SaveRequested?.Invoke(this, EventArgs.Empty);
-            if (IsDirty)
-                return;
-            IReadOnlyList<CEffectDebugWireFile> files = BuildSnapshot();
-            StatusText.Text = $"Pushing {files.Count} .ceffect file(s)…";
-            (bool ok, string message) = await CEffectDebugClient.SendAsync(files, TimeSpan.FromSeconds(4));
-            StatusText.Text = message;
-            if (!ok)
-                MessageBox.Show(message, "CEffect Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = ex.Message;
-            MessageBox.Show(ex.Message, "CEffect Debug", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
-    }
-
-    private IReadOnlyList<CEffectDebugWireFile> BuildSnapshot()
-    {
-        if (string.IsNullOrWhiteSpace(_filePath))
-            throw new InvalidOperationException("Save this .ceffect before debugging it.");
-
-        string root = FindProjectRoot(Path.GetDirectoryName(_filePath)!);
-        var files = new List<CEffectDebugWireFile>();
-        foreach (string path in Directory.EnumerateFiles(root, "*.ceffect", SearchOption.AllDirectories)
-                     .Where(path => !IsBuildOutput(root, path))
-                     .OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
-        {
-            string text = string.Equals(path, _filePath, StringComparison.OrdinalIgnoreCase)
-                ? SourceEditor.Text
-                : File.ReadAllText(path);
-            files.Add(new CEffectDebugWireFile(
-                Path.GetFileNameWithoutExtension(path),
-                MakeRelativePath(root, path),
-                text));
-        }
-
-        if (files.Count == 0)
-            throw new InvalidOperationException("No .ceffect files were found in the project.");
-        return files;
-    }
-
-    private static string FindProjectRoot(string directory)
-    {
-        var current = new DirectoryInfo(directory);
-        while (current != null)
-        {
-            if (current.EnumerateFiles("*.csproj", SearchOption.TopDirectoryOnly).Any())
-                return current.FullName;
-            current = current.Parent;
-        }
-        return directory;
-    }
-
-    private static bool IsBuildOutput(string root, string path)
-    {
-        string relative = MakeRelativePath(root, path);
-        string first = relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)[0];
-        return first.Equals("bin", StringComparison.OrdinalIgnoreCase)
-               || first.Equals("obj", StringComparison.OrdinalIgnoreCase)
-               || first.Equals(".git", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static string MakeRelativePath(string root, string path)
-    {
-        string prefix = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-                        + Path.DirectorySeparatorChar;
-        return path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-            ? path.Substring(prefix.Length)
-            : path;
-    }
-
     private void SourceEditor_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (!_loading)
-            IsDirty = true;
+        if (_loading)
+            return;
+        IsDirty = true;
+        _reparseTimer.Stop();
+        _reparseTimer.Start();
+    }
+
+    private void ReparseTimer_Tick(object? sender, EventArgs e)
+    {
+        _reparseTimer.Stop();
+        Reparse();
+    }
+
+    /// <summary>
+    /// 用 CradleCEffectGenerator.Build 同一个解析器和文件名解析当前文本，刷新标题、计数、列表和问题。
+    /// 这里列出的问题就是构建时会报告的问题。
+    /// </summary>
+    private void Reparse()
+    {
+        ShowFileName();
+        var rows = new List<CEffectSectionRow>();
+        var problems = new List<string>();
+        bool parsed = false;
+        try
+        {
+            CEffectOutline outline = CEffectSyntax.Parse(SourceEditor.Text, Path.GetFileName(_filePath ?? string.Empty));
+            rows.AddRange(outline.Sections.Select(section => new CEffectSectionRow(section)));
+            parsed = true;
+        }
+        catch (InvalidDataException ex)
+        {
+            problems.Add(ex.Message);
+        }
+
+        EffectList.ItemsSource = rows;
+        DetailsText.Text = parsed ? Summarize(rows) : "Fix the problem below to count the effects";
+        if (!parsed)
+            EffectsNote.Text = "The list appears once the problem below is fixed.";
+        else if (rows.Count == 0)
+            EffectsNote.Text = "No effects yet. Write a section in the source below.";
+        else
+            EffectsNote.Text = string.Empty;
+
+        ProblemList.ItemsSource = problems;
+        NoProblemsText.Text = problems.Count == 0 ? "No problems." : string.Empty;
+    }
+
+    private void ShowFileName() =>
+        TitleText.Text = _filePath is null ? "CEffect Editor" : Path.GetFileName(_filePath);
+
+    /// <summary>形如 "3 particles · 1 timeline · 0 attack ghosts"；没有分节时写 "No effects yet"。</summary>
+    private static string Summarize(IReadOnlyList<CEffectSectionRow> rows)
+    {
+        if (rows.Count == 0)
+            return "No effects yet";
+        int particles = rows.Count(row => row.Kind == CEffectSectionKind.Particle);
+        int timelines = rows.Count(row => row.Kind == CEffectSectionKind.Timeline);
+        int attackGhosts = rows.Count(row => row.Kind == CEffectSectionKind.AttackGhost);
+        return Plural(particles, "particle", "particles") + " · "
+               + Plural(timelines, "timeline", "timelines") + " · "
+               + Plural(attackGhosts, "attack ghost", "attack ghosts");
+    }
+
+    private static string Plural(int count, string singular, string plural) =>
+        count + " " + (count == 1 ? singular : plural);
+
+    private void SectionRow_Click(object sender, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)sender).DataContext is CEffectSectionRow row)
+            GoToLine(row.Line);
+    }
+
+    /// <summary>把插入点放到第 <paramref name="line"/> 行的行首，滚动到可见并聚焦源码框。</summary>
+    private void GoToLine(int line)
+    {
+        int index = FindLineStart(SourceEditor.Text, line);
+        SourceEditor.CaretIndex = index;
+        SourceEditor.Focus();
+        SourceEditor.ScrollToLine(SourceEditor.GetLineIndexFromCharacterIndex(index));
+        Rect caret = SourceEditor.GetRectFromCharacterIndex(index);
+        if (!caret.IsEmpty)
+            SourceEditor.BringIntoView(caret);
+    }
+
+    /// <summary>第 <paramref name="line"/> 行（从 1 开始）的行首下标；换行规则和解析器一样，认 \r\n、\n、\r。</summary>
+    private static int FindLineStart(string text, int line)
+    {
+        int index = 0;
+        for (int current = 1; current < line && index < text.Length; current++)
+        {
+            while (index < text.Length && text[index] != '\r' && text[index] != '\n')
+                index++;
+            if (index < text.Length && text[index] == '\r')
+                index++;
+            if (index < text.Length && text[index] == '\n')
+                index++;
+        }
+        return index;
     }
 }

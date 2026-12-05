@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Magic Version="1" Id="local.magic">
-  <Base MpCost="0" CastTime="0" MpCrystalizeRatio="0" NeutralCrystalizeRatio="0" PrepareTime="14" ManaDrainLock="5" ProjectilePower="100" ShotgunRatio="1.5" SuperArmorTiredTime="0" />
+<Magic Version="1" Id="local.magic" Name="" Description="" Icon="">
+  <Base MpCost="20" CastTime="25" MpCrystalizeRatio="0.45" NeutralCrystalizeRatio="0.25" PrepareTime="7" ManaDrainLock="45" ProjectilePower="100" ShotgunRatio="2" SuperArmorTiredTime="10" />
   <Properties />
 </Magic>

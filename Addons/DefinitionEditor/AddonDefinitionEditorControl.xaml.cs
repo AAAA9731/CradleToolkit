@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -43,7 +44,7 @@ public partial class AddonDefinitionEditorControl : UserControl
         ViewModel.SetPath(path);
     }
 
-    /// <summary>"Add OnUse"：打开开关，补回调文件和方法；"Go to OnUse"：只跳过去。</summary>
+    /// <summary>"Add OnUse"（手雷是 OnExplode）：打开开关，补回调文件和方法；"Go to OnUse"：只跳过去。</summary>
     private void OnCallbackClick(object sender, RoutedEventArgs e)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -80,7 +81,7 @@ public partial class AddonDefinitionEditorControl : UserControl
             var dte = Package.GetGlobalService(typeof(DTE)) as DTE;
             ProjectItem? item = dte?.Solution?.FindProjectItem(path);
             string namespaceName = item != null ? CuiCodeBehindSync.NamespaceFor(item) : string.Empty;
-            (string codePath, int line) = AddonCodeBehind.Ensure(path, namespaceName, ViewModel.Kind, item, callback);
+            (string codePath, int line) = AddonCodeBehind.Ensure(path, namespaceName, ViewModel.Kind, item, callback ?? ViewModel.CallbackName);
             if (callback == null)
             {
                 ViewModel.SetCallback(true);
@@ -175,6 +176,51 @@ public partial class AddonDefinitionEditorControl : UserControl
         ViewModel.ClearTrigger();
     }
 
+    private void OnAddEffectClick(object sender, RoutedEventArgs e)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        ViewModel.AddEffect();
+    }
+
+    private void OnRemoveEffectClick(object sender, RoutedEventArgs e)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (sender is FrameworkElement { DataContext: AddonEffectRow row })
+        {
+            ViewModel.RemoveEffect(row);
+        }
+    }
+
+    private void OnAddFoodEffectClick(object sender, RoutedEventArgs e)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        ViewModel.AddFoodEffect();
+    }
+
+    private void OnRemoveFoodEffectClick(object sender, RoutedEventArgs e)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (sender is FrameworkElement { DataContext: AddonEffectRow row })
+        {
+            ViewModel.RemoveFoodEffect(row);
+        }
+    }
+
+    private void OnAddPrizeClick(object sender, RoutedEventArgs e)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        ViewModel.AddChestPrize();
+    }
+
+    private void OnRemovePrizeClick(object sender, RoutedEventArgs e)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (sender is FrameworkElement { DataContext: AddonChestPrizeRow row })
+        {
+            ViewModel.RemoveChestPrize(row);
+        }
+    }
+
     private void OnOpenOwnerClick(object sender, RoutedEventArgs e)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -192,6 +238,77 @@ public partial class AddonDefinitionEditorControl : UserControl
         catch (Exception ex)
         {
             MessageBox.Show("Couldn't open " + owner.RelativePath + ": " + ex.Message,
+                "Addon Definition Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    // 把模板 PNG 存到用户选的位置。
+    private void OnDownloadStaffTemplateClick(object sender, RoutedEventArgs e)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+
+        var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "StaffTemplate.png", Filter = "PNG picture (*.png)|*.png" };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            AddonStaffLooks.SaveTemplate(dialog.FileName);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Couldn't save the template: " + ex.Message,
+                "Addon Definition Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    // 检查尺寸后把选中的图片导入为 Staffs 资源，并把 Look 指向它。
+    private void OnUploadStaffLookClick(object sender, RoutedEventArgs e)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+
+        string definitionPath = ViewModel.FilePath;
+        if (definitionPath.Length == 0 || ViewModel.IsReadOnly)
+        {
+            return;
+        }
+
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "PNG picture (*.png)|*.png" };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        string picturePath = dialog.FileName;
+        try
+        {
+            string? problem = AddonStaffLooks.SizeProblem(picturePath);
+            if (problem != null)
+            {
+                MessageBox.Show(problem, "Addon Definition Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            string target = AddonStaffLooks.PictureFor(definitionPath);
+            bool samePicture = string.Equals(
+                Path.GetFullPath(target), Path.GetFullPath(picturePath), StringComparison.OrdinalIgnoreCase);
+            if (File.Exists(target) && !samePicture)
+            {
+                MessageBoxResult answer = MessageBox.Show("Replace Res\\Staffs\\" + Path.GetFileName(target) + "?",
+                    "Addon Definition Editor", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                if (answer != MessageBoxResult.Yes)
+                {
+                    return;
+                }
+            }
+
+            ViewModel.StaffLook = AddonStaffLooks.Import(definitionPath, picturePath);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Couldn't add the picture: " + ex.Message,
                 "Addon Definition Editor", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }

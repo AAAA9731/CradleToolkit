@@ -34,7 +34,15 @@ public sealed class CEffectEditorPane : CradleDocumentPane
 
     protected override bool IsDocumentDirty => _control.IsDirty;
 
-    protected override void LoadDocument(string path, bool isReload) => _control.LoadFile(path);
+    protected override void LoadDocument(string path, bool isReload)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        _control.LoadFile(path);
+    }
 
-    protected override void SaveDocument(string path) => _control.SaveFile(path);
+    protected override void SaveDocument(string path)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        _control.SaveFile(path);
+    }
 }

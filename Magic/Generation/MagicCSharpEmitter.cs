@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using System.Text;
 using CradleLoader.Magic.Authoring;
@@ -8,8 +9,8 @@ namespace CradleToolkit.Magic.Generation;
 /// <summary>
 /// 从 <c>.cmagic</c> 文档发射 <c>.cmagic.g.cs</c> 的文本。
 ///
-/// 生成物只有三样东西：带提供器特性的注册入口、魔法类那一半 partial（静态参数 + 回调工厂），
-/// 以及一个把 code-behind 实例的 <c>RunAsync</c> 交出去的方法。这里没有图、没有阶段、
+/// 生成物有两块：带提供器特性的注册入口（名字、描述、图标在这里登记），以及魔法类那一半 partial
+/// （静态参数 + 回调工厂，工厂把 code-behind 实例的 <c>RunAsync</c> 交出去）。这里没有节点图、没有阶段、
 /// 没有逐 Tick 回调分派表——运行期行为完全由作者那一个 Task 决定。
 ///
 /// 换行固定 CRLF，浮点用 R 格式并补 <c>f</c>，字符串走共享的 <see cref="CSharpLiteral.Escape"/>；
@@ -23,7 +24,23 @@ internal static class MagicCSharpEmitter
     /// <summary>生成的回调工厂方法名。带双下划线前缀，避免撞上作者自己的成员。</summary>
     internal const string CallbackFactoryName = "__CreateCallback";
 
-    internal static string Emit(MagicDefinitionDocument document, string className, string namespaceName)
+    /// <summary>生成类里已有的成员名：Id、与 .cmagic 基本数值对应的静态属性、回调工厂和 RunAsync。</summary>
+    private static readonly string[] ReservedMemberNames =
+    {
+        "Id", "MpCost", "CastTime", "MpCrystalizeRatio", "NeutralCrystalizeRatio", "PrepareTime",
+        "ManaDrainLock", "ProjectilePower", "ShotgunRatio", "SuperArmorTiredTime",
+        MagicCodeBehindContract.RunMethodName, CallbackFactoryName,
+    };
+
+    /// <summary>自定义属性名是否与生成的成员或类名同名。区分大小写。</summary>
+    internal static bool IsReservedMemberName(string name, string className) =>
+        string.Equals(name, className, StringComparison.Ordinal) || Array.IndexOf(ReservedMemberNames, name) >= 0;
+
+    internal static string Emit(
+        MagicDefinitionDocument document,
+        string className,
+        string namespaceName,
+        string? iconImage)
     {
         string providerName = className + ProviderSuffix;
         var text = new StringBuilder();
@@ -43,7 +60,7 @@ internal static class MagicCSharpEmitter
         text.Append("namespace ").Append(namespaceName).Append("\r\n");
         text.Append("{\r\n");
 
-        EmitProvider(text, document, className, providerName);
+        EmitProvider(text, document, className, providerName, iconImage);
         text.Append("\r\n");
         EmitMagicClass(text, document, className);
 
@@ -55,7 +72,8 @@ internal static class MagicCSharpEmitter
         StringBuilder text,
         MagicDefinitionDocument document,
         string className,
-        string providerName)
+        string providerName,
+        string? iconImage)
     {
         text.Append("    /// <summary>\r\n");
         text.Append("    /// CradleLoader 的注册入口。启动时按特性扫描到它，调用 BuildDefinition 取定义——\r\n");
@@ -81,6 +99,16 @@ internal static class MagicCSharpEmitter
             .Append(Int(document.ProjectilePower)).Append(", ")
             .Append(Float(document.ShotgunRatio)).Append(", ")
             .Append(Float(document.SuperArmorTiredTime)).Append(");\r\n");
+
+        text.Append("            builder.SetText(\"")
+            .Append(CSharpLiteral.Escape(document.Name)).Append("\", \"")
+            .Append(CSharpLiteral.Escape(document.Description)).Append("\");\r\n");
+
+        if (iconImage != null)
+        {
+            // Res 图片字段在游戏启动后才由 CradleLoader 填入，所以用 lambda 延后读取。
+            text.Append("            builder.SetIconImage(() => global::").Append(iconImage).Append(");\r\n");
+        }
 
         foreach (MagicCustomProperty property in document.Properties)
         {

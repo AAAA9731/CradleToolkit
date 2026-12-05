@@ -50,6 +50,11 @@
 		</VSCTCompile>
 	</ItemGroup>
 
+	<ItemGroup>
+		<EmbeddedResource Include="Addons\Templates\StaffTemplate.png" LogicalName="CradleToolkit.Addons.Templates.StaffTemplate.png" />
+		<EmbeddedResource Include="Addons\Templates\StaffTemplate.guide.png" LogicalName="CradleToolkit.Addons.Templates.StaffTemplate.guide.png" />
+	</ItemGroup>
+
 	<!--
     从 CradleLoader（$(CradleLoaderDir)，见 Directory.Build.props）链接过来编译的源文件：编辑器存盘与游戏读取是同一份代码，
     格式改动不会两边对不上。这些文件只用 BCL（AI 的另加 Newtonsoft.Json，由 Microsoft.VisualStudio.SDK 带来，运行时用 VS 自带的），
@@ -59,7 +64,6 @@
 		<Compile Include="$(CradleLoaderDir)\Localization\LocalizedString.cs" Link="Shared\LocalizedString.cs" />
 		<Compile Include="$(CradleLoaderDir)\Map\Authoring\CmapDocument.cs" Link="Map\Shared\CmapDocument.cs" />
 		<Compile Include="$(CradleLoaderDir)\Map\Internal\MapFormat.cs" Link="Map\Shared\MapFormat.cs" />
-		<Compile Include="$(CradleLoaderDir)\Particles\Debugging\CEffectDebugProtocol.cs" Link="Particles\Shared\CEffectDebugProtocol.cs" />
 		<Compile Include="$(CradleLoaderDir)\Particles\CEffectSyntax.cs" Link="Particles\Shared\CEffectSyntax.cs" />
 		<Compile Include="$(CradleLoaderDir)\Magic\Authoring\*.cs" LinkBase="Magic\Shared" />
 		<Compile Include="$(CradleLoaderDir)\Addons\Authoring\AddonFormat.cs" Link="Addons\Shared\AddonFormat.cs" />
