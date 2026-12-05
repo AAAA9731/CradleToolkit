@@ -42,6 +42,8 @@ public sealed class CresEditorPane : CradleDocumentPane
 
     protected override void SaveDocument(string path) => control.SaveToFile(path);
 
+    protected override bool EditCommand(CradleEditCommand command, bool execute) => control.EditCommand(command, execute);
+
     protected override void OnFilePathChanged(string path) => control.UpdateFilePath(path);
 
     // 读不出来（只读）时不保存，免得覆盖原文。

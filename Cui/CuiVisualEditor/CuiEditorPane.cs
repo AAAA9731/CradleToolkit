@@ -53,5 +53,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         protected override void Undo() => _control.Undo();
 
         protected override void Redo() => _control.Redo();
+
+        protected override bool EditCommand(CradleEditCommand command, bool execute) => _control.EditCommand(command, execute);
     }
 }

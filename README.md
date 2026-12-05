@@ -38,7 +38,7 @@ CradleToolkit 是 **CradleLoader** 的配套开发工具：一个 Visual Studio 
 | `.clang` | 表格式多语言本地化编辑器：语言从游戏自带语言里点选、可单独启用/禁用，文案一律是可换行文本，支持 CSV 导入导出 | 强类型 Key 属性 + 编译期自动注册类（保存即生成，没有单独的生成按钮） |
 | `.cres` | 资源清单：放在 `Res\` 下某个文件夹里，列出这个文件夹里的图片、声音等文件，带缩略图；文件可以拖进来（外面的会拷进文件夹），每条选读成什么类型 | `.g.cs` 静态类：`[CLResourceFolder]` 是 `.cres` 所在文件夹，每条一个 `[CLResource]` 字段，游戏启动时自动填好；CUI Image 和 `.cnpc` 直接能选到 |
 | `.ceffect` | 原版粒子语法编辑器：列出文件里的粒子、时间线和攻击残影，点一行跳到源码；列出的问题和构建时报的一样 | 自动设为 EmbeddedResource，由 CradleLoader 启动时注册 |
-| `.cmap` | CP/PIC/LP/GRD/SM/JOINT 完整地图蓝图编辑器 | `.g.cs` 地图载入入口；XML 由 CradleLoader 编译为 TMAP v4 |
+| `.cmap` | CP/PIC/LP/GRD/SM/JOINT 完整地图蓝图编辑器；可导入项目 `Res\` 里的图片当装饰图；地图脚本和 C# 事件（`X.cmap.cs`，标记点一键加调查/踩入事件） | `.g.cs` 地图载入入口和 `Key` 常量；XML 由 CradleLoader 编译为 TMAP v4 |
 | `.cnpc` | 自定义 NPC 声明：PXLS 角色资源、尺寸、血量、阵营、行为 | `.g.cs` NPC 注册代码 |
 | `.cai` | AI 行为树节点图编辑器 | 自动设为 EmbeddedResource，由 CradleLoader 载入 |
 | `.cmagic` | 魔法参数编辑器，配一个手写 `RunAsync` 的 `.cmagic.cs` | `.cmagic.g.cs` 魔法定义 |
@@ -103,7 +103,7 @@ The game folder is looked up in this order: `-p:AicGameDir=...` on the command l
 | `.cui` | Visual UI editor with live preview and dedicated colour/number/list controls; data binding and collection-driven lists ([Cui/Docs/CuiBindings.md](Cui/Docs/CuiBindings.md), Chinese) | `.g.cs` build code + code-behind skeleton |
 | `.clang` | Grid-style multi-language localization editor: pick languages from the ones the game ships, enable/disable each, every value is wrappable text, CSV import/export | Strongly-typed key properties + a compile-time auto-registration class (generated on save — there is no separate generate button) |
 | `.cres` | Resource list: sits in a folder under `Res\` and lists the images, sounds and other files in it, with thumbnails; drop files in (files from elsewhere are copied into the folder) and pick what each one loads as | `.g.cs` static class: `[CLResourceFolder]` is the `.cres` file's folder and each entry is a `[CLResource]` field filled in when the game starts; CUI Image and `.cnpc` can pick them directly |
-| `.cmap` | Full CP/PIC/LP/GRD/SM/JOINT blueprint editor | `.g.cs` load entry; CradleLoader compiles the XML wrapper to TMAP v4 |
+| `.cmap` | Full CP/PIC/LP/GRD/SM/JOINT blueprint editor; imports images from the project's `Res\` as pictures; map script and C# events (`X.cmap.cs`, one click adds a check or stand event to a label point) | `.g.cs` load entry and `Key` constant; CradleLoader compiles the XML wrapper to TMAP v4 |
 | `.ceffect` | Original particle-syntax editor: lists the particles, timelines and attack ghosts in the file (click one to jump to its source) and shows the same problems the build reports | Automatically marked EmbeddedResource and registered by CradleLoader at startup |
 | `.cnpc` | Custom NPC declaration: PXLS character resource, size, HP, faction, behavior | `.g.cs` NPC registration |
 | `.cai` | Node-graph editor for AI behavior trees | Automatically marked EmbeddedResource and loaded by CradleLoader |

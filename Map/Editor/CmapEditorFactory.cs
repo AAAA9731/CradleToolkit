@@ -30,7 +30,7 @@ public sealed class CmapEditorFactory : IVsEditorFactory
         pane.LoadFile(document);
         view = Marshal.GetIUnknownForObject(pane);
         docData = Marshal.GetIUnknownForObject(pane);
-        caption = " [CMap Blueprint]";
+        caption = " [CMap Editor]";
         return VSConstants.S_OK;
     }
 

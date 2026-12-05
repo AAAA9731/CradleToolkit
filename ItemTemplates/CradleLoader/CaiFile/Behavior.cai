@@ -3,7 +3,6 @@
   "version": 1,
   "id": "$rootnamespace$.$fileinputname$",
   "mainTree": "main",
-  "imports": [],
   "behaviorAttributes": {},
   "trees": [
     {
@@ -22,7 +21,7 @@
   ],
   "editor": {
     "viewport": { "x": 0, "y": 0, "zoom": 1 },
-    "nodes": { "root": { "x": 80, "y": 80, "collapsed": false } }
+    "nodes": {}
   },
   "extensions": {}
 }

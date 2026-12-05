@@ -12,6 +12,7 @@ using CradleToolkit.Lang;
 using CradleToolkit.Magic;
 using CradleToolkit.Magic.DefinitionEditor;
 using CradleToolkit.Magic.Generation;
+using CradleToolkit.Map.Connections;
 using CradleToolkit.Map.Editor;
 using CradleToolkit.Map.Generation;
 using CradleToolkit.Mod;
@@ -20,10 +21,13 @@ using CradleToolkit.Particles.CEffectEditor;
 using CradleToolkit.Res.Cres;
 using CradleToolkit.Cui.CuiVisualEditor;
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.VisualStudio.Threading;
 using VSLangProj;
 
 namespace CradleToolkit;
@@ -38,6 +42,7 @@ namespace CradleToolkit;
 [ProvideCodeGenerator(typeof(CradleSkillGenerator), CradleSkillGenerator.GeneratorName, "CradleToolkit .cskill Source Generator", true)]
 [ProvideCodeGenerator(typeof(CradleCEffectGenerator), CradleCEffectGenerator.GeneratorName, "CradleToolkit .ceffect Source Generator", true)]
 [ProvideCodeGenerator(typeof(CradleCmapGenerator), CradleCmapGenerator.GeneratorName, "CradleToolkit .cmap Source Generator", true)]
+[ProvideCodeGenerator(typeof(CradleCmapcGenerator), CradleCmapcGenerator.GeneratorName, "CradleToolkit .cmapc Source Generator", true)]
 [ProvideCodeGenerator(typeof(CradleCnpcGenerator), CradleCnpcGenerator.GeneratorName, "CradleToolkit .cnpc Source Generator", true)]
 [ProvideCodeGenerator(typeof(CradleCresGenerator), CradleCresGenerator.GeneratorName, "CradleToolkit .cres Source Generator", true)]
 [Guid(PackageGuidString)]
@@ -58,6 +63,9 @@ namespace CradleToolkit;
 [ProvideEditorFactory(typeof(CmapEditorFactory), 115)]
 [ProvideEditorExtension(typeof(CmapEditorFactory), ".cmap", 70)]
 [ProvideEditorLogicalView(typeof(CmapEditorFactory), VSConstants.LOGVIEWID.Designer_string)]
+[ProvideEditorFactory(typeof(CmapcEditorFactory), 119)]
+[ProvideEditorExtension(typeof(CmapcEditorFactory), ".cmapc", 70)]
+[ProvideEditorLogicalView(typeof(CmapcEditorFactory), VSConstants.LOGVIEWID.Designer_string)]
 [ProvideEditorFactory(typeof(AddonDefinitionEditorFactory), 116)]
 [ProvideEditorExtension(typeof(AddonDefinitionEditorFactory), ".citem", 71)]
 [ProvideEditorExtension(typeof(AddonDefinitionEditorFactory), ".cplugin", 71)]
@@ -78,17 +86,23 @@ public sealed class CradleToolkitPackage : AsyncPackage
     private Events2? _events2;
     private ProjectItemsEvents? _projectItemsEvents;
     private DocumentEvents? _documentEvents;
-    
+    private SolutionEvents? _solutionEvents;
+
+    // 静态的生成流程排延迟任务时用本包的 JoinableTaskFactory：VS 关闭时会等这些任务结束或取消。
+    private static CradleToolkitPackage? s_instance;
+
     protected override async Task InitializeAsync(
     CancellationToken cancellationToken,
     IProgress<ServiceProgressData> progress)
     {
         await JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
+        s_instance = this;
         RegisterEditorFactory(new CuiEditorFactory());
         RegisterEditorFactory(new ClangEditorFactory());
         RegisterEditorFactory(new CEffectEditorFactory());
         RegisterEditorFactory(new CmagicEditorFactory());
         RegisterEditorFactory(new CmapEditorFactory());
+        RegisterEditorFactory(new CmapcEditorFactory());
         RegisterEditorFactory(new AddonDefinitionEditorFactory());
         RegisterEditorFactory(new CaiEditorFactory());
         RegisterEditorFactory(new CresEditorFactory());
@@ -105,12 +119,19 @@ public sealed class CradleToolkitPackage : AsyncPackage
                 _projectItemsEvents = _events2.ProjectItemsEvents;
                 _projectItemsEvents.ItemAdded += OnProjectItemAdded;
 
-                // .cmagic 组和 .citem/.cplugin/.cskill 的回调文件改名时要跟着走，见 MagicFileCoordinator、AddonFileCoordinator 的 OnRenamed。
+                // .cmagic 组、.citem/.cplugin/.cskill 的回调文件和 .cmap 的 C# 事件文件改名时要跟着走，见 MagicFileCoordinator、AddonFileCoordinator、MapCodeBehind 的 OnRenamed。
                 _projectItemsEvents.ItemRenamed += OnProjectItemRenamed;
+                _projectItemsEvents.ItemRemoved += OnProjectItemRemoved;
             }
 
             _documentEvents = _dte.Events.DocumentEvents;
             _documentEvents.DocumentSaved += OnDocumentSaved;
+
+            // 打开解决方案、加进项目时整理模组项目（见 ScheduleHeal）。本包在解决方案打开之后才载入，已经打开的这个也整理一次。
+            _solutionEvents = _dte.Events.SolutionEvents;
+            _solutionEvents.Opened += OnSolutionOpened;
+            _solutionEvents.ProjectAdded += OnProjectAdded;
+            ScheduleHeal(null);
         }
         catch (Exception ex)
         {
@@ -128,10 +149,17 @@ public sealed class CradleToolkitPackage : AsyncPackage
             {
                 _projectItemsEvents.ItemAdded -= OnProjectItemAdded;
                 _projectItemsEvents.ItemRenamed -= OnProjectItemRenamed;
+                _projectItemsEvents.ItemRemoved -= OnProjectItemRemoved;
             }
 
             if (_documentEvents is not null)
                 _documentEvents.DocumentSaved -= OnDocumentSaved;
+
+            if (_solutionEvents is not null)
+            {
+                _solutionEvents.Opened -= OnSolutionOpened;
+                _solutionEvents.ProjectAdded -= OnProjectAdded;
+            }
         }
 
         base.Dispose(disposing);
@@ -152,7 +180,210 @@ public sealed class CradleToolkitPackage : AsyncPackage
 
         MagicFileCoordinator.OnRenamed(projectItem, oldName);
         AddonFileCoordinator.OnRenamed(projectItem, oldName);
+        MapCodeBehind.OnRenamed(projectItem, oldName);
+        ForgetOldOutput(projectItem, oldName);
         EnableAndGenerate(projectItem);
+    }
+
+    // 源文件删掉了：生成物留着会照样编进模组（比如还在登记一张已经不存在的地图），稍后删掉。只从项目里排除、文件还在时不动。
+    private void OnProjectItemRemoved(ProjectItem projectItem)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+
+        string? path = ProjectItemNesting.TryGetPath(projectItem);
+        if (path is not null && FindBinding(path) is GeneratorBinding binding)
+            ScheduleOrphanCleanup(_dte?.Solution, path, GeneratedPathOf(path, binding));
+    }
+
+    private void OnSolutionOpened()
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        ScheduleHeal(null);
+    }
+
+    private void OnProjectAdded(Project project)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        ScheduleHeal(project);
+    }
+
+    /// <summary>源文件改了名：旧名字的生成物没跟着改名的话，留着会和新生成的重复定义，稍后删掉。</summary>
+    private static void ForgetOldOutput(ProjectItem projectItem, string oldName)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+
+        string? newPath = ProjectItemNesting.TryGetPath(projectItem);
+        string? directory = newPath is null ? null : Path.GetDirectoryName(newPath);
+        if (newPath is null || string.IsNullOrEmpty(oldName) || string.IsNullOrEmpty(directory))
+            return;
+
+        string oldPath = Path.Combine(directory, oldName);
+        if (FindBinding(oldPath) is not GeneratorBinding oldBinding)
+            return;
+
+        string oldOutput = GeneratedPathOf(oldPath, oldBinding);
+        string? newOutput = FindBinding(newPath) is GeneratorBinding newBinding ? GeneratedPathOf(newPath, newBinding) : null;
+        if (!string.Equals(oldOutput, newOutput, StringComparison.OrdinalIgnoreCase))
+            ScheduleOrphanCleanup(SolutionOf(projectItem), oldPath, oldOutput);
+    }
+
+    /// <summary>过一秒（等项目系统删完、改完名）再看：源文件确实不在了、生成物还在而且是生成器写的，就删掉生成物。</summary>
+    private static void ScheduleOrphanCleanup(Solution? solution, string sourcePath, string outputPath)
+    {
+        RunLater(1000, () =>
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (File.Exists(sourcePath) || !File.Exists(outputPath) || !ProjectItemNesting.LooksGenerated(outputPath))
+                return;
+            if (ProjectItemNesting.Delete(solution, outputPath))
+                ToolkitOutput.WriteLine($"Deleted {Path.GetFileName(outputPath)}: it was generated from {Path.GetFileName(sourcePath)}, which is gone.");
+        });
+    }
+
+    /// <summary>等 <paramref name="delayMilliseconds"/> 毫秒后在主线程做 <paramref name="action"/>；出错只写调试输出。</summary>
+    private static void RunLater(int delayMilliseconds, Action action)
+    {
+        JoinableTaskFactory factory = s_instance?.JoinableTaskFactory ?? ThreadHelper.JoinableTaskFactory;
+        CancellationToken token = s_instance?.DisposalToken ?? CancellationToken.None;
+        _ = factory.RunAsync(async () =>
+        {
+            try
+            {
+                await System.Threading.Tasks.Task.Delay(delayMilliseconds, token);
+                await factory.SwitchToMainThreadAsync(token);
+                action();
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("CradleToolkit: delayed project update failed: " + ex);
+            }
+        });
+    }
+
+    /// <summary>
+    /// 整理模组项目（打开解决方案、加进项目后等 3 秒，项目系统把项目项载好再做）：
+    /// .ceffect、.cai 改成 EmbeddedResource；源文件挂上生成器；缺生成物的生成一次；生成物挂到源文件下面并藏起来，配套文件挂好；
+    /// 删掉源文件已经不在的生成物。补齐旧版本、VS 外面增删改名、项目系统没存下来的元数据。
+    /// </summary>
+    private void ScheduleHeal(Project? project)
+    {
+        RunLater(3000, () =>
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (_dte is null)
+                return;
+
+            var mods = new List<ModProject>();
+            if (project is null)
+                mods.AddRange(ModProject.All(_dte));
+            else if (ModProject.From(project) is ModProject mod)
+                mods.Add(mod);
+
+            foreach (ModProject mod in mods)
+                HealProject(_dte.Solution, mod);
+        });
+    }
+
+    private static void HealProject(Solution solution, ModProject mod)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+
+        foreach (string path in ProjectFiles(mod.Directory))
+        {
+            GeneratorBinding? binding = FindBinding(path);
+            bool runtimeData = path.EndsWith(".ceffect", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".cai", StringComparison.OrdinalIgnoreCase);
+            if (binding is null && !runtimeData)
+            {
+                if (path.EndsWith(".g.cs", StringComparison.OrdinalIgnoreCase))
+                    DeleteIfOrphan(solution, path);
+                continue;
+            }
+
+            // 不在项目里的（排除掉的）不管。
+            if (ProjectItemNesting.Find(solution, path) is not ProjectItem item)
+                continue;
+
+            if (binding is null)
+            {
+                EnsureRuntimeDataEmbeddedResource(item);
+                continue;
+            }
+
+            if (!File.Exists(GeneratedPathOf(path, binding)))
+            {
+                // 缺生成物（比如从版本库拉下来、生成物没提交）：完整走一遍，生成并挂好。
+                EnableAndGenerate(item);
+                continue;
+            }
+
+            if (EnsureRuntimeDataEmbeddedResource(item))
+                item = ProjectItemNesting.Find(solution, path) ?? item;
+            ProjectItemNesting.SetIfDifferent(item, "CustomTool", binding.GeneratorName);
+            if (!NestOutputs(solution, path))
+                ScheduleNest(solution, path, 0);
+        }
+    }
+
+    /// <summary>项目文件夹里的文件，不进 bin、obj 和点开头的文件夹。</summary>
+    private static IEnumerable<string> ProjectFiles(string directory)
+    {
+        var pending = new Stack<string>();
+        pending.Push(directory);
+        while (pending.Count > 0)
+        {
+            string current = pending.Pop();
+            string[] files, subdirectories;
+            try
+            {
+                files = Directory.GetFiles(current);
+                subdirectories = Directory.GetDirectories(current);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                continue;
+            }
+
+            foreach (string file in files)
+                yield return file;
+
+            foreach (string subdirectory in subdirectories)
+            {
+                string name = Path.GetFileName(subdirectory);
+                if (name.StartsWith(".", StringComparison.Ordinal)
+                    || string.Equals(name, "bin", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(name, "obj", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                pending.Push(subdirectory);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 生成物的源文件已经不在了就删掉它（留着会照样编进模组）。只认这样的：项目里它的 DependentUpon 是同一文件夹里我们格式的源文件、
+    /// 按单文件生成器的命名规则正好是那个源文件的输出、文件开头带 auto-generated 标记。
+    /// </summary>
+    private static void DeleteIfOrphan(Solution solution, string generatedPath)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+
+        if (ProjectItemNesting.Find(solution, generatedPath) is not ProjectItem item)
+            return;
+
+        string? parent = ProjectItemNesting.GetString(item, "DependentUpon");
+        if (string.IsNullOrEmpty(parent) || parent!.IndexOfAny(new[] { '\\', '/' }) >= 0)
+            return;
+
+        string sourcePath = Path.Combine(Path.GetDirectoryName(generatedPath) ?? "", parent);
+        if (File.Exists(sourcePath) || FindBinding(sourcePath) is not GeneratorBinding binding
+            || !string.Equals(GeneratedPathOf(sourcePath, binding), generatedPath, StringComparison.OrdinalIgnoreCase)
+            || !ProjectItemNesting.LooksGenerated(generatedPath))
+            return;
+
+        if (ProjectItemNesting.Delete(solution, generatedPath))
+            ToolkitOutput.WriteLine($"Deleted {Path.GetFileName(generatedPath)}: it was generated from {parent}, which no longer exists.");
     }
 
     private void OnDocumentSaved(Document document)
@@ -203,6 +434,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
         new GeneratorBinding(".clang", CradleLangGenerator.GeneratorName, ".g.cs"),
         new GeneratorBinding(".ceffect", CradleCEffectGenerator.GeneratorName, ".g.cs"),
         new GeneratorBinding(".cmap", CradleCmapGenerator.GeneratorName, ".g.cs"),
+        new GeneratorBinding(".cmapc", CradleCmapcGenerator.GeneratorName, ".cmapc.g.cs"),
         new GeneratorBinding(".cnpc", CradleCnpcGenerator.GeneratorName, ".g.cs"),
         new GeneratorBinding(".cres", CradleCresGenerator.GeneratorName, ".g.cs"),
         // .cmagic 是三文件一组里的根文件：作者手写的 .cmagic.cs 由 MagicFileCoordinator 负责创建、
@@ -216,116 +448,122 @@ public sealed class CradleToolkitPackage : AsyncPackage
         new GeneratorBinding(".cskill", CradleSkillGenerator.GeneratorName, ".cskill.g.cs", AddonFileCoordinator.Prepare),
     };
 
+    // 改 ItemType 时 CPS 会把项拿掉再加回来、又触发一次 ItemAdded：同一个文件正在处理时不重入。
+    private static readonly HashSet<string> Generating = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>
-    /// 项目项是 <see cref="GeneratorBindings"/> 里的格式时，把 CustomTool 设成对应的生成器（原值不同就改掉）
-    /// 并触发一次生成，然后在解决方案资源管理器里隐藏生成文件，作者只需要看到自己写的 Foo.cui.cs 这类文件。
+    /// 项目项是 <see cref="GeneratorBindings"/> 里的格式时，把 CustomTool 设成对应的生成器（原值不同就改掉）并触发一次生成，
+    /// 然后把生成文件挂到源文件下面、在解决方案资源管理器里藏起来，作者只看到自己写的 Foo.cui.cs 这类文件（见 <see cref="NestOutputs"/>）。
     /// 其它项目项直接忽略。
     /// </summary>
     internal static void EnableAndGenerate(ProjectItem projectItem)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        EnsureRuntimeDataEmbeddedResource(projectItem);
-
-        // Foo.cui 的视图模型 FooViewModel.cs（项模板和 .cui 一起建）挂到 Foo.cui 下面。
-        CuiViewModelSync.NestIfViewModel(projectItem);
-
-        GeneratorBinding? binding = FindBinding(projectItem);
-        if (binding is null)
+        string? path = ProjectItemNesting.TryGetPath(projectItem);
+        if (path is null || !Generating.Add(path))
             return;
 
         try
         {
-            Property customToolProperty = projectItem.Properties.Item("CustomTool");
+            Solution? solution = SolutionOf(projectItem);
 
-            if (!string.Equals(customToolProperty.Value as string, binding.GeneratorName, StringComparison.Ordinal))
-                customToolProperty.Value = binding.GeneratorName;
+            // 改成 EmbeddedResource 后旧的项可能已经作废，按路径重新取。
+            if (EnsureRuntimeDataEmbeddedResource(projectItem))
+                projectItem = ProjectItemNesting.Find(solution, path) ?? projectItem;
 
-            binding.BeforeGenerate?.Invoke(projectItem);
+            // Foo.cui 的视图模型 FooViewModel.cs（项模板和 .cui 一起建）挂到 Foo.cui 下面。
+            CuiViewModelSync.NestIfViewModel(projectItem);
 
-            RunCustomTool(projectItem);
+            GeneratorBinding? binding = FindBinding(path);
+            if (binding is null)
+                return;
 
-            binding.AfterGenerate?.Invoke(projectItem);
+            try
+            {
+                Property customToolProperty = projectItem.Properties.Item("CustomTool");
 
-            HideGeneratedFile(projectItem, binding.GeneratedExtension);
+                if (!string.Equals(customToolProperty.Value as string, binding.GeneratorName, StringComparison.Ordinal))
+                    customToolProperty.Value = binding.GeneratorName;
+
+                binding.BeforeGenerate?.Invoke(projectItem);
+
+                RunCustomTool(projectItem);
+
+                binding.AfterGenerate?.Invoke(projectItem);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"CradleToolkit: {binding.SourceExtension} code generation failed: {ex}");
+            }
+
+            if (!NestOutputs(solution, path))
+                ScheduleNest(solution, path, 0);
         }
-        catch (Exception ex)
+        finally
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"CradleToolkit: {binding.SourceExtension} code generation failed: {ex}");
+            Generating.Remove(path);
+        }
+    }
+
+    private static Solution? SolutionOf(ProjectItem projectItem)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        try
+        {
+            return projectItem.DTE.Solution;
+        }
+        catch
+        {
+            return (Package.GetGlobalService(typeof(DTE)) as DTE)?.Solution;
         }
     }
 
     /// <summary>
     /// .ceffect 与 .cai 都是游戏侧直接扫描的运行时数据，因此项目项必须是 EmbeddedResource。
+    /// 改了类型时返回 true：CPS 这时可能换了一个项目项，传进来的这个不能再用。
     /// </summary>
     private static bool EnsureRuntimeDataEmbeddedResource(ProjectItem projectItem)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        string filePath;
-        try
-        {
-            filePath = projectItem.FileNames[1];
-        }
-        catch
-        {
-            return false;
-        }
-
-        if (!filePath.EndsWith(".ceffect", StringComparison.OrdinalIgnoreCase)
-            && !filePath.EndsWith(".cai", StringComparison.OrdinalIgnoreCase))
+        string? filePath = ProjectItemNesting.TryGetPath(projectItem);
+        if (filePath is null
+            || (!filePath.EndsWith(".ceffect", StringComparison.OrdinalIgnoreCase)
+                && !filePath.EndsWith(".cai", StringComparison.OrdinalIgnoreCase)))
             return false;
 
         try
         {
-            // SDK 风格项目通常暴露 ItemType；旧项目通常只暴露 BuildAction，两条都尝试。
-            try
+            // SDK 风格项目暴露 ItemType；旧项目只有 BuildAction。
+            string? itemType = ProjectItemNesting.GetString(projectItem, "ItemType");
+            if (itemType is not null)
             {
-                Property itemType = projectItem.Properties.Item("ItemType");
-                if (itemType != null && !string.Equals(itemType.Value as string, "EmbeddedResource", StringComparison.Ordinal))
-                    itemType.Value = "EmbeddedResource";
-            }
-            catch
-            {
-                // 继续尝试 BuildAction。
+                if (string.Equals(itemType, "EmbeddedResource", StringComparison.Ordinal))
+                    return false;
+                projectItem.Properties.Item("ItemType").Value = "EmbeddedResource";
+                return true;
             }
 
-            try
-            {
-                Property buildAction = projectItem.Properties.Item("BuildAction");
-                if (buildAction != null)
-                    buildAction.Value = prjBuildAction.prjBuildActionEmbeddedResource;
-            }
-            catch
-            {
-                // 某些 CPS 项目只支持 ItemType；上面成功即可。
-            }
+            Property? buildAction = projectItem.Properties.Item("BuildAction");
+            if (buildAction is null || Convert.ToInt32(buildAction.Value, CultureInfo.InvariantCulture) == (int)prjBuildAction.prjBuildActionEmbeddedResource)
+                return false;
+            buildAction.Value = prjBuildAction.prjBuildActionEmbeddedResource;
+            return true;
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"CradleToolkit: failed to mark runtime data as EmbeddedResource: {ex}");
+            return false;
         }
-
-        return true;
     }
 
-    /// <summary>按文件扩展名找出该项目项适用的生成器绑定；文件夹、虚拟节点、特殊项目项
-    /// 可能不存在 FileNames[1]，一律当成"不适用"。</summary>
-    private static GeneratorBinding? FindBinding(ProjectItem projectItem)
+    /// <summary>按文件扩展名找出适用的生成器绑定；路径为 null（文件夹、虚拟节点）时为 null。</summary>
+    private static GeneratorBinding? FindBinding(string? filePath)
     {
-        ThreadHelper.ThrowIfNotOnUIThread();
-
-        string filePath;
-        try
-        {
-            // DTE 的 FileNames 下标从 1 开始。
-            filePath = projectItem.FileNames[1];
-        }
-        catch
-        {
+        if (filePath is null)
             return null;
-        }
 
         foreach (GeneratorBinding binding in GeneratorBindings)
         {
@@ -335,32 +573,59 @@ public sealed class CradleToolkitPackage : AsyncPackage
         return null;
     }
 
-    /// <summary>在解决方案资源管理器中隐藏 sourceItem 生成出来的样板文件。</summary>
-    private static void HideGeneratedFile(ProjectItem sourceItem, string generatedExtension)
+    /// <summary>单文件生成器的输出：和源文件同一个文件夹，去掉源文件的扩展名再拼 GeneratedExtension。</summary>
+    private static string GeneratedPathOf(string sourcePath, GeneratorBinding binding)
+        => Path.Combine(Path.GetDirectoryName(sourcePath) ?? "", Path.GetFileNameWithoutExtension(sourcePath) + binding.GeneratedExtension);
+
+    /// <summary>作者自己写、挂在源文件下面的配套文件：Foo.cui.cs 和 FooViewModel.cs，Foo.cmagic.cs，Foo.citem.cs（.cplugin、.cskill 同理），Foo.cmap.cs。</summary>
+    private static IEnumerable<string> CompanionPathsOf(string sourcePath)
+    {
+        string extension = Path.GetExtension(sourcePath).ToLowerInvariant();
+        if (extension is ".cui" or ".cmagic" or ".citem" or ".cplugin" or ".cskill" or ".cmap")
+            yield return sourcePath + ".cs";
+        if (extension == ".cui")
+            yield return Path.Combine(Path.GetDirectoryName(sourcePath) ?? "", Path.GetFileNameWithoutExtension(sourcePath) + CuiViewModelSync.Suffix + ".cs");
+    }
+
+    /// <summary>
+    /// 生成物挂到源文件下面并藏起来，配套文件挂到源文件下面（按路径找项目项，没挂上的在项目根下也找得到）。
+    /// 都挂好了、或没有要挂的返回 true；有文件还不在项目里时返回 false。
+    /// </summary>
+    private static bool NestOutputs(Solution? solution, string sourcePath)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        try
-        {
-            string sourceFileName = Path.GetFileName(sourceItem.FileNames[1]);
-            string generatedName = Path.GetFileNameWithoutExtension(sourceFileName) + generatedExtension;
+        if (FindBinding(sourcePath) is not GeneratorBinding binding || !File.Exists(sourcePath))
+            return true;
 
-            foreach (ProjectItem child in sourceItem.ProjectItems)
-            {
-                if (!string.Equals(child.Name, generatedName, StringComparison.OrdinalIgnoreCase))
-                    continue;
+        bool ok = ProjectItemNesting.Nest(solution, sourcePath, GeneratedPathOf(sourcePath, binding), generated: true);
+        foreach (string companion in CompanionPathsOf(sourcePath))
+            ok &= ProjectItemNesting.Nest(solution, sourcePath, companion, generated: false);
+        return ok;
+    }
 
-                var visibleProperty = child.Properties?.Item("Visible");
-                if (visibleProperty != null)
-                    visibleProperty.Value = false;
-                break;
-            }
-        }
-        catch (Exception ex)
+    // 生成物刚写出来时项目系统可能还没把它收进项目（按路径找不到）：隔一会儿再挂，最多再试三次。
+    private static readonly int[] NestRetryDelays = { 500, 2000, 6000 };
+
+    private static void ScheduleNest(Solution? solution, string sourcePath, int attempt)
+    {
+        if (attempt >= NestRetryDelays.Length)
+            return;
+
+        RunLater(NestRetryDelays[attempt], () =>
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"CradleToolkit: failed to hide the generated {generatedExtension}: {ex}");
-        }
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (!NestOutputs(solution, sourcePath))
+                ScheduleNest(solution, sourcePath, attempt + 1);
+        });
+    }
+
+    /// <summary>编辑器刚建了配套文件（比如 X.cmap.cs）时调：挂到源文件下面，项目系统还没收进来的稍后再挂。</summary>
+    internal static void NestCompanionsSoon(Solution? solution, string sourcePath)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (!NestOutputs(solution, sourcePath))
+            ScheduleNest(solution, sourcePath, 0);
     }
 
     /// <summary>

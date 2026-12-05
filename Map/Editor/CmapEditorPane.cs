@@ -8,7 +8,7 @@ namespace CradleToolkit.Map.Editor;
 [Guid("D887C233-10B2-4A9F-B260-B1254980754D")]
 public sealed class CmapEditorPane : CradleDocumentPane
 {
-    private readonly CmapEditorControl _control = new CmapEditorControl();
+    private readonly MapEditorControl _control = new MapEditorControl();
 
     public CmapEditorPane()
     {
@@ -28,11 +28,21 @@ public sealed class CmapEditorPane : CradleDocumentPane
 
     protected override string EditorFactoryGuid => CmapEditorFactory.GuidString;
 
-    protected override string EditorName => "CMap Blueprint";
+    protected override string EditorName => "CMap Editor";
 
     protected override string FormatList => "CradleLoader Map (*.cmap)\n*.cmap\n";
 
     protected override bool IsDocumentDirty => _control.IsDirty;
+
+    protected override bool CanUndo => _control.CanUndo;
+
+    protected override bool CanRedo => _control.CanRedo;
+
+    protected override void Undo() => _control.Undo();
+
+    protected override void Redo() => _control.Redo();
+
+    protected override bool EditCommand(CradleEditCommand command, bool execute) => _control.EditCommand(command, execute);
 
     protected override void LoadDocument(string path, bool isReload) => _control.LoadFile(path);
 

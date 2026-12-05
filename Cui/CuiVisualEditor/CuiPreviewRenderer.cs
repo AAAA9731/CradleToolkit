@@ -1,7 +1,9 @@
 using CradleLoader.Localization;
 using CradleToolkit.Cui.Wire;
+using CradleToolkit.Editors;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -123,8 +125,9 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         public CuiPreviewRenderer()
         {
-            // 点一下预览就拿到键盘焦点：画布里选中的元素用方向键微调。
+            // 点一下预览就拿到键盘焦点：画布里选中的元素用方向键微调。不接输入法，避免候选框吞方向键。
             Focusable = true;
+            InputMethod.SetIsInputMethodEnabled(this, false);
             FocusVisualStyle = null;
             // 目录是按项目缓存的静态实例：只在显示着的时候订阅，关掉的编辑器不会被它一直引用着。
             Loaded += (s, e) => Subscribe(true);
@@ -152,6 +155,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         {
             base.OnRender(dc);
             if (Element == null) return;
+            // 透明底：窗口外面的留白也能按下（框选、拿焦点）。左边的行把手、右边的行样式点在它上面，照旧先收到鼠标。
+            dc.DrawRectangle(Brushes.Transparent, null, new Rect(-HitMargin, -HitMargin, Element.Width + HitMargin * 2, Element.Height + HitMargin * 2));
             RenderElement(dc, Element, 0, 0, Element.Width);
             RenderCanvasOverlay(dc);
             // 拖动中不报：外面跟着改留白会让预览整体挪动，鼠标底下的元素跟着跑。松手后重画时再报。
@@ -194,7 +199,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         {
             var (effWidth, effHeight) = ResolveSize(elem, windowWidth, knownSize);
             var rect = new Rect(x, y, effWidth, effHeight);
-            var isSelected = !ghost && elem == SelectedElement;
+            var isSelected = !ghost && (elem == SelectedElement || elem.IsSelected);
 
             if (elem.IsLineSelected && !ghost)
             {
@@ -788,10 +793,26 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         /// <summary>拖动或改尺寸结束时触发（只在真的动过时）。</summary>
         public event EventHandler? EditCompleted;
 
-        /// <summary>预览拿着焦点时按方向键：选中的画布元素挪多少（像素，按住 Shift 一次挪一格网格）。</summary>
+        /// <summary>画布里的方向键：选中的元素挪多少（像素，Shift 一次一格网格）。</summary>
         public event EventHandler<Vector>? NudgeRequested;
 
-        private enum DragKind { None, Move, Resize }
+        /// <summary>框选松手：框到的元素（按文档顺序）和是否加进现有选择（Ctrl）。</summary>
+        public event EventHandler<CuiSelectionRequestEventArgs>? SelectionRequested;
+
+        /// <summary>Ctrl+点元素：加选，已选中的则取消选。</summary>
+        public event EventHandler<CuiElement>? SelectionToggleRequested;
+
+        /// <summary>流式里的方向键：挪选中的元素，见 <see cref="CuiFlowMove"/>。</summary>
+        public event EventHandler<CuiFlowMove>? FlowMoveRequested;
+
+        /// <summary>Tab 选下一个（+1），Shift+Tab 选上一个（-1）。</summary>
+        public event EventHandler<int>? SelectNextRequested;
+
+        // Marquee：框选。Click：按在多选里的一个上，没拖动就松手才只选它（拖动时保持多选、一起拖）。
+        private enum DragKind { None, Move, Resize, Marquee, Click }
+
+        // 窗口外面的留白也要能按到：透明底往四周多画这么远（像素）。
+        private const double HitMargin = 4000;
 
         // 改尺寸拖的是哪个把手：位 1 左边、2 上边、4 右边、8 下边。
         private const int HandleLeft = 1, HandleTop = 2, HandleRight = 4, HandleBottom = 8;
@@ -802,6 +823,24 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private int _dragHandle;
         private Point _dragStartMouse;
         private CuiElement? _dragTarget;
+
+        // 框选：鼠标现在的位置、是否加进现有选择（Ctrl）、在流式画布或面板里按下时的那一块（框选不选它自己）。
+        private Point _marqueeEnd;
+        private bool _marqueeAdditive;
+        private CuiElement? _marqueeContainer;
+
+        // 按下时记下的待定动作，没拖动就松手才生效：画布里 Ctrl+按下是加选或取消选，按在多选里的一个上是只选它。
+        private CuiElement? _pendingToggle;
+        private CuiElement? _pendingCollapse;
+
+        private static readonly SolidColorBrush MarqueeFill = Frozen(new SolidColorBrush(Color.FromArgb(40, 30, 144, 255)));
+        private static readonly Pen MarqueePen = Frozen(new Pen(Brushes.DodgerBlue, 1));
+
+        private static T Frozen<T>(T freezable) where T : Freezable
+        {
+            freezable.Freeze();
+            return freezable;
+        }
 
         // 目标直接放在画布里时是那块画布；流式里的画布、面板（只改尺寸）时为 null。
         private CuiElement? _dragCanvas;
@@ -823,39 +862,17 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         {
             base.OnMouseLeftButtonDown(e);
             Focus();
-            var pos = e.GetPosition(this);
-            if (Element == null)
-                return;
-
-            var layout = CurrentLayout();
-            if (SelectedElement != null && HandleAt(SelectedElement, layout, pos) is int handle && handle != 0)
-            {
-                BeginDrag(SelectedElement, DragKind.Resize, handle, pos, layout);
+            if (PointerDown(e.GetPosition(this), Keyboard.Modifiers))
                 e.Handled = true;
-                return;
-            }
-
-            CuiElement root = Element;
-            var hit = HitTestElement(root, pos, 0, 0, root.Width);
-            OnElementSelected?.Invoke(this, hit ?? root);
-            // 成组的（一排页签、一列勾选框……）整组一起拖；按住 Ctrl 只拖点到的这一个。
-            bool single = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
-            if (hit != null && CuiCanvasGeometry.CanvasOf(root, hit) != null)
-                BeginDrag(hit, DragKind.Move, 0, pos, layout, single);
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            var pos = e.GetPosition(this);
-            if (_dragKind == DragKind.None)
-            {
-                UpdateCursor(pos);
+            // 拖动、框选中只认按着左键的移动：抓住鼠标时 WPF 会按光标当时的位置补发一次移动，左键没按着的不算拖。
+            if (_dragKind != DragKind.None && e.LeftButton != MouseButtonState.Pressed)
                 return;
-            }
-
-            // 按住 Alt 时不吸附（网格和参考线都不吸）。
-            DragTo(pos, snap: (Keyboard.Modifiers & ModifierKeys.Alt) == 0);
+            PointerMove(e.GetPosition(this), Keyboard.Modifiers);
         }
 
         /// <summary>拖动中鼠标到了 <paramref name="pos"/>（预览坐标）：挪动或改尺寸。越过 3 像素才算开始拖。</summary>
@@ -872,6 +889,13 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     return;
                 _dragStarted = true;
                 EditStarting?.Invoke(this, EventArgs.Empty);
+                // Ctrl 点下去拖动：拖起来就只选被拖的这个；按在多选里拖动则保持多选。
+                if (_pendingToggle is CuiElement toggled)
+                {
+                    OnElementSelected?.Invoke(this, toggled);
+                    _pendingToggle = null;
+                }
+                _pendingCollapse = null;
             }
 
             Rect rect = _dragKind == DragKind.Move ? MovedRect(target, delta, snap) : ResizedRect(delta, snap);
@@ -898,32 +922,231 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
         {
             base.OnMouseLeftButtonUp(e);
-            EndDrag();
+            PointerUp(e.GetPosition(this), Keyboard.Modifiers);
         }
 
         protected override void OnLostMouseCapture(MouseEventArgs e)
         {
             base.OnLostMouseCapture(e);
-            EndDrag();
+            EndDrag(null);   // 鼠标被抢走：框选作废
         }
 
         protected override void OnKeyDown(KeyEventArgs e)
         {
             base.OnKeyDown(e);
-            double step = (Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? CuiCanvasGeometry.Grid : 1;
-            Vector move = e.Key switch
-            {
-                Key.Left => new Vector(-step, 0),
-                Key.Right => new Vector(step, 0),
-                Key.Up => new Vector(0, -step),
-                Key.Down => new Vector(0, step),
-                _ => default,
-            };
-            if (move == default || Element == null || CuiCanvasGeometry.CanvasOf(Element, SelectedElement) == null)
-                return;
+            if (KeyPress(CradleKeys.Of(e), Keyboard.Modifiers))
+                e.Handled = true;
+        }
 
-            NudgeRequested?.Invoke(this, move);
-            e.Handled = true;
+        /// <summary>
+        /// 左键按下（预览坐标）。返回 true = 处理了。测试程序直接调这个，不经过鼠标事件。
+        /// </summary>
+        internal bool PointerDown(Point pos, ModifierKeys modifiers)
+        {
+            if (Element == null)
+                return false;
+
+            bool ctrl = (modifiers & ModifierKeys.Control) != 0;
+            var layout = CurrentLayout();
+            _pendingToggle = _pendingCollapse = null;
+
+            if (SelectedElement != null && HandleAt(SelectedElement, layout, pos) is int handle && handle != 0)
+            {
+                BeginDrag(SelectedElement, DragKind.Resize, handle, pos, layout);
+                return true;
+            }
+
+            CuiElement root = Element;
+            CuiElement? hit = HitTestElement(root, pos, 0, 0, root.Width);
+            if (hit == root)
+                hit = null;
+            if (hit == null)
+            {
+                // 空白处：不按 Ctrl 时先选窗口（清空选择），拖动就是框选。
+                if (!ctrl)
+                    OnElementSelected?.Invoke(this, root);
+                BeginMarquee(pos, additive: ctrl, container: null);
+                return true;
+            }
+
+            bool inCanvas = CuiCanvasGeometry.CanvasOf(root, hit) != null;
+            if (ctrl)
+            {
+                // Ctrl+点：加选或取消选。画布里 Ctrl+拖动照旧只拖这一个，没拖动才算点。流式里的画布、面板按住 Ctrl 拖是加选框选。
+                if (inCanvas)
+                {
+                    _pendingToggle = hit;
+                    BeginDrag(hit, DragKind.Move, 0, pos, layout, single: true);
+                }
+                else if (CuiElement.IsRegionBegin(hit.ElementType))
+                {
+                    _pendingToggle = hit;
+                    BeginMarquee(pos, additive: true, container: hit);
+                }
+                else
+                {
+                    SelectionToggleRequested?.Invoke(this, hit);
+                }
+                return true;
+            }
+
+            // 点一个已选中的（选中的不止它一个）：先不改选择，拖动时一起拖，没拖就松手再只选它。
+            bool othersSelected = hit.IsSelected && root.Children.Any(c => c != hit && c.IsSelected);
+            if (othersSelected)
+                _pendingCollapse = hit;
+            else
+                OnElementSelected?.Invoke(this, hit);
+
+            if (inCanvas)
+                BeginDrag(hit, DragKind.Move, 0, pos, layout);
+            else if (CuiElement.IsRegionBegin(hit.ElementType))
+                BeginMarquee(pos, additive: false, container: hit);   // 流式里的画布、面板：里面拖动是框选，框到的不含它自己
+            else if (_pendingCollapse != null)
+                BeginClick(pos);
+            return true;
+        }
+
+        /// <summary>鼠标移动（预览坐标）。没按着时只更新光标；拖动、框选中接着动。</summary>
+        internal void PointerMove(Point pos, ModifierKeys modifiers)
+        {
+            if (_dragKind == DragKind.None)
+            {
+                UpdateCursor(pos);
+                return;
+            }
+
+            if (_dragKind == DragKind.Marquee || _dragKind == DragKind.Click)
+            {
+                // 越过 3 像素才算开始；没越过的松手就是点。
+                if (!_dragStarted && Math.Abs(pos.X - _dragStartMouse.X) < 3 && Math.Abs(pos.Y - _dragStartMouse.Y) < 3)
+                    return;
+                _dragStarted = true;
+                _marqueeEnd = pos;
+                if (_dragKind == DragKind.Marquee)
+                    InvalidateVisual();
+                return;
+            }
+
+            // 按住 Alt 时不吸附（网格和参考线都不吸）。
+            DragTo(pos, snap: (modifiers & ModifierKeys.Alt) == 0);
+        }
+
+        /// <summary>鼠标左键松开（预览坐标）。没拖动就算点：Ctrl+点加选或取消选，按在多选里的一个上只选它。</summary>
+        internal void PointerUp(Point pos, ModifierKeys modifiers)
+        {
+            bool started = _dragStarted;
+            CuiElement? toggle = _pendingToggle, collapse = _pendingCollapse;
+            _pendingToggle = _pendingCollapse = null;
+            EndDrag(pos);
+            if (started)
+                return;
+            if (toggle != null)
+                SelectionToggleRequested?.Invoke(this, toggle);
+            else if (collapse != null)
+                OnElementSelected?.Invoke(this, collapse);
+        }
+
+        /// <summary>键盘（预览有焦点时）。返回 true = 处理了。测试程序直接调这个。</summary>
+        internal bool KeyPress(Key key, ModifierKeys modifiers)
+        {
+            if (Element == null)
+                return false;
+
+            if (key == Key.Escape)
+            {
+                if (_dragKind == DragKind.Marquee)
+                {
+                    EndDrag(null);   // 取消框选
+                    return true;
+                }
+                if (_dragKind != DragKind.None)
+                    return false;
+                OnElementSelected?.Invoke(this, Element);   // 选窗口 = 清空选择
+                return true;
+            }
+
+            if (key == Key.Tab && (modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) == 0)
+            {
+                SelectNextRequested?.Invoke(this, (modifiers & ModifierKeys.Shift) != 0 ? -1 : 1);
+                return true;
+            }
+
+            if (key != Key.Left && key != Key.Right && key != Key.Up && key != Key.Down)
+                return false;
+            CuiElement? selected = SelectedElement;
+            if (selected == null || selected == Element)
+                return false;
+
+            if (CuiCanvasGeometry.CanvasOf(Element, selected) != null)
+            {
+                double step = (modifiers & ModifierKeys.Shift) != 0 ? CuiCanvasGeometry.Grid : 1;
+                NudgeRequested?.Invoke(this, key switch
+                {
+                    Key.Left => new Vector(-step, 0),
+                    Key.Right => new Vector(step, 0),
+                    Key.Up => new Vector(0, -step),
+                    _ => new Vector(0, step),
+                });
+                return true;
+            }
+
+            FlowMoveRequested?.Invoke(this, key switch
+            {
+                Key.Left => CuiFlowMove.Earlier,
+                Key.Right => CuiFlowMove.Later,
+                Key.Up => CuiFlowMove.LineUp,
+                _ => CuiFlowMove.LineDown,
+            });
+            return true;
+        }
+
+        /// <summary>元素画在预览里的哪（预览坐标，窗口左上角是原点）；没排到位置时为 null。测试程序用。</summary>
+        internal Rect? LayoutRectOf(CuiElement element)
+            => Element != null && CurrentLayout().TryGetValue(element, out var place) ? new Rect(place.Position, place.Size) : (Rect?)null;
+
+        // 开始框选：还没越过 3 像素时不画，松手也不选。
+        private void BeginMarquee(Point pos, bool additive, CuiElement? container)
+        {
+            _dragKind = DragKind.Marquee;
+            _dragStarted = false;
+            _dragStartMouse = pos;
+            _marqueeEnd = pos;
+            _marqueeAdditive = additive;
+            _marqueeContainer = container;
+            _dragTarget = null;
+            _dragCanvas = null;
+            _dragGroup.Clear();
+            CaptureMouse();
+        }
+
+        // 流式里按在多选的一个上：不能拖，只等松手（越过 3 像素也什么都不做）。
+        private void BeginClick(Point pos)
+        {
+            _dragKind = DragKind.Click;
+            _dragStarted = false;
+            _dragStartMouse = pos;
+            _dragTarget = null;
+            _dragCanvas = null;
+            _dragGroup.Clear();
+            CaptureMouse();
+        }
+
+        // 框选区域（预览坐标）里的元素，按文档顺序。跳过结尾标记、行样式、框选起点所在的流式画布或面板，以及宽或高为 0 的（点不到，框也不选）。
+        private List<CuiElement> ElementsIn(Rect area)
+        {
+            var layout = CurrentLayout();
+            var result = new List<CuiElement>();
+            foreach (CuiElement element in Element.Children)
+            {
+                if (element == _marqueeContainer || !layout.TryGetValue(element, out var place))
+                    continue;
+                if (CuiElement.IsRegionEnd(element.ElementType) || element.ElementType == CuiElementType.ListEnd || CuiElement.IsMarker(element.ElementType))
+                    continue;
+                var rect = new Rect(place.Position, place.Size);
+                if (rect.Width > 0 && rect.Height > 0 && rect.IntersectsWith(area))
+                    result.Add(element);
+            }
+            return result;
         }
 
         private Dictionary<CuiElement, (Point Position, Size Size)> CurrentLayout()
@@ -943,7 +1166,28 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 else
                     return;
                 _frameSize = CuiCanvasGeometry.InnerSize(_dragCanvas);
-                var members = kind == DragKind.Move && !single ? CuiCanvasGeometry.GroupOf(Element, target) : new List<CuiElement> { target };
+                // 拖的是选中的元素（没按 Ctrl）：同一块画布里选中的都一起动，各自的组也一起。
+                List<CuiElement> members = new List<CuiElement> { target };
+                if (kind == DragKind.Move && !single)
+                {
+                    List<CuiElement> selectedHere = CuiCanvasGeometry.DirectChildren(Element, _dragCanvas).Where(c => c.IsSelected).ToList();
+                    if (target.IsSelected && selectedHere.Count > 1)
+                    {
+                        members = new List<CuiElement>();
+                        foreach (CuiElement picked in selectedHere)
+                        {
+                            foreach (CuiElement m in CuiCanvasGeometry.GroupOf(Element, picked))
+                            {
+                                if (!members.Contains(m))
+                                    members.Add(m);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        members = CuiCanvasGeometry.GroupOf(Element, target);
+                    }
+                }
                 _dragStartRect = Rect.Empty;
                 foreach (CuiElement member in members)
                 {
@@ -971,19 +1215,30 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             CaptureMouse();
         }
 
-        private void EndDrag()
+        // marqueeEnd：框选松手时鼠标的位置；鼠标被抢走（null）时框选作废。待定的 Ctrl 点、多选点击也在这里清掉，松手后不再生效。
+        private void EndDrag(Point? marqueeEnd)
         {
+            _pendingToggle = _pendingCollapse = null;
             if (_dragKind == DragKind.None)
                 return;
 
+            DragKind kind = _dragKind;
             bool started = _dragStarted;
             _dragKind = DragKind.None;
             _dragStarted = false;
             _guideX = _guideY = null;
             if (IsMouseCaptured)
                 ReleaseMouseCapture();
-            if (started)
+            if (kind == DragKind.Marquee)
+            {
+                if (started && marqueeEnd is Point end)
+                    SelectionRequested?.Invoke(this, new CuiSelectionRequestEventArgs(ElementsIn(new Rect(_dragStartMouse, end)), _marqueeAdditive));
+                _marqueeContainer = null;
+            }
+            else if (started && kind != DragKind.Click)
+            {
                 EditCompleted?.Invoke(this, EventArgs.Empty);
+            }
             InvalidateVisual();
         }
 
@@ -1167,6 +1422,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         // 拖动时：画布里的网格（每 8 像素）、吸附到的参考线；选中元素的改尺寸把手。
         private void RenderCanvasOverlay(DrawingContext dc)
         {
+            // 框选中：蓝色半透明的框，不吸附，也不画网格。
+            if (_dragKind == DragKind.Marquee && _dragStarted)
+                dc.DrawRectangle(MarqueeFill, MarqueePen, new Rect(_dragStartMouse, _marqueeEnd));
+
             if (_dragKind != DragKind.None && _dragStarted && _dragCanvas != null)
             {
                 var frame = new Rect(_frameOrigin, _frameSize);

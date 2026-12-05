@@ -1,0 +1,5446 @@
+{
+ "game": "AliceInCradle 0.30i",
+ "generated_from": ".work/src030",
+ "kinds": [
+  {
+   "kind": "Breakable",
+   "prefix": [
+    "Breakable_*"
+   ],
+   "class_": "M2LpBreakable",
+   "classSrc": "Assembly-CSharp/nel/M2LpBreakable.cs:10",
+   "chain": null,
+   "description": "可破坏墙/障碍：吸附 LP 区域内同层芯片，按 META 类型被攻击/炸弹/火焰等破坏，破坏状态写入存档标志 M2D_LP_BRK_<key>。",
+   "metaKeys": [
+    {
+     "name": "hidden_layer",
+     "type": "layer名",
+     "default": "-",
+     "meaning": "破坏时显示的隐藏图层",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:116"
+    },
+    {
+     "name": "fake_layer",
+     "type": "layer名",
+     "default": "-",
+     "meaning": "破坏时揭示的 fake 图层",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:126"
+    },
+    {
+     "name": "magic",
+     "type": "int",
+     "default": "0",
+     "meaning": "大于0=允许魔法破坏",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:203"
+    },
+    {
+     "name": "fall",
+     "type": "flag",
+     "default": "0",
+     "meaning": "坠击(下砸)才能破坏，hp 6",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:207"
+    },
+    {
+     "name": "fallpunch",
+     "type": "flag",
+     "default": "0",
+     "meaning": "坠击拳",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:212"
+    },
+    {
+     "name": "bomb",
+     "type": "flag",
+     "default": "0",
+     "meaning": "炸弹破坏，hp 1",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:217"
+    },
+    {
+     "name": "powerbomb",
+     "type": "flag",
+     "default": "0",
+     "meaning": "强力炸弹破坏",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:222"
+    },
+    {
+     "name": "fire",
+     "type": "flag",
+     "default": "0",
+     "meaning": "火焰破坏",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:227"
+    },
+    {
+     "name": "unbreak",
+     "type": "flag",
+     "default": "0",
+     "meaning": "不可破坏(装饰/提示)",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:232"
+    },
+    {
+     "name": "only_punch",
+     "type": "flag",
+     "default": "0",
+     "meaning": "仅拳击",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:237"
+    },
+    {
+     "name": "hp",
+     "type": "int",
+     "default": "类型默认(普通3/fall 6/bomb 1)",
+     "meaning": "耐久",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:241"
+    },
+    {
+     "name": "do_not_bind_BCC",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:242"
+    },
+    {
+     "name": "no_consider_managearea",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:252"
+    },
+    {
+     "name": "under_revert",
+     "type": "flag",
+     "default": "0",
+     "meaning": "谜题回退时复原",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:256"
+    },
+    {
+     "name": "revert_time",
+     "type": "int",
+     "default": "0",
+     "meaning": "破坏后多少帧复原；>0 则不写存档",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:257"
+    },
+    {
+     "name": "no_write_sf",
+     "type": "int",
+     "default": "-1(自动)",
+     "meaning": "不写存档标志",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:258"
+    },
+    {
+     "name": "aim",
+     "type": "dir",
+     "default": "-1",
+     "meaning": "仅限该方向攻击",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:267"
+    },
+    {
+     "name": "no_hint",
+     "type": "int",
+     "default": "-1(自动)",
+     "meaning": "不显示提示",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:276"
+    },
+    {
+     "name": "auto_appear",
+     "type": "flag",
+     "default": "0",
+     "meaning": "进图时直接显示皮肤",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:292"
+    },
+    {
+     "name": "release_item",
+     "type": "物品id,数量,等级",
+     "default": "-",
+     "meaning": "破坏时掉落物",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:530"
+    },
+    {
+     "name": "_do_not_replace_temporary",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:652"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "区域内需有同层芯片（否则 initAction 报错抽取失败）",
+    "hidden_layer/fake_layer 指向的图层名必须存在"
+   ],
+   "mapCount": 85,
+   "lpCount": 178,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "house_barn",
+     "layer": "Layer_2",
+     "key": "Breakable_pvv11_timecapsule",
+     "x": "32",
+     "y": "24",
+     "w": "1",
+     "h": "1",
+     "comment": "bomb\nrelease_item timecapsule\nno_hint\nno_consider_managearea 1",
+     "command": ""
+    },
+    {
+     "map": "forest_toybox",
+     "layer": "Breakable",
+     "key": "Breakable_toybox_bl",
+     "x": "24",
+     "y": "30",
+     "w": "3",
+     "h": "4",
+     "comment": "bomb",
+     "command": ""
+    },
+    {
+     "map": "sacred_0",
+     "layer": "Breakable",
+     "key": "Breakable_sacred0_left",
+     "x": "29",
+     "y": "14",
+     "w": "10",
+     "h": "3",
+     "comment": "",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": [
+    {
+     "name": "type",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "kind": "THunt",
+   "prefix": [
+    "THunt_*"
+   ],
+   "class_": "M2LpTreasureHunt",
+   "classSrc": "Assembly-CSharp/nel/M2LpTreasureHunt.cs:9",
+   "chain": null,
+   "description": "寻宝版可破坏物（Breakable 子类）：破坏后跳转事件 ev，可定向射击。",
+   "metaKeys": [
+    {
+     "name": "pre_on",
+     "type": "int(可表达式)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpTreasureHunt.cs:25"
+    },
+    {
+     "name": "shot_aim",
+     "type": "dir(L/T/R/B)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpTreasureHunt.cs:30"
+    },
+    {
+     "name": "ev",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpTreasureHunt.cs:64"
+    },
+    {
+     "name": "hidden_layer",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:116"
+    },
+    {
+     "name": "fake_layer",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:126"
+    },
+    {
+     "name": "magic",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:203"
+    },
+    {
+     "name": "fall",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:207"
+    },
+    {
+     "name": "fallpunch",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:212"
+    },
+    {
+     "name": "bomb",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:217"
+    },
+    {
+     "name": "powerbomb",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:222"
+    },
+    {
+     "name": "fire",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:227"
+    },
+    {
+     "name": "unbreak",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:232"
+    },
+    {
+     "name": "only_punch",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:237"
+    },
+    {
+     "name": "hp",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:241"
+    },
+    {
+     "name": "do_not_bind_BCC",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:242"
+    },
+    {
+     "name": "no_consider_managearea",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:252"
+    },
+    {
+     "name": "under_revert",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:256"
+    },
+    {
+     "name": "revert_time",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:257"
+    },
+    {
+     "name": "no_write_sf",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:258"
+    },
+    {
+     "name": "aim",
+     "type": "dir(L/T/R/B)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:267"
+    },
+    {
+     "name": "no_hint",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:276"
+    },
+    {
+     "name": "auto_appear",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:292"
+    },
+    {
+     "name": "release_item",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:530"
+    },
+    {
+     "name": "_do_not_replace_temporary",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBreakable.cs:652"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "同 Breakable",
+    "ev 为已有事件名"
+   ],
+   "mapCount": 10,
+   "lpCount": 10,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "mount_junku",
+     "layer": "Ev",
+     "key": "THunt_001_04",
+     "x": "60",
+     "y": "14",
+     "w": "1",
+     "h": "2",
+     "comment": "pre_on quest_progress_f[subquest_treasurehunt_001]==4\nev __treasurehunt/001_5\nshot_aim L",
+     "command": ""
+    },
+    {
+     "map": "mount_athletic_speed",
+     "layer": "Ev",
+     "key": "THunt_001_02",
+     "x": "35",
+     "y": "22",
+     "w": "1",
+     "h": "2",
+     "comment": "pre_on quest_progress_f[subquest_treasurehunt_001]==2\nev __treasurehunt/001_3\naim R",
+     "command": ""
+    },
+    {
+     "map": "mount_rightfall_2",
+     "layer": "Ev",
+     "key": "THunt_001_01",
+     "x": "21",
+     "y": "13",
+     "w": "2",
+     "h": "1",
+     "comment": "pre_on quest_progress_f[subquest_treasurehunt_001]==1\nev __treasurehunt/001_2\n",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "Effector",
+   "prefix": [
+    "Effector_*"
+   ],
+   "class_": "M2LpEffector",
+   "classSrc": "Assembly-CSharp/nel/M2LpEffector.cs:7",
+   "chain": null,
+   "description": "区域效果器：环境音循环(sndloop)、着色粘贴(shader)、后处理变量(effector_var0)，玩家进入区域时生效。",
+   "metaKeys": [
+    {
+     "name": "effector_var0",
+     "type": "int [int]",
+     "default": "-",
+     "meaning": "后处理 M2D_VAR_0",
+     "src": "src030/Assembly-CSharp/nel/M2LpEffector.cs:42"
+    },
+    {
+     "name": "sndloop",
+     "type": "音效key 数 数",
+     "default": "-",
+     "meaning": "环境循环音",
+     "src": "src030/Assembly-CSharp/nel/M2LpEffector.cs:47"
+    },
+    {
+     "name": "shader",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpEffector.cs:53"
+    },
+    {
+     "name": "shader_pattern",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpEffector.cs:58"
+    },
+    {
+     "name": "col_grd",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpEffector.cs:68"
+    },
+    {
+     "name": "col",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpEffector.cs:98"
+    },
+    {
+     "name": "set_edc",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpEffector.cs:108"
+    },
+    {
+     "name": "pre_on",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpEffector.cs:119"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "shader 名须在 MTR 着色器表中",
+    "sndloop 第1个值须是已加载的音效 key"
+   ],
+   "mapCount": 20,
+   "lpCount": 29,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "house_theroom",
+     "layer": "watersurface_effect",
+     "key": "Effector_1",
+     "x": "4",
+     "y": "10",
+     "w": "26",
+     "h": "4",
+     "comment": "set_edc 1\nshader Hachan/ShaderWaterReflect\nshader_pattern 0\ncol_grd BOTTOM2TOP 38596F ff38596F",
+     "command": ""
+    },
+    {
+     "map": "forest_hirobau",
+     "layer": "bg",
+     "key": "Effector_V0",
+     "x": "34",
+     "y": "4",
+     "w": "43",
+     "h": "14",
+     "comment": "effector_var0 100",
+     "command": ""
+    },
+    {
+     "map": "school_in_homeec",
+     "layer": "rangefood",
+     "key": "Effector_pot_snd",
+     "x": "19.78572",
+     "y": "18",
+     "w": "2",
+     "h": "3",
+     "comment": "sndloop atelier_nabe 9 7 \n",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "Particle",
+   "prefix": [
+    "Particle_*"
+   ],
+   "class_": "M2LpParticleDrawer",
+   "classSrc": "Assembly-CSharp/nel/M2LpParticleDrawer.cs:6",
+   "chain": null,
+   "description": "在区域中心循环播放粒子特效。",
+   "metaKeys": [
+    {
+     "name": "particle_key",
+     "type": "string",
+     "default": "-",
+     "meaning": "粒子名(必填)",
+     "src": "src030/Assembly-CSharp/nel/M2LpParticleDrawer.cs:18"
+    },
+    {
+     "name": "set_to_ed",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpParticleDrawer.cs:23"
+    },
+    {
+     "name": "saf",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpParticleDrawer.cs:25"
+    },
+    {
+     "name": "loop_time",
+     "type": "表达式",
+     "default": "粒子 maxt*2",
+     "meaning": "循环帧",
+     "src": "src030/Assembly-CSharp/nel/M2LpParticleDrawer.cs:26"
+    },
+    {
+     "name": "df_size",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpParticleDrawer.cs:27"
+    },
+    {
+     "name": "z",
+     "type": "float",
+     "default": "-",
+     "meaning": "Z 序",
+     "src": "src030/Assembly-CSharp/nel/M2LpDrawer.cs:34"
+    },
+    {
+     "name": "time",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpDrawer.cs:35"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "particle_key 须是 EfParticleManager 已注册的粒子名"
+   ],
+   "mapCount": 10,
+   "lpCount": 17,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "_forest_hiroba_enkei",
+     "layer": "gratia",
+     "key": "Particle_gas0",
+     "x": "29",
+     "y": "34",
+     "w": "26",
+     "h": "5",
+     "comment": "particle_key drawer_mana_gas_scape\ntime 40\nz 30\nloop_time 620\nsaf -1200\ndf_size 1 1",
+     "command": ""
+    },
+    {
+     "map": "city_entrance_right",
+     "layer": "museum_offline",
+     "key": "Particle_door_3",
+     "x": "55.39286",
+     "y": "66.14286",
+     "w": "1.285714",
+     "h": "1.821429",
+     "comment": "particle_key m2d_lp_museum_smoke\ntime 15\nz 4\nloop_time 60",
+     "command": ""
+    },
+    {
+     "map": "mount_caravan",
+     "layer": "house_rof_2",
+     "key": "Particle_door_5",
+     "x": "39.39286",
+     "y": "11.32143",
+     "w": "1.285714",
+     "h": "1.821429",
+     "comment": "particle_key m2d_lp_chimney_smoke\ntime 30\nz 4\nloop_time 120",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": [
+    {
+     "name": "pre_on",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "kind": "PuzzBarrier",
+   "prefix": [
+    "PuzzBarrier_*"
+   ],
+   "class_": "M2LpPuzzManageArea",
+   "classSrc": "Assembly-CSharp/nel/M2LpPuzzManageArea.cs:6",
+   "chain": null,
+   "description": "解谜管理区(PuzzManageArea)：框出一个谜题房间，管理其中的开关/箱子/碰撞，支持回退(revert)、魔法次数限制、全灭自动激活。",
+   "metaKeys": [
+    {
+     "name": "auto_activate_if",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzManageArea.cs:49"
+    },
+    {
+     "name": "auto_cam_focus",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzManageArea.cs:50"
+    },
+    {
+     "name": "casttime_reduce_level",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzManageArea.cs:51"
+    },
+    {
+     "name": "auto_touch_barrier_lit",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzManageArea.cs:52"
+    },
+    {
+     "name": "box_manageable_len",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzManageArea.cs:53"
+    },
+    {
+     "name": "no_switch_cane",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzManageArea.cs:54"
+    },
+    {
+     "name": "bomb_disable",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzManageArea.cs:55"
+    },
+    {
+     "name": "clear_mist",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzManageArea.cs:57"
+    },
+    {
+     "name": "cannot_walkout_when_active",
+     "type": "bool(可表达式)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzManageArea.cs:58"
+    },
+    {
+     "name": "worp_injectable",
+     "type": "bool(可表达式)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzManageArea.cs:59"
+    },
+    {
+     "name": "no_manage_switch",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzManageArea.cs:64"
+    },
+    {
+     "name": "magic",
+     "type": "int",
+     "default": "-1",
+     "meaning": "魔法次数",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzManageArea.cs:130"
+    },
+    {
+     "name": "killing_not_active",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzManageArea.cs:131"
+    },
+    {
+     "name": "first_switch",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzManageArea.cs:139"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "区域内的 Breakable/Carrier/Timer/SGWall/Treasure 等会被它“归属”(PUZ.IT.isBelongTo)",
+    "magic 为魔法次数上限"
+   ],
+   "mapCount": 33,
+   "lpCount": 36,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "city_scl_ground",
+     "layer": "106_barrier_1",
+     "key": "PuzzBarrier_sclground_1",
+     "x": "37",
+     "y": "20.10714",
+     "w": "50",
+     "h": "19",
+     "comment": "auto_activate_if 0\nkilling_not_active 0\ncannot_walkout_when_active 1\nauto_cam_focus 0.2,0.55\nmagic -1\ncasttime_reduce_level 0.2\nbomb_disable 1\nno_switch_cane 1",
+     "command": ""
+    },
+    {
+     "map": "forest_puzzle_worms",
+     "layer": "puzzle",
+     "key": "PuzzBarrier_worms",
+     "x": "6",
+     "y": "8",
+     "w": "61",
+     "h": "26",
+     "comment": "magic 4",
+     "command": ""
+    },
+    {
+     "map": "sacred_athletic_ladder",
+     "layer": "Layer",
+     "key": "PuzzBarrier_ladder",
+     "x": "9",
+     "y": "10",
+     "w": "25",
+     "h": "95",
+     "comment": "clear_mist\nno_manage_switch 4\nmagic 5",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": [
+    {
+     "name": "snap_manage_layer",
+     "count": 3
+    },
+    {
+     "name": "revert_event",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "kind": "SwitchContainer",
+   "prefix": [
+    "SwitchContainer_*"
+   ],
+   "class_": "M2LabelPointSwitchContainer",
+   "classSrc": "Assembly-CSharp/nel/M2LabelPointSwitchContainer.cs:6",
+   "chain": null,
+   "description": "谜题开关容器：覆盖在 NelChipPuzzleSwitch 芯片上，提供开关激活时触发的事件名(ev_activate)和是否禁止自动瞄准(no_auto_target)。LP 自身不读 META，由开关芯片读取。",
+   "metaKeys": [],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "区域须覆盖谜题开关芯片 (NelChipPuzzleSwitch)"
+   ],
+   "mapCount": 3,
+   "lpCount": 3,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "forest_senzyot",
+     "layer": "Layer",
+     "key": "SwitchContainer_0",
+     "x": "10",
+     "y": "33",
+     "w": "4",
+     "h": "4",
+     "comment": "ev_activate s12_1a",
+     "command": ""
+    },
+    {
+     "map": "mount_presser_mine",
+     "layer": "carrier",
+     "key": "SwitchContainer_final",
+     "x": "86",
+     "y": "20",
+     "w": "2",
+     "h": "4",
+     "comment": "no_write_sf 0",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": [
+    {
+     "name": "no_auto_target",
+     "count": 1
+    },
+    {
+     "name": "ev_activate",
+     "count": 1
+    },
+    {
+     "name": "no_write_sf",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "kind": "Treasure",
+   "prefix": [
+    "Treasure_*"
+   ],
+   "class_": "M2LpPuzzTreasure",
+   "classSrc": "Assembly-CSharp/nel/M2LpPuzzTreasure.cs:9",
+   "chain": null,
+   "description": "宝箱/可拾取奖励（物品、金钱、技能、魔法、拟态怪），开启状态写存档标志 TBOX_<层名>_<key>。",
+   "metaKeys": [
+    {
+     "name": "auto",
+     "type": "flag",
+     "default": "0",
+     "meaning": "从 _treasure_data 取数据",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzTreasure.cs:100"
+    },
+    {
+     "name": "sf_key",
+     "type": "string",
+     "default": "-",
+     "meaning": "自定义存档标志",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzTreasure.cs:105"
+    },
+    {
+     "name": "skill",
+     "type": "技能key [flag]",
+     "default": "-",
+     "meaning": "箱内技能",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzTreasure.cs:107"
+    },
+    {
+     "name": "flush",
+     "type": "int",
+     "default": "0",
+     "meaning": "闪现型(一次性)宝箱",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzTreasure.cs:110"
+    },
+    {
+     "name": "mimic",
+     "type": "ENEMYID",
+     "default": "-",
+     "meaning": "拟态怪",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzTreasure.cs:112"
+    },
+    {
+     "name": "no_anchor",
+     "type": "flag",
+     "default": "0",
+     "meaning": "整图地图上不显示图标",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzTreasure.cs:172"
+    },
+    {
+     "name": "no_calc_whole_map",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzTreasure.cs:172"
+    },
+    {
+     "name": "no_enable",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzTreasure.cs:176"
+    },
+    {
+     "name": "type",
+     "type": "BOXTYPE",
+     "default": "自动",
+     "meaning": "箱子外观类型",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzTreasure.cs:177"
+    },
+    {
+     "name": "money",
+     "type": "int",
+     "default": "0",
+     "meaning": "金钱数",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzTreasure.cs:178"
+    },
+    {
+     "name": "fake_over",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzTreasure.cs:180"
+    },
+    {
+     "name": "mgkind",
+     "type": "MGKIND [t]",
+     "default": "-",
+     "meaning": "魔法种类",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzTreasure.cs:189"
+    },
+    {
+     "name": "mgkind_t",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzTreasure.cs:204"
+    },
+    {
+     "name": "item",
+     "type": "物品id 数量 等级",
+     "default": "-",
+     "meaning": "箱内物品；'%%MONEY n' 表示金钱",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzTreasure.cs:222"
+    },
+    {
+     "name": "pre_on",
+     "type": "int",
+     "default": "-1(自动)",
+     "meaning": "初始是否可见/可开",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzTreasure.cs:268"
+    },
+    {
+     "name": "enable_layer",
+     "type": "layer名",
+     "default": "-",
+     "meaning": "开箱后载入的图层",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzTreasure.cs:277"
+    },
+    {
+     "name": "ev_end",
+     "type": "string...",
+     "default": "-",
+     "meaning": "开箱后追加的事件命令",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzTreasure.cs:639"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "item 须是 NelItem 已有 id（物品表）",
+    "skill 须是 SkillManager 技能 key",
+    "mgkind 须是 MGKIND 枚举名",
+    "mimic 须是 ENEMYID 枚举名",
+    "type 须是 NelTreasureBoxDrawer.BOXTYPE 枚举名",
+    "auto=1 时数据取自 Resources/Data/_treasure_data 里同名 LP key 的条目",
+    "enable_layer/fake_over 指向的图层名须存在"
+   ],
+   "mapCount": 73,
+   "lpCount": 80,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "mount_caravan_entrance_left",
+     "layer": "Treasure",
+     "key": "Treasure_magic_flowerycircle",
+     "x": "20.03572",
+     "y": "15.96429",
+     "w": "3",
+     "h": "5",
+     "comment": "mgkind FLOWERYCIRCLE  1\nno_calc_whole_map 1\nmgkind_t 1\nev_end 200/36_alma_magic_learned",
+     "command": ""
+    },
+    {
+     "map": "forest_wood_hall",
+     "layer": "Layer",
+     "key": "Treasure_puzzle_ct",
+     "x": "37",
+     "y": "11",
+     "w": "3",
+     "h": "5",
+     "comment": "item Enhancer_overspell\nenable_layer coin\n",
+     "command": ""
+    },
+    {
+     "map": "sacred_athletic_ladder",
+     "layer": "object",
+     "key": "Treasure_sacred_singletask",
+     "x": "17",
+     "y": "10",
+     "w": "3",
+     "h": "5",
+     "comment": "auto 1\npre_on 1",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "Check",
+   "prefix": [
+    "Check_*"
+   ],
+   "class_": "M2LabelPointCheck",
+   "classSrc": "Assembly-CSharp/nel/M2LabelPointCheck.cs:8",
+   "chain": null,
+   "description": "检查点/存档点(Check)：区域内的 check_point / hiddencheck 芯片被指派给它，玩家调查后设为复活点。",
+   "metaKeys": [
+    {
+     "name": "air_assign",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LabelPointCheck.cs:23"
+    },
+    {
+     "name": "hiddencheck",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LabelPointCheck.cs:40"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "区域内同层芯片需带芯片 META check_point（NelChipCheckPoint）或 hiddencheck"
+   ],
+   "mapCount": 11,
+   "lpCount": 15,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "forest_acid_dobadoba",
+     "layer": "Layer",
+     "key": "Check_1",
+     "x": "13",
+     "y": "12",
+     "w": "19",
+     "h": "9",
+     "comment": "air_assign 1",
+     "command": ""
+    },
+    {
+     "map": "forest_rt_lavaroad",
+     "layer": "Layer",
+     "key": "Check_r",
+     "x": "86",
+     "y": "10",
+     "w": "5",
+     "h": "10",
+     "comment": "air_assign\n",
+     "command": ""
+    },
+    {
+     "map": "mount_poison_cave",
+     "layer": "cover",
+     "key": "Check_1",
+     "x": "21",
+     "y": "12",
+     "w": "19",
+     "h": "12",
+     "comment": "air_assign 1",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "Thunder",
+   "prefix": [
+    "Thunder_*"
+   ],
+   "class_": "M2LabelPointThunder",
+   "classSrc": "Assembly-CSharp/nel/M2LabelPointThunder.cs:8",
+   "chain": null,
+   "description": "雷机关：吸附区域内带雷标签的芯片，被击中(hitlock 冷却)后可触发事件/开关。",
+   "metaKeys": [
+    {
+     "name": "hitlock",
+     "type": "int",
+     "default": "95",
+     "meaning": "受击冷却帧",
+     "src": "src030/Assembly-CSharp/nel/M2LabelPointThunder.cs:92"
+    },
+    {
+     "name": "aim",
+     "type": "dir",
+     "default": "-1",
+     "meaning": "受击方向",
+     "src": "src030/Assembly-CSharp/nel/M2LabelPointThunder.cs:93"
+    },
+    {
+     "name": "ev_hit",
+     "type": "事件名",
+     "default": "-",
+     "meaning": "被击中触发",
+     "src": "src030/Assembly-CSharp/nel/M2LabelPointThunder.cs:94"
+    },
+    {
+     "name": "pre_on",
+     "type": "int",
+     "default": "1",
+     "meaning": "初始启用",
+     "src": "src030/Assembly-CSharp/nel/M2LabelPointThunder.cs:155"
+    },
+    {
+     "name": "activate_switch_id",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LabelPointThunder.cs:156"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "区域(±1格)内需有 main_tag_name 对应的芯片（雷芯片）"
+   ],
+   "mapCount": 18,
+   "lpCount": 38,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "mount_mine1l",
+     "layer": "mine",
+     "key": "Thunder",
+     "x": "20",
+     "y": "26",
+     "w": "2",
+     "h": "4",
+     "comment": "aim L\nev_hit 200/40b_mine_thunder_hit",
+     "command": ""
+    },
+    {
+     "map": "forest_thunder_dancing",
+     "layer": "carri",
+     "key": "Thunder_last_2",
+     "x": "53",
+     "y": "24",
+     "w": "1",
+     "h": "13",
+     "comment": "hitlock 160\n",
+     "command": ""
+    },
+    {
+     "map": "sacred_athletic_ladder",
+     "layer": "object",
+     "key": "Thunder_2t",
+     "x": "19",
+     "y": "65",
+     "w": "4",
+     "h": "1",
+     "comment": "",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "Supply",
+   "prefix": [
+    "Supply_*"
+   ],
+   "class_": "M2LpItemSupplier",
+   "classSrc": "Assembly-CSharp/nel/M2LpItemSupplier.cs:10",
+   "chain": null,
+   "description": "物品补给点（Hitable/Reel）：可调查或击打后掉落物品，继承 M2LpEvent（可挂 evt 脚本）。",
+   "metaKeys": [
+    {
+     "name": "count",
+     "type": "int",
+     "default": "1",
+     "meaning": "可取次数",
+     "src": "src030/Assembly-CSharp/nel/M2LpItemSupplier.cs:52"
+    },
+    {
+     "name": "no_reel",
+     "type": "flag",
+     "default": "0",
+     "meaning": "不做转盘",
+     "src": "src030/Assembly-CSharp/nel/M2LpItemSupplier.cs:53"
+    },
+    {
+     "name": "player_aim",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpItemSupplier.cs:54"
+    },
+    {
+     "name": "item_supply",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpItemSupplier.cs:63"
+    },
+    {
+     "name": "hitable",
+     "type": "flag",
+     "default": "0",
+     "meaning": "可被攻击掉落",
+     "src": "src030/Assembly-CSharp/nel/M2LpItemSupplier.cs:119"
+    },
+    {
+     "name": "ev_pre",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpItemSupplier.cs:201"
+    },
+    {
+     "name": "ev_aft",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpItemSupplier.cs:213"
+    },
+    {
+     "name": "drop_drawer",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpItemSupplier.cs:277"
+    },
+    {
+     "name": "ptcst_key",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpItemSupplier.cs:315"
+    },
+    {
+     "name": "hit_ptcst",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpItemSupplier.cs:342"
+    },
+    {
+     "name": "script",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpEvent.cs:39"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "区域内芯片 META item_supply/drop_drawer 决定外观",
+    "ev_pre/ev_aft/script 为已有事件/ evt/___m2d_cmd/<script>.cmd"
+   ],
+   "mapCount": 26,
+   "lpCount": 29,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "city_park",
+     "layer": "Ev",
+     "key": "Supply_water",
+     "x": "44",
+     "y": "68",
+     "w": "2",
+     "h": "2",
+     "comment": "item_reel water_G0\ndrop_invisible 1\nptcst_key supply_water\n\rplayer_aim 1",
+     "command": ""
+    },
+    {
+     "map": "forest_mushpot",
+     "layer": "Layer",
+     "key": "Supply_mush",
+     "x": "42",
+     "y": "44",
+     "w": "3",
+     "h": "6",
+     "comment": "item_reel mushroom_G0",
+     "command": ""
+    },
+    {
+     "map": "mount_wpl_00",
+     "layer": "tree",
+     "key": "Supply_wplapple",
+     "x": "14",
+     "y": "12",
+     "w": "5",
+     "h": "6",
+     "comment": "",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": [
+    {
+     "name": "item_reel",
+     "count": 20
+    },
+    {
+     "name": "drop_invisible",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "kind": "ThroughTuto",
+   "prefix": [
+    "ThroughTuto_*"
+   ],
+   "class_": "M2LpThroughTuto",
+   "classSrc": "Assembly-CSharp/nel/M2LpThroughTuto.cs:8",
+   "chain": null,
+   "description": "“穿过即提示”型教程：玩家穿过时显示本地化文本 tx_key。",
+   "metaKeys": [
+    {
+     "name": "tx_key",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpThroughTuto.cs:42"
+    },
+    {
+     "name": "aim",
+     "type": "dir(L/T/R/B)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpThroughTuto.cs:43"
+    },
+    {
+     "name": "use_focus_slide",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpThroughTuto.cs:44"
+    },
+    {
+     "name": "term",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpThroughTuto.cs:45"
+    },
+    {
+     "name": "script",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpEvent.cs:39"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "tx_key/term_tx_key 须是 localization 文本 key"
+   ],
+   "mapCount": 6,
+   "lpCount": 7,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "mount_wpl_02",
+     "layer": "Ev",
+     "key": "ThroughTuto_03",
+     "x": "37",
+     "y": "58",
+     "w": "3",
+     "h": "7",
+     "comment": "tx_key Tuto_wpl_03\nterm_tx_key summoner_defeated_this_session[mount_wpl_02] Tuto_wpl_03a",
+     "command": ""
+    },
+    {
+     "map": "mount_wpl_02",
+     "layer": "Ev",
+     "key": "ThroughTuto_02",
+     "x": "18",
+     "y": "44",
+     "w": "7",
+     "h": "5",
+     "comment": "tx_key Tuto_wpl_02\nterm_tx_key MagicHas[DROPBOMB] Tuto_wpl_02b\n",
+     "command": ""
+    },
+    {
+     "map": "mount_wpl_end",
+     "layer": "Boardq",
+     "key": "ThroughTuto_00",
+     "x": "41",
+     "y": "20",
+     "w": "9",
+     "h": "6",
+     "comment": "tx_key Tuto_wpl_end",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": [
+    {
+     "name": "term_tx_key",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "kind": "Extender",
+   "prefix": [
+    "Extender_*"
+   ],
+   "class_": "M2LpPuzzExtender",
+   "classSrc": "Assembly-CSharp/nel/M2LpPuzzExtender.cs:7",
+   "chain": null,
+   "description": "伸缩机关(Extender)：把区域内带芯片 META extender 的芯片沿方向伸出/缩回，可由开关、召唤战斗结束(open_summoner)开启。",
+   "metaKeys": [
+    {
+     "name": "extender_body",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzExtender.cs:70"
+    },
+    {
+     "name": "ignore_wall_check",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzExtender.cs:496"
+    },
+    {
+     "name": "extender",
+     "type": "dir[](L/T/R/B)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzExtender.cs:510"
+    },
+    {
+     "name": "slide_snd_key",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzExtender.cs:545"
+    },
+    {
+     "name": "finish_open_ptc_key",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzExtender.cs:549"
+    },
+    {
+     "name": "finish_close_ptc_key",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzExtender.cs:553"
+    },
+    {
+     "name": "open_summoner",
+     "type": "Summon LP reader_key",
+     "default": "-",
+     "meaning": "该召唤战斗结束后开启",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzExtender.cs:566"
+    },
+    {
+     "name": "pre_on",
+     "type": "int(表达式)",
+     "default": "0",
+     "meaning": "初始是否伸出，与图层 gimmick_pre_on 比较",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzExtender.cs:585"
+    },
+    {
+     "name": "activate_switch_id",
+     "type": "int",
+     "default": "-1",
+     "meaning": "谜题开关编号",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzExtender.cs:586"
+    },
+    {
+     "name": "entry_if_not",
+     "type": "string[]",
+     "default": "-",
+     "meaning": "条件",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzExtender.cs:587"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "区域内须有带芯片 META extender <方向> 的芯片，且伸展方向上需有空间(capacity>0)，否则报“エクステンド対象が不明”",
+    "open_summoner 须是同图 Summon LP 的 reader_key，或 地图..召唤名"
+   ],
+   "mapCount": 94,
+   "lpCount": 207,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "mount_cave_honey0",
+     "layer": "Summon",
+     "key": "Extender_rr",
+     "x": "44",
+     "y": "24",
+     "w": "1",
+     "h": "7",
+     "comment": "open_summoner mount_cave_honey0\nentry_if_not ExitB_portalbb ExitR_honeyrr ExitL_honeyrt",
+     "command": ""
+    },
+    {
+     "map": "forest_toylabo",
+     "layer": "Layer",
+     "key": "Extender",
+     "x": "30",
+     "y": "11",
+     "w": "1",
+     "h": "5",
+     "comment": "open_summoner forest_toylabo",
+     "command": ""
+    },
+    {
+     "map": "sss_liner2",
+     "layer": "obj__3",
+     "key": "Extender__3",
+     "x": "27",
+     "y": "16",
+     "w": "2",
+     "h": "7",
+     "comment": "",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": [
+    {
+     "name": "pre_on_delay",
+     "count": 6
+    }
+   ]
+  },
+  {
+   "kind": "Carrier",
+   "prefix": [
+    "Carrier_*"
+   ],
+   "class_": "M2LpPuzzCarrier",
+   "classSrc": "Assembly-CSharp/nel/M2LpPuzzCarrier.cs:9",
+   "chain": null,
+   "description": "轨道搬运平台(Carrier)：区域内无 rail META 的芯片被当作平台，沿 rail 芯片轨道移动，可乘坐。",
+   "metaKeys": [
+    {
+     "name": "rail",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:105"
+    },
+    {
+     "name": "no_carryable",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:105"
+    },
+    {
+     "name": "sf_key",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:119"
+    },
+    {
+     "name": "aim",
+     "type": "dir",
+     "default": "2(B?)",
+     "meaning": "初始方向",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:120"
+    },
+    {
+     "name": "ride_on",
+     "type": "flag",
+     "default": "0",
+     "meaning": "乘上才动",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:121"
+    },
+    {
+     "name": "loopback",
+     "type": "flag",
+     "default": "0",
+     "meaning": "往返",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:122"
+    },
+    {
+     "name": "off_turn",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:123"
+    },
+    {
+     "name": "off_turn_ride",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:123"
+    },
+    {
+     "name": "off_turn_liner",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:123"
+    },
+    {
+     "name": "auto_ride_off",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:124"
+    },
+    {
+     "name": "immediate_roll",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:125"
+    },
+    {
+     "name": "immediate_stage_load",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:126"
+    },
+    {
+     "name": "activate_delay",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:127"
+    },
+    {
+     "name": "activate_switch_id",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:128"
+    },
+    {
+     "name": "press_irisout",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:129"
+    },
+    {
+     "name": "press_stop_same_layer_carrier",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:130"
+    },
+    {
+     "name": "pressback",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:131"
+    },
+    {
+     "name": "spike",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:133"
+    },
+    {
+     "name": "pre_on",
+     "type": "int",
+     "default": "-1(自动)",
+     "meaning": "初始运行",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:134"
+    },
+    {
+     "name": "speed",
+     "type": "float [int]",
+     "default": "20, 90",
+     "meaning": "每段轨道帧数 [停留帧]",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:135"
+    },
+    {
+     "name": "boost_speed",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:137"
+    },
+    {
+     "name": "ptc_on_rail_stop",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:146"
+    },
+    {
+     "name": "carrier_init_sound",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:200"
+    },
+    {
+     "name": "colorful",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpPuzzCarrier.cs:208"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "区域内需有平台芯片 + 带 META rail 的轨道芯片",
+    "芯片 META no_carryable=1 的不被吸附"
+   ],
+   "mapCount": 39,
+   "lpCount": 165,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "mount_cannonb",
+     "layer": "Carrier_2",
+     "key": "Carrier_lp_5",
+     "x": "33",
+     "y": "13",
+     "w": "3",
+     "h": "3",
+     "comment": "immediate_roll\nspeed 28 0\naim B\npre_on 0\nptc_on_rail_stop T \ncarrier_presser_off B \ncarrier_presser_bq\npress_stop_same_layer_carrier 1",
+     "command": ""
+    },
+    {
+     "map": "mount_cannonb",
+     "layer": "Carrier",
+     "key": "Carrier_6",
+     "x": "52",
+     "y": "17",
+     "w": "4",
+     "h": "7",
+     "comment": "loopback\npre_on\nspeed -120 90\nptc_on_rail_stop T carrier_presser_off B carrier_presser_b",
+     "command": ""
+    },
+    {
+     "map": "sacred_athletic_ladder",
+     "layer": "Carrier",
+     "key": "Carrier_l",
+     "x": "5",
+     "y": "17",
+     "w": "6",
+     "h": "83",
+     "comment": "loopback\naim R\npre_on 1\nspeed 33 0\nspike",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": [
+    {
+     "name": "carrier_presser_off",
+     "count": 15
+    },
+    {
+     "name": "carrier_presser_bq",
+     "count": 15
+    }
+   ]
+  },
+  {
+   "kind": "Hame",
+   "prefix": [
+    "Hame_*"
+   ],
+   "class_": "M2LpHamehame",
+   "classSrc": "Assembly-CSharp/nel/M2LpHamehame.cs:7",
+   "chain": null,
+   "description": "Hamehame 机关激活器：区域内 NelChipHamehame 芯片(META hame)被触碰时激活 switch_id / target LP。",
+   "metaKeys": [
+    {
+     "name": "hame",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpHamehame.cs:72"
+    },
+    {
+     "name": "switch_id",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpGeneralActivator.cs:43"
+    },
+    {
+     "name": "target",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpGeneralActivator.cs:44"
+    },
+    {
+     "name": "undeactivate",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpGeneralActivator.cs:51"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "区域内须有 NelChipHamehame 芯片(META hame)",
+    "target 为同层 LP key"
+   ],
+   "mapCount": 6,
+   "lpCount": 6,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "mount_junk_hamehame",
+     "layer": "mech",
+     "key": "Hame_main",
+     "x": "14",
+     "y": "17",
+     "w": "9",
+     "h": "18",
+     "comment": "target Activator_rt\nundeactivate",
+     "command": ""
+    },
+    {
+     "map": "forest_puzzle_hame",
+     "layer": "hame",
+     "key": "Hame_finally",
+     "x": "22",
+     "y": "18",
+     "w": "14",
+     "h": "6",
+     "comment": "switch_id 4",
+     "command": ""
+    },
+    {
+     "map": "mount_tsunagi",
+     "layer": "puzzle_3",
+     "key": "Hame_finally",
+     "x": "24",
+     "y": "32",
+     "w": "16",
+     "h": "11",
+     "comment": "switch_id 4",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "PuzzMato",
+   "prefix": [
+    "PuzzMato_*"
+   ],
+   "class_": "M2LpMatoate",
+   "classSrc": "Assembly-CSharp/nel/M2LpMatoate.cs:8",
+   "chain": null,
+   "description": "谜题靶(Matoate)：被命中后激活谜题开关/完成效果。",
+   "metaKeys": [
+    {
+     "name": "sf_key",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMatoate.cs:136"
+    },
+    {
+     "name": "pre_on",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMatoate.cs:137"
+    },
+    {
+     "name": "walk_in",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMatoate.cs:138"
+    },
+    {
+     "name": "no_complete_effect",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMatoate.cs:139"
+    },
+    {
+     "name": "success_activate",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMatoate.cs:148"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [],
+   "mapCount": 4,
+   "lpCount": 4,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "forest_wood_matoate",
+     "layer": "Layer",
+     "key": "PuzzMato_forest_wood",
+     "x": "16",
+     "y": "10",
+     "w": "18",
+     "h": "23",
+     "comment": "pre_on 1\nsuccess_activate Activator_rt",
+     "command": ""
+    },
+    {
+     "map": "house_barn",
+     "layer": "Ev_p1_matoate",
+     "key": "PuzzMato_house_barn",
+     "x": "17",
+     "y": "9",
+     "w": "17.10714",
+     "h": "17.96428",
+     "comment": "",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "WaterSlicer",
+   "prefix": [
+    "WaterSlicer_*"
+   ],
+   "class_": "M2LpWaterSlicer",
+   "classSrc": "Assembly-CSharp/nel/M2LpWaterSlicer.cs:6",
+   "chain": null,
+   "description": "水面切割区：与 Water 配合，在区域内切断水体(可由谜题激活)。",
+   "metaKeys": [
+    {
+     "name": "pre_on",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpWaterSlicer.cs:47"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [],
+   "mapCount": 3,
+   "lpCount": 8,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "forest_acid_lake",
+     "layer": "Layer",
+     "key": "WaterSlicer_3",
+     "x": "10",
+     "y": "48",
+     "w": "5",
+     "h": "1",
+     "comment": "",
+     "command": ""
+    },
+    {
+     "map": "forest_puzzle_02",
+     "layer": "Layer",
+     "key": "WaterSlicer_0",
+     "x": "17",
+     "y": "16",
+     "w": "3",
+     "h": "1",
+     "comment": "",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "Water",
+   "prefix": [
+    "Water_*"
+   ],
+   "class_": "M2LpWater",
+   "classSrc": "Assembly-CSharp/nel/M2LpWater.cs:7",
+   "chain": null,
+   "description": "水域：在区域内生成水体(MistKind WATER/其它雾类型)，可设水量、水位、静态、底部上升、整图填充(fill)。",
+   "metaKeys": [
+    {
+     "name": "water_level",
+     "type": "int",
+     "default": "-",
+     "meaning": "水位(格)",
+     "src": "src030/Assembly-CSharp/nel/M2LpWater.cs:23"
+    },
+    {
+     "name": "water_amount",
+     "type": "int",
+     "default": "-1",
+     "meaning": "水量(×255)",
+     "src": "src030/Assembly-CSharp/nel/M2LpWater.cs:35"
+    },
+    {
+     "name": "water_surface_draw",
+     "type": "flag",
+     "default": "0",
+     "meaning": "绘制水面",
+     "src": "src030/Assembly-CSharp/nel/M2LpWater.cs:52"
+    },
+    {
+     "name": "water_bottom_raise",
+     "type": "int",
+     "default": "0",
+     "meaning": "底部上升",
+     "src": "src030/Assembly-CSharp/nel/M2LpWater.cs:68"
+    },
+    {
+     "name": "water_raise_alloc_level",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpWater.cs:80"
+    },
+    {
+     "name": "water_surface_raise_pixel",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpWater.cs:92"
+    },
+    {
+     "name": "water_static",
+     "type": "int",
+     "default": "0",
+     "meaning": "静态水",
+     "src": "src030/Assembly-CSharp/nel/M2LpWater.cs:104"
+    },
+    {
+     "name": "water_whole_fill",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpWater.cs:116"
+    },
+    {
+     "name": "water_type",
+     "type": "MISTTYPE",
+     "default": "WATER",
+     "meaning": "水体类型",
+     "src": "src030/Assembly-CSharp/nel/M2LpWater.cs:128"
+    },
+    {
+     "name": "fill",
+     "type": "string[]",
+     "default": "-",
+     "meaning": "填充规则",
+     "src": "src030/Assembly-CSharp/nel/M2LpWater.cs:160"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "water_type 须是 MistManager.MISTTYPE 枚举名",
+    "区域内芯片需配合水碰撞(61)"
+   ],
+   "mapCount": 39,
+   "lpCount": 48,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "mount_poison_lake",
+     "layer": "waterwall",
+     "key": "Water_00",
+     "x": "8",
+     "y": "69",
+     "w": "35",
+     "h": "10",
+     "comment": "water_static \nwater_type POISON_WATER\nfill water/water_0_100.png\nwater_surface_draw 1\n\nwater_raise_tb 1\nwater_amount -1\nwater_bottom_raise 1",
+     "command": ""
+    },
+    {
+     "map": "forest_senzyort",
+     "layer": "switch",
+     "key": "Water_0",
+     "x": "21",
+     "y": "12",
+     "w": "5",
+     "h": "1",
+     "comment": "water_amount -1\nwater_level 0",
+     "command": ""
+    },
+    {
+     "map": "mount_trash_rr",
+     "layer": "Layer",
+     "key": "Water_00",
+     "x": "3",
+     "y": "22",
+     "w": "85",
+     "h": "11",
+     "comment": "water_static \nwater_type POISON_WATER\nfill water/water_0_100.png\nwater_surface_draw 1\n\nwater_raise_tb 1\nwater_amount -1\nwater_bottom_raise 1",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": [
+    {
+     "name": "water_raise_tb",
+     "count": 7
+    },
+    {
+     "name": "_water_type",
+     "count": 1
+    },
+    {
+     "name": "_water_surface_draw",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "kind": "Timer",
+   "prefix": [
+    "Timer_*"
+   ],
+   "class_": "M2LpTimer",
+   "classSrc": "Assembly-CSharp/nel/M2LpTimer.cs:7",
+   "chain": null,
+   "description": "计时器：按 time 序列/节拍(beatsync)周期性激活谜题开关(switch)或 target LP，可限定次数 count。",
+   "metaKeys": [
+    {
+     "name": "switch",
+     "type": "int[]",
+     "default": "bit0",
+     "meaning": "开关编号",
+     "src": "src030/Assembly-CSharp/nel/M2LpTimer.cs:171"
+    },
+    {
+     "name": "target",
+     "type": "LP key[]",
+     "default": "-",
+     "meaning": "激活的 LP",
+     "src": "src030/Assembly-CSharp/nel/M2LpTimer.cs:182"
+    },
+    {
+     "name": "count",
+     "type": "int",
+     "default": "-1",
+     "meaning": "次数",
+     "src": "src030/Assembly-CSharp/nel/M2LpTimer.cs:203"
+    },
+    {
+     "name": "enabled",
+     "type": "bool(可表达式)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpTimer.cs:204"
+    },
+    {
+     "name": "beatsync",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpTimer.cs:205"
+    },
+    {
+     "name": "time",
+     "type": "表达式[]",
+     "default": "-",
+     "meaning": "间隔序列，'>'前缀=循环起点",
+     "src": "src030/Assembly-CSharp/nel/M2LpTimer.cs:238"
+    },
+    {
+     "name": "pre_on",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpTimer.cs:257"
+    },
+    {
+     "name": "immediate",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpTimer.cs:258"
+    },
+    {
+     "name": "receiving",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpTimer.cs:259"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "target 为同层 LP key",
+    "switch 为谜题开关编号"
+   ],
+   "mapCount": 5,
+   "lpCount": 9,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "mount_windtower",
+     "layer": "woodboard",
+     "key": "Timer_D2_2",
+     "x": "16",
+     "y": "54",
+     "w": "3",
+     "h": "3",
+     "comment": "pre_on 0\ntime 170 >150 340-150\ntarget Wind_2\nenabled difficulty==2",
+     "command": ""
+    },
+    {
+     "map": "mount_windroad",
+     "layer": "woodboard",
+     "key": "Timer_1",
+     "x": "19",
+     "y": "54",
+     "w": "3",
+     "h": "3",
+     "comment": "beatsync 16 0 7\ntarget Wind_1",
+     "command": ""
+    },
+    {
+     "map": "mount_windtower",
+     "layer": "woodboard",
+     "key": "Timer_D2_1",
+     "x": "10",
+     "y": "54",
+     "w": "3",
+     "h": "3",
+     "comment": "pre_on 1\ntime 150 340-150 \ntarget Wind_1\nenabled difficulty==2",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "Wind",
+   "prefix": [
+    "Wind_*"
+   ],
+   "class_": "M2LpWind",
+   "classSrc": "Assembly-CSharp/nel/M2LpWind.cs:8",
+   "chain": null,
+   "description": "风区：区域内施加定向风力(angle 角度、velocity 速度)，可被谜题线(liner)开关。",
+   "metaKeys": [
+    {
+     "name": "pre_on",
+     "type": "bool",
+     "default": "1",
+     "meaning": "初始启用",
+     "src": "src030/Assembly-CSharp/nel/M2LpWind.cs:39"
+    },
+    {
+     "name": "angle",
+     "type": "float",
+     "default": "0",
+     "meaning": "风向角度",
+     "src": "src030/Assembly-CSharp/nel/M2LpWind.cs:40"
+    },
+    {
+     "name": "x_pivot",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpWind.cs:41"
+    },
+    {
+     "name": "velocity",
+     "type": "float",
+     "default": "0.3",
+     "meaning": "风速",
+     "src": "src030/Assembly-CSharp/nel/M2LpWind.cs:42"
+    },
+    {
+     "name": "near_multiple",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpWind.cs:43"
+    },
+    {
+     "name": "check_wall",
+     "type": "flag",
+     "default": "0",
+     "meaning": "是否考虑墙壁",
+     "src": "src030/Assembly-CSharp/nel/M2LpWind.cs:44"
+    },
+    {
+     "name": "liner_receivable",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpWind.cs:45"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "游戏会加载音效 weather_wind"
+   ],
+   "mapCount": 6,
+   "lpCount": 10,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "forest_wind_senzyo",
+     "layer": "wind",
+     "key": "Wind",
+     "x": "4",
+     "y": "1",
+     "w": "94",
+     "h": "38",
+     "comment": "angle 90\nvelocity 0.1\ncheck_wall 0\nliner_receivable 0",
+     "command": ""
+    },
+    {
+     "map": "forest_wind_thorn",
+     "layer": "wind",
+     "key": "Wind",
+     "x": "4",
+     "y": "1",
+     "w": "66",
+     "h": "41",
+     "comment": "angle 90\nvelocity 0.1\ncheck_wall 0\nliner_receivable 0",
+     "command": ""
+    },
+    {
+     "map": "mount_windtower",
+     "layer": "woodboard",
+     "key": "Wind_1",
+     "x": "-9",
+     "y": "0",
+     "w": "59",
+     "h": "53",
+     "comment": "angle 0\nvelocity 0.188\ncheck_wall 0\npre_on 0",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "Activator",
+   "prefix": [
+    "Activator_*"
+   ],
+   "class_": "M2LpActivator",
+   "classSrc": "Assembly-CSharp/nel/M2LpActivator.cs:7",
+   "chain": null,
+   "description": "激活器：受谜题线触发后，激活同层 target LP，或载入 load_layer 图层(显示隐藏图层/芯片)。",
+   "metaKeys": [
+    {
+     "name": "immediate",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpActivator.cs:28"
+    },
+    {
+     "name": "load_layer",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpActivator.cs:29"
+    },
+    {
+     "name": "only_inner_chip",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpActivator.cs:30"
+    },
+    {
+     "name": "target",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpActivator.cs:63"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "load_layer 须是存在的图层名",
+    "target 为同层 LP key"
+   ],
+   "mapCount": 8,
+   "lpCount": 9,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "forest_wood_matoate",
+     "layer": "worm",
+     "key": "Activator_rt",
+     "x": "48",
+     "y": "39",
+     "w": "4",
+     "h": "5",
+     "comment": "only_inner_chip\nload_layer coin_successed",
+     "command": ""
+    },
+    {
+     "map": "mount_puzzle_libra",
+     "layer": "Puzz_libra",
+     "key": "Activator_rt",
+     "x": "40",
+     "y": "34",
+     "w": "6",
+     "h": "9",
+     "comment": "only_inner_chip\nload_layer coin_success",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "DrawBridgeContainer",
+   "prefix": [
+    "DrawBridgeContainer_*"
+   ],
+   "class_": "M2LpDrawBridgeContainer",
+   "classSrc": "Assembly-CSharp/nel/M2LpDrawBridgeContainer.cs:7",
+   "chain": null,
+   "description": "吊桥容器：把区域内吊桥芯片组织为可由谜题放下/收起的整体。",
+   "metaKeys": [
+    {
+     "name": "pre_on",
+     "type": "bool(可表达式)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpDrawBridgeContainer.cs:25"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "区域内需有吊桥芯片"
+   ],
+   "mapCount": 2,
+   "lpCount": 4,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "forest_hiroba",
+     "layer": "mine_b",
+     "key": "DrawBridgeContainer_R",
+     "x": "61",
+     "y": "12",
+     "w": "24",
+     "h": "13",
+     "comment": "pre_on PVV<100||PVV>=105",
+     "command": ""
+    },
+    {
+     "map": "mount_caravan_church",
+     "layer": "bridge",
+     "key": "DrawBridgeContainer_R",
+     "x": "39",
+     "y": "21",
+     "w": "24",
+     "h": "14",
+     "comment": "pre_on 1",
+     "command": ""
+    },
+    {
+     "map": "mount_caravan_church",
+     "layer": "bridge",
+     "key": "DrawBridgeContainer_L",
+     "x": "16",
+     "y": "21",
+     "w": "23",
+     "h": "14",
+     "comment": "pre_on 1",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "Branko",
+   "prefix": [
+    "Branko_*"
+   ],
+   "class_": "M2LpBrankoContainer",
+   "classSrc": "Assembly-CSharp/nel/M2LpBrankoContainer.cs:8",
+   "chain": null,
+   "description": "秋千/摆荡(Branko)机关：区域(±1格)内被 Carrier 吸附规则选中的芯片作为摆体，branko_chain 芯片作链条。",
+   "metaKeys": [
+    {
+     "name": "branko_chain",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBrankoContainer.cs:34"
+    },
+    {
+     "name": "chain_aim",
+     "type": "dir(L/T/R/B)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBrankoContainer.cs:43"
+    },
+    {
+     "name": "moveable",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBrankoContainer.cs:119"
+    },
+    {
+     "name": "force_fix",
+     "type": "bool(可表达式)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpBrankoContainer.cs:121"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "区域内需有平台芯片与带 META branko_chain 的链条芯片"
+   ],
+   "mapCount": 9,
+   "lpCount": 28,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "mount_windtower",
+     "layer": "diff_easy_2",
+     "key": "Branko_0",
+     "x": "26",
+     "y": "36",
+     "w": "6",
+     "h": "6",
+     "comment": "force_fix",
+     "command": ""
+    },
+    {
+     "map": "mount_windtower",
+     "layer": "diff_easy",
+     "key": "Branko_1",
+     "x": "43",
+     "y": "37",
+     "w": "6",
+     "h": "6",
+     "comment": "force_fix",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "WarpConnection",
+   "prefix": [
+    "WarpConnection_*"
+   ],
+   "class_": "M2LpWarpConnection",
+   "classSrc": "Assembly-CSharp/nel/M2LpWarpConnection.cs:7",
+   "chain": null,
+   "description": "传送连接标记（M2LpWarpConnection）：与 ExitW 传送口配对的连接点，本身不读 META。",
+   "metaKeys": [],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "与 ExitW[LTRB]_* 传送口配合"
+   ],
+   "mapCount": 3,
+   "lpCount": 3,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "mount_darkbench",
+     "layer": "gimmck",
+     "key": "WarpConnection_xx",
+     "x": "15",
+     "y": "8",
+     "w": "26",
+     "h": "27",
+     "comment": "",
+     "command": ""
+    },
+    {
+     "map": "mount_wpl_end",
+     "layer": "Ev0",
+     "key": "WarpConnection_0",
+     "x": "50",
+     "y": "10",
+     "w": "26",
+     "h": "16",
+     "comment": "",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "Summon",
+   "prefix": [
+    "Summon_<脚本名>"
+   ],
+   "class_": "M2LpSummon",
+   "classSrc": "Assembly-CSharp/nel/M2LpSummon.cs:13",
+   "chain": null,
+   "description": "敌人召唤区(EnemySummoner)：玩家进入后按召唤脚本刷怪，击败后解锁边界/奖励；是战斗房间的核心。",
+   "metaKeys": [
+    {
+     "name": "auto_activate",
+     "type": "int(表达式)",
+     "default": "0",
+     "meaning": "进入区域自动开战",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:491"
+    },
+    {
+     "name": "quest_progressable",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:495"
+    },
+    {
+     "name": "ringout_margin",
+     "type": "int",
+     "default": "0",
+     "meaning": "掉出边界容限",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:537"
+    },
+    {
+     "name": "border",
+     "type": "dir[]",
+     "default": "-",
+     "meaning": "战斗时锁定的边界方向",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:545"
+    },
+    {
+     "name": "sudden_margin",
+     "type": "float[]",
+     "default": "-",
+     "meaning": "突然出现的边距",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:559"
+    },
+    {
+     "name": "border_lock_after",
+     "type": "flag",
+     "default": "0",
+     "meaning": "战斗开始后才锁边界",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:571"
+    },
+    {
+     "name": "noborder_found_margin",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:575"
+    },
+    {
+     "name": "bottom_clip",
+     "type": "float",
+     "default": "-",
+     "meaning": "底部裁剪",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:576"
+    },
+    {
+     "name": "under_fill",
+     "type": "string[]",
+     "default": "-",
+     "meaning": "下方填充",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:578"
+    },
+    {
+     "name": "under_extend",
+     "type": "int",
+     "default": "0",
+     "meaning": "下方延伸",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:584"
+    },
+    {
+     "name": "Alert_summoner_defeated",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:688"
+    },
+    {
+     "name": "summoner_sudden_initialize",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:1184"
+    },
+    {
+     "name": "Smnc_title_enemy",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:1663"
+    },
+    {
+     "name": "Summoner_descryption_enemies",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:1663"
+    },
+    {
+     "name": "Summoner_no_reward",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:1757"
+    },
+    {
+     "name": "Summoner_reward",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:1763"
+    },
+    {
+     "name": "KD_show_catalog",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:1796"
+    },
+    {
+     "name": "no_sudden_appear_weed",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:1910"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "脚本名=key 去掉 'Summon_'，形如 <header>_<name>(header∈forest/mount/school/_other 等)，脚本在 StreamingAssets/summon/<header>.dat 资源包里的 <脚本名>.summon.csv",
+    "脚本内 #GRADE 决定等级（LP 的 grade 键游戏未读取）",
+    "未知脚本会降级为普通 LP"
+   ],
+   "mapCount": 55,
+   "lpCount": 55,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "forest_wood_slash",
+     "layer": "Enemy",
+     "key": "Summon_forest_wood_slash",
+     "x": "20",
+     "y": "7.964286",
+     "w": "22",
+     "h": "19",
+     "comment": "no_sudden_appear_weed\nunder_extend 0\nringout_margin 2",
+     "command": ""
+    },
+    {
+     "map": "forest_wind_senzyo",
+     "layer": "summon",
+     "key": "Summon_forest_wind_senzyo",
+     "x": "56",
+     "y": "15",
+     "w": "24",
+     "h": "19",
+     "comment": "border L R\nsudden_margin 5 0",
+     "command": ""
+    },
+    {
+     "map": "school_in_armory_mtgroom",
+     "layer": "Ev_107",
+     "key": "Summon_school_b1_out",
+     "x": "26",
+     "y": "14",
+     "w": "3",
+     "h": "5",
+     "comment": "",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": [
+    {
+     "name": "grade",
+     "count": 5
+    }
+   ]
+  },
+  {
+   "kind": "CheckDecline",
+   "prefix": [
+    "CheckDecline_*"
+   ],
+   "class_": "M2LpCheckDecline",
+   "classSrc": "Assembly-CSharp/nel/M2LpCheckDecline.cs:5",
+   "chain": null,
+   "description": "检查点禁止区：区域内禁止设置检查点（M2LpCheckDecline，无 META）。",
+   "metaKeys": [],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [],
+   "mapCount": 6,
+   "lpCount": 8,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "forest_darkpotu",
+     "layer": "worm",
+     "key": "CheckDecline_00",
+     "x": "11",
+     "y": "9",
+     "w": "9",
+     "h": "12",
+     "comment": "",
+     "command": ""
+    },
+    {
+     "map": "house_cliff_cave",
+     "layer": "Layer",
+     "key": "CheckDecline_0",
+     "x": "12",
+     "y": "29",
+     "w": "40",
+     "h": "8",
+     "comment": "",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "ExitD",
+   "prefix": [
+    "ExitD_<名>"
+   ],
+   "class_": "M2LpMapTransferDoor",
+   "classSrc": "Assembly-CSharp/nel/M2LpMapTransferDoor.cs:6",
+   "chain": null,
+   "description": "交互门：按键进入，淡出后传送到 goto 指定地图(落点 = 目标图中 jump_at 或同名 LP)。",
+   "metaKeys": [
+    {
+     "name": "walk_aim",
+     "type": "dir",
+     "default": "-1",
+     "meaning": "走入方向(STAND 触发)",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferDoor.cs:14"
+    },
+    {
+     "name": "screen_top_layer",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferDoor.cs:30"
+    },
+    {
+     "name": "start_from_focus",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferDoor.cs:31"
+    },
+    {
+     "name": "event_activatable",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferDoor.cs:32"
+    },
+    {
+     "name": "goto",
+     "type": "map key",
+     "default": "-",
+     "meaning": "目标地图(必填)",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferDoor.cs:48"
+    },
+    {
+     "name": "is_out",
+     "type": "flag",
+     "default": "0",
+     "meaning": "1=出门(提示文字不同)",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferDoor.cs:53"
+    },
+    {
+     "name": "aim",
+     "type": "dir [dir]",
+     "default": "-",
+     "meaning": "进门方向/到达方向",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferDoor.cs:54"
+    },
+    {
+     "name": "d_walk_aim",
+     "type": "dir",
+     "default": "-",
+     "meaning": "到达后走向",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferDoor.cs:75"
+    },
+    {
+     "name": "jump_at",
+     "type": "LP key",
+     "default": "本LP key",
+     "meaning": "目标图的落点 LP",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferDoor.cs:95"
+    },
+    {
+     "name": "check_desc",
+     "type": "文本key [条件]",
+     "default": "自动",
+     "meaning": "调查提示文本",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferDoor.cs:119"
+    },
+    {
+     "name": "check_desc_map",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferDoor.cs:129"
+    },
+    {
+     "name": "useable",
+     "type": "表达式",
+     "default": "1",
+     "meaning": "0=不可用",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferDoor.cs:144"
+    },
+    {
+     "name": "use_out_collider",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:82"
+    },
+    {
+     "name": "ev_start",
+     "type": "string...",
+     "default": "-",
+     "meaning": "转场开始事件",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:142"
+    },
+    {
+     "name": "sf_set",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:152"
+    },
+    {
+     "name": "through_break",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:158"
+    },
+    {
+     "name": "ev_fadeout",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:262"
+    },
+    {
+     "name": "ev_end",
+     "type": "string...",
+     "default": "-",
+     "meaning": "转场结束事件",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:328"
+    },
+    {
+     "name": "__walk_in",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:438"
+    },
+    {
+     "name": "shift_map_add",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:457"
+    },
+    {
+     "name": "__sync_pos",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:480"
+    },
+    {
+     "name": "stop_run",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:522"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "goto 必须是游戏地图列表(__m2d_list.dat)中的地图 key，且不等于本图",
+    "目标图里需有对应落点 LP"
+   ],
+   "mapCount": 49,
+   "lpCount": 87,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "house_theroom",
+     "layer": "clmn",
+     "key": "ExitD_the_room",
+     "x": "5",
+     "y": "15",
+     "w": "4",
+     "h": "4",
+     "comment": "goto house_shop\naim L\njump_at Ev_the_room\nev_start ___Laevi/trm__out_portal\nev_fadeout ___Laevi/trm__fading 0\nscreen_top_layer\ncheck_desc EV_access_goout\n\nd_walk_aim L\nuse_out_collider 1",
+     "command": ""
+    },
+    {
+     "map": "mount_caravan_in_church_front",
+     "layer": "Ev",
+     "key": "ExitD_church0",
+     "x": "14",
+     "y": "15",
+     "w": "2",
+     "h": "4",
+     "comment": "goto mount_caravan_church\nis_out 1",
+     "command": ""
+    },
+    {
+     "map": "school_in_homeec",
+     "layer": "ground",
+     "key": "ExitD_scl_homeec",
+     "x": "42",
+     "y": "17",
+     "w": "2",
+     "h": "4",
+     "comment": "aim L\nd_walk_aim R\ngoto school_in_hall_right_2\ncheck_desc_map",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "Exit[LTRB]",
+   "prefix": [
+    "ExitL_<目标>",
+    "ExitT_<>",
+    "ExitR_<>",
+    "ExitB_<>"
+   ],
+   "class_": "M2LpMapTransfer",
+   "classSrc": "Assembly-CSharp/nel/M2LpMapTransfer.cs:7",
+   "chain": null,
+   "description": "边缘出口：玩家走入区域即切换到目标地图；落点由整图连接表(WholeMap)决定。",
+   "metaKeys": [
+    {
+     "name": "walk_in",
+     "type": "flag",
+     "default": "0",
+     "meaning": "到达后自动走入",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransfer.cs:77"
+    },
+    {
+     "name": "sync_pos",
+     "type": "flag",
+     "default": "0",
+     "meaning": "同步位置",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransfer.cs:78"
+    },
+    {
+     "name": "no_exit_wm",
+     "type": "flag",
+     "default": "0",
+     "meaning": "不登记整图出口",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransfer.cs:79"
+    },
+    {
+     "name": "event_activatable",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransfer.cs:80"
+    },
+    {
+     "name": "wm_size",
+     "type": "float[4]",
+     "default": "-1",
+     "meaning": "整图上出口矩形",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransfer.cs:81"
+    },
+    {
+     "name": "use_out_collider",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:82"
+    },
+    {
+     "name": "ev_start",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:142"
+    },
+    {
+     "name": "sf_set",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:152"
+    },
+    {
+     "name": "through_break",
+     "type": "string",
+     "default": "-",
+     "meaning": "穿过时破坏/设置标志",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:158"
+    },
+    {
+     "name": "ev_fadeout",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:262"
+    },
+    {
+     "name": "ev_end",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:328"
+    },
+    {
+     "name": "__walk_in",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:438"
+    },
+    {
+     "name": "shift_map_add",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:457"
+    },
+    {
+     "name": "__sync_pos",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:480"
+    },
+    {
+     "name": "stop_run",
+     "type": "flag",
+     "default": "0",
+     "meaning": "到达后停止奔跑",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:522"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "目标图 key=后缀；必须在 __whole_*.tmap 的 TransferCache 里登记，否则 DepRect 不明报错、出口不生效",
+    "ExitB 高度应>=5 格"
+   ],
+   "mapCount": 225,
+   "lpCount": 620,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "city_scl_ground",
+     "layer": "mapmove",
+     "key": "ExitR_caveT",
+     "x": "91",
+     "y": "32",
+     "w": "6",
+     "h": "6",
+     "comment": "event_activatable 1\nev_start 107/_stop_goto_entrance_rightcave ExitR_caveT",
+     "command": ""
+    },
+    {
+     "map": "city_slam",
+     "layer": "Ev",
+     "key": "ExitT_BcenterB",
+     "x": "48",
+     "y": "1",
+     "w": "28",
+     "h": "8",
+     "comment": "sync_pos",
+     "command": ""
+    },
+    {
+     "map": "school_in_hall_right_b1",
+     "layer": "Ev",
+     "key": "ExitL_sclRb1",
+     "x": "5",
+     "y": "10",
+     "w": "4",
+     "h": "9",
+     "comment": "no_exit_wm",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": [
+    {
+     "name": "aim",
+     "count": 2
+    },
+    {
+     "name": "sync_x",
+     "count": 2
+    },
+    {
+     "name": "water_amount",
+     "count": 1
+    },
+    {
+     "name": "water_bottom_raise",
+     "count": 1
+    },
+    {
+     "name": "water_level",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "kind": "ExitW[LTRB]",
+   "prefix": [
+    "ExitWL_<>",
+    "ExitWT_<>",
+    "ExitWR_<>",
+    "ExitWB_<>"
+   ],
+   "class_": "M2LpMapTransferWarp",
+   "classSrc": "Assembly-CSharp/nel/M2LpMapTransferWarp.cs:6",
+   "chain": null,
+   "description": "传送口式出口(Worp)：与 WarpConnection / WholeMap 配合的跨图传送。",
+   "metaKeys": [
+    {
+     "name": "jump_at",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferWarp.cs:107"
+    },
+    {
+     "name": "desc_name",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferWarp.cs:116"
+    },
+    {
+     "name": "useable",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferWarp.cs:123"
+    },
+    {
+     "name": "use_out_collider",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:82"
+    },
+    {
+     "name": "ev_start",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:142"
+    },
+    {
+     "name": "sf_set",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:152"
+    },
+    {
+     "name": "through_break",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:158"
+    },
+    {
+     "name": "ev_fadeout",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:262"
+    },
+    {
+     "name": "ev_end",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:328"
+    },
+    {
+     "name": "__walk_in",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:438"
+    },
+    {
+     "name": "shift_map_add",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:457"
+    },
+    {
+     "name": "__sync_pos",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:480"
+    },
+    {
+     "name": "stop_run",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMapTransferBase.cs:522"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "同 Exit，另需 WholeMap 登记 another_key_for_worp"
+   ],
+   "mapCount": 10,
+   "lpCount": 10,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "city_entrance_left",
+     "layer": "Layer",
+     "key": "ExitWL_forest2city",
+     "x": "4",
+     "y": "31",
+     "w": "5",
+     "h": "6",
+     "comment": "",
+     "command": ""
+    },
+    {
+     "map": "sacred_top",
+     "layer": "Ev",
+     "key": "ExitWR_sacred2city",
+     "x": "40",
+     "y": "14",
+     "w": "8",
+     "h": "5",
+     "comment": "",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "MGFarm",
+   "prefix": [
+    "MGFarm（仅此名）"
+   ],
+   "class_": "M2LpMgmFarm",
+   "classSrc": "Assembly-CSharp/nel.mgm.farm/M2LpMgmFarm.cs:9",
+   "chain": null,
+   "description": "农场小游戏区域(M2LpMgmFarm)：放牛、种植等。",
+   "metaKeys": [
+    {
+     "name": "pxc_key",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.farm/M2LpMgmFarm.cs:139"
+    },
+    {
+     "name": "nattr",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.farm/M2LpMgmFarm.cs:144"
+    },
+    {
+     "name": "cow",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.farm/M2LpMgmFarm.cs:163"
+    },
+    {
+     "name": "col_",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.farm/M2LpMgmFarm.cs:287"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "cow/pxc_key/nattr 引用小游戏资源"
+   ],
+   "mapCount": 3,
+   "lpCount": 3,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "mount_caravan_entrance_left",
+     "layer": "farm",
+     "key": "MGFarm",
+     "x": "23",
+     "y": "13",
+     "w": "18",
+     "h": "8",
+     "comment": "cow 5\npxc_key chicken\nnattr MP_STABLE",
+     "command": ""
+    },
+    {
+     "map": "mount_caravan_in_church_front",
+     "layer": "Farm",
+     "key": "MGFarm",
+     "x": "30",
+     "y": "11",
+     "w": "10",
+     "h": "8",
+     "comment": "cow 3\npxc_key chicken\n",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "Museum",
+   "prefix": [
+    "Museum_*"
+   ],
+   "class_": "M2LpMuseum",
+   "classSrc": "Assembly-CSharp/nel/M2LpMuseum.cs:10",
+   "chain": null,
+   "description": "博物馆展示区：按 pic/museum 配置显示展品，含查看事件。",
+   "metaKeys": [
+    {
+     "name": "pic",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMuseum.cs:66"
+    },
+    {
+     "name": "museum_height_extend",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMuseum.cs:69"
+    },
+    {
+     "name": "museum",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMuseum.cs:88"
+    },
+    {
+     "name": "pic_bg_col",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMuseum.cs:181"
+    },
+    {
+     "name": "focus_mv_key",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMuseum.cs:391"
+    },
+    {
+     "name": "check_comment_ev_prefix",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMuseum.cs:392"
+    },
+    {
+     "name": "viewer_pre_event",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMuseum.cs:393"
+    },
+    {
+     "name": "event_enable",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMuseum.cs:394"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "引用 museum 数据表与 viewer 事件"
+   ],
+   "mapCount": 3,
+   "lpCount": 3,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "city_in_museum",
+     "layer": "museum",
+     "key": "Museum",
+     "x": "9",
+     "y": "12",
+     "w": "40",
+     "h": "37",
+     "comment": "focus_mv_key lp_focus\ncheck_comment_ev_prefix ___city_museum/cm_",
+     "command": ""
+    },
+    {
+     "map": "city_in_museum_backyard",
+     "layer": "museum",
+     "key": "Museum",
+     "x": "10",
+     "y": "10",
+     "w": "31",
+     "h": "15",
+     "comment": "viewer_pre_event ___city_museum/t_kenzen",
+     "command": ""
+    },
+    {
+     "map": "mount_caravan_in_bar",
+     "layer": "museum",
+     "key": "Museum",
+     "x": "21",
+     "y": "12",
+     "w": "6",
+     "h": "8",
+     "comment": "focus_mv_key museum_lp_focus\nevent_enable PVV>=211",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "MuseumEvac",
+   "prefix": [
+    "MuseumEvac_*"
+   ],
+   "class_": "M2LpMuseumEvacuator",
+   "classSrc": "Assembly-CSharp/nel/M2LpMuseumEvacuator.cs:7",
+   "chain": null,
+   "description": "博物馆撤离点：玩家离开展示的出口方向(check_dir)与分类(category_id)。",
+   "metaKeys": [
+    {
+     "name": "category_id",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMuseumEvacuator.cs:25"
+    },
+    {
+     "name": "check_dir",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMuseumEvacuator.cs:34"
+    },
+    {
+     "name": "museum",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpMuseumEvacuator.cs:43"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "museum 数据"
+   ],
+   "mapCount": 1,
+   "lpCount": 1,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "city_in_museum",
+     "layer": "museum",
+     "key": "MuseumEvac_0",
+     "x": "43.64286",
+     "y": "46",
+     "w": "2",
+     "h": "3",
+     "comment": "check_dir grazia_museum/\ncategory_id 500",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "SacredMist",
+   "prefix": [
+    "SacredMist_*"
+   ],
+   "class_": "M2LpSacredMistEffector",
+   "classSrc": "Assembly-CSharp/nel/M2LpSacredMistEffector.cs:6",
+   "chain": null,
+   "description": "圣域雾气效果区。",
+   "metaKeys": [
+    {
+     "name": "thresh_len",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSacredMistEffector.cs:29"
+    },
+    {
+     "name": "len",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSacredMistEffector.cs:34"
+    },
+    {
+     "name": "draw_scale",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSacredMistEffector.cs:39"
+    },
+    {
+     "name": "alpha",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSacredMistEffector.cs:44"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [],
+   "mapCount": 2,
+   "lpCount": 2,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "city_slamb",
+     "layer": "Eff",
+     "key": "SacredMist_00",
+     "x": "3",
+     "y": "2",
+     "w": "56",
+     "h": "65",
+     "comment": "alpha 1",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "SmnC",
+   "prefix": [
+    "SmnC_*"
+   ],
+   "class_": "M2LpUiSmnCreator",
+   "classSrc": "Assembly-CSharp/nel.mgm.smncr/M2LpUiSmnCreator.cs:11",
+   "chain": null,
+   "description": "召唤创造器(SmnCreator)小游戏区：继承 Summon，自定义敌人布置 UI。",
+   "metaKeys": [
+    {
+     "name": "type",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.smncr/M2LpUiSmnCreator.cs:131"
+    },
+    {
+     "name": "auto_save",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.smncr/M2LpUiSmnCreator.cs:132"
+    },
+    {
+     "name": "decline_manage_danger",
+     "type": "int(可表达式)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.smncr/M2LpUiSmnCreator.cs:133"
+    },
+    {
+     "name": "enable_bomb_on_safe_area",
+     "type": "int(可表达式)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.smncr/M2LpUiSmnCreator.cs:134"
+    },
+    {
+     "name": "editor_grid_number_y",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.smncr/M2LpUiSmnCreator.cs:135"
+    },
+    {
+     "name": "editor_grid_number_x",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.smncr/M2LpUiSmnCreator.cs:136"
+    },
+    {
+     "name": "restore_items",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.smncr/M2LpUiSmnCreator.cs:137"
+    },
+    {
+     "name": "fatal",
+     "type": "int(可表达式)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.smncr/M2LpUiSmnCreator.cs:138"
+    },
+    {
+     "name": "dropable_special_item",
+     "type": "int(可表达式)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.smncr/M2LpUiSmnCreator.cs:163"
+    },
+    {
+     "name": "no_item_progress",
+     "type": "int(可表达式)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.smncr/M2LpUiSmnCreator.cs:177"
+    },
+    {
+     "name": "auto_activate",
+     "type": "int(可表达式)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:491"
+    },
+    {
+     "name": "quest_progressable",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:495"
+    },
+    {
+     "name": "ringout_margin",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:537"
+    },
+    {
+     "name": "border",
+     "type": "dir[](L/T/R/B)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:545"
+    },
+    {
+     "name": "sudden_margin",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:559"
+    },
+    {
+     "name": "border_lock_after",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:571"
+    },
+    {
+     "name": "noborder_found_margin",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:575"
+    },
+    {
+     "name": "bottom_clip",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:576"
+    },
+    {
+     "name": "under_fill",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:578"
+    },
+    {
+     "name": "under_extend",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:584"
+    },
+    {
+     "name": "Alert_summoner_defeated",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:688"
+    },
+    {
+     "name": "summoner_sudden_initialize",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:1184"
+    },
+    {
+     "name": "Smnc_title_enemy",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:1663"
+    },
+    {
+     "name": "Summoner_descryption_enemies",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:1663"
+    },
+    {
+     "name": "Summoner_no_reward",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:1757"
+    },
+    {
+     "name": "Summoner_reward",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:1763"
+    },
+    {
+     "name": "KD_show_catalog",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:1796"
+    },
+    {
+     "name": "no_sudden_appear_weed",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSummon.cs:1910"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "type 等参数配合 UiSmnCreator",
+    "继承 Summon 的全部 META"
+   ],
+   "mapCount": 2,
+   "lpCount": 2,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "city_scl_ground",
+     "layer": "107_td",
+     "key": "SmnC_td",
+     "x": "11",
+     "y": "19",
+     "w": "82",
+     "h": "19",
+     "comment": "type TD\nauto_save 1\nwholeshow 0 1\nmargin 1 1\nborder R\ndecline_manage_danger PVV==107\nno_item_progress PVV!=107\neditor_grid_number_y 0\nrestore_items -1\ndropable_special_item PVV<=107\nfatal td107 PVV>=200",
+     "command": ""
+    },
+    {
+     "map": "school_in_garage",
+     "layer": "Ev",
+     "key": "SmnC_garage",
+     "x": "23",
+     "y": "11",
+     "w": "37",
+     "h": "16",
+     "comment": "type GARAGE\nborder L\nauto_save 1\nenable_bomb_on_safe_area 1\nringout_margin 2",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": [
+    {
+     "name": "wholeshow",
+     "count": 1
+    },
+    {
+     "name": "margin",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "kind": "FishPond",
+   "prefix": [
+    "FishPond[_<池名>]"
+   ],
+   "class_": "M2LpFishPond",
+   "classSrc": "Assembly-CSharp/nel.mgm.fis/M2LpFishPond.cs:6",
+   "chain": null,
+   "description": "钓鱼池：区域内生成钓鱼小游戏(FisMain)。",
+   "metaKeys": [
+    {
+     "name": "pond_key",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.fis/M2LpFishPond.cs:35"
+    },
+    {
+     "name": "is_dark",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.fis/M2LpFishPond.cs:36"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "pond_key(缺省=key 后缀，再缺省=地图 key)须对应钓鱼脚本"
+   ],
+   "mapCount": 3,
+   "lpCount": 3,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "mount_house",
+     "layer": "Ev",
+     "key": "FishPond",
+     "x": "28",
+     "y": "20",
+     "w": "19",
+     "h": "4",
+     "comment": "is_dark 1",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "SneakingMG",
+   "prefix": [
+    "SneakingMG_*"
+   ],
+   "class_": "M2LpSneakingMG",
+   "classSrc": "Assembly-CSharp/nel.mgm.sneaking/M2LpSneakingMG.cs:9",
+   "chain": null,
+   "description": "潜行小游戏管理点（M2LpSneakingMG）。",
+   "metaKeys": [
+    {
+     "name": "is_active",
+     "type": "bool(可表达式)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.sneaking/M2LpSneakingMG.cs:238"
+    },
+    {
+     "name": "npc_behind_submap",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.sneaking/M2LpSneakingMG.cs:262"
+    },
+    {
+     "name": "bgm",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.sneaking/M2LpSneakingMG.cs:272"
+    },
+    {
+     "name": "item",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.sneaking/M2LpSneakingMG.cs:323"
+    },
+    {
+     "name": "grade",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.sneaking/M2LpSneakingMG.cs:338"
+    },
+    {
+     "name": "pickup_event",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.sneaking/M2LpSneakingMG.cs:344"
+    },
+    {
+     "name": "mv_hide_pos",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.sneaking/M2LpSneakingMG.cs:359"
+    },
+    {
+     "name": "aware_event",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.sneaking/M2LpSneakingMG.cs:580"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "区域内其它 LP 键 Sneaker_/Bright_ 等被其读取"
+   ],
+   "mapCount": 1,
+   "lpCount": 1,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "school_in_armory",
+     "layer": "sneaking_data",
+     "key": "SneakingMG_00",
+     "x": "10",
+     "y": "9",
+     "w": "50",
+     "h": "2",
+     "comment": "is_active GFC[TIG0]>=3||(GFC[TIG0]>=2&&(GFC[TIG1])>0)\nnpc_behind_submap _school_in_armory_tank\n\nbgm BGM_c_sign\naware_event ___Tigrina/106sneak__aware\nmv_hide_pos Ev_hidden",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "Cannon",
+   "prefix": [
+    "Cannon_*"
+   ],
+   "class_": "M2LpCannonContainer",
+   "classSrc": "Assembly-CSharp/nel/M2LpCannonContainer.cs:8",
+   "chain": null,
+   "description": "大炮容器：区域(±1格)内带芯片 META cannon 的芯片成为大炮。",
+   "metaKeys": [
+    {
+     "name": "cannon",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpCannonContainer.cs:29"
+    },
+    {
+     "name": "angle360",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpCannonContainer.cs:52"
+    },
+    {
+     "name": "fix_rot",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpCannonContainer.cs:53"
+    },
+    {
+     "name": "ev_shot",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpCannonContainer.cs:54"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "区域内需有 META cannon 芯片"
+   ],
+   "mapCount": 4,
+   "lpCount": 6,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "mount_carahole_bl",
+     "layer": "gimmick",
+     "key": "Cannon_0",
+     "x": "29",
+     "y": "14",
+     "w": "4",
+     "h": "4",
+     "comment": "qangle360 -40\nfix_rot 1\nev_shot 200/43_ostrea_cannon_broken",
+     "command": ""
+    },
+    {
+     "map": "mount_windtower",
+     "layer": "diff_easy",
+     "key": "Cannon_1",
+     "x": "44",
+     "y": "38",
+     "w": "4",
+     "h": "4",
+     "comment": "angle360 200",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": [
+    {
+     "name": "qangle360",
+     "count": 1
+    },
+    {
+     "name": "movable",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "kind": "Syabon",
+   "prefix": [
+    "Syabon_*"
+   ],
+   "class_": "M2LpSyabonContainer",
+   "classSrc": "Assembly-CSharp/nel/M2LpSyabonContainer.cs:7",
+   "chain": null,
+   "description": "泡泡发射器容器：区域(±1格)内 NelChipSyabonLauncher(META syabon_launcher)发射泡泡。",
+   "metaKeys": [
+    {
+     "name": "syabon_launcher",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSyabonContainer.cs:30"
+    },
+    {
+     "name": "pre_on",
+     "type": "bool(可表达式)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSyabonContainer.cs:38"
+    },
+    {
+     "name": "first_time",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSyabonContainer.cs:39"
+    },
+    {
+     "name": "intv",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSyabonContainer.cs:40"
+    },
+    {
+     "name": "first_shootable",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSyabonContainer.cs:41"
+    },
+    {
+     "name": "speed",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSyabonContainer.cs:42"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "区域内需有 syabon_launcher 芯片"
+   ],
+   "mapCount": 3,
+   "lpCount": 12,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "mount_poison_cave",
+     "layer": "tree",
+     "key": "Syabon_6",
+     "x": "30",
+     "y": "45",
+     "w": "3",
+     "h": "3",
+     "comment": "intv 200\nfirst_time 0.55\nspeed 0.06\nfirst_shootable 26",
+     "command": ""
+    },
+    {
+     "map": "mount_darkbench",
+     "layer": "gimmck",
+     "key": "Syabon_1",
+     "x": "52",
+     "y": "23",
+     "w": "29",
+     "h": "6",
+     "comment": "intv 180\nspeed 0.063\n",
+     "command": ""
+    },
+    {
+     "map": "mount_poison_cave",
+     "layer": "tree",
+     "key": "Syabon_5",
+     "x": "26",
+     "y": "45",
+     "w": "3",
+     "h": "3",
+     "comment": "intv 200\nfirst_time 0.05\nspeed 0.06\nfirst_shootable 26",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "SGWall",
+   "prefix": [
+    "SGWall_*"
+   ],
+   "class_": "M2LpSGWall",
+   "classSrc": "Assembly-CSharp/nel/M2LpSGWall.cs:7",
+   "chain": null,
+   "description": "SG墙(敌对墙)：以敌人 SGWALL_0 形式存在的魔法吸收墙，可属于谜题区。",
+   "metaKeys": [
+    {
+     "name": "sgwall",
+     "type": "dir(L/T/R/B)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSGWall.cs:49"
+    },
+    {
+     "name": "mp_ratio",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSGWall.cs:50"
+    },
+    {
+     "name": "revertable",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSGWall.cs:51"
+    },
+    {
+     "name": "sf_key",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSGWall.cs:52"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "敌人资源 SGWALL_0"
+   ],
+   "mapCount": 5,
+   "lpCount": 5,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "forest_toybox",
+     "layer": "SGWall",
+     "key": "SGWall",
+     "x": "19",
+     "y": "28",
+     "w": "2",
+     "h": "5",
+     "comment": "aim L",
+     "command": ""
+    },
+    {
+     "map": "mount_busstop",
+     "layer": "Layer",
+     "key": "SGWall",
+     "x": "40",
+     "y": "25",
+     "w": "3",
+     "h": "4",
+     "comment": "aim L",
+     "command": ""
+    },
+    {
+     "map": "mount_wpl_03",
+     "layer": "Ev",
+     "key": "SGWall_mount_wpl_03",
+     "x": "42",
+     "y": "18",
+     "w": "4",
+     "h": "8",
+     "comment": "aim L",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": [
+    {
+     "name": "aim",
+     "count": 5
+    }
+   ]
+  },
+  {
+   "kind": "Libra",
+   "prefix": [
+    "Libra_*"
+   ],
+   "class_": "M2LpLibra",
+   "classSrc": "Assembly-CSharp/nel.libra/M2LpLibra.cs:7",
+   "chain": null,
+   "description": "天秤机关：区域内带 libra_table/libra_chain 芯片按重量联动并激活 target。",
+   "metaKeys": [
+    {
+     "name": "libra_table",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.libra/M2LpLibra.cs:28"
+    },
+    {
+     "name": "term",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.libra/M2LpLibra.cs:36"
+    },
+    {
+     "name": "switch_id",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpGeneralActivator.cs:43"
+    },
+    {
+     "name": "target",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpGeneralActivator.cs:44"
+    },
+    {
+     "name": "undeactivate",
+     "type": "bool(0/1)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpGeneralActivator.cs:51"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "区域内需有 libra_table/libra_chain 芯片"
+   ],
+   "mapCount": 3,
+   "lpCount": 3,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "mount_puzzle_libra",
+     "layer": "Puzz_libra",
+     "key": "Libra_00",
+     "x": "18",
+     "y": "8",
+     "w": "15",
+     "h": "17",
+     "comment": "target Activator_rt\nterm left_count>=2 left_count>=1 left==right right_count>=1\nundeactivate 1",
+     "command": ""
+    },
+    {
+     "map": "mount_libra_wpl",
+     "layer": "Libra",
+     "key": "Libra",
+     "x": "11",
+     "y": "8",
+     "w": "20",
+     "h": "15",
+     "comment": "term left_count>0 left==right right_count>0\ntarget Activator_pressor\nundeactivate 1",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "SubMapFade",
+   "prefix": [
+    "SubMapFade_*"
+   ],
+   "class_": "M2LpSubMapFadeNel",
+   "classSrc": "Assembly-CSharp/nel/M2LpSubMapFadeNel.cs:5",
+   "chain": null,
+   "description": "子地图淡入淡出区(target 子图)，Nel 版可随召唤战斗淡出。",
+   "metaKeys": [
+    {
+     "name": "summoner_fade",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel/M2LpSubMapFadeNel.cs:17"
+    },
+    {
+     "name": "target",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/unsafeAssem/m2d/M2LpSubMapFade.cs:35"
+    },
+    {
+     "name": "fade_maxt",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/unsafeAssem/m2d/M2LpSubMapFade.cs:36"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "target 须是本图 subMap 引用的地图"
+   ],
+   "mapCount": 4,
+   "lpCount": 4,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "mount_spider_coroseum",
+     "layer": "tree_bg",
+     "key": "SubMapFade",
+     "x": "16.39286",
+     "y": "20.03572",
+     "w": "51.60714",
+     "h": "14",
+     "comment": "target ^_mount_cave_front_\nfade_maxt 20\nsummoner_fade 1",
+     "command": ""
+    },
+    {
+     "map": "mount_spider_coroseum.old2",
+     "layer": "tree_bg",
+     "key": "SubMapFade",
+     "x": "16.39286",
+     "y": "20.03572",
+     "w": "51.60714",
+     "h": "14",
+     "comment": "target ^_mount_cave_front_\nfade_maxt 20",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "MgmBunny",
+   "prefix": [
+    "MgmBunny*"
+   ],
+   "class_": "M2LpMgmBunny",
+   "classSrc": "Assembly-CSharp/nel.mgm.bun/M2LpMgmBunny.cs:9",
+   "chain": null,
+   "description": "兔子小游戏点。",
+   "metaKeys": [
+    {
+     "name": "script",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.bun/M2LpMgmBunny.cs:264"
+    },
+    {
+     "name": "bun_table",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.mgm.bun/M2LpMgmBunny.cs:345"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "script/bun_table 数据"
+   ],
+   "mapCount": 1,
+   "lpCount": 1,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "city_in_bar",
+     "layer": "table",
+     "key": "MgmBunny_0",
+     "x": "9",
+     "y": "11",
+     "w": "36",
+     "h": "8",
+     "comment": "script BUN_city_in_bar",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "LaboStealth",
+   "prefix": [
+    "LaboStealth*"
+   ],
+   "class_": "M2LpLaboStealthManager",
+   "classSrc": "Assembly-CSharp/nel.sa/M2LpLaboStealthManager.cs:7",
+   "chain": null,
+   "description": "实验室潜行关卡管理器。",
+   "metaKeys": [],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [],
+   "mapCount": 1,
+   "lpCount": 1,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "labo_sa_0",
+     "layer": "sa",
+     "key": "LaboStealth",
+     "x": "7",
+     "y": "9",
+     "w": "47",
+     "h": "38.67857",
+     "comment": "",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "LaboGen",
+   "prefix": [
+    "LaboGen*"
+   ],
+   "class_": "M2LpLaboEnemyGen",
+   "classSrc": "Assembly-CSharp/nel.sa/M2LpLaboEnemyGen.cs:6",
+   "chain": null,
+   "description": "实验室敌人生成点(enemyid)。",
+   "metaKeys": [
+    {
+     "name": "enemyid",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.sa/M2LpLaboEnemyGen.cs:26"
+    },
+    {
+     "name": "mp_ratio",
+     "type": "float",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/Assembly-CSharp/nel.sa/M2LpLaboEnemyGen.cs:49"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "enemyid 须是 ENEMYID"
+   ],
+   "mapCount": 1,
+   "lpCount": 2,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "labo_sa_0",
+     "layer": "sa_gen",
+     "key": "LaboGen",
+     "x": "16",
+     "y": "14",
+     "w": "24",
+     "h": "3",
+     "comment": "enemyid LABO_FLY_0\naim R",
+     "command": ""
+    },
+    {
+     "map": "labo_sa_0",
+     "layer": "sa_gen",
+     "key": "LaboGen_1",
+     "x": "11",
+     "y": "27",
+     "w": "35",
+     "h": "5",
+     "comment": "enemyid LABO_FLY_0\naim R",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": [
+    {
+     "name": "aim",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "kind": "Decline",
+   "prefix": [
+    "Decline_*"
+   ],
+   "class_": "M2LpCamDecline",
+   "classSrc": "unsafeAssem/m2d/M2LpCamDecline.cs:5",
+   "chain": null,
+   "description": "镜头禁入区：镜头裁剪(Cam.addCropping)；aim 限定生效方向，pushout 限定推出方向。",
+   "metaKeys": [
+    {
+     "name": "aim",
+     "type": "dir[]",
+     "default": "全方向",
+     "meaning": "生效方向",
+     "src": "src030/unsafeAssem/m2d/M2LpCamDecline.cs:32"
+    },
+    {
+     "name": "pushout",
+     "type": "dir[]",
+     "default": "全方向",
+     "meaning": "推出方向",
+     "src": "src030/unsafeAssem/m2d/M2LpCamDecline.cs:46"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [],
+   "mapCount": 56,
+   "lpCount": 91,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "forest_hiroba",
+     "layer": "Layer",
+     "key": "Decline_LT",
+     "x": "6",
+     "y": "1",
+     "w": "31",
+     "h": "22",
+     "comment": "pushout R B",
+     "command": ""
+    },
+    {
+     "map": "forest_tikuwar",
+     "layer": "Layer",
+     "key": "Decline_1",
+     "x": "8",
+     "y": "39",
+     "w": "20",
+     "h": "5",
+     "comment": "aim B",
+     "command": ""
+    },
+    {
+     "map": "sacred_top",
+     "layer": "ground",
+     "key": "Decline_0",
+     "x": "41",
+     "y": "0",
+     "w": "29",
+     "h": "25",
+     "comment": "",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "WalkDecline",
+   "prefix": [
+    "WalkDecline_*"
+   ],
+   "class_": "M2LpWalkDecline",
+   "classSrc": "unsafeAssem/m2d/M2LpWalkDecline.cs:5",
+   "chain": null,
+   "description": "步行阻挡区：区域内写入碰撞值(缺省 128 实心)，可 pre_on 0 初始关闭，被 activate/deactivate 切换。",
+   "metaKeys": [
+    {
+     "name": "pre_on",
+     "type": "float",
+     "default": "1",
+     "meaning": "0=初始不阻挡",
+     "src": "src030/unsafeAssem/m2d/M2LpWalkDecline.cs:25"
+    },
+    {
+     "name": "config",
+     "type": "CCON 名",
+     "default": "128",
+     "meaning": "写入的碰撞值",
+     "src": "src030/unsafeAssem/m2d/M2LpWalkDecline.cs:50"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [],
+   "mapCount": 69,
+   "lpCount": 152,
+   "commandLpCount": 1,
+   "examples": [
+    {
+     "map": "house_noelroom",
+     "layer": "exit",
+     "key": "WalkDecline_backdoor",
+     "x": "26",
+     "y": "12",
+     "w": "2",
+     "h": "5",
+     "comment": "",
+     "command": "check ___House/_backdoor_portal\n%CHECK_DESC EV_access_fasttravel"
+    },
+    {
+     "map": "forest_senzyo",
+     "layer": "Ev",
+     "key": "WalkDecline_event_2",
+     "x": "5",
+     "y": "12",
+     "w": "6",
+     "h": "6",
+     "comment": "pre_on 0",
+     "command": ""
+    },
+    {
+     "map": "school_in_garage_fis",
+     "layer": "base",
+     "key": "WalkDecline_2",
+     "x": "0",
+     "y": "19",
+     "w": "10",
+     "h": "4",
+     "comment": "",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "FootTypeRepl",
+   "prefix": [
+    "FootTypeRepl_*"
+   ],
+   "class_": "M2LpFootTypeReplacer",
+   "classSrc": "unsafeAssem/m2d/M2LpFootTypeReplacer.cs:5",
+   "chain": null,
+   "description": "脚步类型替换：区域内带 foot_type 的芯片的脚步声/材质被替换。",
+   "metaKeys": [
+    {
+     "name": "img",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/unsafeAssem/m2d/M2LpFootTypeReplacer.cs:25"
+    },
+    {
+     "name": "foot_type",
+     "type": "string",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/unsafeAssem/m2d/M2LpFootTypeReplacer.cs:57"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "区域内需有带 META foot_type 的芯片，或 img 指定芯片图"
+   ],
+   "mapCount": 2,
+   "lpCount": 2,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "city_in_guild",
+     "layer": "ground_2",
+     "key": "FootTypeRepl_1",
+     "x": "9",
+     "y": "18",
+     "w": "36",
+     "h": "2",
+     "comment": "foot_type mat",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "Tuto",
+   "prefix": [
+    "Tuto_*"
+   ],
+   "class_": "M2LpTutoArea",
+   "classSrc": "unsafeAssem/m2d/M2LpTutoArea.cs:6",
+   "chain": null,
+   "description": "教程提示区：玩家进入时弹出教程文本(tuto_msg)。",
+   "metaKeys": [
+    {
+     "name": "tuto_msg",
+     "type": "文本key [条件]",
+     "default": "-",
+     "meaning": "教程文本",
+     "src": "src030/unsafeAssem/m2d/M2LpTutoArea.cs:51"
+    },
+    {
+     "name": "tuto_time",
+     "type": "int",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/unsafeAssem/m2d/M2LpTutoArea.cs:53"
+    },
+    {
+     "name": "tuto_pos",
+     "type": "string[]",
+     "default": "-",
+     "meaning": "提示位置",
+     "src": "src030/unsafeAssem/m2d/M2LpTutoArea.cs:54"
+    },
+    {
+     "name": "tuto_cap",
+     "type": "string[]",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/unsafeAssem/m2d/M2LpTutoArea.cs:55"
+    },
+    {
+     "name": "pre_on",
+     "type": "bool",
+     "default": "1",
+     "meaning": "0=初始不启用",
+     "src": "src030/unsafeAssem/m2d/M2LpTutoArea.cs:56"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "tuto_msg 是 localization 文本 key"
+   ],
+   "mapCount": 27,
+   "lpCount": 32,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "mount_spider_entrance",
+     "layer": "bg_tree",
+     "key": "Tuto_SGWall",
+     "x": "12",
+     "y": "36",
+     "w": "6",
+     "h": "8",
+     "comment": "tuto_msg Tuto_shotgun SF[SGWall_mount_spider_entrance]==0\ntuto_pos C T",
+     "command": ""
+    },
+    {
+     "map": "mount_busstop",
+     "layer": "Ev",
+     "key": "Tuto_xx",
+     "x": "35",
+     "y": "23",
+     "w": "7",
+     "h": "6",
+     "comment": "tuto_msg Tuto_shotgun SF[SGWall_mount_busstop]==0\n",
+     "command": ""
+    },
+    {
+     "map": "mount_wpl_03",
+     "layer": "Ev",
+     "key": "Tuto_run",
+     "x": "14",
+     "y": "18",
+     "w": "16",
+     "h": "14",
+     "comment": "tuto_msg Tuto_run_right",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "FakeDeclare",
+   "prefix": [
+    "FakeDeclare_*"
+   ],
+   "class_": "M2LpFakeReveal",
+   "classSrc": "unsafeAssem/m2d/M2LpFakeReveal.cs:6",
+   "chain": null,
+   "description": "伪墙揭示区：玩家进入时揭示所在 fake 图层。",
+   "metaKeys": [],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "所在图层 META 须含 fake"
+   ],
+   "mapCount": 10,
+   "lpCount": 25,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "mount_junk_hamehame",
+     "layer": "hider_4",
+     "key": "FakeDeclare",
+     "x": "5",
+     "y": "9",
+     "w": "5",
+     "h": "7",
+     "comment": "no_manage_switch 0",
+     "command": ""
+    },
+    {
+     "map": "school_in_armory",
+     "layer": "block_fake",
+     "key": "FakeDeclare_0",
+     "x": "9",
+     "y": "38",
+     "w": "8",
+     "h": "6",
+     "comment": "",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": [
+    {
+     "name": "no_manage_switch",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "kind": "Focus",
+   "prefix": [
+    "Focus_*"
+   ],
+   "class_": "M2LpCamFocus",
+   "classSrc": "unsafeAssem/m2d/M2LpCamFocus.cs:5",
+   "chain": null,
+   "description": "镜头焦点区：玩家进入时镜头聚焦(缩放 level、偏移 shift、跟随 follow)。",
+   "metaKeys": [
+    {
+     "name": "level",
+     "type": "float [float]",
+     "default": "1",
+     "meaning": "缩放级别",
+     "src": "src030/unsafeAssem/m2d/M2LpCamFocus.cs:40"
+    },
+    {
+     "name": "shift",
+     "type": "float float",
+     "default": "0 0",
+     "meaning": "镜头偏移(格)",
+     "src": "src030/unsafeAssem/m2d/M2LpCamFocus.cs:42"
+    },
+    {
+     "name": "follow",
+     "type": "float [float]",
+     "default": "1",
+     "meaning": "跟随速度",
+     "src": "src030/unsafeAssem/m2d/M2LpCamFocus.cs:44"
+    },
+    {
+     "name": "only_foot",
+     "type": "int",
+     "default": "0",
+     "meaning": "仅脚部",
+     "src": "src030/unsafeAssem/m2d/M2LpCamFocus.cs:46"
+    },
+    {
+     "name": "priority",
+     "type": "int",
+     "default": "0",
+     "meaning": "优先级",
+     "src": "src030/unsafeAssem/m2d/M2LpCamFocus.cs:47"
+    },
+    {
+     "name": "alias",
+     "type": "LP key",
+     "default": "-",
+     "meaning": "借用另一个 Focus 的参数",
+     "src": "src030/unsafeAssem/m2d/M2LpCamFocus.cs:48"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [],
+   "mapCount": 119,
+   "lpCount": 217,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "mount_athletic_highjump",
+     "layer": "Layer",
+     "key": "Focus_3",
+     "x": "24",
+     "y": "9",
+     "w": "23",
+     "h": "18",
+     "comment": "level 0 0.46\nshift 0 -10\nfollow 1.5 0.8",
+     "command": ""
+    },
+    {
+     "map": "forest_tc",
+     "layer": "puz",
+     "key": "Focus_Mato",
+     "x": "0",
+     "y": "0",
+     "w": "19",
+     "h": "10",
+     "comment": "level 0.6,0.6",
+     "command": ""
+    },
+    {
+     "map": "school_in_garage_fis",
+     "layer": "pipes_3ivy_t_3",
+     "key": "Focus",
+     "x": "25",
+     "y": "14",
+     "w": "28",
+     "h": "14",
+     "comment": "shift 0 -44\nlevel 0 0.12",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": [
+    {
+     "name": "focus",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "kind": "ChipSw",
+   "prefix": [
+    "ChipSw_*"
+   ],
+   "class_": "M2LpChipSwitcher",
+   "classSrc": "unsafeAssem/m2d/M2LpChipSwitcher.cs:6",
+   "chain": null,
+   "description": "芯片显隐开关：区域内芯片整体显示/隐藏，由 activate/deactivate 切换。",
+   "metaKeys": [
+    {
+     "name": "pre_on",
+     "type": "int(可表达式)",
+     "default": "未明(见代码)",
+     "meaning": "",
+     "src": "src030/unsafeAssem/m2d/M2LpChipSwitcher.cs:48"
+    }
+   ],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [],
+   "mapCount": 1,
+   "lpCount": 1,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "city_in_baru",
+     "layer": "paper",
+     "key": "ChipSw_mzh",
+     "x": "24.39286",
+     "y": "18",
+     "w": "2",
+     "h": "2",
+     "comment": "pre_on 0",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": []
+  },
+  {
+   "kind": "(plain)",
+   "prefix": [
+    "（无前缀的普通 LP）"
+   ],
+   "class_": "M2LabelPoint",
+   "classSrc": "unsafeAssem/m2d/M2LabelPoint.cs:6",
+   "chain": null,
+   "description": "普通命名区域/锚点：本身无行为，供 .cmd 脚本(%PT/%DEFINE_ON_POINT)、游戏代码按名字查找（TransferCache 整图表、WarpTo、Nightingale、Rounin、SPI 图标等）。",
+   "metaKeys": [],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [],
+   "mapCount": 105,
+   "lpCount": 765,
+   "commandLpCount": 3,
+   "examples": [
+    {
+     "map": "__whole_city",
+     "layer": "city_slam",
+     "key": "TransferCache__0_0",
+     "x": "9",
+     "y": "20",
+     "w": "1",
+     "h": "1",
+     "comment": "whole_map_transfer_cache_count     4\nwhole_map_transfer_cache0 BcenterBBL city_center 1 0.34000015258 0.34000000357 1.31999969482 0.31999996304 _ 2\nwhole_map_transfer_cache1 centerBBLL city_center 1 0.34000015258 0.34000000357 0.31999969482 0.31999996304 _ 1\nwhole_map_transfer_cache2 slam_LT city_market_BL 0 0.34000000357 0.34000015258 0.31999996304 0.31999969482 _ 0\nwhole_map_transfer_cache3 SPslam_LT city_market_BL 0 0.34000000357 0.34000015258 0.31999996304 0.31999969482 _ 2",
+     "command": ""
+    },
+    {
+     "map": "__whole_forest",
+     "layer": "forest_ahletic_tikuwau",
+     "key": "TransferCache__0_0",
+     "x": "4",
+     "y": "11",
+     "w": "1",
+     "h": "1",
+     "comment": "whole_map_transfer_cache_count     1\nwhole_map_transfer_cache0 tikuwau forest_ahletic_tikuwa 2 0.34 0.3400002 0.32 0.3199997 _ 0\nwhole_map_transfer_need_sf_key0 FW_forest_ahletic_tikuwa_fake",
+     "command": ""
+    },
+    {
+     "map": "sss_liner2",
+     "layer": "Layer__1",
+     "key": "tuto__skip",
+     "x": "26",
+     "y": "13.5",
+     "w": "3",
+     "h": "2.5",
+     "comment": "",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": [
+    {
+     "name": "whole_map_transfer_cache_count",
+     "count": 506
+    },
+    {
+     "name": "whole_map_transfer_cache0",
+     "count": 504
+    },
+    {
+     "name": "whole_map_transfer_need_sf_key0",
+     "count": 91
+    },
+    {
+     "name": "whole_map_transfer_cache1",
+     "count": 82
+    },
+    {
+     "name": "icon",
+     "count": 26
+    },
+    {
+     "name": "aim",
+     "count": 17
+    },
+    {
+     "name": "whole_map_transfer_need_sf_key1",
+     "count": 15
+    },
+    {
+     "name": "whole_map_transfer_cache2",
+     "count": 8
+    },
+    {
+     "name": "term",
+     "count": 8
+    },
+    {
+     "name": "is_active",
+     "count": 8
+    },
+    {
+     "name": "go_other_wm",
+     "count": 4
+    },
+    {
+     "name": "arrow",
+     "count": 3
+    },
+    {
+     "name": "whole_map_transfer_cache3",
+     "count": 2
+    },
+    {
+     "name": "dashline",
+     "count": 2
+    },
+    {
+     "name": "ratio",
+     "count": 2
+    },
+    {
+     "name": "item",
+     "count": 2
+    },
+    {
+     "name": "pickup_event",
+     "count": 2
+    },
+    {
+     "name": "whole_map_transfer_need_sf_key2",
+     "count": 1
+    },
+    {
+     "name": "greeting",
+     "count": 1
+    },
+    {
+     "name": "no_first_assign",
+     "count": 1
+    },
+    {
+     "name": "near_aware",
+     "count": 1
+    },
+    {
+     "name": "fix_aim",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "kind": "(plain)start",
+   "prefix": [
+    "start"
+   ],
+   "class_": "M2LabelPoint",
+   "classSrc": "unsafeAssem/m2d/M2LabelPoint.cs:6",
+   "chain": null,
+   "description": "玩家出生点：无转场进图时玩家放在 (mapfocx, mapfocy-玩家高度)。",
+   "metaKeys": [],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [],
+   "mapCount": 201,
+   "lpCount": 211,
+   "commandLpCount": 0,
+   "examples": [
+    {
+     "map": "mount_sand_senzyot",
+     "layer": "Layer",
+     "key": "start",
+     "x": "11",
+     "y": "12",
+     "w": "2",
+     "h": "3",
+     "comment": "hidden_layer break_hidden\n",
+     "command": ""
+    },
+    {
+     "map": "school_in_hall_right_b1",
+     "layer": "Ev",
+     "key": "start",
+     "x": "19",
+     "y": "15",
+     "w": "1",
+     "h": "3",
+     "comment": "",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": [
+    {
+     "name": "hidden_layer",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "kind": "(plain)Ev",
+   "prefix": [
+    "Ev_*"
+   ],
+   "class_": "M2LabelPoint",
+   "classSrc": "unsafeAssem/m2d/M2LabelPoint.cs:6",
+   "chain": null,
+   "description": "事件触发区：仅提供区域，行为来自本 LP 的 command 或同图 .cmd 的 %PT / %DEFINE_ON_POINT。",
+   "metaKeys": [],
+   "usesCommand": true,
+   "commandNote": "任意 LP 的非空 command 都由基类 M2LabelPoint.initEvent 建事件(M2LabelPoint.cs:152-166→M2EventSetterLP.cs:62-66)；本类型无专用处理",
+   "requirements": [
+    "如需行为需要 command 或 .cmd"
+   ],
+   "mapCount": 130,
+   "lpCount": 468,
+   "commandLpCount": 11,
+   "examples": [
+    {
+     "map": "house_noelroom",
+     "layer": "exit",
+     "key": "Ev_costume",
+     "x": "12",
+     "y": "15",
+     "w": "2",
+     "h": "4",
+     "comment": "",
+     "command": "check ___House/_costume_portal\n%CHECK_DESC EV_access_costume_change2"
+    },
+    {
+     "map": "forest_ruin_station_r",
+     "layer": "Ev_2",
+     "key": "Ev_ostrea",
+     "x": "19.25",
+     "y": "17.03572",
+     "w": "1",
+     "h": "3",
+     "comment": " ",
+     "command": ""
+    },
+    {
+     "map": "school_in_homeec",
+     "layer": "Ev",
+     "key": "Ev_pot",
+     "x": "19.89286",
+     "y": "18.03572",
+     "w": "1.607143",
+     "h": "3",
+     "comment": "",
+     "command": ""
+    }
+   ],
+   "metaKeysSeenNotInCode": [
+    {
+     "name": "aim",
+     "count": 1
+    },
+    {
+     "name": "and",
+     "count": 1
+    }
+   ]
+  }
+ ],
+ "top10": [
+  {
+   "kind": "(plain)",
+   "lpCount": 765,
+   "mapCount": 105
+  },
+  {
+   "kind": "Exit[LTRB]",
+   "lpCount": 620,
+   "mapCount": 225
+  },
+  {
+   "kind": "(plain)Ev",
+   "lpCount": 468,
+   "mapCount": 130
+  },
+  {
+   "kind": "Focus",
+   "lpCount": 217,
+   "mapCount": 119
+  },
+  {
+   "kind": "(plain)start",
+   "lpCount": 211,
+   "mapCount": 201
+  },
+  {
+   "kind": "Extender",
+   "lpCount": 207,
+   "mapCount": 94
+  },
+  {
+   "kind": "Breakable",
+   "lpCount": 178,
+   "mapCount": 85
+  },
+  {
+   "kind": "Carrier",
+   "lpCount": 165,
+   "mapCount": 39
+  },
+  {
+   "kind": "WalkDecline",
+   "lpCount": 152,
+   "mapCount": 69
+  },
+  {
+   "kind": "Decline",
+   "lpCount": 91,
+   "mapCount": 56
+  }
+ ]
+}

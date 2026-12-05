@@ -24,6 +24,22 @@
 		<ProjectCapability Include="CreateVsixContainer" />
 	</ItemGroup>
 
+	<!-- Tools\ 下是独立的辅助程序项目（各有自己的 csproj），不编进扩展本身。 -->
+	<ItemGroup>
+		<Compile Remove="Tools\**" />
+		<None Remove="Tools\**" />
+		<EmbeddedResource Remove="Tools\**" />
+		<Page Remove="Tools\**" />
+	</ItemGroup>
+
+	<!--
+    MapAssetExtractor（Tools\MapAssetExtractor，独立的 exe）不作为引用程序集打进扩展（ReferenceOutputAssembly="false"），
+    它的输出由下面的 CopyMapAssetExtractor 复制到 $(OutDir)MapAssetExtractor\，VSIX 里放在同名子目录。
+  -->
+	<ItemGroup>
+		<ProjectReference Include="Tools\MapAssetExtractor\MapAssetExtractor.csproj" ReferenceOutputAssembly="false" OutputItemType="MapAssetExtractorOutput" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
 		<PackageReference Include="gong-wpf-dragdrop" Version="4.0.0" />
@@ -53,6 +69,8 @@
 	<ItemGroup>
 		<EmbeddedResource Include="Addons\Templates\StaffTemplate.png" LogicalName="CradleToolkit.Addons.Templates.StaffTemplate.png" />
 		<EmbeddedResource Include="Addons\Templates\StaffTemplate.guide.png" LogicalName="CradleToolkit.Addons.Templates.StaffTemplate.guide.png" />
+		<EmbeddedResource Include="Map\Editor\Elements\lp-catalog.json" LogicalName="CradleToolkit.Map.Editor.Elements.lp-catalog.json" />
+		<EmbeddedResource Include="$(CradleLoaderDir)\AI\Defaults\*.cai" LogicalName="CradleToolkit.BuiltInBehaviors.%(Filename)%(Extension)" />
 	</ItemGroup>
 
 	<!--
@@ -63,7 +81,21 @@
 	<ItemGroup>
 		<Compile Include="$(CradleLoaderDir)\Localization\LocalizedString.cs" Link="Shared\LocalizedString.cs" />
 		<Compile Include="$(CradleLoaderDir)\Map\Authoring\CmapDocument.cs" Link="Map\Shared\CmapDocument.cs" />
+		<!-- 模组原件预览用的 .pxls 解析器，与 MapAssetExtractor 共用同一份源码（不引用那个 exe）。 -->
+		<Compile Include="Tools\MapAssetExtractor\PxlFile.cs" Link="Map\Editor\Elements\Pxl\PxlFile.cs" />
+		<Compile Include="Tools\MapAssetExtractor\BigEndianReader.cs" Link="Map\Editor\Elements\Pxl\BigEndianReader.cs" />
+		<Compile Include="$(CradleLoaderDir)\Map\Authoring\CmapcDocument.cs" Link="Map\Shared\CmapcDocument.cs" />
 		<Compile Include="$(CradleLoaderDir)\Map\Internal\MapFormat.cs" Link="Map\Shared\MapFormat.cs" />
+		<!-- 原版 TMAP → .cmap 转换器（地图编辑器的 "New from vanilla map"），源码在 CradleLoader/tools/AicTmapToCmap，那边按隐式 using 写，下面的 Using 补上。 -->
+		<Compile Include="$(CradleLoaderDir)\..\tools\AicTmapToCmap\TmapConverter.cs" Link="Map\Shared\AicTmapToCmap\TmapConverter.cs" />
+		<Compile Include="$(CradleLoaderDir)\..\tools\AicTmapToCmap\ChipCatalog.cs" Link="Map\Shared\AicTmapToCmap\ChipCatalog.cs" />
+		<Compile Include="$(CradleLoaderDir)\..\tools\AicTmapToCmap\BinaryReaderBE.cs" Link="Map\Shared\AicTmapToCmap\BinaryReaderBE.cs" />
+		<Compile Include="$(CradleLoaderDir)\..\tools\AicTmapToCmap\Diagnostics.cs" Link="Map\Shared\AicTmapToCmap\Diagnostics.cs" />
+		<Using Include="System" />
+		<Using Include="System.Collections.Generic" />
+		<Using Include="System.IO" />
+		<Using Include="System.Linq" />
+		<Using Include="System.Text" />
 		<Compile Include="$(CradleLoaderDir)\Particles\CEffectSyntax.cs" Link="Particles\Shared\CEffectSyntax.cs" />
 		<Compile Include="$(CradleLoaderDir)\Magic\Authoring\*.cs" LinkBase="Magic\Shared" />
 		<Compile Include="$(CradleLoaderDir)\Addons\Authoring\AddonFormat.cs" Link="Addons\Shared\AddonFormat.cs" />
@@ -92,7 +124,7 @@
     你原来的 Content Include="$(OutputPath)Nodify.dll" 经常拿不到文件。
   -->
 	<PropertyGroup>
-		<GetVsixSourceItemsDependsOn>$(GetVsixSourceItemsDependsOn);IncludePackageReferenceAssembliesInVsix</GetVsixSourceItemsDependsOn>
+		<GetVsixSourceItemsDependsOn>$(GetVsixSourceItemsDependsOn);IncludePackageReferenceAssembliesInVsix;IncludeMapAssetExtractorInVsix</GetVsixSourceItemsDependsOn>
 	</PropertyGroup>
 
 	<Target Name="IncludePackageReferenceAssembliesInVsix" DependsOnTargets="ResolveReferences">
@@ -132,6 +164,26 @@
                                  and '%(Filename)' != 'WindowsBase'
                                  and '%(Filename)' != 'System.Xaml'">
 				<VSIXSubPath>.</VSIXSubPath>
+			</VSIXSourceItem>
+		</ItemGroup>
+	</Target>
+
+	<!-- 提取程序的 exe、exe.config 和 dll 复制到 $(OutDir)MapAssetExtractor\。 -->
+	<Target Name="CopyMapAssetExtractor" AfterTargets="Build" Condition="'@(MapAssetExtractorOutput)' != ''">
+		<PropertyGroup>
+			<MapAssetExtractorOutDir>@(MapAssetExtractorOutput->'%(RootDir)%(Directory)')</MapAssetExtractorOutDir>
+		</PropertyGroup>
+		<ItemGroup>
+			<MapAssetExtractorFile Include="$(MapAssetExtractorOutDir)*.exe;$(MapAssetExtractorOutDir)*.exe.config;$(MapAssetExtractorOutDir)*.dll" />
+		</ItemGroup>
+		<Copy SourceFiles="@(MapAssetExtractorFile)" DestinationFolder="$(OutDir)MapAssetExtractor" SkipUnchangedFiles="true" />
+	</Target>
+
+	<!-- VSIX 里 MapAssetExtractor 子目录下的文件，来自 CopyMapAssetExtractor 复制出来的那一份。 -->
+	<Target Name="IncludeMapAssetExtractorInVsix" DependsOnTargets="CopyMapAssetExtractor" Condition="'@(MapAssetExtractorOutput)' != ''">
+		<ItemGroup>
+			<VSIXSourceItem Include="$(OutDir)MapAssetExtractor\*.exe;$(OutDir)MapAssetExtractor\*.exe.config;$(OutDir)MapAssetExtractor\*.dll">
+				<VSIXSubPath>MapAssetExtractor</VSIXSubPath>
 			</VSIXSourceItem>
 		</ItemGroup>
 	</Target>

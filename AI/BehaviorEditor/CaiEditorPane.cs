@@ -22,6 +22,11 @@ public sealed class CaiEditorPane : CradleDocumentPane
             ThreadHelper.ThrowIfNotOnUIThread();
             SaveThroughVs();
         };
+        control.OpenBehaviorRequested += path =>
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            VsShellUtilities.OpenDocument(ServiceProvider.GlobalProvider, path);
+        };
     }
 
     public override object Content => control;
@@ -35,6 +40,8 @@ public sealed class CaiEditorPane : CradleDocumentPane
     protected override bool IsDocumentDirty => control.IsDirty;
 
     protected override void LoadDocument(string path, bool isReload) => control.LoadFile(path);
+
+    protected override bool EditCommand(CradleEditCommand command, bool execute) => control.EditCommand(command, execute);
 
     protected override void SaveDocument(string path) => control.SaveFile(path);
 

@@ -203,34 +203,45 @@ internal static class MagicFileCoordinator
         return MagicCodeBehindContract.FallbackNamespace;
     }
 
+    // 挂不上（文件还没被项目系统收进项目）时，生成之后包里的 NestOutputs 会过一会儿再挂。
     private static void Nest(ProjectItem definitionItem, string childPath, bool generated)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        if (!File.Exists(childPath))
+        string? definitionPath = TryGetPath(definitionItem);
+        if (definitionPath == null || !File.Exists(childPath))
         {
             return;
         }
 
+        Solution? solution = SolutionOf(definitionItem);
         try
         {
-            ProjectItem child = FindChild(definitionItem, Path.GetFileName(childPath))
-                ?? definitionItem.ProjectItems.AddFromFile(childPath);
-
-
-            SetProperty(child, "DependentUpon", Path.GetFileName(TryGetPath(definitionItem)));
-
-            if (generated)
+            // 按路径找：SDK 风格项目里没挂上的文件在项目根下，不在定义文件的子项里。不在项目里的（刚建的 .cmagic.cs）加到项目里。
+            if (ProjectItemNesting.Find(solution, childPath) == null)
             {
-                // 生成物是纯样板：作者只需要看到自己写的 .cmagic.cs。
-                SetProperty(child, "AutoGen", true);
-                SetProperty(child, "DesignTime", true);
-                SetProperty(child, "Visible", false);
+                definitionItem.ContainingProject?.ProjectItems.AddFromFile(childPath);
             }
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine("CradleToolkit: failed to nest " + childPath + ": " + ex);
+            System.Diagnostics.Debug.WriteLine("CradleToolkit: failed to add " + childPath + " to the project: " + ex);
+        }
+
+        ProjectItemNesting.Nest(solution, definitionPath, childPath, generated);
+    }
+
+    private static Solution? SolutionOf(ProjectItem item)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+
+        try
+        {
+            return item.DTE.Solution;
+        }
+        catch
+        {
+            return null;
         }
     }
 
@@ -245,7 +256,7 @@ internal static class MagicFileCoordinator
 
         try
         {
-            ProjectItem? child = FindChild(definitionItem, Path.GetFileName(oldPath));
+            ProjectItem? child = ProjectItemNesting.Find(SolutionOf(definitionItem), oldPath) ?? FindChild(definitionItem, Path.GetFileName(oldPath));
             if (child != null)
             {
                 // 交给 DTE 改名：它会同时改磁盘文件和项目文件里的项，比我们自己搬文件再补项目项少一步失步。

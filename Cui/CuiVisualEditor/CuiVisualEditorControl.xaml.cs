@@ -1,4 +1,5 @@
 using CradleToolkit.Cui.Wire;
+using CradleToolkit.Editors;
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
 using System;
@@ -23,7 +24,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             InitializeComponent();
             ViewModel = new CuiVisualEditorViewModel();
             DataContext = ViewModel;
-            Loaded += (s, e) => Focus();
+            // 预览能拿到焦点就给预览（选中元素的键盘操作要预览有焦点），拿不到才给控件自己。
+            Loaded += (s, e) => { if (!PreviewRenderer.Focus()) Focus(); };
 
             // 换了选中的元素或行之后，下一次编辑另起一步撤销，不并进换选之前那一步。
             ViewModel.PropertyChanged += (s, e) =>
@@ -36,8 +38,14 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         private void ToolboxItem_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is Button btn && btn.Tag is ToolboxItem item && ViewModel.AddElement(item.Type, item.Preset) is string refused)
-                MessageBox.Show(refused, "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Information);
+            // 点工具箱按钮后焦点在按钮上，Del 等键到不了预览；加上元素后把焦点还给预览。
+            if (sender is Button btn && btn.Tag is ToolboxItem item)
+            {
+                if (ViewModel.AddElement(item.Type, item.Preset) is string refused)
+                    MessageBox.Show(refused, "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Information);
+                else
+                    PreviewRenderer.Focus();
+            }
         }
 
         // 皮肤选择：列出原版有的皮肤键（见 CuiSkinCatalog），点一个填进 Skin。
@@ -62,8 +70,21 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         private void Delete_Click(object sender, RoutedEventArgs e)
         {
-            ViewModel.DeleteElement(ViewModel.SelectedElement);
+            ViewModel.DeleteSelection();
         }
+
+        // Edit 菜单的命令。做完都把焦点还给预览，接着按键能用。
+        private void CutMenu_Click(object sender, RoutedEventArgs e)
+        {
+            if (CopySelectionToClipboard())
+                ViewModel.DeleteSelection();
+            PreviewRenderer.Focus();
+        }
+        private void CopyMenu_Click(object sender, RoutedEventArgs e) { CopySelectionToClipboard(); PreviewRenderer.Focus(); }
+        private void PasteMenu_Click(object sender, RoutedEventArgs e) { PasteFromClipboard(); PreviewRenderer.Focus(); }
+        private void DuplicateMenu_Click(object sender, RoutedEventArgs e) { ViewModel.DuplicateSelection(); PreviewRenderer.Focus(); }
+        private void DeleteMenu_Click(object sender, RoutedEventArgs e) { ViewModel.DeleteSelection(); PreviewRenderer.Focus(); }
+        private void SelectAllMenu_Click(object sender, RoutedEventArgs e) { ViewModel.SelectAll(); PreviewRenderer.Focus(); }
 
         /// <summary>
         /// 回调页的"创建"按钮，Tag 是回调种类（OnClick、OnChanged、OnChangedDelay、OnColorChanged、OnBuildCompleted）。
@@ -414,19 +435,131 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         private void UserControl_KeyDown(object sender, KeyEventArgs e)
         {
+            Key key = CradleKeys.Of(e);
             if (Keyboard.Modifiers == ModifierKeys.Control)
             {
-                if (e.Key == Key.Z)
+                if (key == Key.Z)
                 {
                     Undo();
                     e.Handled = true;
                 }
-                else if (e.Key == Key.Y)
+                else if (key == Key.Y)
                 {
                     Redo();
                     e.Handled = true;
                 }
+                else if (key == Key.D)
+                {
+                    // VS 没有给编辑器窗格的"复制一份"命令，Ctrl+D 只在这里处理。
+                    if (PreviewRenderer.IsKeyboardFocusWithin && ViewModel.HasSelection)
+                    {
+                        ViewModel.DuplicateSelection();
+                        e.Handled = true;
+                    }
+                }
+                else if (EditCommandOf(key) is CradleEditCommand command && EditCommand(command, false))
+                {
+                    EditCommand(command, true);
+                    e.Handled = true;
+                }
             }
+            else if (Keyboard.Modifiers == ModifierKeys.None && key == Key.Delete && EditCommand(CradleEditCommand.Delete, false))
+            {
+                EditCommand(CradleEditCommand.Delete, true);
+                e.Handled = true;
+            }
+        }
+
+        // Ctrl+字母对应的编辑命令（VS 里这些键先走 VS 的命令，到不了这里；VS 外面、或 VS 说不支持时才到）。
+        private static CradleEditCommand? EditCommandOf(Key key) => key switch
+        {
+            Key.C => CradleEditCommand.Copy,
+            Key.X => CradleEditCommand.Cut,
+            Key.V => CradleEditCommand.Paste,
+            Key.A => CradleEditCommand.SelectAll,
+            _ => null,
+        };
+
+        /// <summary>
+        /// VS 的编辑命令（Delete、Copy、Cut、Paste、SelectAll）。焦点在连接图里时只管删手动连线；
+        /// 焦点在预览里时对选中的元素做；其它情况返回 false，交给 WPF。
+        /// </summary>
+        public bool EditCommand(CradleEditCommand command, bool execute)
+        {
+            if (NavigationView.IsKeyboardFocusWithin)
+            {
+                if (command != CradleEditCommand.Delete || ViewModel.Navigation.SelectedLink == null)
+                    return false;
+                if (execute) ViewModel.Navigation.RemoveSelectedLink();
+                return true;
+            }
+
+            if (!PreviewRenderer.IsKeyboardFocusWithin)
+                return false;
+
+            switch (command)
+            {
+                case CradleEditCommand.Delete:
+                    if (!ViewModel.HasSelection) return false;
+                    if (execute) ViewModel.DeleteSelection();
+                    return true;
+                case CradleEditCommand.Copy:
+                    if (!ViewModel.HasSelection) return false;
+                    if (execute) CopySelectionToClipboard();
+                    return true;
+                case CradleEditCommand.Cut:
+                    if (!ViewModel.HasSelection) return false;
+                    if (execute && CopySelectionToClipboard()) ViewModel.DeleteSelection();
+                    return true;
+                case CradleEditCommand.Paste:
+                    if (!CuiVisualEditorViewModel.LooksLikeCuiClipboard(ClipboardText())) return false;
+                    if (execute) PasteFromClipboard();
+                    return true;
+                case CradleEditCommand.SelectAll:
+                    if (execute) ViewModel.SelectAll();
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        // 选中的元素写进系统剪贴板（XML 文本）。写不进去时提示，返回 false（剪切就不删）。
+        private bool CopySelectionToClipboard()
+        {
+            if (ViewModel.CopySelection() is not string xml)
+                return false;
+            try
+            {
+                Clipboard.SetText(xml);
+                return true;
+            }
+            catch (System.Runtime.InteropServices.ExternalException)
+            {
+                MessageBox.Show("The clipboard is busy (another program is using it). Try again.", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Information);
+                return false;
+            }
+        }
+
+        // 剪贴板里的文本；没有文本或读不了时为 null。
+        private static string? ClipboardText()
+        {
+            try
+            {
+                return Clipboard.ContainsText() ? Clipboard.GetText() : null;
+            }
+            catch (System.Runtime.InteropServices.ExternalException)
+            {
+                return null;
+            }
+        }
+
+        // 粘贴剪贴板里的 XML 元素；不行时弹出原因。
+        private void PasteFromClipboard()
+        {
+            string? text = ClipboardText();
+            string? error = text is null ? "The clipboard has no CUI elements to paste." : ViewModel.PasteXml(text);
+            if (error != null)
+                MessageBox.Show(error, "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         private void ApplySource_Click(object sender, RoutedEventArgs e)
@@ -442,7 +575,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         private void PreviewRenderer_ElementSelected(object sender, CuiElement element)
         {
-            ViewModel.SelectedElement = element;
+            ViewModel.SelectElements(new[] { element });
         }
 
         // 预览里拖动、改尺寸：开始拖的时候存一步撤销；拖动中每一步只改元素本身（预览自己重画），
@@ -451,12 +584,29 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         private void PreviewRenderer_EditCompleted(object sender, EventArgs e) => ViewModel.MarkDirty();
 
-        // 方向键微调：预览拿着焦点时按的，只对选中的画布元素有效。成组的整组一起挪，按住 Ctrl 只挪选中的这一个。
+        // 方向键微调：预览拿着焦点时按的，选中的画布元素一起挪（成组的整组一起挪）。按住 Ctrl 只挪选中的这一个。
         private void PreviewRenderer_NudgeRequested(object sender, Vector move)
         {
-            if (ViewModel.SelectedElement != null)
-                ViewModel.Nudge(ViewModel.SelectedElement, move, single: (Keyboard.Modifiers & ModifierKeys.Control) != 0);
+            ViewModel.NudgeSelection(move, single: (Keyboard.Modifiers & ModifierKeys.Control) != 0);
         }
+
+        // 预览框选松手：按住 Ctrl 框的加进现有选择，否则换掉。
+        private void PreviewRenderer_SelectionRequested(object sender, CuiSelectionRequestEventArgs e)
+        {
+            if (e.Additive)
+                ViewModel.AddToSelection(e.Elements);
+            else
+                ViewModel.SelectElements(e.Elements);
+        }
+
+        // Ctrl+点元素：加选或取消选。
+        private void PreviewRenderer_SelectionToggleRequested(object sender, CuiElement element) => ViewModel.ToggleSelection(element);
+
+        // 流式里方向键挪选中的元素。
+        private void PreviewRenderer_FlowMoveRequested(object sender, CuiFlowMove move) => ViewModel.MoveSelectionInFlow(move);
+
+        // Tab / Shift+Tab：选下一个 / 上一个元素。
+        private void PreviewRenderer_SelectNextRequested(object sender, int step) => ViewModel.SelectNext(step);
 
         // 预览四周的留白：平时左右 44（左边放行把手）、上下 20；有元素画到窗口外面时加大，滚动条能滚到它们，左边、上边超出去的也看得见。
         private const double PreviewMarginX = 44, PreviewMarginY = 20;

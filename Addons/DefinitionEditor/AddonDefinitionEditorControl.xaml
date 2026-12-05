@@ -877,6 +877,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBox x:Name="TriggerRecorder" Style="{StaticResource Box}" IsReadOnly="True" IsReadOnlyCaretVisible="False" Cursor="Hand"
+                                             InputMethod.IsInputMethodEnabled="False"
                                              Text="{Binding TriggerBoxText, Mode=OneWay}" ToolTip="Click, hold the keys together, then let go"
                                              PreviewMouseLeftButtonDown="OnTriggerRecorderMouseDown" PreviewKeyDown="OnTriggerRecorderKeyDown"
                                              PreviewKeyUp="OnTriggerRecorderKeyUp" LostKeyboardFocus="OnTriggerRecorderLostFocus"/>

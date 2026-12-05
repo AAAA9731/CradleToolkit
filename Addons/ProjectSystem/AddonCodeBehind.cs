@@ -276,8 +276,8 @@ internal static class AddonCodeBehind
         return File.Exists(codeBehindPath) ? File.ReadAllText(codeBehindPath) : null;
     }
 
-    /// <summary>VS 里开着的这个文件的文本缓冲；没开着时为 null。</summary>
-    private static TextDocument? OpenBuffer(string path)
+    /// <summary>VS 里开着的这个文件的文本缓冲；没开着时为 null。地图的 C# 事件文件（MapCodeBehind）也用。</summary>
+    internal static TextDocument? OpenBuffer(string path)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         try
@@ -303,14 +303,14 @@ internal static class AddonCodeBehind
         return null;
     }
 
-    private static string ReadBuffer(TextDocument buffer)
+    internal static string ReadBuffer(TextDocument buffer)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         return buffer.StartPoint.CreateEditPoint().GetText(buffer.EndPoint);
     }
 
     /// <summary>在缓冲区 <paramref name="index"/>（按 <paramref name="text"/> 的下标）处插入；按行号和行内位置定位，和换行写法无关。</summary>
-    private static void InsertIntoBuffer(TextDocument buffer, string text, int index, string insertion)
+    internal static void InsertIntoBuffer(TextDocument buffer, string text, int index, string insertion)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         int line = 1;

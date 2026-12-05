@@ -398,6 +398,12 @@
             <MenuItem Header="Edit" Style="{StaticResource CuiTopLevelMenuItemStyle}">
                 <MenuItem Header="Undo" Command="{Binding UndoCommand}" InputGestureText="Ctrl+Z" Style="{StaticResource CuiSubmenuItemStyle}"/>
                 <MenuItem Header="Redo" Command="{Binding RedoCommand}" InputGestureText="Ctrl+Y" Style="{StaticResource CuiSubmenuItemStyle}"/>
+                <MenuItem Header="Cut" Click="CutMenu_Click" InputGestureText="Ctrl+X" IsEnabled="{Binding HasSelection}" Style="{StaticResource CuiSubmenuItemStyle}"/>
+                <MenuItem Header="Copy" Click="CopyMenu_Click" InputGestureText="Ctrl+C" IsEnabled="{Binding HasSelection}" Style="{StaticResource CuiSubmenuItemStyle}"/>
+                <MenuItem Header="Paste" Click="PasteMenu_Click" InputGestureText="Ctrl+V" Style="{StaticResource CuiSubmenuItemStyle}"/>
+                <MenuItem Header="Duplicate" Click="DuplicateMenu_Click" InputGestureText="Ctrl+D" IsEnabled="{Binding HasSelection}" Style="{StaticResource CuiSubmenuItemStyle}"/>
+                <MenuItem Header="Delete" Click="DeleteMenu_Click" InputGestureText="Del" IsEnabled="{Binding HasSelection}" Style="{StaticResource CuiSubmenuItemStyle}"/>
+                <MenuItem Header="Select All" Click="SelectAllMenu_Click" InputGestureText="Ctrl+A" Style="{StaticResource CuiSubmenuItemStyle}"/>
             </MenuItem>
             <MenuItem Header="Run" Style="{StaticResource CuiTopLevelMenuItemStyle}">
                 <MenuItem Header="Apply source changes" Click="ApplySource_Click" Style="{StaticResource CuiSubmenuItemStyle}"/>
@@ -486,7 +492,7 @@
                     </ScrollViewer.Style>
                     <Canvas x:Name="PreviewCanvas" Width="{Binding RootElement.Width}" Height="{Binding RootElement.Height}"
                             Background="{StaticResource PreviewCanvasBackgroundBrush}" ClipToBounds="False" Margin="44,20,44,20">
-                        <local:CuiPreviewRenderer Canvas.Left="0" Canvas.Top="0"
+                        <local:CuiPreviewRenderer x:Name="PreviewRenderer" Canvas.Left="0" Canvas.Top="0"
                                                    Element="{Binding RootElement}"
                                                    SelectedElement="{Binding SelectedElement}"
                                                    SourceFilePath="{Binding FilePath}"
@@ -494,6 +500,10 @@
                                                    EditStarting="PreviewRenderer_EditStarting"
                                                    EditCompleted="PreviewRenderer_EditCompleted"
                                                    NudgeRequested="PreviewRenderer_NudgeRequested"
+                                                   SelectionRequested="PreviewRenderer_SelectionRequested"
+                                                   SelectionToggleRequested="PreviewRenderer_SelectionToggleRequested"
+                                                   FlowMoveRequested="PreviewRenderer_FlowMoveRequested"
+                                                   SelectNextRequested="PreviewRenderer_SelectNextRequested"
                                                    ExtentChanged="PreviewRenderer_ExtentChanged"/>
 
                         <!-- Left: per-line drag/select handles。竖直位置由 LineHandleItemStyle 里
@@ -553,7 +563,7 @@
                         </ItemsControl>
                     </Canvas>
                 </ScrollViewer>
-                <local:CuiNavigationView DataContext="{Binding Navigation}"
+                <local:CuiNavigationView x:Name="NavigationView" DataContext="{Binding Navigation}"
                                          Visibility="{Binding DataContext.IsNavigationMode, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}, Converter={StaticResource boolToVisConverter}}"/>
                 </Grid>
             </DockPanel>
@@ -570,6 +580,8 @@
                 </Border>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10,8,10,12">
+                        <TextBlock Text="{Binding SelectionSummary}" Style="{StaticResource EmptyStateHint}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Visibility="{Binding HasMultipleSelection, Converter={StaticResource boolToVisConverter}}"/>
                         <StackPanel Visibility="{Binding SelectedLine, Converter={StaticResource typeColorConverter}, ConverterParameter=NotNullVisible}">
                             <TextBlock Text="Row style" Style="{StaticResource SectionHeading}"/>
                             <DockPanel Margin="0,0,0,6">
@@ -1273,7 +1285,7 @@
                                            Style="{StaticResource EmptyStateHint}" FontSize="10" Margin="0,8,0,0"/>
                             </StackPanel>
 
-                            <Button HorizontalContentAlignment="Left" Margin="0,18,0,0" Click="Delete_Click"
+                            <Button HorizontalContentAlignment="Left" Margin="0,18,0,0" Click="Delete_Click" ToolTip="Delete the selected elements (Del, with the preview focused)"
                                     Style="{StaticResource DestructiveButton}"
                                     Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=CanDelete}">
                                 <StackPanel Orientation="Horizontal">

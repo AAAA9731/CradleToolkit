@@ -149,6 +149,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 value.IsSelected = true;
                 SelectedLine = null;
             }
+            if (!_replacingSelection)
+                ResetSelectionTo(value);
             NotifyCanvasState();
         }
 

@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using CradleToolkit.Addons.ProjectSystem;
+using CradleToolkit.Editors;
 using CradleToolkit.Cui.CuiVisualEditor;
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
@@ -117,7 +118,7 @@ public partial class AddonDefinitionEditorControl : UserControl
     private void OnTriggerRecorderKeyDown(object sender, KeyEventArgs e)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
-        Key key = e.Key == Key.System ? e.SystemKey : e.Key;
+        Key key = CradleKeys.Of(e);
         if (!ViewModel.IsRecordingTrigger)
         {
             // 其它键照常处理（Tab 切焦点），只有 Enter 和空格开始录。
@@ -154,7 +155,7 @@ public partial class AddonDefinitionEditorControl : UserControl
             return;
         }
 
-        Key key = e.Key == Key.System ? e.SystemKey : e.Key;
+        Key key = CradleKeys.Of(e);
         string? name = AddonKeyRecorder.FromWpfKey(key);
         if (name != null)
         {

@@ -3,112 +3,626 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:nodify="https://miroiu.github.io/nodify"
              xmlns:local="clr-namespace:CradleToolkit.AI.BehaviorEditor"
-             xmlns:vsshell="clr-namespace:Microsoft.VisualStudio.Shell;assembly=Microsoft.VisualStudio.Shell.15.0"
-             Background="{DynamicResource {x:Static vsshell:VsBrushes.WindowKey}}"
-             Foreground="{DynamicResource {x:Static vsshell:VsBrushes.WindowTextKey}}">
+             xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
+             x:Name="Root"
+             Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}"
+             Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
+             PreviewKeyDown="Root_PreviewKeyDown">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/CradleToolkit;component/Lang/ClangEditorTheme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <SolidColorBrush x:Key="CaiErrorBrush" Color="#E5534B"/>
+            <SolidColorBrush x:Key="CaiAcceptBrush" Color="#3FB950"/>
+            <SolidColorBrush x:Key="CaiWarnBrush" Color="#D9A43A"/>
+            <SolidColorBrush x:Key="CaiAccentBrush" Color="#4FA3E0"/>
+            <SolidColorBrush x:Key="CaiCompositeBrush" Color="#4F8FD6"/>
+            <SolidColorBrush x:Key="CaiDecoratorBrush" Color="#9B6FD0"/>
+            <SolidColorBrush x:Key="CaiActionBrush" Color="#3FA36B"/>
+            <SolidColorBrush x:Key="CaiConditionBrush" Color="#D9A43A"/>
+            <SolidColorBrush x:Key="CaiSubTreeBrush" Color="#3AA6A6"/>
+            <SolidColorBrush x:Key="CaiUnknownBrush" Color="#E5534B"/>
+
+            <!-- 节点：固定 200x64。Tag="cai-node" 供代码后置做命中测试。 -->
+            <DataTemplate x:Key="CaiNodeTemplate" DataType="{x:Type local:CaiNodeViewModel}">
+                <Grid Tag="cai-node" Width="200" Height="64" Background="Transparent"
+                      ContextMenuOpening="NodeGrid_ContextMenuOpening">
+                    <Grid.ContextMenu>
+                        <ContextMenu/>
+                    </Grid.ContextMenu>
+
+                    <Border CornerRadius="6" BorderThickness="1.5"
+                            Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowContentGridBrushKey}}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="BorderBrush" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsDetached}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource CaiWarnBrush}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding HasError}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource CaiErrorBrush}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding DropMarker}" Value="Child">
+                                        <Setter Property="BorderBrush" Value="{StaticResource CaiAcceptBrush}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding DropMarker}" Value="Rejected">
+                                        <Setter Property="BorderBrush" Value="{StaticResource CaiErrorBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                    </Border>
+
+                    <!-- 左侧色条表示种类。 -->
+                    <Border CornerRadius="6,0,0,6" Width="6" HorizontalAlignment="Left">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{StaticResource CaiUnknownBrush}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding KindName}" Value="Composite">
+                                        <Setter Property="Background" Value="{StaticResource CaiCompositeBrush}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding KindName}" Value="Decorator">
+                                        <Setter Property="Background" Value="{StaticResource CaiDecoratorBrush}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding KindName}" Value="Action">
+                                        <Setter Property="Background" Value="{StaticResource CaiActionBrush}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding KindName}" Value="Condition">
+                                        <Setter Property="Background" Value="{StaticResource CaiConditionBrush}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding KindName}" Value="SubTree">
+                                        <Setter Property="Background" Value="{StaticResource CaiSubTreeBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                    </Border>
+
+                    <Grid Margin="14,6,10,5">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
+                                   TextTrimming="CharacterEllipsis" Margin="20,0,28,0"/>
+                        <TextBlock Grid.Row="1" Text="{Binding Subtitle}" FontSize="11" Opacity="0.75" Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
+                                   TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+                        <TextBlock Grid.Row="2" Text="{Binding PortSummary}" FontSize="10.5" Opacity="0.8" Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
+                                   FontFamily="Consolas" TextTrimming="CharacterEllipsis" VerticalAlignment="Bottom"/>
+                    </Grid>
+
+                    <!-- 兄弟序号，从左到右。根没有序号。 -->
+                    <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,6,0,0"
+                            Width="16" Height="16" CornerRadius="8" Background="#66808080">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IndexText}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding IndexText}" FontSize="10" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White"/>
+                    </Border>
+
+                    <!-- 错误（红）和警告（黄）标记，悬停显示原因。 -->
+                    <Border x:Name="Marker" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,8,0"
+                            Width="16" Height="16" CornerRadius="8">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Setter Property="Background" Value="{StaticResource CaiWarnBrush}"/>
+                                <Setter Property="ToolTip" Value="{Binding WarningText}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasWarning}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding HasError}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                        <Setter Property="Background" Value="{StaticResource CaiErrorBrush}"/>
+                                        <Setter Property="ToolTip" Value="{Binding ErrorText}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="!" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" Foreground="White"/>
+                    </Border>
+
+                    <!-- 折叠的子树：显示隐藏的子孙数。点下方输出点展开。 -->
+                    <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,6"
+                            CornerRadius="4" Padding="4,0" Background="{StaticResource CaiAccentBrush}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsCollapsed}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding HiddenCount, StringFormat='+{0}'}" FontSize="10" Foreground="White"/>
+                    </Border>
+
+                    <!-- 上边中心的输入点。根没有。 -->
+                    <Ellipse Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-5,0,0"
+                             StrokeThickness="1.5"
+                             Fill="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowContentGridBrushKey}}"
+                             Stroke="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasInput}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+
+                    <!-- 下边中心的输出点。只有组合和装饰节点有；有子节点时实心。点一下折叠或展开。 -->
+                    <Ellipse Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,-5"
+                             StrokeThickness="1.5" Cursor="Hand"
+                             Tag="cai-output"
+                             Stroke="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowContentGridBrushKey}}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasOutput}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding OutputFilled}" Value="True">
+                                        <Setter Property="Fill" Value="{StaticResource CaiAccentBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+
+                    <!-- 拖放插入位置：左边或右边的竖条。 -->
+                    <Rectangle Width="4" HorizontalAlignment="Left" Margin="-8,8,0,8" RadiusX="2" RadiusY="2"
+                               Fill="{StaticResource CaiAcceptBrush}">
+                        <Rectangle.Style>
+                            <Style TargetType="Rectangle">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding DropMarker}" Value="Before">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Rectangle.Style>
+                    </Rectangle>
+                    <Rectangle Width="4" HorizontalAlignment="Right" Margin="0,8,-8,8" RadiusX="2" RadiusY="2"
+                               Fill="{StaticResource CaiAcceptBrush}">
+                        <Rectangle.Style>
+                            <Style TargetType="Rectangle">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding DropMarker}" Value="After">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Rectangle.Style>
+                    </Rectangle>
+                </Grid>
+            </DataTemplate>
+
+            <!-- 检查器里的一个端口。文本在失去焦点或按 Enter 时提交；下拉和勾选立即提交。 -->
+            <DataTemplate x:Key="CaiPortRowTemplate" DataType="{x:Type local:CaiPortRowViewModel}">
+                <StackPanel Margin="0,0,0,10">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,3">
+                        <TextBlock FontSize="11.5" Text="{Binding Name, Mode=OneWay}"/>
+                        <TextBlock FontSize="11.5" Text="*" Foreground="{StaticResource CaiErrorBrush}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsRequired}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock FontSize="11.5" Opacity="0.7" Text="{Binding TypeName, StringFormat=' ({0})'}"/>
+                        <TextBlock FontSize="11.5" Text="not in catalog" Foreground="{StaticResource CaiWarnBrush}" Margin="6,0,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsKnown}" Value="False">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding Description}" TextWrapping="Wrap" FontSize="10.5" Opacity="0.7" Margin="0,0,0,3">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Description}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{Binding RangeHint}" FontSize="10.5" Opacity="0.7" Foreground="{StaticResource CaiWarnBrush}" Margin="0,0,0,3">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding RangeHint}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBox Text="{Binding Text, UpdateSourceTrigger=Explicit}" FontFamily="Consolas"
+                             KeyDown="PortText_KeyDown" LostFocus="PortText_LostFocus">
+                        <TextBox.Style>
+                            <Style TargetType="TextBox" BasedOn="{StaticResource ClangTextBoxStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsText}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBox.Style>
+                    </TextBox>
+
+                    <CheckBox Content="true / false" IsChecked="{Binding BoolValue}">
+                        <CheckBox.Style>
+                            <Style TargetType="CheckBox">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsBoolean}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </CheckBox.Style>
+                    </CheckBox>
+
+                    <ComboBox ItemsSource="{Binding BehaviorOptions}" SelectionChanged="BehaviorPick_SelectionChanged"
+                              ToolTip="Pick a behavior from this project or the built-in ones. Type an id above for a behavior from another mod.">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel LastChildFill="False">
+                                    <TextBlock Text="{Binding Source}" Opacity="0.6" DockPanel.Dock="Right" Margin="12,0,0,0"/>
+                                    <TextBlock Text="{Binding Id}" FontFamily="Consolas"/>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                        <ComboBox.Style>
+                            <Style TargetType="ComboBox" BasedOn="{StaticResource ClangComboBoxStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsBehaviorRef}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ComboBox.Style>
+                    </ComboBox>
+
+                    <ComboBox ItemsSource="{Binding EnumOptions}" SelectedItem="{Binding EnumValue}">
+                        <ComboBox.Style>
+                            <Style TargetType="ComboBox" BasedOn="{StaticResource ClangComboBoxStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsEnum}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ComboBox.Style>
+                    </ComboBox>
+
+                    <DockPanel Margin="0,4,0,0" LastChildFill="True">
+                        <Button DockPanel.Dock="Right" Content="Remove" Margin="6,0,0,0" Click="PortRemove_Click"
+                                >
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource ClangToolbarButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsKnown}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <ComboBox ItemsSource="{Binding BindOptions}" SelectedItem="{Binding BindChoice}"
+                                  ToolTip="Bind this port to a behavior attribute">
+                            <ComboBox.Style>
+                                <Style TargetType="ComboBox" BasedOn="{StaticResource ClangComboBoxStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsBindable}" Value="False">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ComboBox.Style>
+                        </ComboBox>
+                    </DockPanel>
+
+                    <TextBlock Text="{Binding Error}" Foreground="{StaticResource CaiErrorBrush}" FontSize="11"
+                               TextWrapping="Wrap" Margin="0,2,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Error}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </DataTemplate>
+
+            <!-- 行为属性表的一行：key、类型、默认值、说明。 -->
+            <DataTemplate x:Key="CaiAttributeRowTemplate" DataType="{x:Type local:CaiAttributeRowViewModel}">
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="84"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBox Grid.Column="0" Text="{Binding Key, UpdateSourceTrigger=Explicit}" LostFocus="AttributeText_LostFocus"
+                             Style="{StaticResource ClangTextBoxStyle}" ToolTip="Key"/>
+                    <ComboBox Grid.Column="1" ItemsSource="{x:Static local:CaiAttributeRowViewModel.TypeNames}"
+                              SelectedItem="{Binding TypeName, Mode=OneWay}" DropDownClosed="AttributeType_DropDownClosed"
+                              Style="{StaticResource ClangComboBoxStyle}"/>
+                    <Button Grid.Column="2" Content="x" Margin="4,0,0,0" Click="AttributeRemove_Click"
+                            Style="{StaticResource ClangToolbarButtonStyle}" ToolTip="Remove attribute"/>
+                    <TextBox Grid.Row="1" Grid.ColumnSpan="2" Margin="0,4,0,0" FontFamily="Consolas"
+                             Text="{Binding DefaultText, UpdateSourceTrigger=Explicit}" LostFocus="AttributeText_LostFocus"
+                             Style="{StaticResource ClangTextBoxStyle}" ToolTip="Default value"/>
+                    <TextBox Grid.Row="2" Grid.ColumnSpan="3" Margin="0,4,0,0"
+                             Text="{Binding Description, UpdateSourceTrigger=Explicit}" LostFocus="AttributeText_LostFocus"
+                             Style="{StaticResource ClangTextBoxStyle}" ToolTip="Description"/>
+                </Grid>
+            </DataTemplate>
+
+            <Style x:Key="CaiCardHeader" TargetType="TextBlock" BasedOn="{StaticResource ClangTextStyle}">
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Margin" Value="0,14,0,6"/>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
-            <RowDefinition Height="120"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <ToolBar Grid.Row="0">
-            <Button Content="Add" Click="AddNode_Click"/>
-            <Button Content="Detach" Click="DetachNode_Click"/>
-            <Button Content="Delete branch" Click="DeleteNode_Click"/>
-            <Separator/>
-            <Button Content="Child ↑" Click="MoveUp_Click"/>
-            <Button Content="Child ↓" Click="MoveDown_Click"/>
-            <Button Content="Auto layout" Click="AutoLayout_Click"/>
-            <Separator/>
-            <Button Content="Undo" Click="Undo_Click"/>
-            <Button Content="Redo" Click="Redo_Click"/>
-            <Button Content="Save" Click="Save_Click"/>
-            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="Drag output → input to parent a node."/>
-        </ToolBar>
+
+        <!-- 工具栏 -->
+        <DockPanel Grid.Row="0" Margin="4,2">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                <Button Content="Undo" Style="{StaticResource ClangToolbarButtonStyle}" Click="Undo_Click" ToolTip="Ctrl+Z"/>
+                <Button Content="Redo" Style="{StaticResource ClangToolbarButtonStyle}" Click="Redo_Click" ToolTip="Ctrl+Y"/>
+                <Rectangle Width="1" Margin="6,4" Fill="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}"/>
+                <Button Content="Fit to view" Style="{StaticResource ClangToolbarButtonStyle}" Click="Fit_Click" ToolTip="Ctrl+0"/>
+                <Button Content="Expand all" Style="{StaticResource ClangToolbarButtonStyle}" Click="ExpandAll_Click"/>
+                <Button Content="Collapse all" Style="{StaticResource ClangToolbarButtonStyle}" Click="CollapseAll_Click"/>
+            </StackPanel>
+            <Button DockPanel.Dock="Right" Content="Save" Style="{StaticResource ClangToolbarButtonStyle}" Click="Save_Click"
+                    IsEnabled="{Binding CanSave}" ToolTip="{Binding SaveBlockedReason}"/>
+            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Opacity="0.7" TextTrimming="CharacterEllipsis"
+                       Text="Drag a node to move it. Shift+drag a node or drop from the palette: centre adds a last child, edge inserts beside. Drag from a node's bottom output point to add or attach a child; double-click empty canvas to add a node."/>
+        </DockPanel>
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="190"/>
+                <ColumnDefinition Width="208"/>
                 <ColumnDefinition Width="5"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="5"/>
-                <ColumnDefinition Width="280"/>
+                <ColumnDefinition Width="300"/>
             </Grid.ColumnDefinitions>
 
-            <DockPanel Grid.Column="0" Margin="6">
-                <TextBlock DockPanel.Dock="Top" FontWeight="Bold" Text="Node catalog" Margin="0,0,0,6"/>
-                <TextBox DockPanel.Dock="Top" x:Name="SearchBox" TextChanged="SearchBox_TextChanged" Margin="0,0,0,6"/>
-                <ListBox x:Name="CatalogList" ItemsSource="{Binding Catalog}" DisplayMemberPath="DisplayName" MouseDoubleClick="CatalogList_MouseDoubleClick"/>
+            <!-- 节点目录，按种类分组 -->
+            <DockPanel Grid.Column="0" Margin="6,0,4,0">
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource CaiCardHeader}" Text="Node palette" Margin="0,4,0,4"/>
+                <TextBox DockPanel.Dock="Top" Style="{StaticResource ClangTextBoxStyle}" Margin="0,0,0,6"
+                         TextChanged="PaletteSearch_TextChanged" ToolTip="Search by name or type"/>
+                <ListBox x:Name="PaletteList" ItemsSource="{Binding Palette}"
+                         BorderThickness="0" Background="Transparent"
+                         Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
+                         PreviewMouseLeftButtonDown="Palette_PreviewMouseLeftButtonDown"
+                         PreviewMouseMove="Palette_PreviewMouseMove"
+                         MouseDoubleClick="Palette_MouseDoubleClick">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.HeaderTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,8,0,2" Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
+                                </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                        </GroupStyle>
+                    </ListBox.GroupStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type local:CaiPaletteItem}">
+                            <StackPanel Margin="2,3" ToolTip="{Binding Tooltip}">
+                                <TextBlock Text="{Binding DisplayName}" Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
+                                <TextBlock Text="{Binding SecondLine}" FontSize="10" Opacity="0.65"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
             </DockPanel>
             <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch"/>
 
-            <nodify:NodifyEditor x:Name="Editor" Grid.Column="2"
-                                 ItemsSource="{Binding Nodes}"
-                                 Connections="{Binding Connections}"
-                                 PendingConnection="{Binding PendingConnection}">
-                <nodify:NodifyEditor.PendingConnectionTemplate>
-                    <DataTemplate DataType="{x:Type local:CaiPendingConnection}">
-                        <nodify:PendingConnection StartedCommand="{Binding StartCommand}"
-                                                  CompletedCommand="{Binding FinishCommand}"
-                                                  AllowOnlyConnectors="True" EnablePreview="True"/>
-                    </DataTemplate>
-                </nodify:NodifyEditor.PendingConnectionTemplate>
-                <nodify:NodifyEditor.ItemTemplate>
-                    <DataTemplate DataType="{x:Type local:CaiNodeViewModel}">
-                        <nodify:Node Header="{Binding Title}" Input="{Binding Inputs}" Output="{Binding Outputs}"
-                                     MouseLeftButtonDown="Node_MouseLeftButtonDown">
-                            <nodify:Node.InputConnectorTemplate>
-                                <DataTemplate DataType="{x:Type local:CaiConnectorViewModel}">
-                                    <nodify:NodeInput Header="Parent" IsConnected="{Binding IsConnected}"
-                                                      Anchor="{Binding Anchor, Mode=OneWayToSource}"/>
-                                </DataTemplate>
-                            </nodify:Node.InputConnectorTemplate>
-                            <nodify:Node.OutputConnectorTemplate>
-                                <DataTemplate DataType="{x:Type local:CaiConnectorViewModel}">
-                                    <nodify:NodeOutput Header="Children" IsConnected="{Binding IsConnected}"
-                                                       Anchor="{Binding Anchor, Mode=OneWayToSource}"/>
-                                </DataTemplate>
-                            </nodify:Node.OutputConnectorTemplate>
-                            <TextBlock Margin="8" Text="{Binding Model.Id}"/>
-                        </nodify:Node>
-                    </DataTemplate>
-                </nodify:NodifyEditor.ItemTemplate>
-                <nodify:NodifyEditor.ConnectionTemplate>
-                    <DataTemplate DataType="{x:Type local:CaiConnectionViewModel}">
-                        <nodify:LineConnection Source="{Binding Source.Anchor}" Target="{Binding Target.Anchor}"
-                                               Stroke="#FF4FA3D1" StrokeThickness="2"/>
-                    </DataTemplate>
-                </nodify:NodifyEditor.ConnectionTemplate>
-                <nodify:NodifyEditor.ItemContainerStyle>
-                    <Style TargetType="{x:Type nodify:ItemContainer}">
-                        <Setter Property="Location" Value="{Binding Location, Mode=TwoWay}"/>
-                    </Style>
-                </nodify:NodifyEditor.ItemContainerStyle>
-            </nodify:NodifyEditor>
+            <!-- 画布：Nodify 负责平移、缩放、选择和连线。节点位置由 CaiEditorControl.xaml.cs 拖动，Shift+拖动是改挂。 -->
+            <Grid Grid.Column="2">
+                <nodify:NodifyEditor x:Name="Editor" InputMethod.IsInputMethodEnabled="False"
+                                     ItemsSource="{Binding Nodes}"
+                                     Connections="{Binding Connections}"
+                                     SelectedItems="{Binding SelectedNodes}"
+                                     ItemTemplate="{StaticResource CaiNodeTemplate}"
+                                     AllowDrop="True"
+                                     Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}"
+                                     PreviewMouseLeftButtonDown="Editor_PreviewMouseLeftButtonDown"
+                                     PreviewMouseMove="Editor_PreviewMouseMove"
+                                     PreviewMouseLeftButtonUp="Editor_PreviewMouseLeftButtonUp"
+                                     LostMouseCapture="Editor_LostMouseCapture"
+                                     DragOver="Editor_DragOver"
+                                     DragLeave="Editor_DragLeave"
+                                     Drop="Editor_Drop"
+                                     MouseDoubleClick="Editor_MouseDoubleClick"
+                                     ContextMenuOpening="Editor_ContextMenuOpening">
+                    <nodify:NodifyEditor.ConnectionTemplate>
+                        <DataTemplate DataType="{x:Type local:CaiConnectionViewModel}">
+                            <!-- 父节点底边中心到子节点顶边中心的直角折线，末端箭头朝下。 -->
+                            <nodify:StepConnection Source="{Binding Source}" Target="{Binding Target}"
+                                                   SourcePosition="Bottom" TargetPosition="Top"
+                                                   SourceOrientation="Vertical" TargetOrientation="Vertical"
+                                                   ArrowEnds="End" ArrowShape="Arrowhead" Spacing="0"
+                                                   Stroke="#FF4FA3D1" StrokeThickness="2"/>
+                        </DataTemplate>
+                    </nodify:NodifyEditor.ConnectionTemplate>
+                    <nodify:NodifyEditor.ItemContainerStyle>
+                        <Style TargetType="{x:Type nodify:ItemContainer}">
+                            <Setter Property="Location" Value="{Binding Location, Mode=OneWay}"/>
+                            <Setter Property="IsDraggable" Value="False"/>
+                        </Style>
+                    </nodify:NodifyEditor.ItemContainerStyle>
+                    <nodify:NodifyEditor.ContextMenu>
+                        <ContextMenu/>
+                    </nodify:NodifyEditor.ContextMenu>
+                </nodify:NodifyEditor>
+                <Path x:Name="WirePath" IsHitTestVisible="False" Stroke="#FF4FA3D1" StrokeThickness="2"
+                      HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed"/>
+                <Popup x:Name="PickerPopup" PlacementTarget="{Binding ElementName=Editor}" Placement="Relative"
+                       StaysOpen="False" Closed="PickerPopup_Closed">
+                    <local:CaiNodePicker x:Name="Picker" Chosen="Picker_Chosen" Cancelled="Picker_Cancelled"/>
+                </Popup>
+
+                <nodify:Minimap HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8"
+                                Width="180" Height="120" Opacity="0.9"
+                                ItemsSource="{Binding Nodes}"
+                                ItemsExtent="{Binding ItemsExtent, ElementName=Editor}"
+                                ViewportLocation="{Binding ViewportLocation, ElementName=Editor, Mode=TwoWay}"
+                                ViewportSize="{Binding ViewportSize, ElementName=Editor, Mode=OneWay}">
+                    <nodify:Minimap.ItemContainerStyle>
+                        <Style TargetType="{x:Type nodify:MinimapItem}">
+                            <Setter Property="Location" Value="{Binding Location, Mode=OneWay}"/>
+                        </Style>
+                    </nodify:Minimap.ItemContainerStyle>
+                    <nodify:Minimap.ItemTemplate>
+                        <DataTemplate DataType="{x:Type local:CaiNodeViewModel}">
+                            <Border Width="200" Height="64" Background="#884F8FD6" CornerRadius="3"/>
+                        </DataTemplate>
+                    </nodify:Minimap.ItemTemplate>
+                </nodify:Minimap>
+            </Grid>
 
             <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch"/>
-            <ScrollViewer Grid.Column="4" VerticalScrollBarVisibility="Auto">
-                <StackPanel Margin="8">
-                    <TextBlock FontWeight="Bold" Text="Node inspector"/>
-                    <TextBlock Margin="0,8,0,2" Text="Selected node"/>
-                    <ComboBox ItemsSource="{Binding Nodes}" SelectedItem="{Binding SelectedNode}" DisplayMemberPath="Title"/>
-                    <TextBlock Margin="0,8,0,2" Text="Name"/>
-                    <TextBox Text="{Binding SelectedNode.Name, UpdateSourceTrigger=LostFocus}"/>
-                    <TextBlock Margin="0,8,0,2" Text="Ports (JSON object)"/>
-                    <TextBox x:Name="PortsText" Height="110" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas"/>
-                    <Button Content="Apply ports" Click="ApplyPorts_Click"/>
-                    <Separator Margin="0,12"/>
-                    <TextBlock FontWeight="Bold" Text="Behavior attributes (JSON object)"/>
-                    <TextBox x:Name="AttributesText" Height="150" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas"/>
-                    <Button Content="Apply behavior attributes" Click="ApplyAttributes_Click"/>
+
+            <!-- 检查器：选中节点的名称、说明、端口；下面是行为属性表。 -->
+            <ScrollViewer Grid.Column="4" VerticalScrollBarVisibility="Auto" Margin="4,0,4,0">
+                <StackPanel Margin="4,0,4,8">
+                    <TextBlock Style="{StaticResource ClangDialogTitleStyle}" Text="Node"/>
+
+                    <TextBlock Opacity="0.7" Margin="0,6,0,0"
+                               Text="Select a node to edit its properties.">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource ClangTextStyle}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedNode}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <StackPanel DataContext="{Binding SelectedNode}">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Style="{StaticResource ClangTextStyle}" Opacity="0.7" Margin="0,4,0,0" Text="{Binding TypeLabel}"/>
+                        <TextBlock Text="{Binding TypeDescription}" TextWrapping="Wrap" FontSize="11" Opacity="0.75" Margin="0,2,0,0"/>
+                        <TextBlock Style="{StaticResource ClangFieldLabelStyle}" Text="Name" Margin="0,8,0,2"/>
+                        <TextBox x:Name="NameBox" Style="{StaticResource ClangTextBoxStyle}" Text="{Binding Name, Mode=OneWay}"
+                                 LostFocus="NodeText_LostFocus" KeyDown="NodeText_KeyDown"/>
+                        <TextBlock Style="{StaticResource ClangFieldLabelStyle}" Text="Description" Margin="0,8,0,2"/>
+                        <TextBox x:Name="DescriptionBox" Style="{StaticResource ClangTextBoxStyle}" Text="{Binding Description, Mode=OneWay}"
+                                 AcceptsReturn="True" TextWrapping="Wrap" Height="54" VerticalScrollBarVisibility="Auto"
+                                 LostFocus="NodeText_LostFocus"/>
+                        <TextBlock Style="{StaticResource CaiCardHeader}" Text="Parameters"/>
+                        <ItemsControl ItemsSource="{Binding DataContext.PortRows, ElementName=Root}"
+                                      ItemTemplate="{StaticResource CaiPortRowTemplate}"/>
+                    </StackPanel>
+
+                    <TextBlock Style="{StaticResource CaiCardHeader}" Text="Behavior attributes"/>
+                    <ItemsControl ItemsSource="{Binding DataContext.AttributeRows, ElementName=Root}"
+                                  ItemTemplate="{StaticResource CaiAttributeRowTemplate}"/>
+                    <Button Content="Add attribute" Style="{StaticResource ClangToolbarButtonStyle}" HorizontalAlignment="Left"
+                            Click="AttributeAdd_Click"/>
                 </StackPanel>
             </ScrollViewer>
         </Grid>
 
-        <DockPanel Grid.Row="2" Margin="6">
-            <TextBlock DockPanel.Dock="Top" FontWeight="Bold" Text="Diagnostics"/>
-            <ListBox ItemsSource="{Binding Diagnostics}" FontFamily="Consolas"/>
+        <!-- 诊断：点一行选中对应节点 -->
+        <DockPanel Grid.Row="2" Margin="6,2,6,2">
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource CaiCardHeader}" Margin="0,2,0,2"
+                       Text="{Binding ErrorCount, StringFormat='Diagnostics: {0} error(s)'}"/>
+            <ListBox x:Name="DiagnosticsList" ItemsSource="{Binding Diagnostics}" FontFamily="Consolas" Height="110"
+                     Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}"
+                     Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
+                     BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}"
+                     SelectionChanged="Diagnostics_SelectionChanged">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+            </ListBox>
         </DockPanel>
+
+        <!-- 状态栏 -->
+        <Border Grid.Row="3" BorderThickness="0,1,0,0" Padding="6,2"
+                BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Opacity="0.7" FontSize="11"
+                           Text="{Binding WarningCount, StringFormat='{}{0} warning(s)'}"/>
+                <TextBlock x:Name="StatusBlock" Text="{Binding Status}" TextTrimming="CharacterEllipsis" FontSize="11.5"/>
+            </DockPanel>
+        </Border>
     </Grid>
 </UserControl>

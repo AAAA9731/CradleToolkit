@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using CradleToolkit.Editors;
 using System.Windows.Threading;
 using Microsoft.Win32;
 
@@ -156,6 +157,14 @@ public partial class CresEditorControl : UserControl
     {
         ResourceGrid.CommitEdit(DataGridEditingUnit.Row, true);
         Select(ViewModel.AddUnlisted());
+    }
+
+    /// <summary>VS 的 Delete 命令：删除选中的条目（和按钮、Delete 键一样，文件留在文件夹里）。没有选中条目时返回 false。</summary>
+    public bool EditCommand(CradleEditCommand command, bool execute)
+    {
+        if (command != CradleEditCommand.Delete || ViewModel.IsReadOnly || SelectedRows().Count == 0) return false;
+        if (execute) Remove_Click(this, new RoutedEventArgs());
+        return true;
     }
 
     private void Remove_Click(object sender, RoutedEventArgs e)

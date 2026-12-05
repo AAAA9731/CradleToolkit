@@ -9,6 +9,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Windows;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
@@ -93,6 +94,13 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
     {
     }
 
+    /// <summary>
+    /// 编辑器自己的删除、复制、剪切、粘贴、全选。焦点不在输入框里时调用：键盘和 Edit 菜单都走这里。
+    /// <paramref name="execute"/> 为 false 时只返回现在能不能做（决定菜单项启用与否），不改动任何东西。
+    /// 返回 false 时命令不启用，VS 照常把按键交给 WPF。
+    /// </summary>
+    protected virtual bool EditCommand(CradleEditCommand command, bool execute) => false;
+
     /// <summary>编辑器的脏标记变了时调，更新标签页上的 *。</summary>
     protected void OnDocumentDirtyChanged()
     {
@@ -133,6 +141,52 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
         AddUndoCommand(commands, VSConstants.VSStd97CmdID.MultiLevelUndo, redo: false);
         AddUndoCommand(commands, VSConstants.VSStd97CmdID.Redo, redo: true);
         AddUndoCommand(commands, VSConstants.VSStd97CmdID.MultiLevelRedo, redo: true);
+
+        // 这五个是 VS 的 Edit 命令，Delete、Ctrl+C/X/V/A 会先走到这里，所以要自己注册。
+        AddEditCommand(commands, VSConstants.VSStd97CmdID.Delete, CradleEditCommand.Delete);
+        AddEditCommand(commands, VSConstants.VSStd97CmdID.Copy, CradleEditCommand.Copy);
+        AddEditCommand(commands, VSConstants.VSStd97CmdID.Cut, CradleEditCommand.Cut);
+        AddEditCommand(commands, VSConstants.VSStd97CmdID.Paste, CradleEditCommand.Paste);
+        AddEditCommand(commands, VSConstants.VSStd97CmdID.SelectAll, CradleEditCommand.SelectAll);
+    }
+
+    private void AddEditCommand(OleMenuCommandService commands, VSConstants.VSStd97CmdID id, CradleEditCommand edit)
+    {
+        var command = new OleMenuCommand(
+            (_, _) => RunEditCommand(edit, execute: true),
+            new CommandID(VSConstants.GUID_VSStandardCommandSet97, (int)id));
+        // 做不了时报"不支持"而不只是"禁用"：VS 照旧往下找别的处理者、把键交给 WPF，和没注册时一样。
+        command.BeforeQueryStatus += (sender, _) =>
+        {
+            var self = (OleMenuCommand)sender;
+            bool handled = RunEditCommand(edit, execute: false);
+            self.Supported = handled;
+            self.Enabled = handled;
+        };
+        commands.AddCommand(command);
+    }
+
+    // 输入框有焦点时由输入框执行，状态跟它能不能做一致；其它情况交给 <see cref="EditCommand"/>。返回 false 时 VS 把键交给 WPF。
+    private bool RunEditCommand(CradleEditCommand edit, bool execute)
+    {
+        if (FocusedTextBox() is TextBoxBase box)
+        {
+            RoutedCommand command = edit switch
+            {
+                CradleEditCommand.Delete => EditingCommands.Delete,
+                CradleEditCommand.Copy => ApplicationCommands.Copy,
+                CradleEditCommand.Cut => ApplicationCommands.Cut,
+                CradleEditCommand.Paste => ApplicationCommands.Paste,
+                _ => ApplicationCommands.SelectAll,
+            };
+            if (!command.CanExecute(null, box))
+                return false;
+            if (execute)
+                command.Execute(null, box);
+            return true;
+        }
+
+        return EditCommand(edit, execute);
     }
 
     private void AddUndoCommand(OleMenuCommandService commands, VSConstants.VSStd97CmdID id, bool redo)
@@ -510,6 +564,16 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
     }
 
     #endregion
+}
+
+/// <summary>VS Edit 菜单里的编辑命令，对应 <see cref="CradleDocumentPane.EditCommand"/>。</summary>
+public enum CradleEditCommand
+{
+    Delete,
+    Copy,
+    Cut,
+    Paste,
+    SelectAll,
 }
 
 internal enum DiskState

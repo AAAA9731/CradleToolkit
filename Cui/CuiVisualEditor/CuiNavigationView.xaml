@@ -101,7 +101,7 @@
                 <local:CuiPreviewRenderer Element="{Binding Root}" SourceFilePath="{Binding FilePath}" Opacity="0.45"
                                           RenderTransform="{Binding ViewportTransform, ElementName=Editor}"/>
             </Canvas>
-            <nodify:NodifyEditor x:Name="Editor"
+            <nodify:NodifyEditor x:Name="Editor" InputMethod.IsInputMethodEnabled="False"
                                  ItemsSource="{Binding Nodes}"
                                  Connections="{Binding Links}"
                                  PendingConnection="{Binding PendingLink}"
