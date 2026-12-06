@@ -8,6 +8,7 @@ using CradleToolkit.Addons.Generation;
 using CradleToolkit.Addons.ProjectSystem;
 using CradleToolkit.AI.BehaviorEditor;
 using CradleToolkit.AI.Npc;
+using CradleToolkit.AI.Generation;
 using CradleToolkit.Lang;
 using CradleToolkit.Magic;
 using CradleToolkit.Magic.DefinitionEditor;
@@ -49,6 +50,7 @@ namespace CradleToolkit;
 [ProvideCodeGenerator(typeof(CradleCmapGenerator), CradleCmapGenerator.GeneratorName, "CradleToolkit .cmap Source Generator", true)]
 [ProvideCodeGenerator(typeof(CradleCmapcGenerator), CradleCmapcGenerator.GeneratorName, "CradleToolkit .cmapc Source Generator", true)]
 [ProvideCodeGenerator(typeof(CradleCnpcGenerator), CradleCnpcGenerator.GeneratorName, "CradleToolkit .cnpc Source Generator", true)]
+[ProvideCodeGenerator(typeof(CradleCaiGenerator), CradleCaiGenerator.GeneratorName, "CradleToolkit .cai Source Generator", true)]
 [ProvideCodeGenerator(typeof(CradleCresGenerator), CradleCresGenerator.GeneratorName, "CradleToolkit .cres Source Generator", true)]
 [ProvideCodeGenerator(typeof(CradleCctGenerator), CradleCctGenerator.GeneratorName, "CradleToolkit .cct Source Generator", true)]
 [Guid(PackageGuidString)]
@@ -204,6 +206,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
         MagicFileCoordinator.OnRenamed(projectItem, oldName);
         AddonFileCoordinator.OnRenamed(projectItem, oldName);
         MapCodeBehind.OnRenamed(projectItem, oldName);
+        CuiCodeBehindRename.OnRenamed(projectItem, oldName);
         ForgetOldOutput(projectItem, oldName);
         EnableAndGenerate(projectItem);
     }
@@ -464,6 +467,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
         new GeneratorBinding(".cmap", CradleCmapGenerator.GeneratorName, ".cmap.g.cs"),
         new GeneratorBinding(".cmapc", CradleCmapcGenerator.GeneratorName, ".cmapc.g.cs"),
         new GeneratorBinding(".cnpc", CradleCnpcGenerator.GeneratorName, ".cnpc.g.cs"),
+        new GeneratorBinding(".cai", CradleCaiGenerator.GeneratorName, ".cai.g.cs"),
         new GeneratorBinding(".cres", CradleCresGenerator.GeneratorName, ".cres.g.cs"),
         new GeneratorBinding(".cct", CradleCctGenerator.GeneratorName, ".cct.g.cs"),
         // .cmagic 是三文件一组里的根文件：作者手写的 .cmagic.cs 由 MagicFileCoordinator 负责创建、

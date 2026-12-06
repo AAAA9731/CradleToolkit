@@ -21,7 +21,7 @@ internal static class CmapFileCoordinator
     /// 刚从模板加进项目：根元素的 key 正好等于文件名（模板里的 $safeitemname$ 填进去的结果）时，
     /// 换成"模组 Id 前缀_文件名"。前缀取项目根目录 Main.cminfo 的 Id；读不到就什么都不做。
     /// key 不等于文件名的（作者改过的、从别处拷进来的）不动。
-    /// 在 VS 打开新文件之前调，所以直接写磁盘，不会和编辑器冲突。
+    /// 在 VS 打开新文件之前调，一般直接写磁盘；万一已经开着，<see cref="ProjectFileText"/> 改的是编辑器缓冲区。
     /// </summary>
     internal static void OnItemAdded(ProjectItem item)
     {
@@ -47,7 +47,7 @@ internal static class CmapFileCoordinator
                 return;
             }
 
-            string text = File.ReadAllText(path);
+            string text = ProjectFileText.Read(path);
             XElement? root = XDocument.Parse(text).Root;
             if (root == null || root.Name.LocalName != "cmap" || (string?)root.Attribute("key") != name)
             {
@@ -64,7 +64,7 @@ internal static class CmapFileCoordinator
                 return;
             }
 
-            File.WriteAllText(path, updated, new UTF8Encoding(false));
+            ProjectFileText.Write(path, updated, new UTF8Encoding(false));
         }
         catch (Exception ex)
         {

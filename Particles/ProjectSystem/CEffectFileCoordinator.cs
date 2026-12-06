@@ -20,7 +20,7 @@ internal static class CEffectFileCoordinator
     /// 刚从模板加进项目：粒子分节 <c>/* ___ 文件名_spark ___ */</c> 还在时，把它、时间线分节 <c>SETTER.文件名_preview</c>
     /// 和时间线正文里引用粒子的那一行一起换成"模组 Id 前缀_文件名_..."。前缀取项目根目录 Main.cminfo 的 Id；读不到就什么都不做。
     /// 分节名已经被作者改过的不动。
-    /// 在 VS 打开新文件之前调，所以直接写磁盘，不会和编辑器冲突。
+    /// 在 VS 打开新文件之前调，一般直接写磁盘；万一已经开着，<see cref="ProjectFileText"/> 改的是编辑器缓冲区。
     /// </summary>
     internal static void OnItemAdded(ProjectItem item)
     {
@@ -50,7 +50,7 @@ internal static class CEffectFileCoordinator
             string particleHeader = "/* ___ " + particle + " ___ */";
             string timelineHeader = "/* ___ SETTER." + name + "_preview ___ */";
 
-            string[] lines = File.ReadAllText(path).Split('\n');
+            string[] lines = ProjectFileText.Read(path).Split('\n');
             if (!Array.Exists(lines, line => line.TrimEnd('\r') == particleHeader))
             {
                 return;
@@ -81,7 +81,7 @@ internal static class CEffectFileCoordinator
                 }
             }
 
-            File.WriteAllText(path, string.Join("\n", lines), new UTF8Encoding(false));
+            ProjectFileText.Write(path, string.Join("\n", lines), new UTF8Encoding(false));
         }
         catch (Exception ex)
         {

@@ -1337,7 +1337,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (SaveBlockedReason(path) is string reason)
                 throw new InvalidOperationException(reason);
             UpdateXmlSource();
-            File.WriteAllText(path, XmlSource, Encoding.UTF8);
+            SafeFile.WriteAllText(path, XmlSource, Encoding.UTF8);
         }
 
         /// <summary>写盘，之后编辑的就是 <paramref name="path"/>。不能存时（<see cref="SaveBlockedReason"/>）抛 <see cref="InvalidOperationException"/>，原文件保持原样。</summary>
@@ -1346,7 +1346,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (SaveBlockedReason(path) is string reason)
                 throw new InvalidOperationException(reason);
             UpdateXmlSource();
-            File.WriteAllText(path, XmlSource, Encoding.UTF8);
+            SafeFile.WriteAllText(path, XmlSource, Encoding.UTF8);
             FilePath = path;
             IsDirty = false;
         }

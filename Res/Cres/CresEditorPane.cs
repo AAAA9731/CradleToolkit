@@ -44,6 +44,14 @@ public sealed class CresEditorPane : CradleDocumentPane
 
     protected override bool EditCommand(CradleEditCommand command, bool execute) => control.EditCommand(command, execute);
 
+    protected override bool CanUndo => control.ViewModel.CanUndo;
+
+    protected override bool CanRedo => control.ViewModel.CanRedo;
+
+    protected override void Undo() => control.Undo();
+
+    protected override void Redo() => control.Redo();
+
     protected override void OnFilePathChanged(string path) => control.UpdateFilePath(path);
 
     // 读不出来（只读）时不保存，免得覆盖原文。

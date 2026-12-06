@@ -14,7 +14,7 @@ internal static class AddonFileCoordinator
 {
     /// <summary>
     /// 刚从模板加进项目：id 还是模板里的占位（local.item 之类）时换成"项目名.文件名"，免得几个新文件撞 id。
-    /// 在 VS 打开新文件之前调，所以直接写磁盘，不会和编辑器冲突。
+    /// 在 VS 打开新文件之前调，一般直接写磁盘；万一已经开着，<see cref="ProjectFileText"/> 改的是编辑器缓冲区。
     /// </summary>
     public static void OnAdded(ProjectItem item)
     {
@@ -49,7 +49,7 @@ internal static class AddonFileCoordinator
         document.Id = id;
         try
         {
-            File.WriteAllText(path, AddonDocumentFiles.ToXml(document), new UTF8Encoding(false));
+            ProjectFileText.Write(path, AddonDocumentFiles.ToXml(document), new UTF8Encoding(false));
             ToolkitOutput.Info("Set the Id of " + Path.GetFileName(path) + " to " + id + ".");
         }
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
@@ -185,20 +185,7 @@ internal static class AddonFileCoordinator
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        TextDocument? buffer = null;
-        if (Package.GetGlobalService(typeof(DTE)) is DTE dte)
-        {
-            foreach (Document document in dte.Documents)
-            {
-                if (string.Equals(document.FullName, codeBehindPath, StringComparison.OrdinalIgnoreCase))
-                {
-                    buffer = document.Object("TextDocument") as TextDocument;
-                    break;
-                }
-            }
-        }
-
-        string text = buffer != null ? buffer.StartPoint.CreateEditPoint().GetText(buffer.EndPoint) : File.ReadAllText(codeBehindPath);
+        string text = ProjectFileText.Read(codeBehindPath);
         string code = AddonCodeBehind.BlankCommentsAndStrings(text);
         var updated = new StringBuilder(text);
         MatchCollection matches = Regex.Matches(code, @"(?<![\w@.])" + Regex.Escape(oldClass) + @"(?!\w)");
@@ -212,15 +199,7 @@ internal static class AddonFileCoordinator
             updated.Remove(matches[i].Index, oldClass.Length).Insert(matches[i].Index, newClass);
         }
 
-        if (buffer != null)
-        {
-            EditPoint start = buffer.StartPoint.CreateEditPoint();
-            start.ReplaceText(buffer.EndPoint, updated.ToString(), (int)vsEPReplaceTextOptions.vsEPReplaceTextKeepMarkers);
-        }
-        else
-        {
-            File.WriteAllText(codeBehindPath, updated.ToString(), new UTF8Encoding(true));
-        }
+        ProjectFileText.Write(codeBehindPath, updated.ToString(), new UTF8Encoding(true));
     }
 
     /// <summary>读不出来时返回 false，交给生成器报错。</summary>
@@ -247,7 +226,7 @@ internal static class AddonFileCoordinator
 
         try
         {
-            document = AddonDocumentFiles.Parse(kind, File.ReadAllText(path));
+            document = AddonDocumentFiles.Parse(kind, ProjectFileText.Read(path));
             return true;
         }
         catch (Exception ex) when (ex is AddonFormatException || ex is IOException || ex is UnauthorizedAccessException)

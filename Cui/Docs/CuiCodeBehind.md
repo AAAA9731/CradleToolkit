@@ -7,7 +7,7 @@
 | `Foo.cui.g.cs` | 插件，每次保存整个重写；解决方案资源管理器里隐藏 | `ICUI` 的 `Name`、`GetUIWindow`、`BuildUI`，以及有名字的元素对应的属性 |
 | `Foo.cui.cs` | 你。第一次保存时建一个骨架，之后插件只往里补方法桩 | 回调方法和其余交互逻辑 |
 
-类名是文件名净化成标识符后转大写（`Foo.cui` → `FOO`，`my ui.cui` → `MY_UI`）。生成的一半是 `public partial class FOO : ICUI`（Window 勾了 Internal 时是 `internal`），`Foo.cui.cs` 里写 `partial class FOO`，不带访问修饰符。改文件名后生成的类名跟着变，`Foo.cui.cs` 里的类名和文件名要自己改。
+类名是文件名净化成标识符后转大写（`Foo.cui` → `FOO`，`my ui.cui` → `MY_UI`）。生成的一半是 `public partial class FOO : ICUI`（Window 勾了 Internal 时是 `internal`），`Foo.cui.cs` 里写 `partial class FOO`，不带访问修饰符。在解决方案资源管理器里重命名 `.cui` 时，插件把 `Foo.cui.cs` 跟着改名成 `Bar.cui.cs`，里面 partial 类的类名换成 `BAR`（只换类声明和构造函数的名字，文件里别处引用旧类名的地方要自己改）；视图模型 `FooViewModel.cs` 也改名成 `BarViewModel.cs`、类名跟着换，`.cui` 里 `ViewModel` 属性的类名部分同步改。视图模型只在 `.cui` 没写 `ViewModel`、或写的就是 `FooViewModel` 时才跟着动；`.cui` 开着时这个改动留在编辑器里，要自己存盘。`Foo.cui.cs` 和 `Bar.cui.cs` 同时存在、或 `FooViewModel.cs` 和 `BarViewModel.cs` 同时存在时，两边都不动，输出窗格（CradleToolkit）里会写警告，要自己合并。在 VS 外面改了文件名时插件不会动这些文件，要自己改。
 
 ## 名字
 

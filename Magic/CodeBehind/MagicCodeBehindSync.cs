@@ -6,6 +6,7 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.VisualStudio.Shell;
 using CradleLoader.Magic.Authoring;
 
 namespace CradleToolkit.Magic.CodeBehind;
@@ -31,9 +32,10 @@ internal static class MagicCodeBehindSync
     /// </summary>
     internal static void EnsureFile(string codeBehindPath, string namespaceName, string className)
     {
-        if (!File.Exists(codeBehindPath))
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (!ProjectFileText.Exists(codeBehindPath))
         {
-            File.WriteAllText(
+            ProjectFileText.Write(
                 codeBehindPath,
                 MagicCodeBehindContract.BuildSkeleton(namespaceName, className),
                 new UTF8Encoding(false));
@@ -49,10 +51,11 @@ internal static class MagicCodeBehindSync
     /// </summary>
     internal static void EnsureRunMethod(string codeBehindPath, string namespaceName, string className)
     {
+        ThreadHelper.ThrowIfNotOnUIThread();
         string source;
         try
         {
-            source = File.ReadAllText(codeBehindPath);
+            source = ProjectFileText.Read(codeBehindPath);
         }
         catch (Exception)
         {
@@ -133,22 +136,8 @@ internal static class MagicCodeBehindSync
 
         string updated = source.Substring(0, lineStart) + method + source.Substring(lineStart);
 
-        // 原文件带 BOM 就继续带，不带就不加：这个文件在源码控制里，编码抖动会制造无意义的 diff。
-        File.WriteAllText(codeBehindPath, updated, new UTF8Encoding(HasUtf8Bom(codeBehindPath)));
+        // 原文件带 BOM 就继续带，不带就不加：这个文件在源码控制里，编码抖动会制造无意义的 diff。ProjectFileText.Write 的默认写法就是这样。
+        ProjectFileText.Write(codeBehindPath, updated);
         ToolkitOutput.Info("Added " + MagicCodeBehindContract.RunMethodName + " to " + Path.GetFileName(codeBehindPath) + ".");
-    }
-
-    private static bool HasUtf8Bom(string path)
-    {
-        try
-        {
-            using FileStream stream = File.OpenRead(path);
-            byte[] head = new byte[3];
-            return stream.Read(head, 0, 3) == 3 && head[0] == 0xEF && head[1] == 0xBB && head[2] == 0xBF;
-        }
-        catch
-        {
-            return false;
-        }
     }
 }

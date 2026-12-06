@@ -74,7 +74,7 @@ internal static class AddonStaffLooks
         }
 
         string cresPath = Path.Combine(folder, CresName);
-        CresDocument doc = File.Exists(cresPath) ? CresDocument.Parse(File.ReadAllText(cresPath)) : new CresDocument();
+        CresDocument doc = ProjectFileText.Exists(cresPath) ? CresDocument.Parse(ProjectFileText.Read(cresPath)) : new CresDocument();
         string className = Path.GetFileNameWithoutExtension(definitionPath);
         var entry = new CresEntry { Name = className, File = className + ".png", Kind = CresKind.Image };
         int index = doc.Entries.FindIndex(e => string.Equals(e.Name, className, StringComparison.Ordinal));
@@ -87,7 +87,7 @@ internal static class AddonStaffLooks
             doc.Entries.Add(entry);
         }
 
-        File.WriteAllText(cresPath, doc.ToXmlString());
+        ProjectFileText.Write(cresPath, doc.ToXmlString());
         AddToProject(definitionPath, picture, cresPath);
         return "Staffs." + className;
     }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using CradleToolkit.AI.Generation;
 using CradleToolkit.Cui;
 using CradleToolkit.Cui.CuiVisualEditor;
 using CradleToolkit.Lang;
@@ -18,7 +19,7 @@ namespace CradleToolkit;
 internal static class GeneratedNameClash
 {
     // 我们的格式。输出一律是"源文件全名 + .g.cs"（Foo.cui 写 Foo.cui.g.cs），所以这里只用来认出是不是我们的格式。
-    private static readonly string[] Extensions = { ".cui", ".clang", ".ceffect", ".cmap", ".cnpc", ".cres", ".cmagic", ".citem", ".cplugin", ".cskill", ".cmapc", ".cct" };
+    private static readonly string[] Extensions = { ".cui", ".clang", ".ceffect", ".cmap", ".cnpc", ".cai", ".cres", ".cmagic", ".citem", ".cplugin", ".cskill", ".cmapc", ".cct" };
 
     /// <summary>单文件生成器写出的文件名（不带目录）；不是我们的格式时为 null。</summary>
     internal static string? OutputNameOf(string sourcePath)
@@ -51,6 +52,8 @@ internal static class GeneratedNameClash
             case ".cplugin":
             case ".cskill":
                 return baseName;
+            case ".cai":
+                return CradleCaiGenerator.ComputeClassName(sourcePath);
             case ".cnpc":
                 // 这个生成器只写一个注册类，类名是 X_CnpcRegistrar。
                 return CSharpLiteral.SanitizeIdentifier(baseName) + "_CnpcRegistrar";

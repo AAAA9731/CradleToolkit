@@ -95,7 +95,7 @@ internal static class AddonIcons
         }
 
         string cresPath = Path.Combine(folder, "Icons.cres");
-        CresDocument doc = File.Exists(cresPath) ? CresDocument.Parse(File.ReadAllText(cresPath)) : new CresDocument();
+        CresDocument doc = ProjectFileText.Exists(cresPath) ? CresDocument.Parse(ProjectFileText.Read(cresPath)) : new CresDocument();
         string fileName = Path.GetFileName(picture);
         CresEntry? entry = doc.Entries.FirstOrDefault(e => string.Equals(e.File, fileName, StringComparison.OrdinalIgnoreCase));
         if (entry != null)
@@ -110,7 +110,7 @@ internal static class AddonIcons
             doc.Entries.Add(entry);
         }
 
-        SafeFile.WriteAllText(cresPath, doc.ToXmlString());
+        ProjectFileText.Write(cresPath, doc.ToXmlString());
         AddonStaffLooks.AddToProject(definitionPath, picture, cresPath);
         return "Icons." + entry.Name;
     }

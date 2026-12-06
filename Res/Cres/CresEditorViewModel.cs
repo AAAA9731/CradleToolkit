@@ -58,11 +58,16 @@ public sealed class CresRowViewModel : ObservableObject
         get => name;
         set
         {
-            if (SetProperty(ref name, (value ?? "").Trim()))
+            string trimmed = (value ?? "").Trim();
+            if (name == trimmed)
             {
-                OnPropertyChanged(nameof(Reference));
-                owner.OnRowChanged();
+                return;
             }
+
+            owner.BeginEdit((this, nameof(Name)));
+            SetProperty(ref name, trimmed);
+            OnPropertyChanged(nameof(Reference));
+            owner.OnRowChanged();
         }
     }
 
@@ -76,10 +81,14 @@ public sealed class CresRowViewModel : ObservableObject
         get => kindOption;
         set
         {
-            if (value != null && SetProperty(ref kindOption, value))
+            if (value == null || value == kindOption)
             {
-                owner.OnRowChanged();
+                return;
             }
+
+            owner.BeginEdit((this, nameof(KindOption)));
+            SetProperty(ref kindOption, value);
+            owner.OnRowChanged();
         }
     }
 
@@ -223,6 +232,22 @@ public sealed class CresEditorViewModel : ObservableObject
     private int warningCount;
     private bool loading;
 
+    // ---------- 撤销 ----------
+    // 和 .cct 一样用整份清单的快照（存成 .cres 文本）：每次改动之前压一个，撤销、重做时整份解析回来。
+    // 同一条的名字一秒内接着改（打字）合并成一步，见 BeginEdit。
+    private const int UndoLimit = 200;
+    private static readonly TimeSpan MergeWindow = TimeSpan.FromSeconds(1);
+
+    private readonly List<string> undo = new();
+    private readonly List<string> redo = new();
+
+    // 最近一次压栈（或合并）的编辑对象：条目加属性名。新的一步、撤销、重做之后清空，下一次改动不会和它合并。
+    private object? lastEditTarget;
+    private DateTime lastEditTime;
+
+    // BeginGroup 到释放之间的改动并进开头压的那一个撤销点。
+    private bool grouping;
+
     public ObservableCollection<CresRowViewModel> Rows { get; } = new();
 
     public bool IsDirty
@@ -264,6 +289,11 @@ public sealed class CresEditorViewModel : ObservableObject
     public bool CanAdd => !IsReadOnly && location != null && location.Error == null;
 
     public bool IsEmpty => Rows.Count == 0;
+
+    /// <summary>能不能撤销、重做（只读时不能）。</summary>
+    public bool CanUndo => undo.Count > 0 && !IsReadOnly;
+
+    public bool CanRedo => redo.Count > 0 && !IsReadOnly;
 
     public int UnlistedCount => unlisted.Count;
 
@@ -329,14 +359,26 @@ public sealed class CresEditorViewModel : ObservableObject
             loading = false;
             OnCollectionShapeChanged();
         }
+
+        undo.Clear();
+        redo.Clear();
+        lastEditTarget = null;
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(CanRedo));
     }
 
     public void SaveToFile(string path)
     {
+        SafeFile.WriteAllText(path, DocumentText());
+        IsDirty = false;
+    }
+
+    /// <summary>清单转成 .cres 文本，存盘和撤销点共用。</summary>
+    private string DocumentText()
+    {
         var doc = new CresDocument();
         doc.Entries.AddRange(Rows.Select(row => row.ToEntry()));
-        SafeFile.WriteAllText(path, doc.ToXmlString());
-        IsDirty = false;
+        return doc.ToXmlString();
     }
 
     /// <summary>另存为或重命名后：文件夹和类名可能都变了。</summary>
@@ -363,6 +405,7 @@ public sealed class CresEditorViewModel : ObservableObject
             return result;
         }
 
+        using var undoGroup = BeginGroup();
         int added = 0;
         int skipped = 0;
         string? failure = null;
@@ -444,6 +487,7 @@ public sealed class CresEditorViewModel : ObservableObject
             return result;
         }
 
+        using var undoGroup = BeginGroup();
         int added = 0;
         foreach (string relative in unlisted.ToList())
         {
@@ -462,6 +506,7 @@ public sealed class CresEditorViewModel : ObservableObject
             return;
         }
 
+        BeginEdit();
         foreach (CresRowViewModel row in rows)
         {
             Rows.Remove(row);
@@ -674,6 +719,113 @@ public sealed class CresEditorViewModel : ObservableObject
         }
 
         return System.IO.File.ReadAllBytes(a).SequenceEqual(System.IO.File.ReadAllBytes(b));
+    }
+
+    // ---------- 撤销 ----------
+
+    /// <summary>
+    /// 改动之前调：把改之前的整份清单记成一个撤销点，并清掉重做栈。<paramref name="target"/> 是改的对象（条目加属性名）：
+    /// 同一个对象一秒内接着改（打字）就合并进上一个撤销点，不另压。
+    /// </summary>
+    internal void BeginEdit(object? target = null)
+    {
+        if (loading || grouping)
+        {
+            return;
+        }
+
+        DateTime now = DateTime.UtcNow;
+        bool merge = target != null && target.Equals(lastEditTarget) && now - lastEditTime < MergeWindow;
+        lastEditTime = now;
+        if (merge)
+        {
+            return;
+        }
+
+        undo.Add(DocumentText());
+        if (undo.Count > UndoLimit)
+        {
+            undo.RemoveAt(0);
+        }
+
+        redo.Clear();
+        lastEditTarget = target;
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(CanRedo));
+    }
+
+    /// <summary>一次操作要改好几处（加文件、加未列出的文件）：开头压一个撤销点，释放前的改动都并进这一个。</summary>
+    private IDisposable BeginGroup()
+    {
+        BeginEdit();
+        grouping = true;
+        return new UndoGroup(this);
+    }
+
+    private void EndGroup()
+    {
+        grouping = false;
+        lastEditTarget = null;
+
+        // 组里什么都没改（比如选的文件都已经在清单里）就把这个空的撤销点去掉，免得白按一下 Ctrl+Z。
+        if (undo.Count > 0 && undo[undo.Count - 1] == DocumentText())
+        {
+            undo.RemoveAt(undo.Count - 1);
+        }
+
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(CanRedo));
+    }
+
+    public void Undo() => Restore(undo, redo);
+
+    public void Redo() => Restore(redo, undo);
+
+    // 当前清单记到另一个栈上，取出来的那一份整个换回来。只换清单，文件夹里的文件不动。
+    private void Restore(List<string> from, List<string> to)
+    {
+        if (from.Count == 0 || IsReadOnly)
+        {
+            return;
+        }
+
+        string current = DocumentText();
+        string target = from[from.Count - 1];
+        from.RemoveAt(from.Count - 1);
+        to.Add(current);
+
+        CresDocument doc = CresDocument.Parse(target);
+        loading = true;
+        try
+        {
+            Rows.Clear();
+            foreach (CresEntry entry in doc.Entries)
+            {
+                var row = new CresRowViewModel(this, entry);
+                row.EnsureKindListed();
+                Rows.Add(row);
+            }
+        }
+        finally
+        {
+            loading = false;
+        }
+
+        lastEditTarget = null;
+        IsDirty = true;
+        RefreshFiles();
+        OnCollectionShapeChanged();
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(CanRedo));
+    }
+
+    private sealed class UndoGroup : IDisposable
+    {
+        private readonly CresEditorViewModel owner;
+
+        public UndoGroup(CresEditorViewModel owner) => this.owner = owner;
+
+        public void Dispose() => owner.EndGroup();
     }
 
     private void OnCollectionShapeChanged()

@@ -168,6 +168,20 @@ public partial class CresEditorControl : UserControl
         return true;
     }
 
+    /// <summary>撤销、重做：由 <see cref="CresEditorPane"/> 从 VS 的 Ctrl+Z、Ctrl+Y 和编辑菜单调过来。</summary>
+    public void Undo() => RunUndoStep(ViewModel.Undo);
+
+    public void Redo() => RunUndoStep(ViewModel.Redo);
+
+    // 撤销会换掉表格里的行对象，选中的行按文件路径找回来。
+    private void RunUndoStep(Action step)
+    {
+        ResourceGrid.CommitEdit(DataGridEditingUnit.Row, true);
+        HashSet<string> files = SelectedRows().Select(row => row.File).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        step();
+        Select(ViewModel.Rows.Where(row => files.Contains(row.File)).ToList());
+    }
+
     private void Remove_Click(object sender, RoutedEventArgs e)
     {
         List<CresRowViewModel> selected = SelectedRows();

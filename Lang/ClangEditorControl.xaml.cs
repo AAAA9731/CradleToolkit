@@ -126,8 +126,28 @@ namespace CradleToolkit.Lang
                 return;
 
             KeyGrid.CommitEdit(DataGridEditingUnit.Row, true);
-            foreach (ClangRowViewModel row in selected)
-                ViewModel.RemoveKey(row);
+            using (ViewModel.BeginGroup())
+            {
+                foreach (ClangRowViewModel row in selected)
+                    ViewModel.RemoveKey(row);
+            }
+        }
+
+        /// <summary>撤销、重做：由 <see cref="ClangEditorPane"/> 从 VS 的 Ctrl+Z、Ctrl+Y 和编辑菜单调过来。</summary>
+        public void Undo() => RunUndoStep(ViewModel.Undo);
+
+        public void Redo() => RunUndoStep(ViewModel.Redo);
+
+        // 撤销会换掉表格里的行对象，选中的行按 Key 找回来。
+        void RunUndoStep(Action step)
+        {
+            KeyGrid.CommitEdit(DataGridEditingUnit.Row, true);
+            string[] keys = KeyGrid.SelectedItems.OfType<ClangRowViewModel>().Select(row => row.Key).ToArray();
+            step();
+
+            KeyGrid.SelectedItems.Clear();
+            foreach (ClangRowViewModel row in ViewModel.Rows.Where(r => keys.Contains(r.Key)))
+                KeyGrid.SelectedItems.Add(row);
         }
 
         void Save_Click(object sender, RoutedEventArgs e)
@@ -159,18 +179,23 @@ namespace CradleToolkit.Lang
             if (dialog.ShowModal() != true) return;
 
             // 对话框里已经实时校验过重名了，这里再挡一次纯属兜底：万一没改成，其余文案照样落地，
-            // 不要因为一个 Key 把用户刚敲的一堆译文丢掉。
-            if (!string.Equals(row.Key, dialog.Key, StringComparison.Ordinal) && !ViewModel.RenameKey(row, dialog.Key))
+            // 不要因为一个 Key 把用户刚敲的一堆译文丢掉。整行的改动算一步撤销。
+            bool keyKept;
+            using (ViewModel.BeginGroup())
+            {
+                keyKept = string.Equals(row.Key, dialog.Key, StringComparison.Ordinal) || ViewModel.RenameKey(row, dialog.Key);
+                row.Comment = dialog.Comment;
+                row.NeutralValue = dialog.NeutralValue;
+                foreach (ClangEntryEditorDialog.LanguageField field in dialog.LanguageValues)
+                {
+                    row[field.Code] = field.Value ?? "";
+                }
+            }
+
+            if (!keyKept)
             {
                 MessageBox.Show($"The key could not be changed to \"{dialog.Key}\" (duplicate or empty); keeping the original \"{row.Key}\". Other changes were saved.",
                                 "CLang Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
-
-            row.Comment = dialog.Comment;
-            row.NeutralValue = dialog.NeutralValue;
-            foreach (ClangEntryEditorDialog.LanguageField field in dialog.LanguageValues)
-            {
-                row[field.Code] = field.Value ?? "";
             }
 
             KeyGrid.SelectedItem = row;
@@ -183,9 +208,12 @@ namespace CradleToolkit.Lang
             if (dialog.ShowModal() != true) return;
 
             int added = 0;
-            foreach ((string code, string name) in dialog.SelectedLocales)
+            using (ViewModel.BeginGroup())
             {
-                if (ViewModel.AddLanguage(code, name)) added++;
+                foreach ((string code, string name) in dialog.SelectedLocales)
+                {
+                    if (ViewModel.AddLanguage(code, name)) added++;
+                }
             }
 
             ViewModel.StatusMessage = added switch
@@ -251,7 +279,11 @@ namespace CradleToolkit.Lang
             try
             {
                 KeyGrid.CommitEdit(DataGridEditingUnit.Row, true);
-                (int added, int updated, int newLanguages) = ClangCsvIo.Import(ViewModel, dialog.FileName);
+                int added, updated, newLanguages;
+                using (ViewModel.BeginGroup())
+                {
+                    (added, updated, newLanguages) = ClangCsvIo.Import(ViewModel, dialog.FileName);
+                }
                 ViewModel.StatusMessage = $"Import finished: {added} rows added, {updated} rows updated, {newLanguages} languages added";
             }
             catch (Exception ex)

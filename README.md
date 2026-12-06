@@ -43,7 +43,7 @@ CradleToolkit 是 **CradleLoader** 的配套开发工具：一个 Visual Studio 
 | `.cmap` | CP/PIC/LP/GRD/SM/JOINT 完整地图蓝图编辑器；可导入项目 `Res\` 里的图片当装饰图；地图脚本和 C# 事件（`X.cmap.cs`，标记点一键加调查/踩入事件） | `.cmap.g.cs` 地图载入入口和 `Key` 常量；XML 由 CradleLoader 编译为 TMAP v4 |
 | `.cmapc` | 地图连接图（节点图）编辑器：每张 `.cmap` 是一个节点，在接口之间拉线表示地图之间的连接，下方列诊断；连接图是项目里唯一的一份（有多份时报错） | `.cmapc.g.cs` 连接图类（标 `CLCmapConnections`），形状和 `.cmap` 一样（`Payload`、`Xml`） |
 | `.cnpc` | 自定义 NPC 表单编辑器（双击即开）：PXLS 角色（带姿势预览）、尺寸、血量、命中类型、阵营、默认行为 | `.cnpc.g.cs` NPC 注册代码 |
-| `.cai` | AI 行为树节点图编辑器 | 自动设为 EmbeddedResource，由 CradleLoader 载入 |
+| `.cai` | AI 行为树节点图编辑器 | `.cai.g.cs` 行为 Id 常量（`Guard.cai` 生成 `GuardAI.Id`）；保存时校验，错误和警告带行号进错误列表，SubTree 指向的行为不在项目里、同 id 的其它文件也会提醒；`.cai` 本身仍是 EmbeddedResource，由 CradleLoader 载入 |
 | `.cmagic` | 魔法参数编辑器，配一个手写 `RunAsync` 的 `.cmagic.cs` | `.cmagic.g.cs` 魔法定义 |
 | `.citem` | 物品编辑器：id、名字和说明（直接写字或写 `&&key`）、分类、价格、堆叠、图标（原版图标编号，或 Res 里图片的 id，如 `Icons.Potion`，可以从项目图片里选，或导入 PNG）和颜色，顶部预览游戏里的样子；**Add OnUse** 在 `X.citem.cs` 里写使用效果 | `.citem.g.cs` 物品定义和 `X.Id` 常量；开了 OnUse 时转调 `X.citem.cs` 里的方法 |
 | `.cplugin` | 插件编辑器：从项目的 `.citem` 里选所属物品，填占用格数；**Add OnEquip** 在 `X.cplugin.cs` 里写装上时做什么 | `.cplugin.g.cs` 插件定义和 `X.Id` 常量 |
@@ -113,7 +113,7 @@ The game folder is looked up in this order: `-p:AicGameDir=...` on the command l
 | `.cmapc` | Map connection graph editor: each `.cmap` is a node, and you drag wires between their ports to connect maps; diagnostics listed below. One per project (an error if there are several) | `.cmapc.g.cs` connection class (marked `CLCmapConnections`) with the same shape as `.cmap` (`Payload`, `Xml`) |
 | `.ceffect` | Original particle-syntax editor: lists the particles, timelines and attack ghosts in the file (click one to jump to its source) and shows the same problems the build reports | Automatically marked EmbeddedResource and registered by CradleLoader at startup |
 | `.cnpc` | Custom NPC form editor (opens on double-click): PXLS character (with a pose preview), size, HP, hit type, faction, default behavior | `.cnpc.g.cs` NPC registration |
-| `.cai` | Node-graph editor for AI behavior trees | Automatically marked EmbeddedResource and loaded by CradleLoader |
+| `.cai` | Node-graph editor for AI behavior trees | `.cai.g.cs` behavior id constant (`Guard.cai` gives `GuardAI.Id`); validated on save, errors and warnings with line numbers in the Error List, SubTree targets missing from the project and other files with the same id are reported too; the `.cai` itself stays an EmbeddedResource loaded by CradleLoader |
 | `.cmagic` | Magic parameter editor, paired with a hand-written `RunAsync` in `.cmagic.cs` | `.cmagic.g.cs` magic definition |
 | `.citem` | Item editor: id, name and description (plain text or `&&key`), category, price, stack limit, icon (a game icon number, or the id of a Res image such as `Icons.Potion`; pick a Res image or import a PNG) and color, with a preview of how it looks in game; **Add OnUse** writes what using it does in `X.citem.cs` | `.citem.g.cs` item definition and an `X.Id` constant; with OnUse on, it calls the method in `X.citem.cs` |
 | `.cplugin` | Plugin editor: pick the owning item from the project's `.citem` files and the slot cost; **Add OnEquip** writes what it does while equipped in `X.cplugin.cs` | `.cplugin.g.cs` plugin definition and an `X.Id` constant |

@@ -43,6 +43,14 @@ namespace CradleToolkit.Lang
         // 改名后要让控件知道新路径，否则导出 CSV 的默认文件名和代码生成还用旧名字。
         protected override void OnFilePathChanged(string path) => _control.UpdateFilePath(path);
 
+        protected override bool CanUndo => _control.ViewModel.CanUndo;
+
+        protected override bool CanRedo => _control.ViewModel.CanRedo;
+
+        protected override void Undo() => _control.Undo();
+
+        protected override void Redo() => _control.Redo();
+
         // 读不出来（只读）时不保存，免得覆盖原文。
         protected override string? SaveBlockedReason() => _control.ViewModel.IsReadOnly
             ? $"{Path.GetFileName(FilePath)} couldn't be read ({_control.ViewModel.StatusMessage}), so it isn't saved over."

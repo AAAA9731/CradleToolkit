@@ -347,14 +347,13 @@ internal static class MapCodeBehind
             ToolkitOutput.Warning("couldn't find " + Path.GetFileName(cmapPath) + " in the solution: " + ex.Message);
         }
 
-        TextDocument? buffer = AddonCodeBehind.OpenBuffer(path);
-        if (buffer == null && !File.Exists(path))
+        if (!ProjectFileText.Exists(path))
         {
-            File.WriteAllText(path, Skeleton(NamespaceFor(cmapPath, cmapItem), className, Path.GetFileName(cmapPath)), new UTF8Encoding(true));
+            ProjectFileText.Write(path, Skeleton(NamespaceFor(cmapPath, cmapItem), className, Path.GetFileName(cmapPath)), new UTF8Encoding(true));
             ToolkitOutput.Info("Created " + Path.GetFileName(path) + ".");
         }
 
-        string text = buffer != null ? AddonCodeBehind.ReadBuffer(buffer) : File.ReadAllText(path);
+        string text = ProjectFileText.Read(path);
         int line;
         if (kind == null)
         {
@@ -362,14 +361,7 @@ internal static class MapCodeBehind
         }
         else if (PlanEvent(text, className, kind.Value, labelKey, out int insertAt, out string insertion, out line, canonicalLabel))
         {
-            if (buffer != null)
-            {
-                AddonCodeBehind.InsertIntoBuffer(buffer, text, insertAt, insertion);
-            }
-            else
-            {
-                File.WriteAllText(path, text.Substring(0, insertAt) + insertion + text.Substring(insertAt), new UTF8Encoding(true));
-            }
+            ProjectFileText.Write(path, text.Substring(0, insertAt) + insertion + text.Substring(insertAt), new UTF8Encoding(true));
         }
 
         // 生成文件是加 Key 之前的版本（不是 partial、没有 Key）：不重新生成的话，加了 X.cmap.cs 就编译不过。
@@ -490,23 +482,14 @@ internal static class MapCodeBehind
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        TextDocument? buffer = AddonCodeBehind.OpenBuffer(path);
-        string text = buffer != null ? AddonCodeBehind.ReadBuffer(buffer) : File.ReadAllText(path);
+        string text = ProjectFileText.Read(path);
         string updated = RenameClass(text, oldClass, newClass);
         if (updated == text)
         {
             return;
         }
 
-        if (buffer != null)
-        {
-            EditPoint start = buffer.StartPoint.CreateEditPoint();
-            start.ReplaceText(buffer.EndPoint, updated, (int)vsEPReplaceTextOptions.vsEPReplaceTextKeepMarkers);
-        }
-        else
-        {
-            File.WriteAllText(path, updated, new UTF8Encoding(true));
-        }
+        ProjectFileText.Write(path, updated, new UTF8Encoding(true));
     }
 
     /// <summary>事件方法的文本（每行都带 indent 和 newline）：注释、特性、空的方法体。</summary>

@@ -69,7 +69,7 @@ internal static class MagicFileCoordinator
 
     /// <summary>
     /// 刚从模板加进项目：id 还是模板里的占位（<c>local.magic</c>）时换成"项目名.文件名"，免得几个新文件撞 id。
-    /// 在 VS 打开新文件之前调，所以直接写磁盘，不会和编辑器冲突。
+    /// 在 VS 打开新文件之前调，一般直接写磁盘；万一已经开着，<see cref="ProjectFileText"/> 改的是编辑器缓冲区。
     /// </summary>
     internal static void OnAdded(ProjectItem item)
     {
@@ -84,7 +84,7 @@ internal static class MagicFileCoordinator
         MagicDefinitionDocument document;
         try
         {
-            document = MagicDefinitionDocument.Parse(File.ReadAllText(path));
+            document = MagicDefinitionDocument.Parse(ProjectFileText.Read(path));
         }
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is MagicFormatException)
         {
@@ -115,7 +115,7 @@ internal static class MagicFileCoordinator
         document.Id = id;
         try
         {
-            File.WriteAllText(path, document.ToXml(), new UTF8Encoding(false));
+            ProjectFileText.Write(path, document.ToXml(), new UTF8Encoding(false));
             ToolkitOutput.Info("Set the Id of " + Path.GetFileName(path) + " to " + id + ".");
         }
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
@@ -220,39 +220,18 @@ internal static class MagicFileCoordinator
 
         try
         {
-            TextDocument? buffer = AddonCodeBehind.OpenBuffer(codeBehindPath);
-            if (buffer != null)
+            // 读写都经过 ProjectFileText：开着就是编辑器缓冲区（没存的改动也在里面），没开着就是磁盘上的，写盘时保留原来的 BOM。
+            string text = ProjectFileText.Read(codeBehindPath);
+            string updated = MapCodeBehind.RenameClass(text, oldClass, newClass);
+            if (updated != text)
             {
-                string text = AddonCodeBehind.ReadBuffer(buffer);
-                string updated = MapCodeBehind.RenameClass(text, oldClass, newClass);
-                if (updated != text)
-                {
-                    EditPoint start = buffer.StartPoint.CreateEditPoint();
-                    start.ReplaceText(buffer.EndPoint, updated, (int)vsEPReplaceTextOptions.vsEPReplaceTextKeepMarkers);
-                }
-
-                return;
-            }
-
-            bool hasBom = HasUtf8Bom(codeBehindPath);
-            string disk = File.ReadAllText(codeBehindPath);
-            string renamed = MapCodeBehind.RenameClass(disk, oldClass, newClass);
-            if (renamed != disk)
-            {
-                SafeFile.WriteAllText(codeBehindPath, renamed, new UTF8Encoding(hasBom));
+                ProjectFileText.Write(codeBehindPath, updated);
             }
         }
         catch (Exception ex)
         {
             ToolkitOutput.Error("couldn't rename class " + oldClass + " to " + newClass + " in " + Path.GetFileName(codeBehindPath) + ": " + ex.Message + ". Rename it by hand.");
         }
-    }
-
-    private static bool HasUtf8Bom(string path)
-    {
-        byte[] head = new byte[3];
-        using FileStream stream = File.OpenRead(path);
-        return stream.Read(head, 0, 3) == 3 && head[0] == 0xEF && head[1] == 0xBB && head[2] == 0xBF;
     }
 
     // 挂不上（文件还没被项目系统收进项目）时，生成之后包里的 NestOutputs 会过一会儿再挂。

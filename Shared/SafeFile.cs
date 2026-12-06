@@ -15,29 +15,29 @@ internal static class SafeFile
         => WriteAllText(path, contents, new UTF8Encoding(false));
 
     public static void WriteAllText(string path, string contents, Encoding encoding)
-    {
-        string temp = TempPathFor(path);
-        File.WriteAllText(temp, contents, encoding);
-        Commit(temp, path);
-    }
+        => WriteThenCommit(path, temp => File.WriteAllText(temp, contents, encoding));
 
     public static void WriteAllBytes(string path, byte[] bytes)
-    {
-        string temp = TempPathFor(path);
-        File.WriteAllBytes(temp, bytes);
-        Commit(temp, path);
-    }
+        => WriteThenCommit(path, temp => File.WriteAllBytes(temp, bytes));
 
     /// <summary>流式写出的格式（XmlWriter 等）：<paramref name="write"/> 往临时文件的流里写，写完关掉后再换掉原文件。</summary>
     public static void Write(string path, Action<Stream> write)
+        => WriteThenCommit(path, temp =>
+        {
+            using FileStream stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None);
+            write(stream);
+        });
+
+    // 和目标在同一个文件夹里，替换是同一个卷上的改名。
+    private static string TempPathFor(string path) => path + ".tmp";
+
+    /// <summary>写临时文件；途中出错就删掉它再抛出，原文件不动。写完才换掉原文件。</summary>
+    private static void WriteThenCommit(string path, Action<string> writeTemp)
     {
         string temp = TempPathFor(path);
         try
         {
-            using (FileStream stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
-            {
-                write(stream);
-            }
+            writeTemp(temp);
         }
         catch
         {
@@ -47,9 +47,6 @@ internal static class SafeFile
 
         Commit(temp, path);
     }
-
-    // 和目标在同一个文件夹里，替换是同一个卷上的改名。
-    private static string TempPathFor(string path) => path + ".tmp";
 
     /// <summary>目标已存在时用 File.Replace（保留原文件的属性和权限），不存在时直接改名；失败时删掉临时文件再抛出，原文件不动。</summary>
     private static void Commit(string temp, string path)

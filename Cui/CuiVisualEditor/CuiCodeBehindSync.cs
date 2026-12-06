@@ -61,10 +61,10 @@ internal static class CuiCodeBehindSync
         string codeBehindPath = cuiPath + ".cs";
 
         // 没有就写骨架；已经有了不覆盖。
-        if (!File.Exists(codeBehindPath))
+        if (!ProjectFileText.Exists(codeBehindPath))
         {
             string skeleton = CradleCuiGenerator.GenerateCodeBehindSkeleton(cuiPath, defaultNamespace);
-            File.WriteAllText(codeBehindPath, skeleton, Encoding.UTF8);
+            ProjectFileText.Write(codeBehindPath, skeleton, Encoding.UTF8);
             ToolkitOutput.Info($"Created {Path.GetFileName(codeBehindPath)}.");
         }
 
@@ -82,7 +82,8 @@ internal static class CuiCodeBehindSync
     /// <exception cref="InvalidOperationException">文件里没有 class <paramref name="className"/>。</exception>
     public static int EnsureHandlerStub(string codeBehindPath, string className, CradleCuiGenerator.HandlerRequirement handler)
     {
-        string text = File.ReadAllText(codeBehindPath);
+        ThreadHelper.ThrowIfNotOnUIThread();
+        string text = ProjectFileText.Read(codeBehindPath);
         int line = FindClassMethodLine(text, className, handler.MethodName);
         if (line > 0)
             return line;
@@ -90,6 +91,8 @@ internal static class CuiCodeBehindSync
         if (CuiViewModelSync.ClassBodyOf(text, className, out int lastBrace) == null)
             throw new InvalidOperationException($"{Path.GetFileName(codeBehindPath)} has no \"partial class {className}\" to add {handler.MethodName} to.");
 
+        // 按文件原来的换行写，免得 CRLF 文件里混进 LF。
+        string newline = text.Contains("\r\n") ? "\r\n" : "\n";
         var stub = new StringBuilder();
         stub.Append("    // Auto-appended method stub; replace this with the real logic.\n");
         stub.Append("    public ").Append(handler.ReturnType).Append(' ').Append(handler.MethodName)
@@ -99,8 +102,9 @@ internal static class CuiCodeBehindSync
             stub.Append("        ").Append(handler.DefaultBody).Append('\n');
         stub.Append("    }\n\n");
 
-        string updated = text.Substring(0, lastBrace) + stub + text.Substring(lastBrace);
-        File.WriteAllText(codeBehindPath, updated, Encoding.UTF8);
+        string stubText = stub.ToString().Replace("\n", newline);
+        string updated = text.Substring(0, lastBrace) + stubText + text.Substring(lastBrace);
+        ProjectFileText.Write(codeBehindPath, updated, Encoding.UTF8);
         ToolkitOutput.Info($"Added {handler.MethodName} to {Path.GetFileName(codeBehindPath)}.");
 
         return FindClassMethodLine(updated, className, handler.MethodName);
@@ -111,10 +115,11 @@ internal static class CuiCodeBehindSync
     /// </summary>
     public static void EnsureAllHandlerStubs(string cuiPath, string codeBehindPath)
     {
-        if (!File.Exists(cuiPath) || !File.Exists(codeBehindPath))
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (!ProjectFileText.Exists(cuiPath) || !ProjectFileText.Exists(codeBehindPath))
             return;
 
-        string cuiXml = File.ReadAllText(cuiPath);
+        string cuiXml = ProjectFileText.Read(cuiPath);
         IReadOnlyList<CradleCuiGenerator.HandlerRequirement> required =
             CradleCuiGenerator.CollectRequiredHandlers(cuiXml);
         if (required.Count == 0)

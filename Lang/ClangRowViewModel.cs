@@ -33,6 +33,9 @@ namespace CradleToolkit.Lang
             set
             {
                 if (string.IsNullOrEmpty(langCode) || this[langCode] == (value ?? "")) return;
+
+                // 写之前先通知（名字就是 [语言代码]），撤销点据此记下改之前的内容、并让同一格的输入合并。
+                OnPropertyChanging($"[{langCode}]");
                 languageValues[langCode] = value ?? "";
                 OnPropertyChanged(Binding.IndexerName);
             }

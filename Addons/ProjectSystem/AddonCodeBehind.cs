@@ -76,14 +76,13 @@ internal static class AddonCodeBehind
             : callback == FoodCallbackName ? FoodSignature
             : SignatureOf(kind);
 
-        TextDocument? buffer = OpenBuffer(codeBehindPath);
-        if (buffer == null && !File.Exists(codeBehindPath))
+        if (!ProjectFileText.Exists(codeBehindPath))
         {
-            File.WriteAllText(codeBehindPath, Skeleton(namespaceName, className, callback, signature), new UTF8Encoding(true));
+            ProjectFileText.Write(codeBehindPath, Skeleton(namespaceName, className, callback, signature), new UTF8Encoding(true));
             ToolkitOutput.Info("Created " + Path.GetFileName(codeBehindPath) + " with " + callback + ".");
         }
 
-        string text = buffer != null ? ReadBuffer(buffer) : File.ReadAllText(codeBehindPath);
+        string text = ProjectFileText.Read(codeBehindPath);
         int line = FindMethodLine(text, className, callback);
         if (line <= 0)
         {
@@ -112,16 +111,8 @@ internal static class AddonCodeBehind
                 stub += classIndent;
             }
 
-            if (buffer != null)
-            {
-                InsertIntoBuffer(buffer, text, insertAt, stub);
-            }
-            else
-            {
-                File.WriteAllText(codeBehindPath, text.Substring(0, insertAt) + stub + text.Substring(insertAt), new UTF8Encoding(true));
-            }
-
             string updated = text.Substring(0, insertAt) + stub + text.Substring(insertAt);
+            ProjectFileText.Write(codeBehindPath, updated, new UTF8Encoding(true));
             ToolkitOutput.Info("Added " + callback + " to " + Path.GetFileName(codeBehindPath) + ".");
             line = FindMethodLine(updated, className, callback);
         }
@@ -269,66 +260,7 @@ internal static class AddonCodeBehind
     public static string? ReadText(string codeBehindPath)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
-        TextDocument? buffer = OpenBuffer(codeBehindPath);
-        if (buffer != null)
-        {
-            return ReadBuffer(buffer);
-        }
-
-        return File.Exists(codeBehindPath) ? File.ReadAllText(codeBehindPath) : null;
-    }
-
-    /// <summary>VS 里开着的这个文件的文本缓冲；没开着时为 null。地图的 C# 事件文件（MapCodeBehind）也用。</summary>
-    internal static TextDocument? OpenBuffer(string path)
-    {
-        ThreadHelper.ThrowIfNotOnUIThread();
-        try
-        {
-            if (Package.GetGlobalService(typeof(DTE)) is not DTE dte)
-            {
-                return null;
-            }
-
-            foreach (Document document in dte.Documents)
-            {
-                if (string.Equals(document.FullName, path, StringComparison.OrdinalIgnoreCase))
-                {
-                    return document.Object("TextDocument") as TextDocument;
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            ToolkitOutput.Warning("couldn't look up the open editor buffer of " + Path.GetFileName(path) + ", so the file on disk is used: " + ex.Message);
-        }
-
-        return null;
-    }
-
-    internal static string ReadBuffer(TextDocument buffer)
-    {
-        ThreadHelper.ThrowIfNotOnUIThread();
-        return buffer.StartPoint.CreateEditPoint().GetText(buffer.EndPoint);
-    }
-
-    /// <summary>在缓冲区 <paramref name="index"/>（按 <paramref name="text"/> 的下标）处插入；按行号和行内位置定位，和换行写法无关。</summary>
-    internal static void InsertIntoBuffer(TextDocument buffer, string text, int index, string insertion)
-    {
-        ThreadHelper.ThrowIfNotOnUIThread();
-        int line = 1;
-        int lineStart = 0;
-        for (int i = 0; i < index; i++)
-        {
-            if (text[i] == '\n')
-            {
-                line++;
-                lineStart = i + 1;
-            }
-        }
-
-        EditPoint point = buffer.StartPoint.CreateEditPoint();
-        point.MoveToLineAndOffset(line, index - lineStart + 1);
-        point.Insert(insertion);
+        return ProjectFileText.Exists(codeBehindPath) ? ProjectFileText.Read(codeBehindPath) : null;
     }
 
     /// <summary>挂到定义文件下面：已挂在它下面的不动；项目里有但没挂的补 DependentUpon；不在项目里的先加进项目。挂不上不影响回调本身。</summary>

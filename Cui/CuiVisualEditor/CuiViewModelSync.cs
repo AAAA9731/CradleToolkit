@@ -48,11 +48,12 @@ internal static class CuiViewModelSync
     /// <summary>源文件里 namespace 声明的个数（嵌套的、并列的都算）；文件不存在时为 0。</summary>
     public static int NamespaceCount(string path)
     {
+        ThreadHelper.ThrowIfNotOnUIThread();
         try
         {
-            if (!File.Exists(path))
+            if (!ProjectFileText.Exists(path))
                 return 0;
-            return NamespaceDeclaration.Matches(CommentOrString.Replace(File.ReadAllText(path), " ")).Count;
+            return NamespaceDeclaration.Matches(CommentOrString.Replace(ProjectFileText.Read(path), " ")).Count;
         }
         catch (IOException)
         {
@@ -63,11 +64,12 @@ internal static class CuiViewModelSync
     /// <summary>源文件里第一个 namespace 声明；没有时为 null。</summary>
     public static string NamespaceOf(string path)
     {
+        ThreadHelper.ThrowIfNotOnUIThread();
         try
         {
-            if (!File.Exists(path))
+            if (!ProjectFileText.Exists(path))
                 return null;
-            Match match = NamespacePattern.Match(File.ReadAllText(path));
+            Match match = NamespacePattern.Match(ProjectFileText.Read(path));
             return match.Success ? match.Groups["ns"].Value : null;
         }
         catch (IOException)
@@ -81,6 +83,7 @@ internal static class CuiViewModelSync
     /// </summary>
     public static string FindSource(string cuiPath, string typeName)
     {
+        ThreadHelper.ThrowIfNotOnUIThread();
         string shortName = ShortName(typeName);
         if (shortName.Length == 0)
             return null;
@@ -89,7 +92,7 @@ internal static class CuiViewModelSync
         string? ns = TypeNamespace(typeName);
 
         string direct = Path.Combine(Path.GetDirectoryName(cuiPath) ?? "", shortName + ".cs");
-        if (File.Exists(direct) && DeclaresClass(direct, shortName) && InNamespace(direct, ns))
+        if (ProjectFileText.Exists(direct) && DeclaresClass(direct, shortName) && InNamespace(direct, ns))
             return direct;
 
         string root = CuiProjectLocator.ResolveProjectDir(cuiPath);
@@ -130,7 +133,7 @@ internal static class CuiViewModelSync
     {
         try
         {
-            return Regex.IsMatch(File.ReadAllText(file), $@"\bclass\s+{Regex.Escape(shortName)}\b");
+            return Regex.IsMatch(ProjectFileText.Read(file), $@"\bclass\s+{Regex.Escape(shortName)}\b");
         }
         catch (IOException)
         {
@@ -144,6 +147,7 @@ internal static class CuiViewModelSync
     /// </summary>
     public static string EnsureSource(string cuiPath, string typeName, string fallbackNamespace, out bool created)
     {
+        ThreadHelper.ThrowIfNotOnUIThread();
         created = false;
         string existing = FindSource(cuiPath, typeName);
         if (existing != null)
@@ -154,9 +158,9 @@ internal static class CuiViewModelSync
 
         // 文件已经在、只是里面没有这个类（类改过名、文件没改）：覆盖会丢掉里面的代码，所以不写，交给作者处理。
         string path = Path.Combine(Path.GetDirectoryName(cuiPath) ?? "", shortName + ".cs");
-        if (File.Exists(path))
+        if (ProjectFileText.Exists(path))
             throw new InvalidOperationException($"{shortName}.cs already exists but doesn't declare class {shortName}, so it was not overwritten. Rename the class in it, or set ViewModel to the class it declares.");
-        File.WriteAllText(path, Skeleton(ns, shortName, Path.GetFileName(cuiPath)), new UTF8Encoding(true));
+        ProjectFileText.Write(path, Skeleton(ns, shortName, Path.GetFileName(cuiPath)), new UTF8Encoding(true));
         ToolkitOutput.Info($"Created {Path.GetFileName(path)} for the ViewModel of {Path.GetFileName(cuiPath)}.");
         created = true;
         return path;
@@ -187,6 +191,7 @@ internal static class CuiViewModelSync
     /// <summary>类里声明的公开属性（名字、类型），按出现顺序。</summary>
     public static List<(string Name, string Type)> ListProperties(string path, string shortName)
     {
+        ThreadHelper.ThrowIfNotOnUIThread();
         var result = new List<(string, string)>();
         string body = ClassBody(path, shortName, out _);
         if (body == null)
@@ -209,10 +214,11 @@ internal static class CuiViewModelSync
     /// </summary>
     public static bool EnsureProperty(string path, string shortName, string propertyName, CuiBindingKind kind)
     {
+        ThreadHelper.ThrowIfNotOnUIThread();
         if (ListProperties(path, shortName).Any(p => p.Name == propertyName))
             return false;
 
-        string text = File.ReadAllText(path);
+        string text = ProjectFileText.Read(path);
         if (ClassBody(path, shortName, out int closeBrace) == null)
             throw new InvalidOperationException($"class {shortName} was not found in {Path.GetFileName(path)}.");
 
@@ -267,17 +273,8 @@ internal static class CuiViewModelSync
         string updated = braceOnOwnLine
             ? text.Substring(0, lineStart) + sb + text.Substring(lineStart)
             : text.Substring(0, closeBrace).TrimEnd(' ', '\t') + newline + sb + classIndent + text.Substring(closeBrace);
-        File.WriteAllText(path, updated, new UTF8Encoding(HasBom(path)));
+        ProjectFileText.Write(path, updated);
         return true;
-    }
-
-    static bool HasBom(string path)
-    {
-        byte[] head = new byte[3];
-        using (FileStream stream = File.OpenRead(path))
-        {
-            return stream.Read(head, 0, 3) == 3 && head[0] == 0xEF && head[1] == 0xBB && head[2] == 0xBF;
-        }
     }
 
     static string CommandMethodName(string propertyName)
@@ -306,7 +303,7 @@ internal static class CuiViewModelSync
     static string ClassBody(string path, string shortName, out int closeBrace)
     {
         closeBrace = -1;
-        return File.Exists(path) ? ClassBodyOf(File.ReadAllText(path), shortName, out closeBrace) : null;
+        return ProjectFileText.Exists(path) ? ClassBodyOf(ProjectFileText.Read(path), shortName, out closeBrace) : null;
     }
 
     /// <summary>

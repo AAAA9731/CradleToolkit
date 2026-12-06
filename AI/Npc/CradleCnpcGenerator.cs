@@ -8,6 +8,7 @@ using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using CradleLoader.AI.Authoring;
+using CradleToolkit.AI.Generation;
 using CradleToolkit.Cui;
 using CradleToolkit.Res;
 
@@ -30,7 +31,7 @@ public sealed class CradleCnpcGenerator : IVsSingleFileGenerator
         outputSize = 0;
         try
         {
-            return GeneratorOutput.Write(GeneratorOutput.WithHashLine(inputContents, Build(inputPath, inputContents, defaultNamespace)), outputContents, out outputSize);
+            return GeneratorOutput.Write(GeneratorOutput.WithHashLine(inputContents, Build(inputPath, inputContents, defaultNamespace, progress)), outputContents, out outputSize);
         }
         catch (Exception ex)
         {
@@ -38,7 +39,7 @@ public sealed class CradleCnpcGenerator : IVsSingleFileGenerator
         }
     }
 
-    internal static string Build(string inputPath, string inputContents, string defaultNamespace)
+    internal static string Build(string inputPath, string inputContents, string defaultNamespace, IVsGeneratorProgress? progress = null)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         // 类名撞车只看文件名、和内容无关：放在解析之前报错，免得内容有错时作者先看到的是别的错误。
@@ -56,6 +57,9 @@ public sealed class CradleCnpcGenerator : IVsSingleFileGenerator
             throw new FormatException("CNPC1003: CharacterResource must be an accessible static field.");
         if (!resource.IsTypeNamed("PxlsCharacterHandle"))
             throw new FormatException($"CNPC1004: CharacterResource must be PxlsCharacterHandle, not '{resource.SimpleTypeName}'.");
+        // 默认行为在项目的 .cai 和内置行为里都找不到时只警告：行为也可能来自别的模组或配置目录。
+        if (document.DefaultBehavior is { Length: > 0 } defaultBehavior && CradleCaiGenerator.MissingBehaviorMessage(inputPath, defaultBehavior) is { } missing)
+            GeneratorOutput.Warning(progress, "CNPC1005: " + missing, 0, 0);
 
         string className = CSharpLiteral.SanitizeIdentifier(Path.GetFileNameWithoutExtension(inputPath));
         string ns = string.IsNullOrWhiteSpace(defaultNamespace) ? "Cradle.Generated" : defaultNamespace;
