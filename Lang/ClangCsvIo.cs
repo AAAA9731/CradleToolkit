@@ -49,7 +49,16 @@ namespace CradleToolkit.Lang
         /// </summary>
         public static (int Added, int Updated, int NewLanguages) Import(ClangEditorViewModel vm, string path)
         {
-            List<List<string>> rows = ParseCsv(File.ReadAllText(path));
+            string text = File.ReadAllText(path);
+
+            // 按 UTF-8 解码时不认识的字节会变成 U+FFFD。Excel 另存的 ANSI（GBK）文件会整片变成这个字符，
+            // 导进来译文就全是乱码，还会覆盖已有的译文，所以在改动编辑器之前就报错。
+            if (text.IndexOf('�') >= 0)
+            {
+                throw new InvalidDataException("The CSV is not valid UTF-8 (it may be ANSI, e.g. saved by Excel). Save it again as \"CSV UTF-8\" and import again.");
+            }
+
+            List<List<string>> rows = ParseCsv(text);
             if (rows.Count == 0)
             {
                 return (0, 0, 0);

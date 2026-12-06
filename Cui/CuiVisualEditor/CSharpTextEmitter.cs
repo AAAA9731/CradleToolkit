@@ -7,7 +7,7 @@ using System.Text;
 
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
-/// <summary><see cref="ICuiEmitter"/> 的实现：把 <see cref="CuiTreeWalker"/> 走出来的调用写成 .g.cs 里 GetUIWindow、BuildUI 的方法体。</summary>
+/// <summary><see cref="ICuiEmitter"/> 的实现：把 <see cref="CuiTreeWalker"/> 走出来的调用写成 .cui.g.cs 里 GetUIWindow、BuildUI 的方法体。</summary>
 internal sealed class CSharpTextEmitter : ICuiEmitter
 {
     private const string Conv = "global::CradleLoader.UI.CuiConvert";
@@ -67,8 +67,8 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
                 all.Add("        set");
                 all.Add("        {");
                 all.Add("            __viewModel = value;");
-                all.Add("            if (global::CradleLoader.UI.CUIRuntime.Of(this) is { State: global::CradleLoader.UI.CUIState.Shown or global::CradleLoader.UI.CUIState.Hidden } __runtime)");
-                all.Add("                __runtime.Rebuild();");
+                // 交给运行时：CUIRuntime 管的窗口照常重建，接到 ESC 菜单分类上的内容也跟着换成新视图模型。
+                all.Add("            global::CradleLoader.UI.CuiBinder.RebuildFor(this);");
                 all.Add("        }");
                 all.Add("    }");
             }
@@ -194,7 +194,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         Line($"designer.addHr({varName});");
     }
 
-    // 换行、行样式不用变量，也照样占一个 __dN 序号：去掉的话已有 .g.cs 里后面的编号全会变。
+    // 换行、行样式不用变量，也照样占一个 __dN 序号：去掉的话已有 .cui.g.cs 里后面的编号全会变。
     public void Br()
     {
         NextVar();
@@ -230,7 +230,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         string varName = NextVar();
         Line($"var {varName} = new DsnDataChecks {{ name = {NameLit(p.Name)}, keys = {ListLiteral(p.Keys)}, " +
             // descs 显示给玩家，可以本地化；keys 是回调收到的标识符，原样写。
-            (p.Descs == null ? "" : $"descs = {ListExpr(p.Descs)}, ") +
+            (p.Descs == null || p.Descs.Length == 0 ? "" : $"descs = {ListExpr(p.Descs)}, ") +
             $"skin = \"{Esc(p.Skin)}\", w = {F(p.Width)}, h = {F(p.Height)}, scale = {F(p.Scale)}, " +
             $"clms = {p.Columns}, margin_w = {p.MarginW}, margin_h = {p.MarginH}, navi_loop = {p.NaviLoop}, " +
             $"def = {p.DefMask}" +
@@ -243,7 +243,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         string varName = NextVar();
         string radioInit = $"new DsnDataRadio {{ name = {NameLit(p.Name)}, keys = {ListLiteral(p.Keys)}, " +
             // descs 显示给玩家，可以本地化；keys 是回调收到的标识符，原样写。
-            (p.Descs == null ? "" : $"descs = {ListExpr(p.Descs)}, ") +
+            (p.Descs == null || p.Descs.Length == 0 ? "" : $"descs = {ListExpr(p.Descs)}, ") +
             $"skin = \"{Esc(p.Skin)}\", w = {F(p.Width)}, h = {F(p.Height)}, clms = {p.Columns}, scale = {F(p.Scale)}, " +
             $"margin_w = {p.MarginW}, margin_h = {p.MarginH}, def = {p.Def}, " +
             $"value_return_name = {B(p.ValueReturnName)}, all_function_same = {B(p.AllFunctionSame)}, navi_loop = {p.NaviLoop}" +
@@ -252,6 +252,9 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         if (p.RowMode)
             radioInit += $".RowMode(\"{Esc(p.Skin)}\")";
         Line($"var {varName} = {radioInit};");
+        // RowMode 会把 def 清成 -1（原版 DsnDataRadio.RowMode 的行为），这里把作者填的默认选中项写回去。
+        if (p.RowMode)
+            Line($"{varName}.def = {p.Def};");
         // addRadio 内部就是 addRadioT<aBtn>，只是不返回容器；要绑定或生成属性时直接调后者。
         if (NeedsHandle(p))
             Place($"designer.addRadioT<aBtn>({varName})", p, "BtnContainerRadio<aBtn>", Control.Radio);
@@ -366,7 +369,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         if (p.Field != null)
         {
             members.Add($"    public global::CradleLoader.UI.CuiSearchBar {p.Field} {{ get; private set; }}");
-            Line($"{p.Field} = {block};");
+            Line($"this.{p.Field} = {block};");
         }
 
         if (p.Bindings == null)
@@ -411,7 +414,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         if (p.Field != null)
         {
             members.Add($"    public Designer {p.Field} {{ get; private set; }}");
-            Line($"{p.Field} = {handle};");
+            Line($"this.{p.Field} = {handle};");
         }
 
         if (p.Bindings == null)
@@ -523,7 +526,8 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         if (p.Field != null)
         {
             members.Add($"    public {fieldType} {p.Field} {{ get; private set; }}");
-            Line($"{p.Field} = {block};");
+            // 字段名可能和 BuildUI 的参数 designer 同名，不写 this. 就会赋给参数（AddSearchBar、BeginRegion 同理）。
+            Line($"this.{p.Field} = {block};");
         }
 
         if (p.Bindings == null)
@@ -573,8 +577,19 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
                     Line($"__bind.Selected({What("ToInt")}{(twoWay ? $", __v => {value} = {Conv}.To({value}, __v)" : "")});");
                     break;
                 case "Command":
-                    string argument = parameter == null ? "null" : Resolve(parameter, "CommandParameter").Value;
-                    Line($"__bind.Command({block}, {source}, {property}, () => {value}, {argument});");
+                    // 参数写成取值的 lambda：点击和刷新可用状态时重新取，不冻结成建界面那一刻的值（对应 CuiBinder.Command 的 Func<object> 重载）。
+                    // 参数绑的是属性（路径非空）时把它的数据源和属性名也交给运行时，属性一变就重新查 CanExecute。
+                    if (parameter != null && parameter.Path.Length != 0)
+                    {
+                        (string parameterSource, string parameterProperty, string parameterValue) = Resolve(parameter, "CommandParameter");
+                        Line($"__bind.Command({block}, {source}, {property}, () => {value}, () => {parameterValue}, {parameterSource}, {parameterProperty});");
+                    }
+                    else
+                    {
+                        string argument = parameter == null ? "null" : $"() => {Resolve(parameter, "CommandParameter").Value}";
+                        Line($"__bind.Command({block}, {source}, {property}, () => {value}, {argument});");
+                    }
+
                     break;
             }
         }

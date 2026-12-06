@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using CradleLoader.Addons.Authoring;
 using CradleToolkit.Cui.CuiVisualEditor;
+using CradleToolkit.Res.Cres;
 using Microsoft.VisualStudio.Shell;
 
 namespace CradleToolkit.Addons.ProjectSystem;
@@ -70,6 +71,49 @@ internal static class AddonIcons
     /// <summary>物品和技能书的 Icon 可以直接写原版物品图标编号；插件写原版插件图标的帧名。</summary>
     public static bool IsGameIconNumber(string? text) =>
         int.TryParse((text ?? string.Empty).Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _);
+
+    /// <summary>定义文件对应的 Res 图：项目根\Res\Icons\&lt;类名&gt;.png。</summary>
+    public static string PictureFor(string definitionPath)
+    {
+        return Path.Combine(AddonStaffLooks.ProjectRootOf(definitionPath), "Res", "Icons", Path.GetFileNameWithoutExtension(definitionPath) + ".png");
+    }
+
+    /// <summary>
+    /// 把 png 放进定义所在项目的 Res\Icons，登记到 Icons.cres 并加进项目，返回 Res 图的 id（类名.字段名，如 Icons.Potion）。
+    /// </summary>
+    public static string Import(string definitionPath, string pngPath)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        string picture = PictureFor(definitionPath);
+        string folder = Path.GetDirectoryName(picture)!;
+        Directory.CreateDirectory(folder);
+
+        // 选的已经是 Res 里的那张图时不再拷贝，免得自己覆盖自己。
+        if (!string.Equals(Path.GetFullPath(pngPath), Path.GetFullPath(picture), StringComparison.OrdinalIgnoreCase))
+        {
+            File.Copy(pngPath, picture, true);
+        }
+
+        string cresPath = Path.Combine(folder, "Icons.cres");
+        CresDocument doc = File.Exists(cresPath) ? CresDocument.Parse(File.ReadAllText(cresPath)) : new CresDocument();
+        string fileName = Path.GetFileName(picture);
+        CresEntry? entry = doc.Entries.FirstOrDefault(e => string.Equals(e.File, fileName, StringComparison.OrdinalIgnoreCase));
+        if (entry != null)
+        {
+            // 这张图已经登记过：沿用字段名，种类按图片。
+            entry.Kind = CresKind.Image;
+        }
+        else
+        {
+            var taken = new HashSet<string>(doc.Entries.Select(e => e.Name), StringComparer.Ordinal);
+            entry = new CresEntry { Name = CresNames.MakeUnique(CresNames.FromFileName(fileName), taken, "Icons"), File = fileName, Kind = CresKind.Image };
+            doc.Entries.Add(entry);
+        }
+
+        SafeFile.WriteAllText(cresPath, doc.ToXmlString());
+        AddonStaffLooks.AddToProject(definitionPath, picture, cresPath);
+        return "Icons." + entry.Name;
+    }
 
     public static string? IconOf(AddonDefinitionDocument document) => document switch
     {

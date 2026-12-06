@@ -31,6 +31,12 @@ namespace CradleToolkit.Lang
         /// <summary>状态栏右侧那行提示（"已保存并生成代码"之类），纯展示用，不参与存盘。</summary>
         [ObservableProperty] private string statusMessage = "";
 
+        /// <summary>首次打开读不出来时为 true：表格和工具栏都收起，不存盘，<see cref="StatusMessage"/> 里是原因。</summary>
+        [ObservableProperty][NotifyPropertyChangedFor(nameof(CanEdit))] private bool isReadOnly;
+
+        /// <summary>能不能编辑（不是只读）。</summary>
+        public bool CanEdit => !IsReadOnly;
+
         /// <summary>加载/批量导入期间挂起统计与脏标记，省得一行一行地重算、也别把"刚打开"算成已修改。</summary>
         bool suspendTracking;
 
@@ -51,15 +57,30 @@ namespace CradleToolkit.Lang
 
         public int EnabledLanguageCount => Languages.Count(l => l.Enabled && !string.IsNullOrEmpty(l.Code));
 
-        public void LoadFromFile(string path)
+        /// <summary>
+        /// 读文件进表格。<paramref name="isReload"/> 为 false（首次打开）时读不出来就转只读、说明原因，
+        /// 不给空表（空表一保存就会把原文件覆盖掉）；为 true（外部改动后重新载入）时把异常原样抛出去，
+        /// 表格里的内容一点不动，由窗格提示并保留编辑器里的版本。
+        /// </summary>
+        public void LoadFromFile(string path, bool isReload)
         {
+            ClangDocument doc;
+            string? readError = null;
+            try
+            {
+                doc = ClangDocument.Load(path);
+            }
+            catch (Exception ex) when (!isReload)
+            {
+                doc = new ClangDocument();
+                readError = ex.Message;
+            }
+
             suspendTracking = true;
             try
             {
                 Rows.Clear();
                 Languages.Clear();
-
-                ClangDocument doc = SafeLoad(path);
 
                 foreach (ClangLanguage lang in doc.Languages)
                 {
@@ -80,6 +101,8 @@ namespace CradleToolkit.Lang
             }
 
             RefreshCounts();
+            IsReadOnly = readError != null;
+            StatusMessage = readError ?? "";
             IsDirty = false;
         }
 
@@ -93,9 +116,14 @@ namespace CradleToolkit.Lang
                 doc.Languages.Add(new ClangLanguage { Code = lang.Code, DisplayName = lang.DisplayName, Enabled = lang.Enabled });
             }
 
-            foreach (ClangRowViewModel row in Rows)
+            for (int i = 0; i < Rows.Count; i++)
             {
-                if (string.IsNullOrEmpty(row.Key)) continue;
+                ClangRowViewModel row = Rows[i];
+
+                // 没有 Key 的行不能悄悄丢掉（那样它的全部文案都没了）：整次保存失败，文件保持原样，让用户补上 Key 或者删掉这一行。
+                if (string.IsNullOrWhiteSpace(row.Key))
+                    throw new InvalidOperationException($"Row {i + 1} has no key. Fill in its key or delete the row, then save again.");
+
                 var entry = new ClangEntry(row.Key, row.NeutralValue, row.Comment);
                 foreach (var kv in row.LanguageValues)
                 {
@@ -132,9 +160,17 @@ namespace CradleToolkit.Lang
             if (Rows.Remove(row)) IsDirty = true;
         }
 
+        /// <summary>检查 <paramref name="newKey"/> 能不能当这一行的 Key：不能空，也不能和别的行重名。能用返回 null，否则返回原因（英文，直接给用户看）。</summary>
+        public string? KeyProblem(ClangRowViewModel row, string newKey)
+        {
+            if (string.IsNullOrWhiteSpace(newKey)) return "Key cannot be empty.";
+            if (Rows.Any(r => r != row && r.Key == newKey)) return $"\"{newKey}\" is already the key of another row.";
+            return null;
+        }
+
         public bool RenameKey(ClangRowViewModel row, string newKey)
         {
-            if (string.IsNullOrWhiteSpace(newKey) || Rows.Any(r => r != row && r.Key == newKey)) return false;
+            if (KeyProblem(row, newKey) != null) return false;
             row.Key = newKey;
             IsDirty = true;
             return true;
@@ -257,12 +293,6 @@ namespace CradleToolkit.Lang
 
             IsDirty = true;
             OnPropertyChanged(nameof(EnabledLanguageCount));
-        }
-
-        static ClangDocument SafeLoad(string path)
-        {
-            try { return ClangDocument.Load(path); }
-            catch { return new ClangDocument(); }
         }
     }
 }

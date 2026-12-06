@@ -65,22 +65,32 @@ namespace CradleToolkit.Lang
             return owner;
         }
 
-        public void LoadFromFile(string path)
+        /// <summary>读文件（<paramref name="isReload"/> 含义同 <see cref="ClangEditorViewModel.LoadFromFile"/>）。重新载入失败时抛出，编辑器保持原样。</summary>
+        public void LoadFromFile(string path, bool isReload)
         {
+            ViewModel.LoadFromFile(path, isReload);
             filePath = path;
-            ViewModel.LoadFromFile(path);
             RebuildLanguageColumns();
         }
 
         /// <summary>存盘（VS 保存时由 <see cref="ClangEditorPane"/> 调），存完跑一遍代码生成，结果显示在状态栏。</summary>
         public void SaveToFile(string path)
         {
-            filePath = path;
             ViewModel.SaveToFile(path);
+            filePath = path;
 
             // 甩到下一个调度轮次再跑：这个方法可能正在 VS 的存盘流程里被调用，别在人家存盘的
             // 半路上再去驱动项目系统。
             Dispatcher.BeginInvoke(new Action(RunCodeGen), DispatcherPriority.Background);
+        }
+
+        /// <summary>
+        /// 文件改名、另存为之后调：导出 CSV 的默认文件名和代码生成都按这个路径走，不更新的话会沿用旧名字。
+        /// 只换路径，不重新读文件。
+        /// </summary>
+        public void UpdateFilePath(string path)
+        {
+            filePath = path;
         }
 
         void RunCodeGen()
@@ -268,6 +278,30 @@ namespace CradleToolkit.Lang
             {
                 MessageBox.Show($"Import failed: {ex.Message}", "CLang Editor", MessageBoxButton.OK, MessageBoxImage.Error);
             }
+        }
+
+        /// <summary>
+        /// 表格里直接改 Key 的检查（规则同"编辑这一行"的 RenameKey）：空或和别的行重名就取消这次编辑，弹框说明。
+        /// Key 列只在提交时才写回数据，所以这里把输入框改回原来的 Key，提交的就是原值。弹框放到编辑结束之后再弹，
+        /// 免得在 CellEditEnding 里弹框，焦点一转移输入框会再提交一次。
+        /// </summary>
+        void KeyGrid_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
+        {
+            if (e.EditAction != DataGridEditAction.Commit || e.Column != KeyColumn) return;
+            if (e.Row.Item is not ClangRowViewModel row || e.EditingElement is not TextBox box) return;
+
+            string newKey = box.Text ?? "";
+            if (newKey == row.Key) return;
+
+            string? problem = ViewModel.KeyProblem(row, newKey);
+            if (problem == null) return;
+
+            box.Text = row.Key;
+            string message = problem + " The change was cancelled.";
+#pragma warning disable VSTHRD001, VSTHRD110 // 要的就是"排到编辑结束之后、低优先级"，不等结果
+            Dispatcher.BeginInvoke(new Action(() =>
+                MessageBox.Show(message, "CLang Editor", MessageBoxButton.OK, MessageBoxImage.Warning)), DispatcherPriority.Background);
+#pragma warning restore VSTHRD001, VSTHRD110
         }
 
         void SearchBox_TextChanged(object sender, TextChangedEventArgs e)

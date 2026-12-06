@@ -22,6 +22,9 @@ public static class ModElementPreview
 
     private static readonly Dictionary<string, ImageSource?> Cache = new Dictionary<string, ImageSource?>(StringComparer.Ordinal);
 
+    /// <summary>贴图的两种命名（PxlsNaming）：<c>X.pxls.texture_N.png</c> 和 <c>X.pxls.bytes.texture_N.png</c>。LoadTexture 和缓存键共用。</summary>
+    private static readonly string[] TextureSuffixes = { ".texture_", ".bytes.texture_" };
+
     /// <summary>
     /// 把项目里的相对路径（同 CLResource 写法，可不带扩展名）解析成 .pxls 的绝对路径；找不到返回 null。
     /// 依次试原名、加 .pxls、加 .pxl。
@@ -48,13 +51,15 @@ public static class ModElementPreview
 
     /// <summary>
     /// 原件的预览图（已冻结）。kind 没有预览路径时返回 null。结果按路径、姿势和修改时间缓存。
+    /// 只换贴图时 .pxls 的时间不变，所以键里还要带上贴图的最新修改时间，否则预览会一直是旧图。
     /// </summary>
     public static ImageSource? Load(MapElementKind kind)
     {
         string? path = kind.PreviewPxlsPath;
         if (path == null || !File.Exists(path)) return null;
 
-        string key = path + "|" + (kind.PreviewPose ?? "") + "|" + File.GetLastWriteTimeUtc(path).Ticks.ToString(CultureInfo.InvariantCulture);
+        string key = path + "|" + (kind.PreviewPose ?? "") + "|" + File.GetLastWriteTimeUtc(path).Ticks.ToString(CultureInfo.InvariantCulture)
+            + "|" + NewestTextureTicks(path).ToString(CultureInfo.InvariantCulture);
         lock (Cache)
         {
             if (Cache.TryGetValue(key, out ImageSource? cached)) return cached;
@@ -66,6 +71,40 @@ public static class ModElementPreview
             Cache[key] = image;
         }
         return image;
+    }
+
+    /// <summary>
+    /// 清空预览缓存。刷新按钮用：复制贴图时可能保留旧的修改时间，只靠时间戳比对发现不了变化。
+    /// </summary>
+    public static void ClearCache()
+    {
+        lock (Cache) Cache.Clear();
+    }
+
+    internal static ImageSource? RenderPose(string pxlsPath, string? poseName) => Render(pxlsPath, poseName);
+
+    /// <summary>
+    /// 和 LoadTexture 认的两种贴图命名下，最新的修改时间（UTC ticks）；没有贴图或目录不可用时为 0。
+    /// </summary>
+    private static long NewestTextureTicks(string pxlsPath)
+    {
+        try
+        {
+            string directory = Path.GetDirectoryName(pxlsPath) ?? "";
+            string name = Path.GetFileName(pxlsPath);
+            long newest = 0;
+            foreach (string suffix in TextureSuffixes)
+            {
+                foreach (string file in Directory.GetFiles(directory, name + suffix + "*.png"))
+                    newest = Math.Max(newest, File.GetLastWriteTimeUtc(file).Ticks);
+            }
+            return newest;
+        }
+        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
+        {
+            // 路径非法或目录读不了：当作没有贴图，Render 之后照常返回 null。
+            return 0;
+        }
     }
 
     private static bool IsPxl(string path)
@@ -169,7 +208,7 @@ public static class ModElementPreview
     /// <summary>贴图：<c>X.pxls.texture_N.png</c> 或 <c>X.pxls.bytes.texture_N.png</c>（PxlsNaming 的两种写法）。</summary>
     private static BitmapSource? LoadTexture(string pxlsPath, int atlasIndex)
     {
-        foreach (string suffix in new[] { ".texture_", ".bytes.texture_" })
+        foreach (string suffix in TextureSuffixes)
         {
             string candidate = pxlsPath + suffix + atlasIndex.ToString(CultureInfo.InvariantCulture) + ".png";
             if (!File.Exists(candidate)) continue;

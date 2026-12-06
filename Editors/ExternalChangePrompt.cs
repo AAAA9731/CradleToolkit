@@ -114,7 +114,9 @@ internal static class ExternalChangePrompt
         foreach (CradleDocumentPane pane in deleted)
         {
             string message = pane.FilePath + "\n\nThis file has been deleted or moved outside of the editor.\nDo you want to keep it open in the editor?";
-            if (Ask(message, offerAll: false) == Answer.Yes)
+            // 文件已经不在盘上，编辑器里的内容是唯一的一份。Esc 和 × 也要当成"留着"，
+            // 否则误按一下 Esc 就会丢掉全部没存的修改。
+            if (Ask(message, offerAll: false, escapeAnswer: Answer.Yes) == Answer.Yes)
                 pane.KeepEditorVersion();
             else
                 pane.CloseWithoutSaving();
@@ -205,9 +207,9 @@ internal static class ExternalChangePrompt
         Restart();
     }
 
-    private static Answer Ask(string message, bool offerAll)
+    private static Answer Ask(string message, bool offerAll, Answer escapeAnswer = Answer.No)
     {
-        var dialog = new PromptDialog(message, offerAll);
+        var dialog = new PromptDialog(message, offerAll, escapeAnswer);
         dialog.ShowModal();
         return dialog.Result;
     }
@@ -228,8 +230,9 @@ internal static class ExternalChangePrompt
 
     private sealed class PromptDialog : DialogWindow
     {
-        public PromptDialog(string message, bool offerAll)
+        public PromptDialog(string message, bool offerAll, Answer escapeAnswer)
         {
+            Result = escapeAnswer;
             Title = ExternalChangePrompt.Title;
             SizeToContent = SizeToContent.WidthAndHeight;
             ResizeMode = ResizeMode.NoResize;
@@ -245,10 +248,11 @@ internal static class ExternalChangePrompt
             };
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-            buttons.Children.Add(CreateButton("_Yes", Answer.Yes, isDefault: true));
+            // Esc 要触发的是 escapeAnswer 对应的按钮，不能固定让"No"当取消键，否则 Esc 又会变成 No。
+            buttons.Children.Add(CreateButton("_Yes", Answer.Yes, isDefault: true, isCancel: escapeAnswer == Answer.Yes));
             if (offerAll)
                 buttons.Children.Add(CreateButton("Yes to _All", Answer.YesToAll));
-            buttons.Children.Add(CreateButton("_No", Answer.No, isCancel: true));
+            buttons.Children.Add(CreateButton("_No", Answer.No, isCancel: escapeAnswer == Answer.No));
             if (offerAll)
                 buttons.Children.Add(CreateButton("N_o to All", Answer.NoToAll));
 
@@ -258,8 +262,8 @@ internal static class ExternalChangePrompt
             Content = root;
         }
 
-        /// <summary>关掉对话框（Esc、标题栏的 ×）算"否"。</summary>
-        public Answer Result { get; private set; } = Answer.No;
+        /// <summary>按钮的结果；关掉对话框（Esc、标题栏的 ×）时是构造时指定的 escapeAnswer。</summary>
+        public Answer Result { get; private set; }
 
         private Button CreateButton(string label, Answer answer, bool isDefault = false, bool isCancel = false)
         {

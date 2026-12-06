@@ -19,8 +19,8 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
 
     public int DefaultExtension(out string pbstrDefaultExtension)
     {
-        // Test.cui -> Test.g.cs（VS 会先去掉 .cui 再拼上这个扩展名，不是 Test.cui.g.cs）
-        pbstrDefaultExtension = ".g.cs";
+        // 带上源扩展名：VS 去掉 .cui 再拼这个值，同目录的 Test.clang 输出的是 Test.clang.g.cs，不会和它写到同一个文件。
+        pbstrDefaultExtension = ".cui.g.cs";
         return VSConstants.S_OK;
     }
 
@@ -65,14 +65,14 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
     }
 
     internal static string ComputeClassName(string inputFilePath)
-        => CradleToolkit.Cui.CSharpLiteral.SanitizeIdentifier(Path.GetFileNameWithoutExtension(inputFilePath)).ToUpperInvariant();
+        => CradleToolkit.Cui.CSharpLiteral.SanitizeIdentifierPart(Path.GetFileNameWithoutExtension(inputFilePath)).ToUpperInvariant();
 
     internal static string ResolveNamespace(string defaultNamespace)
         => string.IsNullOrWhiteSpace(defaultNamespace) ? "Cradle.Generated" : defaultNamespace;
 
     /// <summary>
     /// 把 .cui 的 XML 内容解析成 CuiElement 树；内容为空（刚新建）时是一个空窗口。
-    /// XML 写错、数值写错、根元素不是 Window、有不认识的元素时抛异常（由调用方报成生成错误，不把 .g.cs 覆盖成空界面）。
+    /// XML 写错、数值写错、根元素不是 Window、有不认识的元素时抛异常（由调用方报成生成错误，不把 Test.cui.g.cs 覆盖成空界面）。
     /// </summary>
     internal static CuiElement ParseRoot(string xml, string fallbackName)
     {
@@ -95,6 +95,9 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
     private const string ColorChangedSig = "XX.aBtnColorCell button, UnityEngine.Color32 previous, UnityEngine.Color32 current";
     private const string BuildCompletedSig = "UiBoxDesigner designer";
     private const string ReturnFalse = "return false;";
+
+    // OnChanged、OnChangedDelay 返回 false 是拒绝这次改动（滑条、单选、输入框的值会退回去），所以桩默认接受。
+    private const string ReturnTrue = "return true;";
 
     /// <summary>.cui.cs 里要有的一个回调方法：方法名、返回类型、参数、桩的方法体。OnBuildCompleted 返回 void，其余返回 bool。</summary>
     internal sealed class HandlerRequirement
@@ -138,15 +141,15 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
                     break;
                 case CuiElementType.Radio:
                     Add(e.OnClick, "bool", ClickSig, ReturnFalse);
-                    Add(e.OnChanged, "bool", RadioChangedSig, ReturnFalse);
+                    Add(e.OnChanged, "bool", RadioChangedSig, ReturnTrue);
                     break;
                 case CuiElementType.Slider:
                     Add(e.OnClick, "bool", ClickSig, ReturnFalse);
-                    Add(e.OnChanged, "bool", SliderChangedSig, ReturnFalse);
+                    Add(e.OnChanged, "bool", SliderChangedSig, ReturnTrue);
                     break;
                 case CuiElementType.Input:
-                    Add(e.OnChanged, "bool", InputChangedSig, ReturnFalse);
-                    Add(e.OnChangedDelay, "bool", InputChangedSig, ReturnFalse);
+                    Add(e.OnChanged, "bool", InputChangedSig, ReturnTrue);
+                    Add(e.OnChangedDelay, "bool", InputChangedSig, ReturnTrue);
                     break;
                 case CuiElementType.ColorCell:
                     Add(e.OnColorPromptDone, "bool", ColorChangedSig, ReturnFalse);
@@ -185,14 +188,14 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
             case "OnChanged":
                 return elementType switch
                 {
-                    CuiElementType.Radio => BoolHandler(RadioChangedSig),
-                    CuiElementType.Slider => BoolHandler(SliderChangedSig),
-                    CuiElementType.Input => BoolHandler(InputChangedSig),
+                    CuiElementType.Radio => BoolHandler(RadioChangedSig, ReturnTrue),
+                    CuiElementType.Slider => BoolHandler(SliderChangedSig, ReturnTrue),
+                    CuiElementType.Input => BoolHandler(InputChangedSig, ReturnTrue),
                     _ => null,
                 };
 
             case "OnChangedDelay":
-                return elementType == CuiElementType.Input ? BoolHandler(InputChangedSig) : null;
+                return elementType == CuiElementType.Input ? BoolHandler(InputChangedSig, ReturnTrue) : null;
 
             case "OnColorChanged":
                 return elementType == CuiElementType.ColorCell ? BoolHandler(ColorChangedSig) : null;
@@ -207,18 +210,48 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
         }
     }
 
-    private static HandlerRequirement BoolHandler(string parameters) =>
-        new HandlerRequirement { ReturnType = "bool", Parameters = parameters, DefaultBody = ReturnFalse };
+    private static HandlerRequirement BoolHandler(string parameters, string defaultBody = ReturnFalse) =>
+        new HandlerRequirement { ReturnType = "bool", Parameters = parameters, DefaultBody = defaultBody };
+
+    /// <summary>
+    /// 同目录别的 .cui 算出的类名一样时报错：两份生成的类会声明同名成员，partial 也会合进同一个类。
+    /// 名字只差标点或大小写的也算一样（ComputeClassName 会净化、转大写）。
+    /// </summary>
+    private static void CheckClassNameUnique(string inputFilePath, string className)
+    {
+        string fullPath = Path.GetFullPath(inputFilePath);
+        string self = Path.GetFileName(fullPath);
+        foreach (string other in Directory.EnumerateFiles(Path.GetDirectoryName(fullPath), "*.cui"))
+        {
+            // "*.cui" 在 Windows 上也会匹配 .cuix 这类扩展名，按扩展名再筛一次。
+            string otherName = Path.GetFileName(other);
+            if (string.Equals(otherName, self, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(Path.GetExtension(otherName), ".cui", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            if (ComputeClassName(other) == className)
+                throw new InvalidOperationException($"{self} and {otherName} both generate the class {className}; rename one of them.");
+        }
+    }
 
     private static string GenerateCSharp(
         string inputFilePath,
         string inputFileContents,
         string defaultNamespace)
     {
+        // 类名撞车只看文件名、和内容无关：放在解析之前报错，免得内容有错时作者先看到的是别的错误。
+        GeneratedNameClash.ThrowIfClashing(inputFilePath);
+
         string name = Path.GetFileNameWithoutExtension(inputFilePath);
         string className = ComputeClassName(inputFilePath);
+        CheckClassNameUnique(inputFilePath, className);
+
         // 和 code-behind（Foo.cui.cs）用同一个命名空间，两半才拼得成一个 partial 类；还没有 code-behind 时用 VS 给的。
-        string ns = CuiViewModelSync.NamespaceOf(inputFilePath + ".cs") ?? ResolveNamespace(defaultNamespace);
+        string codeBehindPath = inputFilePath + ".cs";
+        int namespaces = CuiViewModelSync.NamespaceCount(codeBehindPath);
+        if (namespaces > 1)
+            throw new InvalidOperationException($"{Path.GetFileName(codeBehindPath)} declares {namespaces} namespaces, so partial class {className} in it can't merge with the generated class. Put partial class {className} in one file-scoped namespace (namespace X;).");
+        string ns = CuiViewModelSync.NamespaceOf(codeBehindPath) ?? ResolveNamespace(defaultNamespace);
 
         CuiElement root = ParseRoot(inputFileContents, name);
         // Window 的名字就是文件名，.cui 里写了 Name 也不用（见 CuiElement.ToXml）。

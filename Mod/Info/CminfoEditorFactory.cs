@@ -1,0 +1,60 @@
+using System;
+using System.Runtime.InteropServices;
+using Microsoft.VisualStudio;
+using Microsoft.VisualStudio.Shell;
+using Microsoft.VisualStudio.Shell.Interop;
+
+namespace CradleToolkit.Mod.Info;
+
+/// <summary>打开 .cminfo（项目根目录的 Main.cminfo，以及别处的，后者只读）用的编辑器工厂。</summary>
+[Guid(GuidString)]
+public sealed class CminfoEditorFactory : IVsEditorFactory
+{
+    public const string GuidString = "45cc9bd4-4191-466f-bbb2-abe321127343";
+
+    public int SetSite(Microsoft.VisualStudio.OLE.Interop.IServiceProvider serviceProvider) => VSConstants.S_OK;
+
+    public int Close() => VSConstants.S_OK;
+
+    public int CreateEditorInstance(
+        uint createFlags,
+        string documentPath,
+        string physicalView,
+        IVsHierarchy hierarchy,
+        uint itemId,
+        IntPtr existingDocData,
+        out IntPtr docView,
+        out IntPtr docData,
+        out string editorCaption,
+        out Guid commandUi,
+        out int createDocumentWindowFlags)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+
+        docView = IntPtr.Zero;
+        docData = IntPtr.Zero;
+        editorCaption = string.Empty;
+        commandUi = Guid.Empty;
+        createDocumentWindowFlags = 0;
+
+        if (existingDocData != IntPtr.Zero)
+        {
+            return VSConstants.VS_E_INCOMPATIBLEDOCDATA;
+        }
+
+        var pane = new CminfoEditorPane();
+        pane.LoadFile(documentPath);
+        docView = Marshal.GetIUnknownForObject(pane);
+        docData = Marshal.GetIUnknownForObject(pane);
+        editorCaption = " [Mod Info]";
+        return VSConstants.S_OK;
+    }
+
+    public int MapLogicalView(ref Guid logicalView, out string physicalView)
+    {
+        physicalView = string.Empty;
+        return logicalView == VSConstants.LOGVIEWID_Primary || logicalView == VSConstants.LOGVIEWID_Designer
+            ? VSConstants.S_OK
+            : VSConstants.E_NOTIMPL;
+    }
+}

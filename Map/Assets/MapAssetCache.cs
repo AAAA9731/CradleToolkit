@@ -59,6 +59,40 @@ internal static class MapAssetCache
     public static bool IsReady(string gameDirectory) => File.Exists(Path.Combine(GetCacheRoot(gameDirectory), CatalogFileName));
 
     /// <summary>
+    /// 删掉缓存根目录下的 catalog.json，让下一次 EnsureAsync 真的重新提取（catalog.json 损坏、加载失败时用）。
+    /// 本进程正在提取这个根目录，或拿不到跨进程的锁（另一个提取器正在写新的）时不动，返回 false。
+    /// </summary>
+    public static bool DiscardCatalog(string gameDirectory)
+    {
+        string root = GetCacheRoot(gameDirectory);
+        string catalog = Path.Combine(root, CatalogFileName);
+        // 检查和删除都在 gate 里做：否则检查之后、删除之前可能有新的提取开始。
+        lock (gate)
+        {
+            if (runs.ContainsKey(root) || !File.Exists(catalog))
+            {
+                return false;
+            }
+
+            using FileStream? extractorLock = TryLock(root);
+            if (extractorLock == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                File.Delete(catalog);
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return false;
+            }
+        }
+    }
+
+    /// <summary>
     /// 返回缓存根目录，没有缓存时先运行提取程序。同一缓存目录的并发调用共享一次运行，
     /// PROGRESS 行会回报给每个调用方的 progress（在调用方的同步上下文里投递）。
     /// 所有调用方都取消时结束提取程序及其子进程。
@@ -331,9 +365,17 @@ internal static class MapAssetCache
         }
     }
 
-    /// <summary>取消后删掉提取程序留下的 &lt;根目录&gt;.partial。</summary>
+    /// <summary>
+    /// 取消后删掉提取程序留下的 &lt;根目录&gt;.partial。拿不到锁说明另一个提取器正在用这个目录，它的 .partial 不能删。
+    /// </summary>
     static void DeletePartial(string root)
     {
+        using FileStream? extractorLock = TryLock(root);
+        if (extractorLock == null)
+        {
+            return;
+        }
+
         try
         {
             string partial = root + ".partial";
@@ -344,6 +386,22 @@ internal static class MapAssetCache
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+        }
+    }
+
+    /// <summary>
+    /// 非阻塞地独占 &lt;根目录&gt;.lock，和提取程序（MapAssetExtractor 的 Program.cs，同样用 root + ".lock"）互斥。
+    /// 别的进程持有时返回 null。DeleteOnClose 让释放时顺便删掉锁文件，不留残骸。
+    /// </summary>
+    static FileStream? TryLock(string root)
+    {
+        try
+        {
+            return new FileStream(root + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 

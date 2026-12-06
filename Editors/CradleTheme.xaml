@@ -4,7 +4,7 @@
     编辑器和对话框的根元素合并这份字典（pack://application:,,,/CradleToolkit;component/Editors/CradleTheme.xaml）；
     代码里建的窗口和菜单用 CradleTheme.Apply。约定见 .work/notes/ui-style.md。
     隐式样式（不写 x:Key 的）：ScrollBar、Menu、MenuItem、ContextMenu、菜单分隔线、ToolTip、CheckBox、RadioButton、
-    GridSplitter、TabControl、TabItem、ListBox、ListBoxItem、ProgressBar。其余按 x:Key 引用。
+    GridSplitter、TabControl、TabItem、ListBox、ListBoxItem、ProgressBar、Expander。其余按 x:Key 引用。
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -1058,6 +1058,62 @@
                             <Setter TargetName="Mark" Property="Stroke" Value="{DynamicResource {x:Static platformui:CommonControlsColors.CheckBoxGlyphDisabledBrushKey}}"/>
                             <Setter TargetName="Partial" Property="Fill" Value="{DynamicResource {x:Static platformui:CommonControlsColors.CheckBoxGlyphDisabledBrushKey}}"/>
                             <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.CheckBoxTextDisabledBrushKey}}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--
+        折叠段（如 .cct 的 Advanced）：WPF 自带的 Expander 标题字是系统黑色、按钮是白圆圈，深色主题下看不清，
+        所以整个换掉：标题是一个透明的 ToggleButton，左边一个跟着主题色的箭头（展开时转向下），字用分节标题的样式。
+    -->
+    <Style TargetType="Expander">
+        <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Expander">
+                    <DockPanel>
+                        <ToggleButton DockPanel.Dock="Top" Focusable="True" FocusVisualStyle="{x:Null}" Cursor="Hand"
+                                      IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border x:Name="Bd" Background="Transparent" CornerRadius="3" Padding="2,4,6,4">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Path x:Name="Chevron" Data="M3,1.5 L7,5 L3,8.5" Width="10" Height="10" StrokeThickness="1.5"
+                                                  VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"
+                                                  Stroke="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
+                                            <ContentPresenter Margin="6,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="Chevron" Property="RenderTransform">
+                                                <Setter.Value>
+                                                    <RotateTransform Angle="90"/>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Trigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource {x:Static platformui:CommonControlsColors.ButtonHoverBrushKey}}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource {x:Static platformui:CommonControlsColors.ButtonHoverBrushKey}}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                            <TextBlock Text="{Binding Header, RelativeSource={RelativeSource AncestorType=Expander}}"
+                                       FontWeight="SemiBold" TextOptions.TextFormattingMode="Display"
+                                       Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
+                        </ToggleButton>
+                        <ContentPresenter x:Name="Body" Visibility="Collapsed"/>
+                    </DockPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsExpanded" Value="True">
+                            <Setter TargetName="Body" Property="Visibility" Value="Visible"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

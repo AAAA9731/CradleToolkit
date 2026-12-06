@@ -44,9 +44,10 @@ public partial class CresEditorControl : UserControl
     /// <summary>工具栏上的"保存"：由 <see cref="CresEditorPane"/> 交给 VS 保存，和 Ctrl+S 一样。</summary>
     public event EventHandler? SaveRequested;
 
-    public void LoadFromFile(string path)
+    /// <summary>读文件（<paramref name="isReload"/> 含义同 <see cref="CresEditorViewModel.LoadFromFile"/>）。重新载入失败时抛出，编辑器保持原样。</summary>
+    public void LoadFromFile(string path, bool isReload)
     {
-        ViewModel.LoadFromFile(path);
+        ViewModel.LoadFromFile(path, isReload);
         Watch(ViewModel.FolderDir);
     }
 

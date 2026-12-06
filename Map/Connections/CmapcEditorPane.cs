@@ -51,7 +51,10 @@ public sealed class CmapcEditorPane : CradleDocumentPane
 
     protected override bool EditCommand(CradleEditCommand command, bool execute) => control.EditCommand(command, execute);
 
-    protected override void LoadDocument(string path, bool isReload) => control.LoadFile(path);
+    protected override void LoadDocument(string path, bool isReload) => control.LoadFile(path, isReload);
 
     protected override void SaveDocument(string path) => control.SaveFile(path);
+
+    // 改名或另存为之后，连接图记下的路径跟着变：项目里其它 .cmapc 的判断和报错里的文件名都用它。
+    protected override void OnFilePathChanged(string path) => control.Graph.FilePath = path;
 }

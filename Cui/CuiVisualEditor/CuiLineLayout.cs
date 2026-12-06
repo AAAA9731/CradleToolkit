@@ -36,6 +36,17 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         public bool Replaying;
     }
 
+    /// <summary>
+    /// 列表区示例排版的总量预算，所有嵌套的 ComputeRange 共用一个计数。DesignCount 在属性面板里没有入口，但 XML 里能写到 20，
+    /// 嵌套的列表会按每层相乘，不设上限的话预览会把 VS 界面线程卡死。
+    /// </summary>
+    internal sealed class ListReplayBudget
+    {
+        public const int Limit = 2000;
+        public int Used;
+        public bool Exhausted => Used >= Limit;
+    }
+
     public static class CuiLineLayout
     {
         // 原版 XX.Designer.item_margin_x_px_、item_margin_y_px_ 的默认值：同一行控件之间横向 14，换行纵向 18（构造时覆盖 DesignerRow 的 2、2）。
@@ -231,22 +242,23 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         public static List<CuiLineInfo> Compute(CuiElement parent, double startX, double startY, double maxWidth)
         {
+            var budget = new ListReplayBudget();
             // 按位置布局的窗口：整个内容区是一块画布，所有元素在同一行信息里，位置按 X、Y、Anchor 算。
             if (parent.ElementType == CuiElementType.Window && parent.Layout == CuiWindowLayout.Canvas)
             {
                 double height = CuiCanvasGeometry.WindowContent(parent).Height;
-                CuiLineInfo all = ComputeCanvasRange(parent.Children, 0, parent.Children.Count, new Point(startX, startY), Math.Max(0, maxWidth), height);
+                CuiLineInfo all = ComputeCanvasRange(parent.Children, 0, parent.Children.Count, new Point(startX, startY), Math.Max(0, maxWidth), height, budget);
                 return all.Elements.Count == 0 && all.Ghosts.Count == 0 ? new List<CuiLineInfo>() : new List<CuiLineInfo> { all };
             }
 
-            return ComputeRange(parent.Children, 0, parent.Children.Count, startX, startY, maxWidth);
+            return ComputeRange(parent.Children, 0, parent.Children.Count, startX, startY, maxWidth, budget);
         }
 
         /// <summary>
         /// 画布里的元素（children[from..to)）按 X、Y、Anchor 放，原点是 <paramref name="origin"/>，能放东西的大小是 innerWidth × innerHeight。
         /// 里面的子画布同样按坐标放，流式面板里按行排；结果都放在一条行信息里（位置是绝对的）。
         /// </summary>
-        private static CuiLineInfo ComputeCanvasRange(IList<CuiElement> children, int from, int to, Point origin, double innerWidth, double innerHeight)
+        private static CuiLineInfo ComputeCanvasRange(IList<CuiElement> children, int from, int to, Point origin, double innerWidth, double innerHeight, ListReplayBudget budget)
         {
             var line = new CuiLineInfo { StartIndex = from, EndIndex = Math.Max(from, to - 1), Bounds = new Rect(origin.X, origin.Y, Math.Max(0, innerWidth), Math.Max(0, innerHeight)) };
             void Add(CuiElement element, Point position, Size size)
@@ -277,11 +289,11 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     double regionWidth = Math.Max(0, cw - (c.Scroll ? ScrollBarWidth : 0));
                     if (c.ElementType == CuiElementType.CanvasBegin)
                     {
-                        Merge(ComputeCanvasRange(children, k + 1, innerEnd, position, regionWidth, ch));
+                        Merge(ComputeCanvasRange(children, k + 1, innerEnd, position, regionWidth, ch, budget));
                     }
                     else
                     {
-                        foreach (CuiLineInfo inner in ComputeRange(children, k + 1, innerEnd, position.X, position.Y, regionWidth))
+                        foreach (CuiLineInfo inner in ComputeRange(children, k + 1, innerEnd, position.X, position.Y, regionWidth, budget))
                             Merge(inner);
                     }
 
@@ -328,7 +340,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         // children[from..to) 按流式排（窗口、流式面板里）；画布在流式里占一块，里面的元素按 X、Y、Anchor 放，
         // 和画布本身放在同一行信息里（位置都是绝对的），所以整行对齐时一起移动、命中测试照常按下标从后往前找。
-        private static List<CuiLineInfo> ComputeRange(IList<CuiElement> children, int from, int to, double startX, double startY, double maxWidth)
+        private static List<CuiLineInfo> ComputeRange(IList<CuiElement> children, int from, int to, double startX, double startY, double maxWidth, ListReplayBudget budget)
         {
             // 属性面板的宽高逐字更新，改到一半时 maxWidth 可能是负数；Rect 不接受负的宽高，会让预览崩掉。
             maxWidth = Math.Max(0, maxWidth);
@@ -419,6 +431,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 if (Ghost())
                 {
                     current.Ghosts.Add((child, new Point(currentX, currentY), size));
+                    budget.Used++;
                 }
                 else
                 {
@@ -438,6 +451,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 if (Ghost())
                 {
                     current.Ghosts.Add((element, position, size));
+                    budget.Used++;
                     return;
                 }
 
@@ -453,7 +467,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 double innerWidth = Math.Max(0, w - (begin.Scroll ? ScrollBarWidth : 0));
                 if (begin.ElementType == CuiElementType.CanvasBegin)
                 {
-                    CuiLineInfo placed = ComputeCanvasRange(children, beginIndex + 1, endIndex, origin, innerWidth, h);
+                    CuiLineInfo placed = ComputeCanvasRange(children, beginIndex + 1, endIndex, origin, innerWidth, h, budget);
                     foreach (CuiElement element in placed.Elements)
                         AddPlaced(element, placed.Positions[element], placed.Sizes.TryGetValue(element, out Size s) ? s : default);
                     foreach ((CuiElement ghost, Point at, Size size) in placed.Ghosts)
@@ -461,7 +475,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 }
                 else
                 {
-                    foreach (CuiLineInfo inner in ComputeRange(children, beginIndex + 1, endIndex, origin.X, origin.Y, innerWidth))
+                    foreach (CuiLineInfo inner in ComputeRange(children, beginIndex + 1, endIndex, origin.X, origin.Y, innerWidth, budget))
                     {
                         foreach (CuiElement element in inner.Elements)
                             AddPlaced(element, inner.Positions[element], inner.Sizes.TryGetValue(element, out Size s) ? s : default);
@@ -585,9 +599,11 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     else if (replays.Count != 0)
                     {
                         ListReplay top = replays.Peek();
-                        if (top.Remaining > 0)
+                        // 超过预算后不再回跳：剩下的示例不排了，列表区按已经排出来的结束（只影响示例，实际元素不受影响）。
+                        if (top.Remaining > 0 && !budget.Exhausted)
                         {
                             top.Remaining--;
+                            budget.Used++;
                             top.Replaying = true;
                             i = top.Begin;
                             continue;

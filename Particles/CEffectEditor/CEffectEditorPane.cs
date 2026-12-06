@@ -45,4 +45,10 @@ public sealed class CEffectEditorPane : CradleDocumentPane
         ThreadHelper.ThrowIfNotOnUIThread();
         _control.SaveFile(path);
     }
+
+    protected override void OnFilePathChanged(string path)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        _control.UpdateFilePath(path);
+    }
 }

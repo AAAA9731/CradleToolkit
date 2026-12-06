@@ -16,7 +16,7 @@ internal static class CmodExporter
 {
     const string Title = "Export .cmod";
 
-    public static void Export(AsyncPackage package, ModProject project)
+    public static void Export(IServiceProvider package, ModProject project)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         if (Package.GetGlobalService(typeof(EnvDTE.DTE)) is not DTE2 dte)
@@ -24,24 +24,31 @@ internal static class CmodExporter
             return;
         }
 
+        // 编译要走解决方案里的项目；没加进解决方案的项目只能看、不能导出。
+        if (project.Project == null)
+        {
+            Warn(package, $"{project.Name} isn't part of the open solution, so it can't be built. Add it to the solution first.");
+            return;
+        }
+
         ModAbout? about;
         try
         {
-            about = ModAbout.Load(project.AboutPath);
+            about = ModAbout.Load(project.InfoPath);
         }
         catch (Exception ex)
         {
-            Warn(package, $"About\\About.xml can't be read:\n{ex.Message}");
+            Warn(package, $"Main.cminfo can't be read:\n{ex.Message}");
             return;
         }
         if (about == null)
         {
-            Warn(package, "About\\About.xml not found. Open CradleLoader Mod Settings and save once to create it.");
+            Warn(package, "Main.cminfo not found in the project root. It holds the mod's Id, name and version.");
             return;
         }
         if (ModRules.CheckId(about.Id) is { } idProblem || !ModRules.IsVersion(about.Version))
         {
-            Warn(package, (ModRules.CheckId(about.Id) ?? $"Version '{about.Version}' is not a semantic version such as 1.0.0.") + "\n\nFix it in CradleLoader Mod Settings.");
+            Warn(package, (ModRules.CheckId(about.Id) ?? $"Version '{about.Version}' is not a semantic version such as 1.0.0.") + "\n\nFix it in Main.cminfo.");
             return;
         }
 
@@ -163,14 +170,17 @@ internal static class CmodExporter
 
         try
         {
-            string platform = project.Project.ConfigurationManager.ActiveConfiguration.PlatformName;
-            Configuration config = project.Project.ConfigurationManager.Item(configuration, platform);
-            if (config.Properties.Item("OutputPath").Value is string output && output.Length != 0)
+            if (project.Project is { } dteProject)
             {
-                string file = Path.Combine(Path.GetFullPath(Path.Combine(project.Directory, output)), "cmod", fileName);
-                if (File.Exists(file))
+                string platform = dteProject.ConfigurationManager.ActiveConfiguration.PlatformName;
+                Configuration config = dteProject.ConfigurationManager.Item(configuration, platform);
+                if (config.Properties.Item("OutputPath").Value is string output && output.Length != 0)
                 {
-                    candidates.Add(file);
+                    string file = Path.Combine(Path.GetFullPath(Path.Combine(project.Directory, output)), "cmod", fileName);
+                    if (File.Exists(file))
+                    {
+                        candidates.Add(file);
+                    }
                 }
             }
         }
@@ -188,7 +198,7 @@ internal static class CmodExporter
             .FirstOrDefault();
     }
 
-    static void Warn(AsyncPackage package, string message)
+    static void Warn(IServiceProvider package, string message)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         VsShellUtilities.ShowMessageBox(package, message, Title,

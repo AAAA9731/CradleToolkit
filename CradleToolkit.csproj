@@ -100,6 +100,7 @@
 		<Compile Include="$(CradleLoaderDir)\Magic\Authoring\*.cs" LinkBase="Magic\Shared" />
 		<Compile Include="$(CradleLoaderDir)\Addons\Authoring\AddonFormat.cs" Link="Addons\Shared\AddonFormat.cs" />
 		<Compile Include="$(CradleLoaderDir)\Addons\Authoring\AddonDocuments.cs" Link="Addons\Shared\AddonDocuments.cs" />
+		<Compile Include="$(CradleLoaderDir)\Crafting\Authoring\CctDocument.cs" Link="Crafting\Shared\CctDocument.cs" />
 		<Compile Include="$(CradleLoaderDir)\AI\Authoring\**\*.cs" LinkBase="AI\Shared" />
 	</ItemGroup>
 

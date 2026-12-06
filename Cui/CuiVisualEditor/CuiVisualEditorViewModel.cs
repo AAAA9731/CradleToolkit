@@ -613,9 +613,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         {
             var children = RootElement.Children;
             var toRemove = new List<CuiElement>();
-            var runningAlign = CuiLineAlign.Left;
+            // 为 null 表示对齐未知（列表前后），那里的行样式标记一律保留。
+            CuiLineAlign? runningAlign = CuiLineAlign.Left;
             // 画布、面板各自从左对齐开始（运行时 BeginPanel 把面板设成 LEFT），结束后回到外面的对齐。
-            var outer = new Stack<CuiLineAlign>();
+            var outer = new Stack<CuiLineAlign?>();
             int i = 0;
             while (i < children.Count)
             {
@@ -635,6 +636,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     i++;
                     continue;
                 }
+
+                // 列表体会被重复执行，进去的对齐由体内的标记决定；列表结束后对齐取决于执行了几次，都不能拿来和后面的标记比较。
+                if (CuiElement.IsListMarker(type))
+                    runningAlign = null;
 
                 if (!CuiElement.IsMarker(type))
                 {
@@ -1121,6 +1126,12 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             {
                 Size size = CuiCanvasGeometry.InnerSize(canvas);
                 Rect r = CuiCanvasGeometry.RectIn(element, size);
+                // 画布里 FullWidth 的宽度是"从 X 到画布右边"，换了锚点以后这个基准就变了，所以先固定成当前的宽度，位置才不会跳。
+                if ((element.ElementType == CuiElementType.Text || element.ElementType == CuiElementType.Button) && element.FullWidth)
+                {
+                    element.FullWidth = false;
+                    element.Width = r.Width;
+                }
                 element.Anchor = anchor;
                 CuiCanvasGeometry.Apply(element, r, size, resize: false);
             }

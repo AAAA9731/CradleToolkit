@@ -32,6 +32,17 @@ public sealed partial class MapCanvas
     }
 
     /// <summary>
+    /// Ctrl+X：复制后删掉进了剪贴板的元素。关节不进剪贴板，所以留在原地（删了就找不回来）；
+    /// 被剪走的图块上绑的关节点由会话解除绑定，和删除在同一步撤销里。选择里的关节保持选中。
+    /// </summary>
+    private void CutSelection()
+    {
+        if (!CopySelection()) return;
+        MapEditSession session = _session!;
+        session.Remove(session.Selection.Where(r => r.Element.Kind != CmapElementKind.Joint).ToList());
+    }
+
+    /// <summary>
     /// 把剪贴板里的元素克隆一份，平移到 cell 处：剪贴板里最左上角的元素落在 cell，其余保持相对位置。
     /// 克隆的 Id 清空，避免和原元素重复。
     /// </summary>

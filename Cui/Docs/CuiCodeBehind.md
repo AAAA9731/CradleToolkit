@@ -4,7 +4,7 @@
 
 | 文件 | 谁写 | 内容 |
 |------|------|------|
-| `Foo.g.cs` | 插件，每次保存整个重写；解决方案资源管理器里隐藏 | `ICUI` 的 `Name`、`GetUIWindow`、`BuildUI`，以及有名字的元素对应的属性 |
+| `Foo.cui.g.cs` | 插件，每次保存整个重写；解决方案资源管理器里隐藏 | `ICUI` 的 `Name`、`GetUIWindow`、`BuildUI`，以及有名字的元素对应的属性 |
 | `Foo.cui.cs` | 你。第一次保存时建一个骨架，之后插件只往里补方法桩 | 回调方法和其余交互逻辑 |
 
 类名是文件名净化成标识符后转大写（`Foo.cui` → `FOO`，`my ui.cui` → `MY_UI`）。生成的一半是 `public partial class FOO : ICUI`（Window 勾了 Internal 时是 `internal`），`Foo.cui.cs` 里写 `partial class FOO`，不带访问修饰符。改文件名后生成的类名跟着变，`Foo.cui.cs` 里的类名和文件名要自己改。
@@ -30,7 +30,9 @@ Window 的 `AutoRegister` 默认打开：类上标 `[CUIAutoRegistration("文件
 
 方法名要是合法的 C# 方法名，否则生成时报错。
 
-保存 `.cui` 时，填了方法名但 `Foo.cui.cs` 里还没有这个方法的，插件按上表的签名在 `partial class FOO` 的末尾补一个桩（`bool` 的返回 `false`，`void` 的方法体为空）。已有的方法不动；几个元素用同一个方法名只补一个。属性面板里回调旁边的按钮会立刻补桩并跳到那个方法。
+保存 `.cui` 时，填了方法名但 `Foo.cui.cs` 里还没有这个方法的，插件按上表的签名在 `partial class FOO` 的末尾补一个桩（`OnChanged`、`OnChangedDelay` 的返回 `true`，其余 `bool` 的返回 `false`，`void` 的方法体为空）。已有的方法不动；几个元素用同一个方法名只补一个。属性面板里回调旁边的按钮会立刻补桩并跳到那个方法。
+
+`OnChanged`、`OnChangedDelay` 的返回值决定这次改动接不接受：返回 `true` 接受；返回 `false` 拒绝，单选的选中项、滑条的值、输入框的文字都退回原来的（`OnChangedDelay` 返回 `false` 时输入框的文字退回原值）。所以桩默认返回 `true`，要拒绝某次改动时自己改成 `false`。
 
 ## 有名字的元素
 
@@ -41,6 +43,7 @@ Window 的 `AutoRegister` 默认打开：类上标 `[CUIAutoRegistration("文件
 `Image` 的图片在属性面板里选，来源是项目里 `.cres` 资源清单中按 Image 读的条目，以及手写的 `[CLResourceFolder]` 类中标了 `[CLResource]` 的 `MImage` 静态字段。
 
 `Custom` 的 `BackendType` 填一个类的全名（如 `MyMod.Controls.Graph`），这个类自己写：实现 `CradleLoader.UI.ICuiCustomControl`，有公开的无参构造函数。生成代码 `new` 出这个类并用 `CuiCustomControl.Attach` 挂到占位块上；内容由它的 `Draw(DrawContext ctx, CuiCustomControlBounds bounds)` 用 `CradleLoader.Drawing` 画，状态变了要重画时调 `CuiCustomControl.Invalidate(this)`。编辑器预览里只显示一个占位方块。
+自己画的内容不会被滚动区裁掉一半：放在可滚动的窗口或面板里时，占位块没有整块落在可视范围内就整块隐藏，滚回来再显示。
 
 ## 删掉了 Foo.cui.cs
 

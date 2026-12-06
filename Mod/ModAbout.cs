@@ -10,8 +10,9 @@ using System.Xml.Linq;
 namespace CradleToolkit.Mod;
 
 /// <summary>
-/// 模组清单 <c>About\About.xml</c> 里 Mod Settings 管的那几项。格式与规则以 CradleLoader 预加载器的
-/// ModManifest 为准；这里读写时保留文件里认不出的元素、属性和注释，只改这几项。
+/// 模组信息文件 <c>Main.cminfo</c>（项目根目录）的内容：根元素 &lt;Mod&gt;，格式就是包里 <c>About\About.xml</c> 的格式，
+/// 打包时原样写进包里，所以游戏和加载器不用知道有这个文件。格式与规则以 CradleLoader 预加载器的 ModManifest 为准；
+/// 这里读写时保留文件里认不出的元素、属性和注释，只改编辑页管的那几项。
 /// </summary>
 internal sealed class ModAbout
 {
@@ -41,7 +42,7 @@ internal sealed class ModAbout
         XElement root = document.Root;
         if (root == null || root.Name.LocalName != "Mod" || root.Name.NamespaceName.Length != 0)
         {
-            throw new FormatException("The root element of About.xml must be <Mod>.");
+            throw new FormatException("The root element must be <Mod>.");
         }
 
         var about = new ModAbout
@@ -86,11 +87,21 @@ internal sealed class ModAbout
             IndentChars = "  ",
             NewLineChars = "\r\n",
         };
-        using (XmlWriter writer = XmlWriter.Create(path, settings))
+
+        // 先在内存里写好再一次性换进文件：XmlWriter.Create(path) 会先截断原文件，中途失败就只剩半份，
+        // 编辑页和构建都会因此报错。
+        byte[] bytes;
+        using (var memory = new MemoryStream())
         {
-            doc.Save(writer);
+            using (XmlWriter writer = XmlWriter.Create(memory, settings))
+            {
+                doc.Save(writer);
+            }
+
+            bytes = memory.ToArray();
         }
 
+        SafeFile.WriteAllBytes(path, bytes);
         document = doc;
     }
 
@@ -188,7 +199,7 @@ internal sealed class ModAboutDependency
     public string MinVersion { get; }
 }
 
-/// <summary>About.xml 各项的校验，规则照抄 CradleLoader 预加载器（ModManifest），在编辑器里提前报出来。</summary>
+/// <summary>模组信息各项的校验，规则照抄 CradleLoader 预加载器（ModManifest），在编辑页里提前报出来。</summary>
 internal static class ModRules
 {
     static readonly Regex IdPattern = new(@"^[A-Za-z0-9._\-]+$");
@@ -225,10 +236,17 @@ internal static class ModRules
 
     public static bool IsGameVersion(string version) => GameVersionPattern.IsMatch(version.Trim());
 
-    /// <summary>项目名改成一个合法的默认 Id：非法字符换成 '_'，去掉末尾的点。</summary>
+    /// <summary>项目名改成一个合法的默认 Id：非法字符换成 '_'，去掉末尾的点。新建的 Main.cminfo 和编辑页的默认值都用它。</summary>
     public static string SuggestId(string projectName)
     {
         string id = Regex.Replace(projectName.Trim(), @"[^A-Za-z0-9._\-]", "_").TrimEnd('.');
-        return id.Length == 0 || IsReservedId(id) ? "my.mod" : id;
+        // 项目名全是中文等非 ASCII 字符时净化后只剩下划线，没有一个字母或数字可用，
+        // 直接用 "____" 当 Id 没有意义，改用默认值。
+        if (!Regex.IsMatch(id, "[A-Za-z0-9]"))
+        {
+            return "my.mod";
+        }
+
+        return IsReservedId(id) ? "my.mod" : id;
     }
 }

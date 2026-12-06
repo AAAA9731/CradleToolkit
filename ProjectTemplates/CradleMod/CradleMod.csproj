@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    CradleLoader 模组。模组信息（Id、版本、名字、依赖……）在 About\About.xml，游戏目录等本机设置在
-    Mod Settings 窗口里改：右键项目 → CradleLoader Mod Settings。
+    CradleLoader 模组。模组信息（Id、版本、名字、依赖……）在项目根目录的 Main.cminfo 里，双击打开编辑；
+    游戏目录等本机设置也在那个页面里改（只对这台电脑有效）。
     引用游戏、编译后打包 .cmod、部署到游戏的规则见 CradleMod.targets。
   -->
 

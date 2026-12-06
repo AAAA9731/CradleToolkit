@@ -55,7 +55,7 @@ public partial class MagicPropertyRowViewModel : ObservableObject
     /// <summary>名字直接变成生成代码里的属性名，所以必须是合法 C# 标识符。</summary>
     public bool NeedsName => !MagicIdentifier.IsValidName(Name);
 
-    public bool NeedsValue => !MagicPropertyValue.IsValid(Type, Value ?? string.Empty);
+    public bool NeedsValue => !MagicCustomPropertyRules.IsValidValue(Type, Value);
 
     public IReadOnlyList<MagicPropertyType> TypeChoices { get; } = new[]
     {
@@ -246,41 +246,29 @@ public partial class CmagicEditorViewModel : ObservableObject
     {
         get
         {
+            // 规则和生成器共用（MagicCustomPropertyRules），这里只负责把问题按种类归组成文字。
+            List<MagicPropertyIssue> issues = CustomPropertyIssues();
             var parts = new List<string>();
 
-            List<string> invalidNames = Properties.Where(row => row.NeedsName).Select(RowLabel).ToList();
+            List<string> invalidNames = LabelsOf(issues, MagicPropertyIssueKind.InvalidName);
             if (invalidNames.Count > 0)
             {
                 parts.Add("Names must be C# identifiers: " + string.Join(", ", invalidNames) + ".");
             }
 
-            var seen = new HashSet<string>(StringComparer.Ordinal);
-            var duplicates = new List<string>();
-            foreach (MagicPropertyRowViewModel row in Properties)
-            {
-                string name = row.Name ?? string.Empty;
-                if (name.Length > 0 && !seen.Add(name) && !duplicates.Contains(name))
-                {
-                    duplicates.Add(name);
-                }
-            }
-
+            List<string> duplicates = LabelsOf(issues, MagicPropertyIssueKind.DuplicateName);
             if (duplicates.Count > 0)
             {
                 parts.Add("Names must be unique: " + string.Join(", ", duplicates) + ".");
             }
 
-            List<string> reserved = Properties
-                .Select(row => row.Name ?? string.Empty)
-                .Where(name => name.Length > 0 && MagicCSharpEmitter.IsReservedMemberName(name, ClassName))
-                .Distinct(StringComparer.Ordinal)
-                .ToList();
+            List<string> reserved = LabelsOf(issues, MagicPropertyIssueKind.ReservedName);
             if (reserved.Count > 0)
             {
                 parts.Add("Names already used by the generated class: " + string.Join(", ", reserved) + ".");
             }
 
-            List<string> mismatched = Properties.Where(row => row.NeedsValue).Select(RowLabel).ToList();
+            List<string> mismatched = LabelsOf(issues, MagicPropertyIssueKind.ValueMismatch);
             if (mismatched.Count > 0)
             {
                 parts.Add("Values don't match their type: " + string.Join(", ", mismatched) + ".");
@@ -289,6 +277,25 @@ public partial class CmagicEditorViewModel : ObservableObject
             return string.Join("  ", parts);
         }
     }
+
+    private List<MagicPropertyIssue> CustomPropertyIssues()
+    {
+        var rows = Properties
+            .Select(row => new MagicCustomProperty
+            {
+                Name = row.Name ?? string.Empty,
+                Type = row.Type,
+                Value = row.Value ?? string.Empty,
+            })
+            .ToList();
+        return MagicCustomPropertyRules.Check(rows, ClassName);
+    }
+
+    private List<string> LabelsOf(List<MagicPropertyIssue> issues, MagicPropertyIssueKind kind) =>
+        issues.Where(issue => issue.Kind == kind)
+            .Select(issue => RowLabel(Properties[issue.Index]))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
 
     /// <summary>表格下面的说明；类名取自文件名。</summary>
     public string CustomPropertiesHint =>
@@ -360,9 +367,18 @@ public partial class CmagicEditorViewModel : ObservableObject
 
     // ==================== 读 ====================
 
-    public void LoadFromFile(string path)
+    /// <summary>
+    /// 读文件。首次打开时读不下去就设为只读，不覆盖作者的文件；外部重载（<paramref name="isReload"/>）时读不下去就原样抛出，
+    /// 不改任何字段，由 <c>CradleDocumentPane.ReloadFromDisk</c> 提示并保留编辑器里的版本。
+    /// </summary>
+    public void LoadFromFile(string path, bool isReload = false)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
+
+        // 重载先在局部变量里读完、解析完；失败直接抛出，此时还没碰任何字段。
+        MagicDefinitionDocument? reloaded = isReload
+            ? MagicDefinitionDocument.Parse(ReadXml(path))
+            : null;
 
         suspend++;
         try
@@ -370,10 +386,7 @@ public partial class CmagicEditorViewModel : ObservableObject
             SetPath(path);
             try
             {
-                string xml = File.Exists(path)
-                    ? File.ReadAllText(path)
-                    : MagicDefinitionDocument.CreateTemplate().ToXml();
-                Apply(MagicDefinitionDocument.Parse(xml));
+                Apply(reloaded ?? MagicDefinitionDocument.Parse(ReadXml(path)));
                 IsReadOnly = false;
                 StatusMessage = string.Empty;
             }
@@ -401,6 +414,11 @@ public partial class CmagicEditorViewModel : ObservableObject
 
         RefreshAll();
     }
+
+    private static string ReadXml(string path) =>
+        File.Exists(path)
+            ? File.ReadAllText(path)
+            : MagicDefinitionDocument.CreateTemplate().ToXml();
 
     private void Apply(MagicDefinitionDocument document)
     {
@@ -450,7 +468,7 @@ public partial class CmagicEditorViewModel : ObservableObject
         }
 
         string xml = Snapshot();
-        File.WriteAllText(path, xml, new UTF8Encoding(false));
+        SafeFile.WriteAllText(path, xml);
         saved = xml;
         IsDirty = current != saved;
     }

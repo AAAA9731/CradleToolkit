@@ -18,6 +18,10 @@ public partial class AddonDefinitionEditorControl : UserControl
         InitializeComponent();
         DataContext = ViewModel;
 
+        // 显示着才订阅 Res 图片清单，关掉就退订：清单是按项目缓存的静态对象，不退订会留住关掉的编辑器。
+        Loaded += (_, _) => ViewModel.AttachImageCatalog();
+        Unloaded += (_, _) => ViewModel.DetachImageCatalog();
+
         // 编辑器重新拿到焦点时重扫项目里的 .citem；.clang 由 ClangKeyCatalog 的 watcher 更新。
         IsKeyboardFocusWithinChanged += (_, args) =>
         {
@@ -31,10 +35,11 @@ public partial class AddonDefinitionEditorControl : UserControl
 
     public AddonDefinitionEditorViewModel ViewModel { get; } = new AddonDefinitionEditorViewModel();
 
-    public void LoadFromFile(string path)
+    /// <summary>读文件；<paramref name="isReload"/> 的含义见 <see cref="AddonDefinitionEditorViewModel.LoadFromFile"/>。</summary>
+    public void LoadFromFile(string path, bool isReload)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
-        ViewModel.LoadFromFile(path);
+        ViewModel.LoadFromFile(path, isReload);
     }
 
     public void SaveToFile(string path) => ViewModel.SaveToFile(path);

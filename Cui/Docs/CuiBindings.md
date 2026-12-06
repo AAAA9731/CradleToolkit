@@ -32,7 +32,7 @@ public sealed class SettingsViewModel : CuiViewModel
 
 ```xml
 <Text Text="{Binding Title}" Visible="{Binding ShowTitle}" />
-<Button Text="{Binding SaveLabel}" Command="{Binding Save}" Enabled="{Binding CanSave}" />
+<Button Text="{Binding SaveLabel}" Command="{Binding Save}" />
 <Slider Value="{Binding Volume}" />
 ```
 
@@ -53,7 +53,7 @@ public sealed class SettingsViewModel : CuiViewModel
 - 属性类型不用和控件一致：数字、布尔、字符串、枚举之间按需转换（数字用不变区域格式），转换不了时属性保持原值。
 - `Enabled` 为 false 时按钮锁住（变灰、点了没反应）。
 - `Visible` 为 false 的块不占位置，方向键也走不到藏起来的按钮：画布、面板里的按钮一起藏，滑条连数值框一起藏。
-- `Command` 绑 `System.Windows.Input.ICommand`（`CuiCommand` 就是）：点击执行，`CanExecute` 为 false 时按钮锁住；条件变了调用 `RaiseCanExecuteChanged()`，锁定状态跟着刷新。视图模型把这个属性换成另一个命令对象（发了属性变化通知）时，按钮改用新的。同一个按钮不要同时绑 `Enabled` 和 `Command`。
+- `Command` 绑 `System.Windows.Input.ICommand`（`CuiCommand` 就是）：点击执行，`CanExecute` 为 false 时按钮锁住；条件变了调用 `RaiseCanExecuteChanged()`，锁定状态跟着刷新。`CommandParameter` 绑到视图模型属性（比如 `{Binding SelectedItem}`）时，这个属性变了也会重新查 `CanExecute`。视图模型把这个属性换成另一个命令对象（发了属性变化通知）时，按钮改用新的。同一个按钮不要同时绑 `Enabled` 和 `Command`（锁定状态由命令的 `CanExecute` 决定）。
 
 ## 列表
 

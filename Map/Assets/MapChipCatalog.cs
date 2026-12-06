@@ -66,22 +66,19 @@ public sealed class MapChipCatalog
     public MapModImages? ModImages { get; set; }
 
     /// <summary>
-    /// 解析 .cmap 的 image 串（"目录/名.png#id" 或 "目录/名.png"）：先按 #id 查，再按 # 前的路径查。
+    /// 解析 .cmap 的 image 串（"目录/名.png#id" 或 "目录/名.png"），规则和运行时 MapImageResolver.Resolve 一致：
+    /// 用最后一个 '#' 拆分；'#' 不在开头且后面是合法 uint 时只按 id 查，查不到返回 null。不能再退回按路径查，
+    /// 否则编辑器会显示游戏装不上的图块。其它情况按整串查路径。
     /// <c>res:</c> 开头的模组图片由 <see cref="ModImages"/> 解析。
     /// </summary>
     public MapChipInfo? Resolve(string image)
     {
         if (string.IsNullOrEmpty(image)) return null;
         if (CradleLoader.Map.Authoring.CmapImageSource.IsModImage(image)) return ModImages?.Resolve(image);
-        int hash = image.IndexOf('#');
-        if (hash < 0) return FindByPath(image);
-
-        if (uint.TryParse(image.Substring(hash + 1), NumberStyles.None, CultureInfo.InvariantCulture, out uint id))
-        {
-            MapChipInfo? byId = FindById(id);
-            if (byId != null) return byId;
-        }
-        return FindByPath(image.Substring(0, hash));
+        int hash = image.LastIndexOf('#');
+        if (hash > 0 && uint.TryParse(image.Substring(hash + 1), NumberStyles.None, CultureInfo.InvariantCulture, out uint id))
+            return FindById(id);
+        return FindByPath(image);
     }
 
     /// <summary>列出目录下的芯片；目录不存在时返回空列表。</summary>

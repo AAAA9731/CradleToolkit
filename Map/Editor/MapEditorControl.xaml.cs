@@ -63,6 +63,9 @@ public partial class MapEditorControl : UserControl
     private MapChipImages? _images;
     private string? _filePath;
     private string? _gameDirectory;
+
+    // 上次素材目录加载失败（catalog.json 损坏等）。Extract 据此先丢掉坏的 catalog.json，否则 EnsureAsync 会把它又原样返回。
+    private bool _catalogLoadFailed;
     private CancellationTokenSource? _extractCts;
     private int _loadVersion;
     private int _missingImages;
@@ -128,10 +131,13 @@ public partial class MapEditorControl : UserControl
     /// </summary>
     internal void LoadFile(string path, string? catalogRootOverride)
     {
+        // 先解析：失败照旧抛出，之前的会话不变。探测放在换会话之前，探测出问题时新会话还没装上，不会出现"装上了又按失败处理"。
         MapEditSession session = MapEditSession.Load(path);
+        var probe = catalogRootOverride == null ? ProbeGame(path) : default;
         _loadVersion++;
         CancelExtraction();
         SetSession(session, path);
+        _catalogLoadFailed = false;
 
         if (catalogRootOverride != null)
         {
@@ -140,15 +146,15 @@ public partial class MapEditorControl : UserControl
             return;
         }
 
-        _gameDirectory = MapGameLocator.FindGameDirectory(path);
+        _gameDirectory = probe.GameDirectory;
         if (_gameDirectory == null)
         {
             SetCatalog(null);
-            ShowBanner(BannerState.NoGame);
+            ShowBanner(BannerState.NoGame, probe.UnusableDirectory == null ? null : NotAGameMessage(probe.UnusableDirectory));
         }
-        else if (MapAssetCache.IsReady(_gameDirectory))
+        else if (probe.CacheReady)
         {
-            LoadCatalogFrom(MapAssetCache.GetCacheRoot(_gameDirectory));
+            LoadCatalogFrom(probe.CacheRoot!);
         }
         else
         {
@@ -157,11 +163,47 @@ public partial class MapEditorControl : UserControl
         }
     }
 
+    /// <summary>
+    /// 找游戏目录和素材缓存，只读，不碰控件。配置的目录不可用（被移走或删掉，或不是 AliceInCradle 安装）时
+    /// GameDirectory 为 null，UnusableDirectory 记下配置的路径，横幅里要写明；找不到任何配置时两者都为 null。
+    /// </summary>
+    private static (string? GameDirectory, string? CacheRoot, bool CacheReady, string? UnusableDirectory) ProbeGame(string path)
+    {
+        string? directory = null;
+        try
+        {
+            directory = MapGameLocator.FindGameDirectory(path);
+            if (directory == null)
+            {
+                return (null, null, false, null);
+            }
+
+            string root = MapAssetCache.GetCacheRoot(directory);
+            return (directory, root, MapAssetCache.IsReady(directory), null);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            // 配置的目录不能用就按没有游戏处理：地图照常能看、能编辑、能保存，只是没有素材。
+            return (null, null, false, directory);
+        }
+    }
+
+    private static string NotAGameMessage(string directory)
+        => "Game folder \"" + directory + "\" is not an AliceInCradle install (it may have been moved or deleted). Set it in Main.cminfo.";
+
     /// <summary>把会话写到 path。失败（例如地图不合法）时抛出异常，会话不变。</summary>
     public void SaveFile(string path)
     {
         if (_session == null) throw new InvalidOperationException("No map is loaded.");
         _session.Save(path);
+        UpdateFilePath(path);
+    }
+
+    /// <summary>
+    /// 改名或另存为之后调：只更新路径相关的显示和模组图片，不重新读文件，会话和撤销历史都不动。
+    /// </summary>
+    public void UpdateFilePath(string path)
+    {
         _filePath = path;
         PalettePanelView.FilePath = path;
         InspectorPanelView.FilePath = path;
@@ -198,11 +240,13 @@ public partial class MapEditorControl : UserControl
         try
         {
             MapChipCatalog catalog = MapChipCatalog.Load(root);
+            _catalogLoadFailed = false;
             SetCatalog(catalog);
             ShowBanner(BannerState.None);
         }
         catch (Exception ex)
         {
+            _catalogLoadFailed = true;
             SetCatalog(null);
             ShowBanner(BannerState.Error, "Map chips could not be loaded: " + ex.Message);
         }
@@ -248,6 +292,8 @@ public partial class MapEditorControl : UserControl
 
         try
         {
+            // 上次加载失败说明 catalog.json 可能坏了，先删掉，EnsureAsync 才会真的重新提取。
+            if (_catalogLoadFailed) MapAssetCache.DiscardCatalog(gameDirectory);
             string root = await MapAssetCache.EnsureAsync(gameDirectory, progress, cts.Token);
             if (version == _loadVersion) LoadCatalogFrom(root);
         }
@@ -274,7 +320,7 @@ public partial class MapEditorControl : UserControl
         Banner.Visibility = state == BannerState.None ? Visibility.Collapsed : Visibility.Visible;
         BannerText.Text = message ?? state switch
         {
-            BannerState.NoGame => "Game folder not found. Set it in Mod Settings.",
+            BannerState.NoGame => "Game folder not found. Set it in Main.cminfo.",
             BannerState.NeedsExtract => "Original map chips are not extracted yet.",
             BannerState.Extracting => "Extracting original map chips.",
             _ => "",
@@ -335,11 +381,21 @@ public partial class MapEditorControl : UserControl
     {
         if (_gameDirectory == null)
         {
-            ShowBanner(BannerState.Error, "Game folder not found. Set it in Mod Settings to open vanilla maps.");
+            ShowBanner(BannerState.Error, "Game folder not found. Set it in Main.cminfo to open vanilla maps.");
             return;
         }
 
-        IReadOnlyList<VanillaMaps.Entry> maps = VanillaMaps.List(_gameDirectory);
+        IReadOnlyList<VanillaMaps.Entry> maps;
+        try
+        {
+            maps = VanillaMaps.List(_gameDirectory);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            // 载入之后游戏目录可能被移走了，别让异常一直抛到 VS。
+            ShowBanner(BannerState.Error, "The game folder could not be read: " + ex.Message);
+            return;
+        }
         if (maps.Count == 0)
         {
             ShowBanner(BannerState.Error, "No vanilla maps were found in the game folder.");
@@ -382,7 +438,10 @@ public partial class MapEditorControl : UserControl
         if (_filePath == null) return;
         try
         {
-            (string path, int line) = MapCodeBehind.Ensure(_filePath, kind, labelKey);
+            // 已有事件是不是绑在同一个标记点上，按编辑器里当前的地图（含没存的改动）判断。
+            CmapDocument? document = _session?.Document;
+            Func<string, string?>? canonical = document == null ? null : label => MapCodeBehind.CanonicalLabel(document, label);
+            (string path, int line) = MapCodeBehind.Ensure(_filePath, kind, labelKey, canonical);
             MapCodeBehind.Open(path, line);
         }
         catch (Exception ex)

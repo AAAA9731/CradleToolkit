@@ -380,6 +380,7 @@ public sealed class MapEditSession
         return placed;
     }
 
+    /// <summary>删除元素（锁定层跳过）。被删的图块或图片若被关节引用，关节点解除绑定，和删除算同一步撤销。</summary>
     public void Remove(IEnumerable<MapElementRef> refs)
     {
         if (refs == null) throw new ArgumentNullException(nameof(refs));
@@ -392,7 +393,7 @@ public sealed class MapEditSession
                 if (_locked.Contains(_document.Layers[layerIndex])) continue;
                 _document.Layers[layerIndex].Elements.RemoveAt(index);
             }
-            ReconcileSelection(null);
+            ReconcileSelection(UnbindDanglingJoints());
         });
     }
 
@@ -500,7 +501,7 @@ public sealed class MapEditSession
             if (layer.IsKeyLayer) _document.Layers[0].IsKeyLayer = true;
             if (ReferenceEquals(_currentLayer, layer))
                 _currentLayer = _document.Layers[Math.Min(layerIndex, _document.Layers.Count - 1)];
-            ReconcileSelection(null);
+            ReconcileSelection(UnbindDanglingJoints());
         });
     }
 
@@ -572,6 +573,8 @@ public sealed class MapEditSession
             _document.Layers.AddRange(document.Layers);
             _selection.Clear();
             _currentLayer = KeyLayerOrFirst();
+            // 旧文档的图块整体被换掉了；新文档里若有指向不存在图块的关节点，也要解除，否则存不了盘。
+            UnbindDanglingJoints();
         }, MapChangeKind.Selection);
     }
 
@@ -815,6 +818,46 @@ public sealed class MapEditSession
         }
         ReplaceSelectionItems(next);
     }
+
+    /// <summary>
+    /// 删掉图块或图片后，关节里指向已不存在 Id 的点解除绑定（ChipId 清空，TmapWriter 把空的当作不绑定的点）。
+    /// 不处理的话整张图在 Validate 时报 "Joint references an unknown put id"，存不了盘。
+    /// 关节按"克隆后替换"改，撤销快照里的旧对象不受影响；锁定层的关节也要改，否则存盘照样失败。
+    /// 返回旧关节到新关节的映射，供 ReconcileSelection 把选择换成新对象；没有改动时为空。
+    /// </summary>
+    private Dictionary<CmapElement, CmapElement> UnbindDanglingJoints()
+    {
+        var live = new HashSet<string>(StringComparer.Ordinal);
+        foreach (CmapLayer layer in _document.Layers)
+        {
+            foreach (CmapElement element in layer.Elements)
+            {
+                if ((element.Kind == CmapElementKind.Chip || element.Kind == CmapElementKind.Picture) && !string.IsNullOrEmpty(element.Id))
+                    live.Add(element.Id);
+            }
+        }
+
+        var replaced = new Dictionary<CmapElement, CmapElement>();
+        foreach (CmapLayer layer in _document.Layers)
+        {
+            for (int i = 0; i < layer.Elements.Count; i++)
+            {
+                CmapElement old = layer.Elements[i];
+                if (old.Kind != CmapElementKind.Joint || !old.Points.Any(point => IsDangling(point.ChipId, live))) continue;
+
+                CmapElement clone = MapElementCloner.Clone(old);
+                foreach (CmapJointPoint point in clone.Points)
+                {
+                    if (IsDangling(point.ChipId, live)) point.ChipId = "";
+                }
+                layer.Elements[i] = clone;
+                replaced[old] = clone;
+            }
+        }
+        return replaced;
+    }
+
+    private static bool IsDangling(string chipId, HashSet<string> live) => !string.IsNullOrEmpty(chipId) && !live.Contains(chipId);
 
     private void Raise(MapChangeKind kind)
     {

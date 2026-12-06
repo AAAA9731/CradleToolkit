@@ -124,11 +124,12 @@ namespace CradleToolkit.Res
                 RegexOptions.Compiled);
 
         // [CLResource("path")] + 修饰符 + 类型 + 字段名。修饰符里允许夹别的特性，
-        // 类型允许带命名空间限定与可空标记。
+        // 类型允许带命名空间限定、数组维度（byte[]，.cres 的 Bytes 类型用的就是它）与可空标记。
+        // 不认数组的话这些字段会被整条跳过，索引里看不到，也就没法在别处报"类型不对"。
         private static readonly Regex ResourceFieldRegex = new Regex(
             @"\[\s*(?:CLResource|CLResourceAttribute)\s*\(\s*(?<lit>@?""(?:[^""\\]|\\.|"""")*"")\s*\)\s*\]" +
             @"(?<mods>(?:\s*\[[^\]]*\]|\s+(?:public|internal|protected|private|static|readonly|volatile|unsafe|new))*)" +
-            @"\s+(?<type>[A-Za-z_][\w.:]*\??)\s+(?<name>[A-Za-z_]\w*)\s*(?<tail>[=;,])",
+            @"\s+(?<type>[A-Za-z_][\w.:]*(?:\[\s*,*\s*\])*\??)\s+(?<name>[A-Za-z_]\w*)\s*(?<tail>[=;,])",
             RegexOptions.Compiled);
 
         private sealed class TypeDecl

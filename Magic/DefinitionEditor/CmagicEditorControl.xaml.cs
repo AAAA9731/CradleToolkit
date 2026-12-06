@@ -25,10 +25,10 @@ public partial class CmagicEditorControl : UserControl
 
     public CmagicEditorViewModel ViewModel { get; } = new CmagicEditorViewModel();
 
-    public void LoadFromFile(string path)
+    public void LoadFromFile(string path, bool isReload = false)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
-        ViewModel.LoadFromFile(path);
+        ViewModel.LoadFromFile(path, isReload);
     }
 
     public void SaveToFile(string path)

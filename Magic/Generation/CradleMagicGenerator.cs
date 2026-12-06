@@ -75,6 +75,9 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
     internal static string Build(string inputFilePath, string inputFileContents, string defaultNamespace)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
+        // 同目录撞名要在解析之前报错：Fire.cmagic 和 Fire.ceffect 生成的类型同名，编译会失败。
+        GeneratedNameClash.ThrowIfClashing(inputFilePath);
+
         string className = MagicFileGroup.ClassNameOf(inputFilePath);
         if (!MagicIdentifier.IsValidName(className))
         {
@@ -99,14 +102,21 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
                 "for example 'mymod.fireball'.");
         }
 
-        // 自定义属性会成为生成类的静态成员；与已有成员或类名同名时编译失败，这里提前报出来。
-        foreach (MagicCustomProperty property in document.Properties)
+        // 基本浮点字段写进生成代码时必须是有限数：NaN、无穷写出来是 NaNf、Infinityf，编译不过。
+        RequireFinite(document.CastTime, "CastTime");
+        RequireFinite(document.MpCrystalizeRatio, "MpCrystalizeRatio");
+        RequireFinite(document.NeutralCrystalizeRatio, "NeutralCrystalizeRatio");
+        RequireFinite(document.PrepareTime, "PrepareTime");
+        RequireFinite(document.ManaDrainLock, "ManaDrainLock");
+        RequireFinite(document.ShotgunRatio, "ShotgunRatio");
+        RequireFinite(document.SuperArmorTiredTime, "SuperArmorTiredTime");
+
+        // 自定义属性会成为生成类的静态成员：名字不合法、重复、与已有成员同名，或值和类型对不上，都会让生成代码编译不过或悄悄变成 0。
+        // 和编辑器用同一份规则；有问题就报第一条，不生成。
+        string? propertyProblem = MagicCustomPropertyRules.FirstProblem(document.Properties, className);
+        if (propertyProblem != null)
         {
-            if (MagicCSharpEmitter.IsReservedMemberName(property.Name, className))
-            {
-                throw new MagicFormatException(
-                    "Property '" + property.Name + "' has a name the generated class already uses; rename it.");
-            }
+            throw new MagicFormatException(propertyProblem);
         }
 
         string? iconImage = ResolveIconImage(inputFilePath, document);
@@ -122,6 +132,14 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
         }
 
         return MagicCSharpEmitter.Emit(document, className, namespaceName, iconImage);
+    }
+
+    private static void RequireFinite(float value, string fieldName)
+    {
+        if (!MagicCustomPropertyRules.IsFinite(value))
+        {
+            throw new MagicFormatException("'" + fieldName + "' must be a finite number, not NaN or Infinity.");
+        }
     }
 
     internal static string ResolveNamespace(string defaultNamespace) =>

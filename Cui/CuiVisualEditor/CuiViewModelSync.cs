@@ -24,8 +24,16 @@ internal static class CuiViewModelSync
 
     static readonly Regex NamespacePattern = new Regex(@"^\s*namespace\s+(?<ns>[\w.]+)\s*[;{]", RegexOptions.Multiline | RegexOptions.CultureInvariant);
 
+    // 不锚定行首：`namespace A { namespace B {` 写在同一行时，后面的声明也要算进去。
+    static readonly Regex NamespaceDeclaration = new Regex(@"\bnamespace\s+[\w.]+\s*[;{]", RegexOptions.CultureInvariant);
+
+    // 数 namespace 前先去掉注释和字符串，注释里写的 "namespace X;" 不算。
+    static readonly Regex CommentOrString = new Regex(
+        @"//[^\n]*|/\*.*?\*/|@""(?:[^""]|"""")*""|""(?:\\.|[^\\""\n])*""|'(?:\\.|[^\\'\n])'",
+        RegexOptions.Singleline | RegexOptions.CultureInvariant);
+
     /// <summary>Foo.cui → FooViewModel。</summary>
-    public static string DefaultClassName(string cuiPath) => CSharpLiteral.SanitizeIdentifier(Path.GetFileNameWithoutExtension(cuiPath)) + Suffix;
+    public static string DefaultClassName(string cuiPath) => CSharpLiteral.SanitizeIdentifierPart(Path.GetFileNameWithoutExtension(cuiPath)) + Suffix;
 
     /// <summary>类型全名里最后一段（类名）。</summary>
     public static string ShortName(string typeName)
@@ -35,6 +43,21 @@ internal static class CuiViewModelSync
             name = name.Substring("global::".Length);
         int dot = name.LastIndexOf('.');
         return dot < 0 ? name : name.Substring(dot + 1);
+    }
+
+    /// <summary>源文件里 namespace 声明的个数（嵌套的、并列的都算）；文件不存在时为 0。</summary>
+    public static int NamespaceCount(string path)
+    {
+        try
+        {
+            if (!File.Exists(path))
+                return 0;
+            return NamespaceDeclaration.Matches(CommentOrString.Replace(File.ReadAllText(path), " ")).Count;
+        }
+        catch (IOException)
+        {
+            return 0;
+        }
     }
 
     /// <summary>源文件里第一个 namespace 声明；没有时为 null。</summary>
@@ -62,8 +85,11 @@ internal static class CuiViewModelSync
         if (shortName.Length == 0)
             return null;
 
+        // 类型名带了命名空间时，只认声明在这个命名空间里的文件：同名的类在别的命名空间里，不能拿来改。
+        string? ns = TypeNamespace(typeName);
+
         string direct = Path.Combine(Path.GetDirectoryName(cuiPath) ?? "", shortName + ".cs");
-        if (File.Exists(direct) && DeclaresClass(direct, shortName))
+        if (File.Exists(direct) && DeclaresClass(direct, shortName) && InNamespace(direct, ns))
             return direct;
 
         string root = CuiProjectLocator.ResolveProjectDir(cuiPath);
@@ -76,7 +102,7 @@ internal static class CuiViewModelSync
             {
                 if (CuiProjectLocator.IsBuildOutput(file) || file.EndsWith(".g.cs", StringComparison.OrdinalIgnoreCase))
                     continue;
-                if (DeclaresClass(file, shortName))
+                if (DeclaresClass(file, shortName) && InNamespace(file, ns))
                     return file;
             }
         }
@@ -85,6 +111,19 @@ internal static class CuiViewModelSync
         }
 
         return null;
+    }
+
+    /// <summary>ns 为 null（类型名没带命名空间）时不限；否则文件里第一个 namespace 必须是它。</summary>
+    static bool InNamespace(string file, string? ns) => ns == null || NamespaceOf(file) == ns;
+
+    /// <summary>类型全名里的命名空间部分；只写了类名时为 null。</summary>
+    static string? TypeNamespace(string typeName)
+    {
+        string name = (typeName ?? "").Trim();
+        if (name.StartsWith("global::", StringComparison.Ordinal))
+            name = name.Substring("global::".Length);
+        int dot = name.LastIndexOf('.');
+        return dot > 0 ? name.Substring(0, dot) : null;
     }
 
     static bool DeclaresClass(string file, string shortName)
@@ -111,13 +150,12 @@ internal static class CuiViewModelSync
             return existing;
 
         string shortName = ShortName(typeName);
-        string name = (typeName ?? "").Trim();
-        if (name.StartsWith("global::", StringComparison.Ordinal))
-            name = name.Substring("global::".Length);
-        int dot = name.LastIndexOf('.');
-        string ns = dot > 0 ? name.Substring(0, dot) : fallbackNamespace;
+        string ns = TypeNamespace(typeName) ?? fallbackNamespace;
 
+        // 文件已经在、只是里面没有这个类（类改过名、文件没改）：覆盖会丢掉里面的代码，所以不写，交给作者处理。
         string path = Path.Combine(Path.GetDirectoryName(cuiPath) ?? "", shortName + ".cs");
+        if (File.Exists(path))
+            throw new InvalidOperationException($"{shortName}.cs already exists but doesn't declare class {shortName}, so it was not overwritten. Rename the class in it, or set ViewModel to the class it declares.");
         File.WriteAllText(path, Skeleton(ns, shortName, Path.GetFileName(cuiPath)), new UTF8Encoding(true));
         created = true;
         return path;

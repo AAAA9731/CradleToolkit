@@ -20,7 +20,8 @@ public sealed class CradleCnpcGenerator : IVsSingleFileGenerator
 {
     public const string GeneratorName = "CradleCnpcGenerator";
 
-    public int DefaultExtension(out string extension) { extension = ".g.cs"; return VSConstants.S_OK; }
+    // 带上源扩展名（VS 去掉 .cnpc 再拼这个值），和同名的 X.cres 之类输出的文件不是同一个。
+    public int DefaultExtension(out string extension) { extension = ".cnpc.g.cs"; return VSConstants.S_OK; }
 
     public int Generate(string inputPath, string inputContents, string defaultNamespace,
         IntPtr[] outputContents, out uint outputSize, IVsGeneratorProgress progress)
@@ -46,6 +47,9 @@ public sealed class CradleCnpcGenerator : IVsSingleFileGenerator
     internal static string Build(string inputPath, string inputContents, string defaultNamespace)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
+        // 类名撞车只看文件名、和内容无关：放在解析之前报错，免得内容有错时作者先看到的是别的错误。
+        GeneratedNameClash.ThrowIfClashing(inputPath);
+
         CnpcDocument document = CnpcXml.Parse(inputContents);
         CnpcDiagnostic[] diagnostics = CnpcXml.Validate(document).ToArray();
         if (diagnostics.Length != 0) throw new FormatException(string.Join(Environment.NewLine, diagnostics.Select(x => x.ToString())));

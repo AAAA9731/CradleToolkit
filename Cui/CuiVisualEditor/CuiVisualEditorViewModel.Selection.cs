@@ -254,7 +254,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
             foreach (CuiElement e in items)
             {
-                if (CuiCanvasGeometry.CanvasOf(RootElement, e) == null)
+                CuiElement? own = CuiCanvasGeometry.CanvasOf(RootElement, e);
+                if (own == null)
                 {
                     // 流式里不用位置和手动导航，生成时会报错。
                     e.X = 0;
@@ -263,11 +264,18 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     e.NaviUp = e.NaviDown = e.NaviLeft = e.NaviRight = "";
                     continue;
                 }
+                // 手动导航只在同一块画布里解析（见 CuiNavigationPlanner.Plan）。指向的名字既不是这次粘贴的，画布里也没有，
+                // 就是复制来源的失效导航，清掉；None 是有意义的（不让走），保留。
+                var namesHere = new HashSet<string>(CuiCanvasGeometry.DirectChildren(RootElement, own).Select(c => (c.Name ?? "").Trim()), StringComparer.Ordinal);
                 foreach (string direction in CuiNavigationPlanner.Directions)
                 {
                     string target = (e.GetNavigation(direction) ?? "").Trim();
-                    if (target.Length > 0 && renamed.TryGetValue(target, out string newName))
+                    if (target.Length == 0 || target == CuiNavigationPlanner.None)
+                        continue;
+                    if (renamed.TryGetValue(target, out string newName))
                         e.SetNavigation(direction, newName);
+                    else if (!namesHere.Contains(target))
+                        e.SetNavigation(direction, "");
                 }
             }
 

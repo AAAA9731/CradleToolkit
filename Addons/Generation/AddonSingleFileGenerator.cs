@@ -74,7 +74,8 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
             throw new AddonFormatException("'" + className + "' is a member name of the generated class; rename the file.");
         }
 
-        CheckSiblingDefinitions(path, className);
+        // 同目录撞名（输出文件或类名相同，比如 Potion.citem 和 Potion.cplugin）在这里报错，覆盖了原来只查三种定义的检查。
+        GeneratedNameClash.ThrowIfClashing(path);
 
         string namespaceName = string.IsNullOrWhiteSpace(defaultNamespace)
             ? CradleToolkit.Addons.ProjectSystem.AddonCodeBehind.FallbackNamespace
@@ -184,26 +185,6 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         }
 
         return image.Reference;
-    }
-
-    /// <summary>同一文件夹里的 Potion.citem 和 Potion.cplugin 会生成两个同名的类（CS0102），报出来让作者改名。</summary>
-    private static void CheckSiblingDefinitions(string path, string className)
-    {
-        string? directory = Path.GetDirectoryName(path);
-        if (string.IsNullOrEmpty(directory))
-        {
-            return;
-        }
-
-        foreach (string extension in new[] { ".citem", ".cplugin", ".cskill" })
-        {
-            string sibling = Path.Combine(directory, className + extension);
-            if (!string.Equals(sibling, path, StringComparison.OrdinalIgnoreCase) && File.Exists(sibling))
-            {
-                throw new AddonFormatException(
-                    Path.GetFileName(path) + " and " + Path.GetFileName(sibling) + " are in the same folder and would both generate class " + className + "; rename one of them.");
-            }
-        }
     }
 
     /// <summary>

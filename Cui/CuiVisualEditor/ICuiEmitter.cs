@@ -5,7 +5,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor;
 
 /// <summary>
 /// <see cref="CuiTreeWalker"/> 遍历 .cui 元素树时按元素逐个调用，参数已经解析好。
-/// 实现是 <see cref="CSharpTextEmitter"/>，落到 .g.cs 的源码文本；新增元素类型时在这里加方法。
+/// 实现是 <see cref="CSharpTextEmitter"/>，落到 .cui.g.cs 的源码文本；新增元素类型时在这里加方法。
 /// </summary>
 internal interface ICuiEmitter
 {

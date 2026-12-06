@@ -115,8 +115,8 @@ internal static class CuiTreeWalker
                 {
                     Kind = type,
                     Begin = child,
-                    // 原版可滚动的面板给滚动条留 16 像素（Designer.fineRow），锚点按扣掉之后的宽度算。
-                    Width = p.Width - (p.Scroll ? CuiLineLayout.ScrollBarWidth : 0),
+                    // 原版可滚动的面板给滚动条留 16 像素（Designer.fineRow），锚点按扣掉之后的宽度算；比滚动条还窄时夹到 0，和 CuiCanvasGeometry.InnerSize 一致。
+                    Width = Math.Max(0, p.Width - (p.Scroll ? CuiLineLayout.ScrollBarWidth : 0)),
                     Height = p.Height,
                 });
                 continue;
@@ -404,14 +404,15 @@ internal static class CuiTreeWalker
                 break;
 
             case CuiElementType.Checks:
+                var checkItems = SplitKeyedList(e.Keys, e.Descs);
                 emitter.AddChecks(new CuiChecksParams
                 {
                     Bindings = bindings,
                     Field = field,
                     NavId = navId,
                     Name = e.Name,
-                    Keys = SplitList(e.Keys),
-                    Descs = SplitList(e.Descs),
+                    Keys = checkItems.Keys,
+                    Descs = checkItems.Descs,
                     Skin = e.Skin,
                     Width = e.Width,
                     Height = e.Height,
@@ -426,14 +427,15 @@ internal static class CuiTreeWalker
                 break;
 
             case CuiElementType.Radio:
+                var radioItems = SplitKeyedList(e.Keys, e.Descs);
                 emitter.AddRadio(new CuiRadioParams
                 {
                     Bindings = bindings,
                     Field = field,
                     NavId = navId,
                     Name = e.Name,
-                    Keys = SplitList(e.Keys),
-                    Descs = SplitList(e.Descs),
+                    Keys = radioItems.Keys,
+                    Descs = radioItems.Descs,
                     Skin = e.Skin,
                     Width = e.Width,
                     Height = e.Height,
@@ -594,6 +596,32 @@ internal static class CuiTreeWalker
                 });
                 break;
         }
+    }
+
+    /// <summary>
+    /// Keys 和 Descs（都是 ';' 分隔）拆成一一对应的两组。说明按 Keys 的位置对齐：Keys 里空的项丢掉，它的说明也丢掉；
+    /// 说明空着的留 ""。不能各自去掉空项再拆，否则一个空说明会让后面的说明错到前一项上（原版按下标取说明）。
+    /// 没有内容或说明全空时对应的数组是空数组（生成器把空数组当成没写，和原来的 null 生成的一样）。
+    /// </summary>
+    internal static (string[] Keys, string[] Descs) SplitKeyedList(string keys, string descs)
+    {
+        string[] keyParts = (keys ?? "").Split(';');
+        string[] descParts = (descs ?? "").Split(';');
+
+        var keyItems = new List<string>();
+        var descItems = new List<string>();
+        for (int i = 0; i < keyParts.Length; i++)
+        {
+            string key = keyParts[i].Trim();
+            if (key.Length == 0) continue;
+            keyItems.Add(key);
+            descItems.Add(i < descParts.Length ? descParts[i].Trim() : "");
+        }
+
+        if (keyItems.Count == 0)
+            return (Array.Empty<string>(), Array.Empty<string>());
+        bool anyDesc = descItems.Exists(d => d.Length != 0);
+        return (keyItems.ToArray(), anyDesc ? descItems.ToArray() : Array.Empty<string>());
     }
 
     /// <summary>把 ';' 分隔的字符串拆成数组；空输入返回 null（生成成 null）。</summary>

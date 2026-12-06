@@ -4,7 +4,10 @@ using System.Text;
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
 using CradleLoader.Magic.Authoring;
+using CradleToolkit.Addons.ProjectSystem;
+using CradleToolkit.Cui.CuiVisualEditor;
 using CradleToolkit.Magic.CodeBehind;
+using CradleToolkit.Map.Editor;
 
 namespace CradleToolkit.Magic;
 
@@ -174,11 +177,23 @@ internal static class MagicFileCoordinator
         {
             RenameChild(definitionItem, oldPaths[i], newPaths[i]);
         }
+
+        // 类名跟着文件名走：不改的话新 .cmagic.cs 里仍是旧类名，生成的那一半 partial 就对不上了。
+        string oldClass = MagicFileGroup.ClassNameOf(oldDefinitionPath);
+        string newClass = MagicFileGroup.ClassNameOf(newPath);
+        if (!string.Equals(oldClass, newClass, StringComparison.Ordinal)
+            && MagicIdentifier.IsValidName(oldClass)
+            && MagicIdentifier.IsValidName(newClass)
+            && File.Exists(newPaths[0]))
+        {
+            RenameClassInCodeBehind(newPaths[0], oldClass, newClass);
+        }
     }
 
     /// <summary>
-    /// 生成代码落到哪个命名空间：项目项的 <c>CustomToolNamespace</c> 优先，其次项目的
-    /// <c>DefaultNamespace</c>，都没有就用兜底命名空间。
+    /// 生成代码落到哪个命名空间：和单文件生成器收到的默认命名空间一致，即 <c>CustomToolNamespace</c>，
+    /// 或项目的 <c>DefaultNamespace</c> 加上定义文件所在的子文件夹（见 <see cref="CuiCodeBehindSync.NamespaceFor"/>）；
+    /// 拿不到或不合法时用兜底命名空间。
     ///
     /// 这个结果必须与生成器收到的 <c>wszDefaultNamespace</c> 一致——作者文件的
     /// <c>namespace</c> 是按这里的结论写出去的，两边不一致时生成的那一半 partial 会落到
@@ -188,19 +203,55 @@ internal static class MagicFileCoordinator
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        string? custom = TryGetProperty(definitionItem?.Properties, "CustomToolNamespace");
-        if (custom != null && custom.Trim().Length > 0 && MagicIdentifier.IsValidNamespace(custom))
-        {
-            return custom;
-        }
+        string candidate = CuiCodeBehindSync.NamespaceFor(definitionItem);
+        return !string.IsNullOrEmpty(candidate) && MagicIdentifier.IsValidNamespace(candidate)
+            ? candidate
+            : MagicCodeBehindContract.FallbackNamespace;
+    }
 
-        string? projectDefault = TryGetProperty(definitionItem?.ContainingProject?.Properties, "DefaultNamespace");
-        if (projectDefault != null && projectDefault.Trim().Length > 0 && MagicIdentifier.IsValidNamespace(projectDefault))
-        {
-            return projectDefault;
-        }
+    /// <summary>
+    /// 把 <c>.cmagic.cs</c> 里的类名 <paramref name="oldClass"/> 整词替换成 <paramref name="newClass"/>。
+    /// VS 里开着时改编辑器缓冲区（由用户保存），没开着时改磁盘且保留原来的 BOM。
+    /// </summary>
+    private static void RenameClassInCodeBehind(string codeBehindPath, string oldClass, string newClass)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
 
-        return MagicCodeBehindContract.FallbackNamespace;
+        try
+        {
+            TextDocument? buffer = AddonCodeBehind.OpenBuffer(codeBehindPath);
+            if (buffer != null)
+            {
+                string text = AddonCodeBehind.ReadBuffer(buffer);
+                string updated = MapCodeBehind.RenameClass(text, oldClass, newClass);
+                if (updated != text)
+                {
+                    EditPoint start = buffer.StartPoint.CreateEditPoint();
+                    start.ReplaceText(buffer.EndPoint, updated, (int)vsEPReplaceTextOptions.vsEPReplaceTextKeepMarkers);
+                }
+
+                return;
+            }
+
+            bool hasBom = HasUtf8Bom(codeBehindPath);
+            string disk = File.ReadAllText(codeBehindPath);
+            string renamed = MapCodeBehind.RenameClass(disk, oldClass, newClass);
+            if (renamed != disk)
+            {
+                SafeFile.WriteAllText(codeBehindPath, renamed, new UTF8Encoding(hasBom));
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine("CradleToolkit: failed to rename class " + oldClass + " in " + codeBehindPath + ": " + ex);
+        }
+    }
+
+    private static bool HasUtf8Bom(string path)
+    {
+        byte[] head = new byte[3];
+        using FileStream stream = File.OpenRead(path);
+        return stream.Read(head, 0, 3) == 3 && head[0] == 0xEF && head[1] == 0xBB && head[2] == 0xBF;
     }
 
     // 挂不上（文件还没被项目系统收进项目）时，生成之后包里的 NestOutputs 会过一会儿再挂。
@@ -310,20 +361,6 @@ internal static class MagicFileCoordinator
         catch
         {
             // 不同项目系统暴露的属性集不一样（CPS 缺 AutoGen 之类）；缺一个不影响其余。
-        }
-    }
-
-    private static string? TryGetProperty(Properties? properties, string name)
-    {
-        ThreadHelper.ThrowIfNotOnUIThread();
-
-        try
-        {
-            return properties?.Item(name)?.Value as string;
-        }
-        catch
-        {
-            return null;
         }
     }
 

@@ -20,7 +20,8 @@ public sealed class CradleCEffectGenerator : IVsSingleFileGenerator
 
     public int DefaultExtension(out string pbstrDefaultExtension)
     {
-        pbstrDefaultExtension = ".g.cs";
+        // 带上源扩展名（VS 去掉 .ceffect 再拼这个值），和同名的 Fire.cmap、Fire.cui 输出的文件不是同一个。
+        pbstrDefaultExtension = ".ceffect.g.cs";
         return VSConstants.S_OK;
     }
 
@@ -37,7 +38,10 @@ public sealed class CradleCEffectGenerator : IVsSingleFileGenerator
 
         try
         {
-            string generated = Build(wszInputFilePath, bstrInputFileContents, wszDefaultNamespace);
+            var warnings = new List<string>();
+            string generated = Build(wszInputFilePath, bstrInputFileContents, wszDefaultNamespace, warnings);
+            foreach (string warning in warnings)
+                pGenerateProgress?.GeneratorError(1, 0, warning, 0, 0);
             byte[] bytes = Encoding.UTF8.GetBytes(generated);
             IntPtr buffer = Marshal.AllocCoTaskMem(bytes.Length);
             Marshal.Copy(bytes, 0, buffer, bytes.Length);
@@ -52,9 +56,19 @@ public sealed class CradleCEffectGenerator : IVsSingleFileGenerator
         }
     }
 
-    internal static string Build(string inputFilePath, string inputFileContents, string defaultNamespace)
+    // 生成类里嵌套的三个组，外层类的名字不能和它们一样（CS0542）。
+    private static readonly string[] NestedGroupNames = { "Particles", "Timelines", "AttackGhosts" };
+
+    internal static string Build(string inputFilePath, string inputFileContents, string defaultNamespace, List<string>? warnings = null)
     {
+        // 同目录撞名要在解析之前报错：Fire.ceffect 和 Fire.cmagic 生成的类型同名，编译会失败。
+        GeneratedNameClash.ThrowIfClashing(inputFilePath);
+
         string className = CSharpLiteral.SanitizeIdentifier(Path.GetFileNameWithoutExtension(inputFilePath));
+
+        // 不悄悄改名：生成的类名要和文件名对得上，让作者自己改文件名。
+        if (Array.IndexOf(NestedGroupNames, className) >= 0)
+            throw new InvalidDataException($"The file name '{className}' clashes with the nested class {className} in the generated code; rename the .ceffect file.");
         string namespaceName = string.IsNullOrWhiteSpace(defaultNamespace)
             ? "Cradle.Generated"
             : defaultNamespace;
@@ -72,13 +86,13 @@ public sealed class CradleCEffectGenerator : IVsSingleFileGenerator
             switch (section.Kind)
             {
                 case CEffectSectionKind.Timeline:
-                    EmitField(timelines, timelineNames, "TimelineKey", section.Key);
+                    EmitField(timelines, timelineNames, "Timelines", "TimelineKey", section.Key, warnings);
                     break;
                 case CEffectSectionKind.AttackGhost:
-                    EmitField(attackGhosts, attackGhostNames, "AttackGhostKey", section.Key);
+                    EmitField(attackGhosts, attackGhostNames, "AttackGhosts", "AttackGhostKey", section.Key, warnings);
                     break;
                 default:
-                    EmitField(particles, particleNames, "ParticleKey", section.Key);
+                    EmitField(particles, particleNames, "Particles", "ParticleKey", section.Key, warnings);
                     break;
             }
         }
@@ -97,14 +111,28 @@ public sealed class CradleCEffectGenerator : IVsSingleFileGenerator
             "}\r\n";
     }
 
-    private static void EmitField(StringBuilder output, ISet<string> usedNames, string keyType, string key)
+    private static void EmitField(StringBuilder output, ISet<string> usedNames, string groupName, string keyType, string key, List<string>? warnings)
     {
         string name = CSharpLiteral.SanitizeIdentifier(key);
-        if (!usedNames.Add(name))
-            return;
 
+        // 字段和所在的嵌套类同名也是 CS0542，和 Lang 生成器一样在后面加下划线。
+        if (name == groupName)
+            name += "_";
+
+        // 净化后撞名（比如 "a.b" 和 "a_b"）：后来的这个加序号照常生成，并报一条 warning，免得一个分节悄悄不见了。
+        string member = name;
+        if (usedNames.Contains(name))
+        {
+            int n = 2;
+            while (usedNames.Contains(name + "_" + n))
+                n++;
+            member = name + "_" + n;
+            warnings?.Add($"The section \"{key}\" maps to the field name {name}, which an earlier section already uses; it is generated as {member}.");
+        }
+
+        usedNames.Add(member);
         output.Append("            public static readonly global::CradleLoader.Particles.Effects.")
-            .Append(keyType).Append(' ').Append(name)
+            .Append(keyType).Append(' ').Append(member)
             .Append(" = new global::CradleLoader.Particles.Effects.").Append(keyType)
             .Append("(\"").Append(CSharpLiteral.Escape(key)).Append("\");\r\n");
     }

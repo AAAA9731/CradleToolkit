@@ -41,6 +41,8 @@ public static class MapCollision
     private const int Blazing = 200;
     private const int BlazingLift = 201;
 
+    // 原版 CCON.isSlope、isLiftSlope 用 X.BTW(min, t, max)，左闭右开：min 算，max 本身不算。
+    // 110 是 ImitateLiftBox（踏台箱子），不是斜坡；95 是 78 左右翻转（SlopeFlip）得到的实心斜坡，不是踏台。
     private const int SlopeMin = 64;
     private const int SlopeMax = 110;
     private const int LiftSlopeMin = 79;
@@ -365,9 +367,9 @@ public static class MapCollision
         _ => t,
     };
 
-    private static bool IsSlope(int t) => t >= SlopeMin && t <= SlopeMax;
+    private static bool IsSlope(int t) => t >= SlopeMin && t < SlopeMax;
 
-    private static bool IsLiftSlope(int t) => t >= LiftSlopeMin && t <= LiftSlopeMax;
+    private static bool IsLiftSlope(int t) => t >= LiftSlopeMin && t < LiftSlopeMax;
 
     private static bool IsLift(int t) => t is 120 or 121 or 110 or 122 or 126 or 201 or 123 || IsLiftSlope(t);
 
@@ -376,7 +378,7 @@ public static class MapCollision
     private static bool IsBox(int t) => t is 121 or 30 or 201 or 14 or 110 or 199;
 
     private static (float Left, float Right) SlopeHeights(int t)
-        => t >= SlopeMin && t <= SlopeMax ? SlopeTable[t - SlopeMin] : (0f, 0f);
+        => t >= SlopeMin && t < SlopeMax ? SlopeTable[t - SlopeMin] : (0f, 0f);
 
     /// <summary>layer 的 META 含 fake，或 no_consider_config 为 1（只写键名时按 1 处理）。</summary>
     private static bool IsExcludedLayer(string comment)

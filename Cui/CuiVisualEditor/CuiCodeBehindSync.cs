@@ -82,7 +82,7 @@ internal static class CuiCodeBehindSync
     public static int EnsureHandlerStub(string codeBehindPath, string className, CradleCuiGenerator.HandlerRequirement handler)
     {
         string text = File.ReadAllText(codeBehindPath);
-        int line = FindMethodLine(text, handler.MethodName);
+        int line = FindClassMethodLine(text, className, handler.MethodName);
         if (line > 0)
             return line;
 
@@ -101,7 +101,7 @@ internal static class CuiCodeBehindSync
         string updated = text.Substring(0, lastBrace) + stub + text.Substring(lastBrace);
         File.WriteAllText(codeBehindPath, updated, Encoding.UTF8);
 
-        return FindMethodLine(updated, handler.MethodName);
+        return FindClassMethodLine(updated, className, handler.MethodName);
     }
 
     /// <summary>
@@ -138,6 +138,24 @@ internal static class CuiCodeBehindSync
         }
 
         return -1;
+    }
+
+    /// <summary>
+    /// <paramref name="className"/> 类体里方法声明的行号（从 1 数），没有时为 -1。只看这个类，同文件里别的类的同名方法不算。
+    /// <see cref="FindMethodLine"/> 数的是类体内的行，要加上类体开头之前的行数才是文件里的行号。
+    /// </summary>
+    internal static int FindClassMethodLine(string text, string className, string methodName)
+    {
+        string body = CuiViewModelSync.ClassBodyOf(text, className, out int closeBrace);
+        if (body == null)
+            return -1;
+
+        int line = FindMethodLine(body, methodName);
+        if (line < 0)
+            return -1;
+
+        int bodyStart = closeBrace - body.Length;
+        return text.Substring(0, bodyStart).Count(c => c == '\n') + line;
     }
 
     internal static bool HasChildNamed(ProjectItem parent, string fileName)

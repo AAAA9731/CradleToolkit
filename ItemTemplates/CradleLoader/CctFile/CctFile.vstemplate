@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
+  <TemplateData>
+    <Name>Craft Table (.cct)</Name>
+    <Description>A crafting recipe table: cooking, alchemy, aroma and Actihol recipes that CradleLoader adds to the game.</Description>
+    <ProjectType>CSharp</ProjectType>
+    <TemplateID>CradleToolkit.Item.Cct</TemplateID>
+    <DefaultName>CraftTable.cct</DefaultName>
+    <SortOrder>52</SortOrder>
+  </TemplateData>
+  <TemplateContent>
+    <ProjectItem TargetFileName="$fileinputname$.cct" ReplaceParameters="true">Template.cct</ProjectItem>
+  </TemplateContent>
+</VSTemplate>

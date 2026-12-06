@@ -1,0 +1,283 @@
+<UserControl x:Class="CradleToolkit.Mod.Info.CminfoEditorControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
+             xmlns:icons="clr-namespace:CradleToolkit.Editors"
+             mc:Ignorable="d" d:DesignHeight="760" d:DesignWidth="900"
+             Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
+             Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/CradleToolkit;component/Editors/CradleTheme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+            <!-- 带占位提示的输入框：提示文字放在 Tag 里，框里没字时显示。 -->
+            <Style x:Key="HintTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource CradleFormTextBoxStyle}">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="TextBox">
+                            <Border x:Name="Bd" CornerRadius="4"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}">
+                                <Grid>
+                                    <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                                                  VerticalScrollBarVisibility="{TemplateBinding VerticalScrollBarVisibility}"
+                                                  HorizontalScrollBarVisibility="{TemplateBinding HorizontalScrollBarVisibility}"/>
+                                    <TextBlock x:Name="Hint" Style="{StaticResource CradleWatermarkStyle}" Visibility="Collapsed"
+                                               TextTrimming="CharacterEllipsis" Margin="8,0,6,0"
+                                               Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                </Grid>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="Text" Value="">
+                                    <Setter TargetName="Hint" Property="Visibility" Value="Visible"/>
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBorderFocusedBrushKey}}"/>
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBackgroundFocusedBrushKey}}"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBackgroundDisabledBrushKey}}"/>
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBorderDisabledBrushKey}}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxTextDisabledBrushKey}}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- 文字链接样式的小按钮（"Use 0.30i"）。 -->
+            <Style x:Key="LinkButtonStyle" TargetType="Button">
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Focusable" Value="False"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <TextBlock x:Name="Label" FontSize="11" VerticalAlignment="Center"
+                                       Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                       Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ControlLinkTextBrushKey}}"/>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Label" Property="TextDecorations" Value="Underline"/>
+                                    <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ControlLinkTextHoverBrushKey}}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style TargetType="CheckBox">
+                <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.CheckBoxTextBrushKey}}"/>
+            </Style>
+
+            <!-- 依赖列表的一行：Id 和最低版本，右边是删除。 -->
+            <DataTemplate x:Key="DependencyItemTemplate">
+                <Grid Margin="0,4,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="170"/>
+                        <ColumnDefinition Width="4"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox Grid.Column="0" Style="{StaticResource HintTextBoxStyle}" FontFamily="Consolas"
+                             Tag="Mod Id or plugin GUID" Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox Grid.Column="2" Style="{StaticResource HintTextBoxStyle}" FontFamily="Consolas"
+                             Tag="Min version (optional)" Text="{Binding MinVersion, UpdateSourceTrigger=PropertyChanged}"/>
+                    <Button Grid.Column="4" Style="{StaticResource CradleIconButtonStyle}" ToolTip="Remove"
+                            Click="RemoveDependency_Click">
+                        <Path Data="{x:Static icons:CradleIcons.Trash}" Style="{StaticResource CradleSmallIconStyle}" Margin="0"/>
+                    </Button>
+                </Grid>
+            </DataTemplate>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel MaxWidth="640" Margin="28,22,28,36">
+
+            <!-- 横幅：不是项目根目录下的 Main.cminfo，或者读不出来；整页只读。 -->
+            <Border Visibility="{Binding HasBanner, Converter={StaticResource BoolToVis}}" Margin="0,0,0,14" Padding="12,9"
+                    CornerRadius="6" BorderThickness="1"
+                    BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorBorderBrushKey}}">
+                <TextBlock Text="{Binding BannerText}" TextWrapping="Wrap" Style="{StaticResource CradleTextStyle}"
+                           Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}"/>
+            </Border>
+
+            <TextBlock Text="{Binding Heading}" Style="{StaticResource CradleDialogTitleStyle}" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="{Binding PathText}" Style="{StaticResource CradleCaptionStyle}" Margin="0,2,0,14" HorizontalAlignment="Left" TextWrapping="Wrap"/>
+
+            <StackPanel IsEnabled="{Binding IsEditable}">
+
+                <!-- 模组信息：写进 Main.cminfo，打包时成为包里的 About\About.xml。 -->
+                <TextBlock Text="Mod info" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <Border Style="{StaticResource CradleSectionCardStyle}">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Style="{StaticResource CradleFieldStyle}">
+                                <TextBlock Text="Id" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBox Style="{StaticResource HintTextBoxStyle}" FontFamily="Consolas" Tag="author.modname"
+                                         Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Saves and scripts refer to this id; keep it stable."/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Style="{StaticResource CradleFieldStyle}">
+                                <TextBlock Text="Version" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBox Style="{StaticResource HintTextBoxStyle}" FontFamily="Consolas" Tag="1.0.0"
+                                         Text="{Binding Version, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Style="{StaticResource CradleFieldStyle}">
+                                <TextBlock Text="Name" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBox Style="{StaticResource HintTextBoxStyle}" Tag="Shown in the mod list (defaults to the Id)"
+                                         Text="{Binding ModName, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Style="{StaticResource CradleFieldStyle}">
+                                <TextBlock Text="Author" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBox Style="{StaticResource HintTextBoxStyle}" Text="{Binding Author, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Style="{StaticResource CradleFieldStyle}">
+                                <TextBlock Text="Url" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBox Style="{StaticResource HintTextBoxStyle}" Tag="Home or release page"
+                                         Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Style="{StaticResource CradleFieldStyle}">
+                                <DockPanel LastChildFill="False">
+                                    <TextBlock DockPanel.Dock="Left" Text="Game version" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource LinkButtonStyle}" Margin="0,0,0,4"
+                                            Content="{Binding UseDetectedGameVersionText}" Click="UseDetectedGameVersion_Click"
+                                            Visibility="{Binding CanUseDetectedGameVersion, Converter={StaticResource BoolToVis}}"/>
+                                </DockPanel>
+                                <TextBox Style="{StaticResource HintTextBoxStyle}" FontFamily="Consolas" Tag="Any version"
+                                         Text="{Binding GameVersion, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Style="{StaticResource CradleFieldStyle}" Margin="0">
+                            <TextBlock Text="Description" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBox Style="{StaticResource HintTextBoxStyle}" Height="80" AcceptsReturn="True" TextWrapping="Wrap"
+                                     VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
+                                     Tag="Shown in the mod list and the details page"
+                                     Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- 依赖：其它模组或 BepInEx 插件（按 GUID）。 -->
+                <TextBlock Text="Dependencies" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <Border Style="{StaticResource CradleSectionCardStyle}">
+                    <StackPanel>
+                        <DockPanel LastChildFill="True">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource CradleToolbarButtonStyle}" Margin="0" Click="AddDependency_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{x:Static icons:CradleIcons.Plus}" Style="{StaticResource CradleSmallIconStyle}"/>
+                                    <TextBlock Text="Add" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Style="{StaticResource CradleNoteStyle}" HorizontalAlignment="Left" TextWrapping="Wrap"
+                                       Text="Other mods or BepInEx plugins (by GUID) this mod needs. CradleLoader itself is added automatically."/>
+                        </DockPanel>
+
+                        <TextBlock Text="No dependencies." Style="{StaticResource CradleNoteStyle}" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                   Visibility="{Binding HasNoDependencies, Converter={StaticResource BoolToVis}}"/>
+
+                        <ItemsControl ItemsSource="{Binding Dependencies}" ItemTemplate="{StaticResource DependencyItemTemplate}" Focusable="False" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- 只对这台电脑有效：游戏目录、编译后部署，存在 .csproj.user。标题放在卡片外面，和上面两段一样。 -->
+                <TextBlock Text="This computer" Style="{StaticResource CradleSectionTitleStyle}" Visibility="{Binding HasProject, Converter={StaticResource BoolToVis}}"/>
+                <Border Style="{StaticResource CradleSectionCardStyle}" Visibility="{Binding HasProject, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding LocalNote}" Style="{StaticResource CradleCaptionStyle}" HorizontalAlignment="Left" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+                        <TextBlock Text="AliceInCradle folder" Style="{StaticResource CradleFieldLabelStyle}"/>
+                        <DockPanel LastChildFill="True">
+                            <Button DockPanel.Dock="Right" Content="Browse..." Style="{StaticResource CradleDialogButtonStyle}" Margin="8,0,0,0"
+                                    Click="Browse_Click"/>
+                            <TextBox Style="{StaticResource HintTextBoxStyle}" Tag="{Binding GameDirHint}"
+                                     Text="{Binding GameDir, UpdateSourceTrigger=PropertyChanged}"/>
+                        </DockPanel>
+                        <TextBlock Text="{Binding GameStatus}" FontSize="11" TextWrapping="Wrap" HorizontalAlignment="Left" Margin="1,6,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource CradleTextStyle}">
+                                    <Setter Property="Opacity" Value="0.7"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding GameStatusIsProblem}" Value="True">
+                                            <Setter Property="Opacity" Value="1"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+
+                        <StackPanel Margin="1,8,0,0" Visibility="{Binding HasOtherInstalls, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Also found on this computer:" Style="{StaticResource CradleCaptionStyle}" HorizontalAlignment="Left"/>
+                            <ItemsControl ItemsSource="{Binding OtherInstalls}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource LinkButtonStyle}" Content="{Binding Label}" Margin="0,3,0,0"
+                                                HorizontalAlignment="Left" Click="UseInstall_Click"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <CheckBox Margin="0,12,0,8" IsChecked="{Binding Deploy}"
+                                  Content="After every build, copy the .cmod into the game's Mods folder"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- 底部：字段的错误（有错就不能存），导出。 -->
+            <TextBlock Text="{Binding Error}" Margin="1,10,0,0" FontSize="11" TextWrapping="Wrap" HorizontalAlignment="Left"
+                       Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsValid}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+
+            <DockPanel Margin="0,14,0,0" LastChildFill="False">
+                <Button DockPanel.Dock="Left" Content="Export .cmod..." Style="{StaticResource CradleDialogButtonStyle}"
+                        IsEnabled="{Binding CanExport}" Click="Export_Click"
+                        ToolTip="Save, build the mod (Release) and save the .cmod where you choose"/>
+                <TextBlock DockPanel.Dock="Right" Style="{StaticResource CradleNoteStyle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                           Text="Ctrl+S saves Main.cminfo and this computer's settings."/>
+            </DockPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

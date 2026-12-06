@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Design;
 using System.IO;
+using System.Xml;
 using EnvDTE;
 using EnvDTE80;
 using Microsoft.VisualStudio.Shell;
@@ -11,9 +12,9 @@ using Task = System.Threading.Tasks.Task;
 namespace CradleToolkit.Mod;
 
 /// <summary>
-/// 模组项目的两个命令：Mod Settings 和 Export .cmod。各有两处入口：项目右键菜单（只在模组项目上显示），
+/// 模组项目的两个命令：打开 Main.cminfo 的编辑页，以及 Export .cmod。各有两处入口：项目右键菜单（只在模组项目上显示），
 /// 以及菜单栏的 CradleToolkit 菜单（作用于选中的模组项目；没选中时解决方案里只有一个模组项目就用它）。
-/// 另外，新建的模组项目还不知道游戏在哪时直接弹出 Mod Settings。
+/// 另外，新建的模组项目还不知道游戏在哪时直接打开它的编辑页。
 /// </summary>
 internal static class ModCommands
 {
@@ -46,7 +47,7 @@ internal static class ModCommands
             solutionEvents.ProjectAdded += project => PromptIfNeeded(package, ModProject.From(project), justAdded: true);
 
             // 没开解决方案时新建项目，本包要等解决方案建好才加载，那时 ProjectAdded 已经错过了；
-            // 加载时把刚从模板建出来的模组项目（About.xml 是几分钟内创建的）补问一次。
+            // 加载时把刚从模板建出来的模组项目（Main.cminfo 是几分钟内创建的）补问一次。
             foreach (ModProject mod in ModProject.All(dte))
             {
                 PromptIfNeeded(package, mod, justAdded: false);
@@ -90,9 +91,9 @@ internal static class ModCommands
             {
                 VsShellUtilities.ShowMessageBox(package,
                     all.Count == 0
-                        ? "This solution has no CradleLoader mod project (a project with About\\About.xml).\n\nCreate one with File > New > Project > CradleLoader Mod."
+                        ? "This solution has no CradleLoader mod project (a project with Main.cminfo in its root).\n\nCreate one with File > New > Project > CradleLoader Mod."
                         : "This solution has several mod projects. Select one in Solution Explorer first.",
-                    settings ? "CradleLoader Mod Settings" : "Export .cmod",
+                    settings ? "CradleLoader Mod Info" : "Export .cmod",
                     OLEMSGICON.OLEMSGICON_INFO, OLEMSGBUTTON.OLEMSGBUTTON_OK, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
                 return;
             }
@@ -105,7 +106,7 @@ internal static class ModCommands
 
         if (settings)
         {
-            ModSettingsDialog.Show(package, project);
+            OpenInfo(package, project);
         }
         else
         {
@@ -114,7 +115,7 @@ internal static class ModCommands
     }
 
     /// <summary>
-    /// 新建（或加进解决方案）的模组项目还不知道游戏在哪时，直接弹出 Mod Settings，免得第一次编译就报错。
+    /// 新建（或加进解决方案）的模组项目还不知道游戏在哪时，直接打开它的编辑页，免得第一次编译就报错。
     /// justAdded 为 false 时只认刚从模板建出来的项目，打开已有的项目不弹。
     /// </summary>
     static void PromptIfNeeded(AsyncPackage package, ModProject? mod, bool justAdded)
@@ -124,14 +125,17 @@ internal static class ModCommands
         {
             return;
         }
-        if (!justAdded && !(File.Exists(mod.AboutPath) && DateTime.Now - File.GetCreationTime(mod.AboutPath) < TimeSpan.FromMinutes(5)))
+        if (!justAdded && !(File.Exists(mod.InfoPath) && DateTime.Now - File.GetCreationTime(mod.InfoPath) < TimeSpan.FromMinutes(5)))
         {
             return;
         }
 
         prompted.Add(mod.ProjectFile);
+        // 模板的 Id 取自项目名，项目名带中文等非 ASCII 字符时 Id 不合法，第一次编译就会失败；
+        // 这时换成合法的默认 Id，并且一定打开编辑页让作者看到新 Id，不管游戏目录有没有找到。
+        bool repairedId = RepairFreshId(mod);
         mod.EnsureResFolder();
-        if (mod.ResolveGameDir(out _, out _) != null)
+        if (!repairedId && mod.ResolveGameDir(out _, out _) != null)
         {
             return;
         }
@@ -143,12 +147,57 @@ internal static class ModCommands
                 // 等模板把文件打开、项目加载完再弹。
                 await Task.Delay(1000, package.DisposalToken);
                 await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
-                ModSettingsDialog.Show(package, mod, firstRun: true);
+                OpenInfo(package, mod);
             }
             catch (OperationCanceledException)
             {
             }
         });
+    }
+
+    /// <summary>Main.cminfo 的 Id 不合法时换成 <see cref="ModRules.SuggestId"/> 的结果并存回去；换了返回 true。读不了或存不了时不动文件，返回 false。</summary>
+    static bool RepairFreshId(ModProject mod)
+    {
+        ModAbout? about;
+        try
+        {
+            about = ModAbout.Load(mod.InfoPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or XmlException or FormatException)
+        {
+            return false;
+        }
+
+        if (about == null || ModRules.CheckId(about.Id) == null)
+        {
+            return false;
+        }
+
+        about.Id = ModRules.SuggestId(mod.Name);
+        try
+        {
+            about.Save(mod.InfoPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>打开 Main.cminfo 的编辑页；文件不在（比如被删了）就问要不要生成。</summary>
+    internal static void OpenInfo(AsyncPackage package, ModProject project)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (File.Exists(project.InfoPath))
+        {
+            VsShellUtilities.OpenDocument(package, project.InfoPath);
+        }
+        else
+        {
+            ModInfoGuard.AskAndCreate(package, project);
+        }
     }
 
     static DTE2? Dte()

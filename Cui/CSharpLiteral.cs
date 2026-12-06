@@ -69,8 +69,21 @@ internal static class CSharpLiteral
         return sb.ToString();
     }
 
-    /// <summary>任意名字变成合法的 C# 标识符：字母、数字、下划线以外的换成下划线，数字开头时前面加下划线；空名字返回 "Unnamed"。</summary>
+    /// <summary>
+    /// 任意名字变成合法的 C# 标识符：字母、数字、下划线以外的换成下划线，数字开头时前面加下划线；空名字返回 "Unnamed"。
+    /// 结果是 C# 关键字时在后面加下划线（不加 <c>@</c>）。结果要再拼前缀、后缀或转大写的，用 <see cref="SanitizeIdentifierPart"/>。
+    /// </summary>
     public static string SanitizeIdentifier(string name)
+    {
+        string result = SanitizeIdentifierPart(name);
+        return Keywords.Contains(result) ? result + "_" : result;
+    }
+
+    /// <summary>
+    /// 同 <see cref="SanitizeIdentifier"/>，但关键字原样返回：给还要拼前缀、后缀（"On" + 名字 + "Click"、名字 + "ViewModel"）或转大写的地方用，
+    /// 拼完已经不是关键字了，这样已有项目里这些名字也不会变。
+    /// </summary>
+    public static string SanitizeIdentifierPart(string name)
     {
         if (string.IsNullOrEmpty(name)) return "Unnamed";
 

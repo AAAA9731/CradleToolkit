@@ -65,6 +65,18 @@ public sealed partial class MapCanvas
         e.Handled = true;
     }
 
+    /// <summary>
+    /// 丢失鼠标捕获（Alt+Tab 切走、模态框抢焦点等）时收尾：结束平移；拖动中已做的编辑保留，只结束这一笔。
+    /// 框选直接放弃，不按丢捕获时的位置去选。正常松开时 OnMouseUp 已先结束拖动，_drag 此时为 None，不会重复收尾。
+    /// </summary>
+    protected override void OnLostMouseCapture(MouseEventArgs e)
+    {
+        base.OnLostMouseCapture(e);
+        _panning = false;
+        if (_drag != DragMode.None) StopDrag();
+        InvalidateVisual();
+    }
+
     /// <summary>WPF 在右键松开时触发。菜单按光标位置重建；没有内容时取消弹出。</summary>
     protected override void OnContextMenuOpening(ContextMenuEventArgs e)
     {

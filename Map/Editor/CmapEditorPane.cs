@@ -47,4 +47,7 @@ public sealed class CmapEditorPane : CradleDocumentPane
     protected override void LoadDocument(string path, bool isReload) => _control.LoadFile(path);
 
     protected override void SaveDocument(string path) => _control.SaveFile(path);
+
+    // 改名后 C# 事件按钮要指向新的 .cmap.cs（MapCodeBehind.OnRenamed 已经改了文件名），所以路径要跟着走。
+    protected override void OnFilePathChanged(string path) => _control.UpdateFilePath(path);
 }

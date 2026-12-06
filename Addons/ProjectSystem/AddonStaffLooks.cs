@@ -93,7 +93,7 @@ internal static class AddonStaffLooks
     }
 
     /// <summary>把图和 .cres 加进定义所在的项目（已经在项目里的不重复加），并让 .cres 重新生成。</summary>
-    private static void AddToProject(string definitionPath, string picturePath, string cresPath)
+    internal static void AddToProject(string definitionPath, string picturePath, string cresPath)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         try
@@ -129,7 +129,7 @@ internal static class AddonStaffLooks
     }
 
     /// <summary>往上找第一个含 .csproj 的目录当项目根，不走 VS 项目模型。</summary>
-    private static string ProjectRootOf(string definitionPath)
+    internal static string ProjectRootOf(string definitionPath)
     {
         for (string? dir = Path.GetDirectoryName(definitionPath); !string.IsNullOrEmpty(dir); dir = Path.GetDirectoryName(dir))
         {

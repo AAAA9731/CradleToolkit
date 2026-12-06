@@ -18,6 +18,9 @@ internal sealed class PxlAtlas
     /// <summary>仅 flags&amp;1 时有值：贴图的“输入尺寸”。</summary>
     public int TexWidth { get; set; } = -1;
 
+    /// <summary>flags&amp;1 为 0 时内嵌的整张 PNG 字节（图标包的图集）；贴图在外部文件时为 null。</summary>
+    public byte[]? EmbeddedImage { get; set; }
+
     public Dictionary<(uint Id, double Key), (int X, int Y, int W, int H)> Uvs { get; } = new();
 }
 
@@ -84,6 +87,9 @@ internal sealed class PxlLayer
     }
 }
 
+/// <summary>序列头：画布尺寸、原点（bodyx/bodyy）、偏移（shiftx/shifty）和帧数。</summary>
+internal readonly record struct PxlSequence(int Width, int Height, int BodyX, int BodyY, int ShiftX, int ShiftY, int FrameCount);
+
 internal sealed class PxlPose
 {
     public PxlPose(string title)
@@ -99,6 +105,12 @@ internal sealed class PxlPose
 
     /// <summary>每一帧的图层，按文件顺序（第一个 aim 的帧在前）。只画一帧时取 <c>Frames[0]</c>。</summary>
     public List<List<PxlLayer>> Frames { get; } = new();
+
+    /// <summary>每一帧的帧名，与 Frames 一一对应（帧头里的 str16）。</summary>
+    public List<string> FrameNames { get; } = new();
+
+    /// <summary>每个序列（aim）的头，按文件顺序；第一个序列的帧就是 Frames 开头的 Sequences[0].FrameCount 帧。</summary>
+    public List<PxlSequence> Sequences { get; } = new();
 }
 
 internal sealed class PxlPackage
@@ -188,8 +200,9 @@ internal static class PxlFile
             }
             else
             {
+                // 图标包把整张 PNG 内嵌在这里，留给调用方解码；图块包的贴图是外部文件（flags&1），走不到这里。
                 int len = (int)s.U32();
-                s.Skip(len);
+                atlas.EmbeddedImage = s.Bytes(len);
             }
             package.Atlases.Add(atlas);
         }
@@ -237,12 +250,13 @@ internal static class PxlFile
             }
             BigEndianReader sequence = s.Sub();
             sequence.U8();
-            sequence.U16();
-            sequence.U16();
-            for (int i = 0; i < 5; i++)
-            {
-                sequence.I16();
-            }
+            int width = sequence.U16();
+            int height = sequence.U16();
+            int bodyX = sequence.I16();
+            int bodyY = sequence.I16();
+            int shiftX = sequence.I16();
+            int shiftY = sequence.I16();
+            sequence.I16();
             int sndCount = sequence.U16();
             for (int i = 0; i < sndCount; i++)
             {
@@ -250,12 +264,13 @@ internal static class PxlFile
             }
 
             int frameCount = s.U16();
+            pose.Sequences.Add(new PxlSequence(width, height, bodyX, bodyY, shiftX, shiftY, frameCount));
             for (int f = 0; f < frameCount; f++)
             {
                 BigEndianReader frame = s.Sub();
                 frame.U8();
                 frame.I16();
-                frame.Str16();
+                pose.FrameNames.Add(frame.Str16());
                 int layerCount = s.I16();
                 var frameLayers = new List<PxlLayer>(layerCount);
                 for (int i = 0; i < layerCount; i++)

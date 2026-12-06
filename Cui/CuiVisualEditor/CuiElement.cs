@@ -829,6 +829,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     break;
                 case CuiElementType.Separator:
                     if (Vertical) elem.SetAttributeValue("Vertical", Vertical);
+                    // 竖线的"长度"在属性面板里绑定的是 Height，不写出去保存后会变回默认的 16。
+                    if (Vertical) elem.SetAttributeValue("Height", Height);
                     if (MarginBefore != 18) elem.SetAttributeValue("MarginBefore", MarginBefore);
                     if (MarginAfter != 26) elem.SetAttributeValue("MarginAfter", MarginAfter);
                     if (LineHeight != 1) elem.SetAttributeValue("LineHeight", LineHeight);

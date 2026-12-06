@@ -7,6 +7,7 @@ using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using CradleLoader.Map.Authoring;
 using CradleToolkit.Cui;
+using CradleToolkit.Map.Editor;
 
 namespace CradleToolkit.Map.Generation;
 
@@ -19,7 +20,8 @@ public sealed class CradleCmapGenerator : IVsSingleFileGenerator
 
     public int DefaultExtension(out string extension)
     {
-        extension = ".g.cs";
+        // 带上源扩展名（VS 去掉 .cmap 再拼这个值），和同名的 X.clang、X.cmapc 输出的文件不是同一个。
+        extension = ".cmap.g.cs";
         return VSConstants.S_OK;
     }
 
@@ -46,8 +48,12 @@ public sealed class CradleCmapGenerator : IVsSingleFileGenerator
 
     internal static string Build(string inputPath, string inputContents, string defaultNamespace)
     {
+        // 同目录撞名要在解析之前报错：my-map.cmap 和 my_map.clang 生成的类名都是 my_map。
+        GeneratedNameClash.ThrowIfClashing(inputPath);
+
         CmapDocument document = CmapDocument.Parse(inputContents, Path.GetFileName(inputPath));
-        string className = CSharpLiteral.SanitizeIdentifier(Path.GetFileNameWithoutExtension(inputPath));
+        // 和 X.cmap.cs 的类名同一个函数，partial 的两半才对得上。
+        string className = MapCodeBehind.ClassNameOf(inputPath);
         string ns = string.IsNullOrWhiteSpace(defaultNamespace) ? "Cradle.Generated" : defaultNamespace;
         string payload = Convert.ToBase64String(Encoding.UTF8.GetBytes(inputContents));
         string sourceName = CSharpLiteral.Escape(Path.GetFileName(inputPath));

@@ -83,6 +83,13 @@ public partial class CaiEditorControl : UserControl
         viewModel.Revalidate();
     }
 
+    /// <summary>改名之后调：先把新路径告诉视图模型，再重新校验，否则它会把磁盘上改名后的自己当成"别的行为表"。</summary>
+    public void UpdateFilePath(string filePath)
+    {
+        viewModel.SetSourcePath(filePath);
+        viewModel.Revalidate();
+    }
+
     // 缩放和平移自己算：Nodify 的 ViewportSize 可能比实际控件大，FitToScreen 会把树画到控件外面。
     public void FitToView()
     {

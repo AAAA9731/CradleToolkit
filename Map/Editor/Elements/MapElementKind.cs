@@ -130,12 +130,13 @@ public sealed class MapElementMetaKey
 {
     private static readonly Regex LiteralPattern = new Regex(@"^[A-Za-z0-9_.+\-]+$", RegexOptions.CultureInvariant);
 
-    internal MapElementMetaKey(string name, string type, string defaultValue, string meaning)
+    internal MapElementMetaKey(string name, string type, string defaultValue, string meaning, MapEnumValues? enumValues = null)
     {
         Name = name;
         Type = type;
         Default = defaultValue;
         Meaning = meaning;
+        EnumValues = enumValues;
         PrefillValue = IsPrefillable(type, defaultValue) ? defaultValue : null;
     }
 
@@ -150,8 +151,17 @@ public sealed class MapElementMetaKey
     /// <summary>说明（中文）。</summary>
     public string Meaning { get; }
 
-    /// <summary>编辑框按数字校验（int、float、flag、bool）。</summary>
+    /// <summary>编辑框按数字校验（int、float、flag、bool、bool(0/1)）。int 和 bool(0/1) 还有各自更严的规则，见下面两个属性。</summary>
     public bool IsNumber => Type == "int" || Type == "float" || Type == "flag" || Type == "bool" || Type == "bool(0/1)";
+
+    /// <summary>整数参数（类型 int）：只收整数，和运行时 MapElementLp.TryConvert 的 int.TryParse 一致；"1.5" 会让游戏保留默认值。</summary>
+    public bool IsWholeNumber => Type == "int";
+
+    /// <summary>模组原件的 bool（类型 bool(0/1)）：运行时只收 0、1、true、false。原版目录里的 bool 不是这一类，仍按数字校验。</summary>
+    public bool IsZeroOneBool => Type == "bool(0/1)";
+
+    /// <summary>模组原件的枚举参数（类型 enum）：成员名和数字范围；其它参数为 null。原版目录没有枚举类型。</summary>
+    public MapEnumValues? EnumValues { get; }
 
     /// <summary>新建标记点时预填的值；不预填时为 null。</summary>
     public string? PrefillValue { get; }
@@ -161,6 +171,45 @@ public sealed class MapElementMetaKey
     /// </summary>
     private static bool IsPrefillable(string type, string value)
         => value != "-" && !type.Contains("dir") && LiteralPattern.IsMatch(value);
+}
+
+/// <summary>
+/// 模组原件枚举参数能填的值。<see cref="Accepts"/> 照运行时 MapElementLp.TryConvert 里的 Enum.Parse(type, raw, ignoreCase: true)：
+/// 开头是数字或正负号的按底层类型的整数读（超范围失败）；否则按逗号分开，每段去空白后要是成员名（不分大小写）。
+/// </summary>
+public sealed class MapEnumValues
+{
+    internal MapEnumValues(IReadOnlyList<string> members, decimal min, decimal max)
+    {
+        Members = members;
+        Min = min;
+        Max = max;
+    }
+
+    /// <summary>成员名，按声明顺序。</summary>
+    public IReadOnlyList<string> Members { get; }
+
+    public decimal Min { get; }
+
+    public decimal Max { get; }
+
+    public bool Accepts(string text)
+    {
+        string value = text.Trim();
+        if (value.Length == 0) return false;
+        char first = value[0];
+        if (char.IsDigit(first) || first == '-' || first == '+')
+        {
+            return decimal.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out decimal number)
+                && number >= Min && number <= Max;
+        }
+        foreach (string part in value.Split(','))
+        {
+            string name = part.Trim();
+            if (!Members.Any(m => string.Equals(m, name, StringComparison.OrdinalIgnoreCase))) return false;
+        }
+        return true;
+    }
 }
 
 /// <summary>原版里的一个例子，字段原样保存。</summary>

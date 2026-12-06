@@ -900,13 +900,29 @@ internal static class MapText
             && !double.IsNaN(value) && !double.IsInfinity(value);
     }
 
-    /// <summary>META 值：只能一行；数字类型必须是数字。空值表示删掉这一行，不校验。</summary>
+    /// <summary>
+    /// META 值：只能一行，并按类型校验。规则和运行时 MapElementLp.TryConvert 一致；不一致时游戏只在日志里警告并保留默认值。
+    /// 空值表示删掉这一行，不校验。
+    /// </summary>
     public static string? ValidateMetaValue(MapElementMetaKey meta, string value)
     {
         if (value.IndexOfAny(new[] { '\r', '\n' }) >= 0) return "Use one line.";
-        if (meta.IsNumber && value.Length > 0 && !TryParse(value, out _)) return "Enter a number.";
+        if (value.Length == 0) return null;
+        if (meta.IsWholeNumber)
+            return int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _) ? null : "Enter a whole number.";
+        if (meta.IsZeroOneBool)
+            return IsZeroOneText(value) ? null : "Enter 0, 1, true or false.";
+        if (meta.EnumValues is { } choices)
+            return choices.Accepts(value) ? null : "Enter one of: " + string.Join(", ", choices.Members) + ".";
+        if (meta.IsNumber && !TryParse(value, out _)) return "Enter a number.";
         return null;
     }
+
+    /// <summary>与运行时一致：0 和 1 只认原样写法，true、false 不区分大小写。</summary>
+    private static bool IsZeroOneText(string text)
+        => text == "0" || text == "1"
+            || text.Equals("true", StringComparison.OrdinalIgnoreCase)
+            || text.Equals("false", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>META 的一行 "键 值"；值为空时返回 null，表示删掉这一行。</summary>
     public static string? MetaLine(string name, string value) => value.Length == 0 ? null : name + " " + value;
@@ -914,7 +930,11 @@ internal static class MapText
     public static string MetaTip(MapElementMetaKey meta)
     {
         string meaning = meta.Meaning.Length == 0 ? "(no description)" : meta.Meaning;
-        return meaning + "\ntype: " + meta.Type + "\ndefault: " + meta.Default;
+        // 模组 bool 的类型名写着 bool(0/1)，但两种写法都收，提示里写明，免得用户以为只能写 0 和 1。
+        string accepts = meta.IsZeroOneBool ? "\naccepts 0/1 or true/false"
+            : meta.EnumValues != null ? "\naccepts a member name (any case) or its number"
+            : "";
+        return meaning + "\ntype: " + meta.Type + "\ndefault: " + meta.Default + accepts;
     }
 
     public static LabelKind KindOf(string key)

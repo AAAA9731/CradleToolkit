@@ -57,9 +57,9 @@ public partial class CmapcEditorControl : UserControl
     /// <summary>读不了原文件时不能存盘，存了会覆盖它；返回原因。能存时为 null。</summary>
     public string? SaveBlockedReason => graph.LoadError.Length == 0 ? null : "This file can't be read, so it can't be saved: " + graph.LoadError;
 
-    public void LoadFile(string filePath)
+    public void LoadFile(string filePath, bool isReload)
     {
-        graph.Load(filePath);
+        graph.Load(filePath, isReload);
         RequestFit();
     }
 

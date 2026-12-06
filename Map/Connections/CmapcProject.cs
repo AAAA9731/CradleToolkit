@@ -7,7 +7,7 @@ using CradleLoader.Map.Authoring;
 namespace CradleToolkit.Map.Connections;
 
 /// <summary>
-/// 项目目录和里面的地图、连接图文件。项目目录是最近的含 *.csproj 的祖先目录；扫描时跳过 bin、obj 和以点开头的目录。
+/// 项目目录和里面的地图、连接图文件。项目目录是最近的含 *.csproj 的祖先目录；扫描时跳过 bin、obj、以点开头的目录，以及带 *.csproj 的子目录（那是别的项目）。
 /// 生成器和连接图编辑器共用，保证两边对"同一个项目"的理解一致。
 /// </summary>
 internal static class CmapcProject
@@ -26,7 +26,7 @@ internal static class CmapcProject
         return null;
     }
 
-    /// <summary>目录下（递归）扩展名为 <paramref name="extension"/> 的文件，不进入 bin、obj 和点开头的目录。</summary>
+    /// <summary>目录下（递归）扩展名为 <paramref name="extension"/> 的文件，不进入 bin、obj、点开头的目录，也不进入带 *.csproj 的子目录。</summary>
     public static IEnumerable<string> Files(string root, string extension)
     {
         var pending = new Stack<string>();
@@ -58,7 +58,8 @@ internal static class CmapcProject
 
             foreach (string sub in subdirectories)
             {
-                if (!IsSkipped(Path.GetFileName(sub)))
+                // 子目录自己有 *.csproj 时是另一个项目，它的文件归它自己，不算进这个项目。根目录不在这里判断。
+                if (!IsSkipped(Path.GetFileName(sub)) && !HasProjectFile(sub))
                     pending.Push(sub);
             }
         }

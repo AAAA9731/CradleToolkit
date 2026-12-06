@@ -121,6 +121,13 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 hook.MethodName = methodName;
                 OnPropertyChanged();
             }
+
+            // 名字不是合法的 C# 方法名就不写桩：写进 .cui.cs 会编译不过，生成器也会报错。自动起的名字已经净化过，只会是手填的名字走到这里。
+            if (!CSharpLiteral.IsIdentifier(methodName))
+            {
+                MessageBox.Show($"\"{methodName}\" isn't a valid C# method name. Change the callback name in the property panel, then create the method again.", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
             signature.MethodName = methodName;
 
             try
@@ -158,7 +165,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         private static string GenerateDefaultHandlerName(CuiElement e, string hookKind)
         {
-            string name = string.IsNullOrEmpty(e.Name) ? e.ElementType.ToString() : e.Name;
+            // 元素名可能带空格、连字符（"Save as"、"btn-ok"），先净化成标识符，不然拼出的方法名不合法。
+            string name = CSharpLiteral.SanitizeIdentifierPart(string.IsNullOrEmpty(e.Name) ? e.ElementType.ToString() : e.Name);
             return hookKind switch
             {
                 "OnClick" => $"On{name}Click",
@@ -313,11 +321,11 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         private static string DefaultBindingProperty(CuiElement e, string target)
         {
-            string name = CSharpLiteral.SanitizeIdentifier(string.IsNullOrEmpty(e.Name) ? e.ElementType.ToString() : e.Name);
+            string name = CSharpLiteral.SanitizeIdentifierPart(string.IsNullOrEmpty(e.Name) ? e.ElementType.ToString() : e.Name);
             return target switch
             {
                 "Items" => string.IsNullOrEmpty(e.Name) ? "Items" : name + "Items",
-                "Text" when e.ElementType == CuiElementType.Text => name,
+                "Text" when e.ElementType == CuiElementType.Text => CSharpLiteral.SanitizeIdentifier(name),
                 "Text" when e.ElementType == CuiElementType.Input => name + "Text",
                 "Text" when e.ElementType == CuiElementType.SearchBar => name + "Query",
                 "Text" => name + "Title",
@@ -637,7 +645,12 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        public void SaveToFile(string path) => ViewModel.SaveToFile(path);
+        public void SaveToFile(string path)
+        {
+            ViewModel.SaveToFile(path);
+            // 和 Undo、Redo 一样结束这一批属性编辑；不清的话，保存后的第一次改动会和保存前的那步撤销合成一步。
+            _propertyChangePending = false;
+        }
 
         public void Undo()
         {

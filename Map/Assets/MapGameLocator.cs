@@ -8,7 +8,7 @@ using CradleToolkit.Mod;
 namespace CradleToolkit.Map.Assets;
 
 /// <summary>
-/// 为 .cmap 文档找游戏目录，顺序同 Mod Settings（见 ModProject.ResolveGameDir）：
+/// 为 .cmap 文档找游戏目录，顺序同 Main.cminfo 编辑页（见 ModProject.ResolveGameDir）：
 /// 文档所在项目的 .csproj.user（AicGameDir）→ 从项目目录往上找 aic_path.txt → 本机默认。
 /// </summary>
 internal static class MapGameLocator

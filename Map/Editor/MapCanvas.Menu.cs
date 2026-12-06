@@ -190,7 +190,14 @@ public sealed partial class MapCanvas
         (e.VisualWidth, e.VisualHeight) = (e.VisualHeight, e.VisualWidth);
     }
 
-    private static void FlipChip(CmapElement e) => e.Flip = !e.Flip;
+    /// <summary>
+    /// 翻转。翻转且透明度为 0 的图块存不了盘（TMAP 不能编码），所以翻转时把透明度提到 1，和检查器的翻转按钮一致。
+    /// </summary>
+    private static void FlipChip(CmapElement e)
+    {
+        e.Flip = !e.Flip;
+        if (e.Flip && e.Opacity == 0) e.Opacity = 1;
+    }
 
     /// <summary>
     /// 按光标下的内容重填画布的 ContextMenu（地图像素）。没有可用项时返回 false，调用方取消弹出。

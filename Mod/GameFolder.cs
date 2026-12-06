@@ -34,7 +34,7 @@ internal sealed class GameFolderInfo
 
 /// <summary>
 /// 模组项目的游戏目录从哪来，和项目模板里 CradleMod.targets 的查找顺序一致：
-/// 项目的 .csproj.user（Mod Settings 写的）→ 项目目录或上层目录的 aic_path.txt → 本机默认
+/// 项目的 .csproj.user（Main.cminfo 编辑页写的）→ 项目目录或上层目录的 aic_path.txt → 本机默认
 /// （%LOCALAPPDATA%\CradleToolkit\aic_path.txt）。
 /// </summary>
 internal static class GameFolder

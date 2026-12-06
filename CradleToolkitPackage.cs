@@ -16,8 +16,11 @@ using CradleToolkit.Map.Connections;
 using CradleToolkit.Map.Editor;
 using CradleToolkit.Map.Generation;
 using CradleToolkit.Mod;
+using CradleToolkit.Mod.Info;
+using CradleToolkit.Crafting;
 using CradleToolkit.Particles.Generation;
 using CradleToolkit.Particles.CEffectEditor;
+using CradleToolkit.AI.Npc.Editor;
 using CradleToolkit.Res.Cres;
 using CradleToolkit.Cui.CuiVisualEditor;
 using System;
@@ -45,6 +48,7 @@ namespace CradleToolkit;
 [ProvideCodeGenerator(typeof(CradleCmapcGenerator), CradleCmapcGenerator.GeneratorName, "CradleToolkit .cmapc Source Generator", true)]
 [ProvideCodeGenerator(typeof(CradleCnpcGenerator), CradleCnpcGenerator.GeneratorName, "CradleToolkit .cnpc Source Generator", true)]
 [ProvideCodeGenerator(typeof(CradleCresGenerator), CradleCresGenerator.GeneratorName, "CradleToolkit .cres Source Generator", true)]
+[ProvideCodeGenerator(typeof(CradleCctGenerator), CradleCctGenerator.GeneratorName, "CradleToolkit .cct Source Generator", true)]
 [Guid(PackageGuidString)]
 [ProvideMenuResource("Menus.ctmenu", 1)]
 [ProvideBindingPath]
@@ -77,6 +81,15 @@ namespace CradleToolkit;
 [ProvideEditorFactory(typeof(CresEditorFactory), 118)]
 [ProvideEditorExtension(typeof(CresEditorFactory), ".cres", 70)]
 [ProvideEditorLogicalView(typeof(CresEditorFactory), VSConstants.LOGVIEWID.Designer_string)]
+[ProvideEditorFactory(typeof(CnpcEditorFactory), 120)]
+[ProvideEditorExtension(typeof(CnpcEditorFactory), ".cnpc", 70)]
+[ProvideEditorLogicalView(typeof(CnpcEditorFactory), VSConstants.LOGVIEWID.Designer_string)]
+[ProvideEditorFactory(typeof(CminfoEditorFactory), 121)]
+[ProvideEditorExtension(typeof(CminfoEditorFactory), ".cminfo", 70)]
+[ProvideEditorLogicalView(typeof(CminfoEditorFactory), VSConstants.LOGVIEWID.Designer_string)]
+[ProvideEditorFactory(typeof(CctEditorFactory), 122)]
+[ProvideEditorExtension(typeof(CctEditorFactory), ".cct", 70)]
+[ProvideEditorLogicalView(typeof(CctEditorFactory), VSConstants.LOGVIEWID.Designer_string)]
 public sealed class CradleToolkitPackage : AsyncPackage
 {
     public const string PackageGuidString =
@@ -106,8 +119,12 @@ public sealed class CradleToolkitPackage : AsyncPackage
         RegisterEditorFactory(new AddonDefinitionEditorFactory());
         RegisterEditorFactory(new CaiEditorFactory());
         RegisterEditorFactory(new CresEditorFactory());
+        RegisterEditorFactory(new CnpcEditorFactory());
+        RegisterEditorFactory(new CminfoEditorFactory());
+        RegisterEditorFactory(new CctEditorFactory());
         await base.InitializeAsync(cancellationToken, progress);
         await ModCommands.InitializeAsync(this);
+        await ModInfoGuard.InitializeAsync(this);
         try
         {
             _dte = await GetServiceAsync(typeof(DTE)) as DTE2;
@@ -160,6 +177,8 @@ public sealed class CradleToolkitPackage : AsyncPackage
                 _solutionEvents.Opened -= OnSolutionOpened;
                 _solutionEvents.ProjectAdded -= OnProjectAdded;
             }
+
+            ModInfoGuard.Shutdown();
         }
 
         base.Dispose(disposing);
@@ -284,6 +303,9 @@ public sealed class CradleToolkitPackage : AsyncPackage
 
             foreach (ModProject mod in mods)
                 HealProject(_dte.Solution, mod);
+
+            // 缺 Main.cminfo 的模组项目问一句要不要生成（每个项目一次会话只问一次）。
+            ModInfoGuard.CheckProjects(this, mods);
         });
     }
 
@@ -406,7 +428,8 @@ public sealed class CradleToolkitPackage : AsyncPackage
         public string GeneratorName { get; }
 
         /// <summary>生成结果的扩展名。单文件生成器的输出命名规则是"去掉源文件自身的扩展名，
-        /// 再拼上 DefaultExtension"，所以 Foo.cui -> Foo.g.cs，不是 Foo.cui.g.cs。</summary>
+        /// 再拼上 DefaultExtension"，所以各格式的 DefaultExtension 都带上源扩展名（Foo.cui 输出 Foo.cui.g.cs），
+        /// 不同格式的同名源文件才不会写到同一个文件。</summary>
         public string GeneratedExtension { get; }
 
         /// <summary>非空时在跑生成器之前执行（.cui 补回调桩，.cmagic 建 code-behind）。</summary>
@@ -427,16 +450,18 @@ public sealed class CradleToolkitPackage : AsyncPackage
         }
     }
 
+    // 这张表的扩展名和输出规则要和 GeneratedNameClash.OutputNameOf、TypeNameOf 一起改，那边在生成前查同目录撞名。
     private static readonly GeneratorBinding[] GeneratorBindings =
     {
-        new GeneratorBinding(".cui", CradleCuiGenerator.GeneratorName, ".g.cs", EnsureCodeBehindExists),
+        new GeneratorBinding(".cui", CradleCuiGenerator.GeneratorName, ".cui.g.cs", EnsureCodeBehindExists),
         // .clang 生成的类是纯自动内容，没有手写的 code-behind，不用 BeforeGenerate。
-        new GeneratorBinding(".clang", CradleLangGenerator.GeneratorName, ".g.cs"),
-        new GeneratorBinding(".ceffect", CradleCEffectGenerator.GeneratorName, ".g.cs"),
-        new GeneratorBinding(".cmap", CradleCmapGenerator.GeneratorName, ".g.cs"),
+        new GeneratorBinding(".clang", CradleLangGenerator.GeneratorName, ".clang.g.cs"),
+        new GeneratorBinding(".ceffect", CradleCEffectGenerator.GeneratorName, ".ceffect.g.cs"),
+        new GeneratorBinding(".cmap", CradleCmapGenerator.GeneratorName, ".cmap.g.cs"),
         new GeneratorBinding(".cmapc", CradleCmapcGenerator.GeneratorName, ".cmapc.g.cs"),
-        new GeneratorBinding(".cnpc", CradleCnpcGenerator.GeneratorName, ".g.cs"),
-        new GeneratorBinding(".cres", CradleCresGenerator.GeneratorName, ".g.cs"),
+        new GeneratorBinding(".cnpc", CradleCnpcGenerator.GeneratorName, ".cnpc.g.cs"),
+        new GeneratorBinding(".cres", CradleCresGenerator.GeneratorName, ".cres.g.cs"),
+        new GeneratorBinding(".cct", CradleCctGenerator.GeneratorName, ".cct.g.cs"),
         // .cmagic 是三文件一组里的根文件：作者手写的 .cmagic.cs 由 MagicFileCoordinator 负责创建、
         // 挂进项目并补齐 RunAsync；GeneratedExtension 写 ".cmagic.g.cs" 而不是 ".g.cs"，
         // 因为单文件生成器的输出规则是"去掉源扩展名再拼 DefaultExtension"。

@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Windows;
 using CradleLoader.Map.Authoring;
 
@@ -67,7 +66,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
     /// <summary>Nodify 拖出一根线后调用，参数是 <c>Tuple&lt;object, object&gt;</c>（两端接口的 DataContext）。</summary>
     public System.Windows.Input.ICommand ConnectCommand { get; }
 
-    public string FilePath { get; private set; } = "";
+    public string FilePath { get; internal set; } = "";
 
     /// <summary>项目目录（最近的含 *.csproj 的祖先）；找不到时是 .cmapc 所在的目录。</summary>
     public string ProjectDirectory { get; private set; } = "";
@@ -110,25 +109,34 @@ public sealed class CmapcGraphViewModel : CmapcObservable
     /// <summary>脏标记或撤销状态变了时发出，由窗格转给 VS。</summary>
     public event EventHandler? StateChanged;
 
-    /// <summary>读取 .cmapc 和项目里的 .cmap。文件不存在或为空时从空连接图开始。</summary>
-    public void Load(string path)
+    /// <summary>
+    /// 读取 .cmapc 和项目里的 .cmap。文件不存在或为空时从空连接图开始。
+    /// <paramref name="isReload"/> 为 true 时是外部改动后重新载入：读不了就原样抛出，编辑器里的连线、撤销栈和脏标记都不动，由窗格提示并保留编辑器版本。
+    /// </summary>
+    public void Load(string path, bool isReload)
     {
+        // 先解析到局部变量，解析成功后才替换状态；重新载入失败时这里还没有动过任何东西。
+        CmapcDocument loaded;
+        string loadError = "";
+        try
+        {
+            loaded = File.Exists(path) && new FileInfo(path).Length > 0
+                ? CmapcDocument.Parse(File.ReadAllText(path), Path.GetFileName(path))
+                : new CmapcDocument();
+        }
+        catch (Exception ex) when (!isReload)
+        {
+            // 首次打开读不了：照常打开空连接图，错误留在 LoadError 里，存盘会被挡住。
+            loaded = new CmapcDocument();
+            loadError = ex.Message;
+        }
+
         FilePath = path;
         string? project = CmapcProject.FindDirectory(path);
         inProject = project != null;
         ProjectDirectory = project ?? Path.GetDirectoryName(Path.GetFullPath(path)) ?? "";
-        LoadError = "";
-        try
-        {
-            document = File.Exists(path) && new FileInfo(path).Length > 0
-                ? CmapcDocument.Parse(File.ReadAllText(path), Path.GetFileName(path))
-                : new CmapcDocument();
-        }
-        catch (Exception ex)
-        {
-            document = new CmapcDocument();
-            LoadError = ex.Message;
-        }
+        document = loaded;
+        LoadError = loadError;
 
         ScanMaps();
         undoSteps.Clear();
@@ -153,7 +161,8 @@ public sealed class CmapcGraphViewModel : CmapcObservable
     {
         Commit();
         string xml = Snapshot();
-        File.WriteAllText(path, xml, new UTF8Encoding(false));
+        // 先写临时文件再替换：中途失败时原文件还是上一份完整的内容，这里抛出，saved 不动，编辑器保持脏状态。
+        SafeFile.WriteAllText(path, xml);
         saved = xml;
         FilePath = path;
         StateChanged?.Invoke(this, EventArgs.Empty);

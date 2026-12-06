@@ -23,7 +23,7 @@ internal enum GameDirSource
 }
 
 /// <summary>
-/// 解决方案里的一个 CradleLoader 模组项目：项目目录下有 About\About.xml 或 CradleMod.targets。
+/// 一个 CradleLoader 模组项目：项目目录下有 Main.cminfo（模组信息）或 CradleMod.targets。
 /// 本机设置（游戏目录、编译后部署）存在项目的 .csproj.user 里；MSBuild 会自动导入这个文件，CradleMod.targets 从中取值。
 /// </summary>
 internal sealed class ModProject
@@ -32,14 +32,18 @@ internal sealed class ModProject
     public const string DeployProperty = "CradleModDeploy";
     public const string ExportDirProperty = "CradleModExportDir";
 
-    ModProject(Project project, string projectFile)
+    /// <summary>模组信息文件名。项目根目录只认这一份；CradleMod.targets 和 ModInfoGuard 都按这个名字找。</summary>
+    public const string InfoFileName = "Main.cminfo";
+
+    ModProject(Project? project, string projectFile)
     {
         Project = project;
         ProjectFile = projectFile;
         Directory = Path.GetDirectoryName(projectFile)!;
     }
 
-    public Project Project { get; }
+    /// <summary>解决方案里加载着的项目；没加载时为 null，本机设置只能直接写 .csproj.user。</summary>
+    public Project? Project { get; }
 
     public string ProjectFile { get; }
 
@@ -47,7 +51,13 @@ internal sealed class ModProject
 
     public string Name => Path.GetFileNameWithoutExtension(ProjectFile);
 
-    public string AboutPath => Path.Combine(Directory, "About", "About.xml");
+    /// <summary>模组信息 Main.cminfo 的完整路径。</summary>
+    public string InfoPath => InfoPathIn(Directory);
+
+    public static string InfoPathIn(string directory) => Path.Combine(directory, InfoFileName);
+
+    /// <summary>文件夹是不是模组项目的目录：有 Main.cminfo，或者有 CradleMod.targets（新建的项目一定有）。</summary>
+    public static bool IsModFolder(string directory) => File.Exists(InfoPathIn(directory)) || File.Exists(Path.Combine(directory, "CradleMod.targets"));
 
     public string UserFile => ProjectFile + ".user";
 
@@ -75,8 +85,7 @@ internal sealed class ModProject
         }
 
         string dir = Path.GetDirectoryName(file)!;
-        bool isMod = File.Exists(Path.Combine(dir, "About", "About.xml")) || File.Exists(Path.Combine(dir, "CradleMod.targets"));
-        return isMod ? new ModProject(project, file) : null;
+        return IsModFolder(dir) ? new ModProject(project, file) : null;
     }
 
     /// <summary>解决方案里全部模组项目（含解决方案文件夹里的）。</summary>
@@ -140,6 +149,77 @@ internal sealed class ModProject
         {
         }
         return null;
+    }
+
+    /// <summary>
+    /// 编辑页用：<paramref name="infoPath"/> 是不是某个模组项目根目录下的 Main.cminfo。是就返回那个项目，不是（别的文件名、
+    /// 子文件夹里的、同一文件夹没有项目文件）返回 null，编辑页整页只读。解决方案里加载着的项目带上 DTE 项目（本机设置走项目系统），
+    /// 没加载的直接写 .csproj.user。
+    /// </summary>
+    public static ModProject? ForInfoFile(string infoPath)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (!IsProjectInfoFile(infoPath))
+        {
+            return null;
+        }
+
+        string projectFile = ProjectFileIn(Path.GetDirectoryName(infoPath)!)!;
+
+        DTE2? dte = RunningDte();
+        ModProject? loaded = dte == null
+            ? null
+            : All(dte).FirstOrDefault(m => string.Equals(m.ProjectFile, projectFile, StringComparison.OrdinalIgnoreCase));
+        return loaded ?? new ModProject(null, projectFile);
+    }
+
+    // 不在 VS 里（离线检查，genharness）时 ServiceProvider.GlobalProvider 会因为缺少 VS 的程序集而抛异常，
+    // 这时当作没有解决方案：项目就直接写 .csproj.user。
+    private static DTE2? RunningDte()
+    {
+        try
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            return ServiceProvider.GlobalProvider?.GetService(typeof(DTE)) as DTE2;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// 是不是某个模组项目根目录下的 Main.cminfo：文件名是 Main.cminfo（不分大小写），同一文件夹里有项目文件。
+    /// 别的名字、子文件夹里的、没有项目文件的都不算，编辑页只读，ModInfoGuard 也不拦。
+    /// </summary>
+    public static bool IsProjectInfoFile(string path) =>
+        string.Equals(Path.GetFileName(path), InfoFileName, StringComparison.OrdinalIgnoreCase)
+        && ProjectFileIn(Path.GetDirectoryName(path) ?? string.Empty) != null;
+
+    /// <summary>文件夹里的项目文件（.csproj）：导入了 CradleMod.targets 的优先，其次取文件名排第一个的；没有返回 null。</summary>
+    public static string? ProjectFileIn(string directory)
+    {
+        if (!System.IO.Directory.Exists(directory))
+        {
+            return null;
+        }
+
+        string[] files = System.IO.Directory.GetFiles(directory, "*.csproj").OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToArray();
+        foreach (string file in files)
+        {
+            try
+            {
+                if (File.ReadAllText(file).Contains("CradleMod.targets", StringComparison.OrdinalIgnoreCase))
+                {
+                    return file;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+            }
+        }
+
+        return files.FirstOrDefault();
     }
 
     /// <summary>
@@ -274,9 +354,21 @@ internal sealed class ModProject
             group.Remove();
         }
 
+        // 先在内存里写好再换进文件（SafeFile），写到一半出错时 .csproj.user 不会被截断；
+        // 这个文件带 BOM，和原来直接写出来的字节一致。
         var settings = new XmlWriterSettings { Encoding = new UTF8Encoding(true), Indent = true, IndentChars = "  ", NewLineChars = "\r\n" };
-        using XmlWriter writer = XmlWriter.Create(UserFile, settings);
-        document.Save(writer);
+        byte[] bytes;
+        using (var memory = new MemoryStream())
+        {
+            using (XmlWriter writer = XmlWriter.Create(memory, settings))
+            {
+                document.Save(writer);
+            }
+
+            bytes = memory.ToArray();
+        }
+
+        SafeFile.WriteAllBytes(UserFile, bytes);
     }
 
     /// <summary>项目系统改了 .csproj.user 之后不一定马上落盘；存一下，命令行编译和下次读取看到的才是新值。</summary>
@@ -298,7 +390,7 @@ internal sealed class ModProject
     IVsHierarchy? Hierarchy()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
-        if (Package.GetGlobalService(typeof(SVsSolution)) is not IVsSolution solution)
+        if (Project == null || Package.GetGlobalService(typeof(SVsSolution)) is not IVsSolution solution)
         {
             return null;
         }

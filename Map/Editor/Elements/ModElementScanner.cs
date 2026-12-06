@@ -150,7 +150,7 @@ public static class ModElementScanner
                 continue;
             }
 
-            (string? valueType, string? members) = ParamType(reader, getter);
+            (string? valueType, MapEnumValues? enumValues) = ParamType(reader, getter);
             if (valueType == null)
             {
                 notes.Add("Skipped " + className + "." + propertyName + ": unsupported type.");
@@ -158,8 +158,8 @@ public static class ModElementScanner
             }
 
             string meaning = Named(paramArgs, "Description") ?? "";
-            if (members != null) meaning = (meaning.Length == 0 ? "" : meaning + " ") + "One of: " + members + ".";
-            metaKeys.Add(new MapElementMetaKey(key!, valueType, "-", meaning));
+            if (enumValues != null) meaning = (meaning.Length == 0 ? "" : meaning + " ") + "One of: " + string.Join(", ", enumValues.Members) + ".";
+            metaKeys.Add(new MapElementMetaKey(key!, valueType, "-", meaning, enumValues));
         }
 
         string name = displayName ?? className;
@@ -175,10 +175,10 @@ public static class ModElementScanner
     }
 
     /// <summary>
-    /// 属性的返回类型对应的参数类型：string、int、float（float/double）、bool(0/1)、enum（同程序集的枚举，members 为成员名）。
+    /// 属性的返回类型对应的参数类型：string、int、float（float/double）、bool(0/1)、enum（同程序集的枚举，另给成员名和底层类型的范围）。
     /// 其它类型返回 null。只识别基本签名元素，不解析泛型和数组。
     /// </summary>
-    private static (string? Type, string? Members) ParamType(MetadataReader reader, MethodDefinition getter)
+    private static (string? Type, MapEnumValues? Enum) ParamType(MetadataReader reader, MethodDefinition getter)
     {
         BlobReader blob = reader.GetBlobReader(getter.Signature);
         blob.ReadByte();                 // 调用约定（HASTHIS）
@@ -205,7 +205,9 @@ public static class ModElementScanner
                 var handle = MetadataTokens.TypeDefinitionHandle(coded >> 2);
                 TypeDefinition def = reader.GetTypeDefinition(handle);
                 if (!IsEnum(reader, def)) return (null, null);
-                return ("enum", string.Join(", ", EnumMembers(reader, def)));
+                (decimal min, decimal max)? range = EnumRange(reader, def);
+                if (range == null) return (null, null);
+                return ("enum", new MapEnumValues(EnumMembers(reader, def), range.Value.min, range.Value.max));
             }
             default: return (null, null);
         }
@@ -216,6 +218,34 @@ public static class ModElementScanner
         if (type.BaseType.Kind != HandleKind.TypeReference) return false;
         TypeReference baseType = reader.GetTypeReference((TypeReferenceHandle)type.BaseType);
         return reader.GetString(baseType.Name) == "Enum" && reader.GetString(baseType.Namespace) == "System";
+    }
+
+    /// <summary>
+    /// 枚举底层类型的取值范围，读实例字段 value__ 的签名。运行时 Enum.Parse 收超出这个范围的数字会抛 OverflowException、保留默认值，
+    /// 所以编辑器要按同样的范围拦。读不出时返回 null（当作不支持的类型）。
+    /// </summary>
+    private static (decimal Min, decimal Max)? EnumRange(MetadataReader reader, TypeDefinition type)
+    {
+        foreach (FieldDefinitionHandle fieldHandle in type.GetFields())
+        {
+            FieldDefinition field = reader.GetFieldDefinition(fieldHandle);
+            if ((field.Attributes & FieldAttributes.Static) != 0) continue;
+            BlobReader blob = reader.GetBlobReader(field.Signature);
+            if (blob.ReadByte() != 0x06) return null; // FIELD
+            switch (blob.ReadByte())
+            {
+                case 0x04: return (sbyte.MinValue, sbyte.MaxValue);   // I1
+                case 0x05: return (byte.MinValue, byte.MaxValue);     // U1
+                case 0x06: return (short.MinValue, short.MaxValue);   // I2
+                case 0x07: return (ushort.MinValue, ushort.MaxValue); // U2
+                case 0x08: return (int.MinValue, int.MaxValue);       // I4
+                case 0x09: return (uint.MinValue, uint.MaxValue);     // U4
+                case 0x0A: return (long.MinValue, long.MaxValue);     // I8
+                case 0x0B: return (ulong.MinValue, ulong.MaxValue);   // U8
+                default: return null;
+            }
+        }
+        return null;
     }
 
     /// <summary>枚举的字面量成员名，按声明顺序。</summary>

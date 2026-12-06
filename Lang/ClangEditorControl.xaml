@@ -56,6 +56,11 @@
                 <Setter Property="TextWrapping" Value="NoWrap"/>
             </Style>
 
+            <!-- Description 是一句话的说明：回车不换行，直接提交编辑（和 Key 列一样）。生成器会把说明里的换行压成空格。 -->
+            <Style x:Key="CommentCellEditStyle" TargetType="TextBox" BasedOn="{StaticResource TextCellEditStyle}">
+                <Setter Property="AcceptsReturn" Value="False"/>
+            </Style>
+
             <!-- ==================== 语言条 ==================== -->
 
             <!-- chip 主体就是个 ToggleButton：点一下停用/启用这门语言（停用只是收起那一列，不丢文案）。 -->
@@ -101,7 +106,8 @@
         </Grid.RowDefinitions>
 
         <!-- ==================== 命令栏 ==================== -->
-        <Border Grid.Row="0" Style="{StaticResource CradleToolbarStyle}">
+        <!-- 只读（读不出来）时命令栏和语言条都收起，只留下面的原因提示。 -->
+        <Border Grid.Row="0" Style="{StaticResource CradleToolbarStyle}" Visibility="{Binding CanEdit, Converter={StaticResource boolToVis}}">
             <DockPanel LastChildFill="False">
                 <!-- 搜索框先声明：DockPanel 是按声明顺序分地方的，先占住右边这一块，窗口窄下来时
                      被挤掉的是最右边那几个按钮，而不是搜索框。 -->
@@ -189,7 +195,7 @@
         <!-- ==================== 语言条 ==================== -->
         <!-- 每种语言一个 chip：点 chip 本体停用/启用（停用只是收起那一列、不参与生成，文案不丢），
              × 是移除，右上角小徽标是"这门语言还差几条没填"。 -->
-        <Border Grid.Row="1" Style="{StaticResource CradleToolbarStyle}">
+        <Border Grid.Row="1" Style="{StaticResource CradleToolbarStyle}" Visibility="{Binding CanEdit, Converter={StaticResource boolToVis}}">
             <DockPanel LastChildFill="True">
                 <TextBlock DockPanel.Dock="Left" Text="Language" Style="{StaticResource CradleToolbarLabelStyle}" VerticalAlignment="Center" Margin="6,0,10,0"/>
                 <Button DockPanel.Dock="Right" Style="{StaticResource CradleToolbarButtonStyle}" Margin="4,0,0,0"
@@ -264,18 +270,21 @@
         <Grid Grid.Row="2">
             <DataGrid x:Name="KeyGrid" Style="{StaticResource CradleDataGridStyle}" ItemsSource="{Binding Rows}"
                       AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserResizeRows="False"
+                      IsReadOnly="{Binding IsReadOnly}"
                       SelectionUnit="FullRow" SelectionMode="Extended"
                       GridLinesVisibility="All"
-                      ClipboardCopyMode="IncludeHeader">
+                      ClipboardCopyMode="IncludeHeader"
+                      CellEditEnding="KeyGrid_CellEditEnding">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Key" Width="230"
-                                        Binding="{Binding Key, UpdateSourceTrigger=PropertyChanged}"
+                    <!-- Key 用默认的触发方式（提交或失去焦点才写回数据），这样输入一半按 Esc 或者提交被拦下，表里的 Key 都还是原来的。 -->
+                    <DataGridTextColumn x:Name="KeyColumn" Header="Key" Width="230"
+                                        Binding="{Binding Key}"
                                         ElementStyle="{StaticResource KeyCellStyle}"
                                         EditingElementStyle="{StaticResource KeyCellEditStyle}"/>
                     <DataGridTextColumn Header="Description" Width="170"
                                         Binding="{Binding Comment, UpdateSourceTrigger=PropertyChanged}"
                                         ElementStyle="{StaticResource TextCellStyle}"
-                                        EditingElementStyle="{StaticResource TextCellEditStyle}"/>
+                                        EditingElementStyle="{StaticResource CommentCellEditStyle}"/>
                     <DataGridTextColumn x:Name="NeutralColumn" Header="Neutral" Width="240"
                                         Binding="{Binding NeutralValue, UpdateSourceTrigger=PropertyChanged}"
                                         ElementStyle="{StaticResource TextCellStyle}"
@@ -290,15 +299,31 @@
                     <Style TargetType="StackPanel">
                         <Setter Property="Visibility" Value="Collapsed"/>
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsEmpty}" Value="True">
+                            <!-- 只读时不显示"还没有 Key"，下面的原因提示代替它。 -->
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsEmpty}" Value="True"/>
+                                    <Condition Binding="{Binding IsReadOnly}" Value="False"/>
+                                </MultiDataTrigger.Conditions>
                                 <Setter Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
+                            </MultiDataTrigger>
                         </Style.Triggers>
                     </Style>
                 </StackPanel.Style>
                 <TextBlock Text="No keys yet" Style="{StaticResource CradleEmptyTitleStyle}"/>
                 <TextBlock Text="Click &quot;Add Key&quot; in the top-left to add the first entry" HorizontalAlignment="Center" Margin="0,6,0,0"
                            Style="{StaticResource CradleCaptionStyle}"/>
+            </StackPanel>
+
+            <!-- 读不出来（只读）：说明原因。不显示空表，免得以为文件是空的，一保存就把原文件覆盖掉。 -->
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="32,0" MaxWidth="560"
+                        Visibility="{Binding IsReadOnly, Converter={StaticResource boolToVis}}">
+                <TextBlock Text="This file couldn't be read, so it is open read-only" Style="{StaticResource CradleEmptyTitleStyle}"
+                           TextWrapping="Wrap" TextAlignment="Center"/>
+                <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0"
+                           Style="{StaticResource CradleCaptionStyle}"/>
+                <TextBlock Text="Fix the file, then reopen it. Nothing is saved over it while it is read-only." TextWrapping="Wrap" TextAlignment="Center"
+                           Margin="0,2,0,0" Style="{StaticResource CradleCaptionStyle}"/>
             </StackPanel>
         </Grid>
 

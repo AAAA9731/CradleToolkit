@@ -292,7 +292,12 @@ public partial class MapPalettePanel : UserControl
             || kind.PrefixText.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
             || kind.Description.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
 
-    private void OnElementRefreshClick(object sender, RoutedEventArgs e) => RebuildElementList();
+    /// <summary>刷新会重读模组 DLL 和贴图，所以先清预览缓存；否则换了贴图后预览还是旧图。</summary>
+    private void OnElementRefreshClick(object sender, RoutedEventArgs e)
+    {
+        ModElementPreview.ClearCache();
+        RebuildElementList();
+    }
 
     private static string GroupOf(MapElementKind kind) => kind.IsMod ? kind.Group : kind.Name switch
     {

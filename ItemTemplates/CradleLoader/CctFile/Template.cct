@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CraftTable Format="1">
+  <Recipe Id="ExampleDish" Kind="Cook" Unlock="Start" Title="Example dish">
+    <Ingredient Category="VEGI" Need="1" Influence="100" />
+  </Recipe>
+</CraftTable>

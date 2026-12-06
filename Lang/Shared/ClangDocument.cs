@@ -174,7 +174,7 @@ namespace CradleToolkit.Lang
 
         public void Save(string path)
         {
-            File.WriteAllText(path, ToXmlString());
+            SafeFile.WriteAllText(path, ToXmlString());
         }
     }
 }

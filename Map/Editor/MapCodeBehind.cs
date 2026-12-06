@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
+using CradleLoader.Map.Authoring;
 using CradleToolkit.Addons.ProjectSystem;
 using CradleToolkit.Cui;
 using CradleToolkit.Cui.CuiVisualEditor;
@@ -40,7 +42,7 @@ internal sealed class MapEventRequestEventArgs : EventArgs
 }
 
 /// <summary>
-/// 地图的 C# 事件文件 <c>X.cmap.cs</c>：和生成的 <c>X.g.cs</c> 是同一个 <c>internal static partial class X</c>，
+/// 地图的 C# 事件文件 <c>X.cmap.cs</c>：和生成的 <c>X.cmap.g.cs</c> 是同一个 <c>internal static partial class X</c>，
 /// 作者在里面写 <c>[CLMapEvent(Key, ...)]</c> 方法；<c>Key</c> 是生成的常量（.cmap 里的地图 key），改 key 不用动这个文件。
 /// 编辑器的 "C# events"、检查器的 "Add ... event" 按钮和 .cmap 改名时的跟随（<see cref="CradleToolkitPackage"/>）都走这里。
 /// 文件在 VS 里开着时读写编辑器里的内容（含没存的改动），否则读写磁盘。
@@ -52,8 +54,48 @@ internal static class MapCodeBehind
 
     public static string PathOf(string cmapPath) => cmapPath + ".cs";
 
-    /// <summary>类名，和生成器一样由文件名得出。</summary>
-    public static string ClassNameOf(string cmapPath) => CSharpLiteral.SanitizeIdentifier(Path.GetFileNameWithoutExtension(cmapPath));
+    /// <summary>
+    /// 类名，由文件名得出，生成器（<see cref="Generation.CradleCmapGenerator"/>）也用它。生成的类里有 Key、Payload、Xml、Enter 四个成员，
+    /// 类和成员同名编译不过（CS0542），所以这几个名字后面加 "_"；C# 关键字 <see cref="CSharpLiteral.SanitizeIdentifier"/> 已经加过了。
+    /// </summary>
+    public static string ClassNameOf(string cmapPath)
+    {
+        string name = CSharpLiteral.SanitizeIdentifier(Path.GetFileNameWithoutExtension(cmapPath));
+        return GeneratedMemberNames.Contains(name) ? name + "_" : name;
+    }
+
+    /// <summary>
+    /// 标签点 key 在 <paramref name="document"/> 里实际绑到哪个点，写成 "图层下标..key"；找不到时为 null。规则同原版 Map2d.getPoint：
+    /// "层名..key" 只看第一个叫这个名字的图层（层名只能是字母、数字、下划线），"下标~..key" 按图层下标，只写 key 时取层序上第一个有这个 key 的图层。
+    /// 同一层里重名的点运行时只留最后一个，所以按图层和 key 区分就够了。
+    /// </summary>
+    public static string? CanonicalLabel(CmapDocument document, string label)
+    {
+        Match named = PointLayerPattern.Match(label);
+        if (named.Success)
+        {
+            string layerName = named.Groups[1].Value;
+            return PointIn(document, document.Layers.FindIndex(layer => layer.Name == layerName), label.Substring(named.Length));
+        }
+
+        Match indexed = PointLayerIndexPattern.Match(label);
+        if (indexed.Success)
+        {
+            int index = int.TryParse(indexed.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int parsed) ? parsed : -1;
+            return PointIn(document, index, label.Substring(indexed.Length));
+        }
+
+        for (int i = 0; i < document.Layers.Count; i++)
+        {
+            string? point = PointIn(document, i, label);
+            if (point != null)
+            {
+                return point;
+            }
+        }
+
+        return null;
+    }
 
     // ---- 纯文本（离线可测） ----
 
@@ -87,15 +129,15 @@ internal static class MapCodeBehind
         }
 
         string key = KeyPartOf(labelKey ?? string.Empty);
-        string identifier = key.Length == 0 ? "Point" : CSharpLiteral.SanitizeIdentifier(key);
+        string identifier = key.Length == 0 ? "Point" : CSharpLiteral.SanitizeIdentifierPart(key);
         return (kind == MapEventKind.Check ? "OnCheck_" : "OnStand_") + identifier;
     }
 
     /// <summary>
     /// 类 <paramref name="className"/> 里绑这个事件（同触发方式、同标签点）的方法声明所在行（从 1 数）；没有时为 -1。
-    /// 注释里的特性不算。
+    /// 注释里的特性不算。给了 <paramref name="canonicalLabel"/>（通常是按当前地图的 <see cref="CanonicalLabel"/>）时，标签点按实际绑到的点比较。
     /// </summary>
-    public static int FindEventLine(string text, string className, MapEventKind kind, string? labelKey)
+    public static int FindEventLine(string text, string className, MapEventKind kind, string? labelKey, Func<string, string?>? canonicalLabel = null)
     {
         string code = AddonCodeBehind.BlankCommentsAndStrings(text);
         string? body = CuiViewModelSync.ClassBodyOf(code, className, out int closeBrace);
@@ -128,7 +170,7 @@ internal static class MapCodeBehind
             string? foundLabel = arguments.Count > 2 ? LiteralValue(arguments[2].Raw) : null;
             bool same = kind == MapEventKind.Enter
                 ? foundLabel == null
-                : foundLabel != null && SameLabel(foundLabel, labelKey ?? string.Empty);
+                : foundLabel != null && SameLabel(foundLabel, labelKey ?? string.Empty, canonicalLabel);
             if (same)
             {
                 return LineAfterAttribute(text, code, close + 1, closeBrace, attribute.Index);
@@ -141,13 +183,15 @@ internal static class MapCodeBehind
     /// <summary>
     /// 规划在类末尾加这个事件：已有时返回 false，<paramref name="line"/> 是已有方法的行；
     /// 没有时返回 true，给出插入位置（按 <paramref name="text"/> 的下标）、要插的文本，<paramref name="line"/> 是插入后新方法声明的行。
+    /// <paramref name="canonicalLabel"/> 同 <see cref="FindEventLine"/>。
     /// </summary>
     /// <exception cref="InvalidOperationException">文件里没有 partial class <paramref name="className"/>。</exception>
-    public static bool PlanEvent(string text, string className, MapEventKind kind, string? labelKey, out int insertAt, out string insertion, out int line)
+    public static bool PlanEvent(string text, string className, MapEventKind kind, string? labelKey, out int insertAt, out string insertion, out int line,
+        Func<string, string?>? canonicalLabel = null)
     {
         insertAt = -1;
         insertion = string.Empty;
-        line = FindEventLine(text, className, kind, labelKey);
+        line = FindEventLine(text, className, kind, labelKey, canonicalLabel);
         if (line > 0)
         {
             return false;
@@ -162,7 +206,8 @@ internal static class MapCodeBehind
 
         string baseName = MethodNameOf(kind, labelKey);
         string method = baseName;
-        for (int i = 0; AddonCodeBehind.FindMethodLine(text, className, method) > 0; i++)
+        // 方法和类同名也编译不过（CS0542，比如 OnEnter.cmap 加 Enter 事件），和重名一样加后缀。
+        for (int i = 0; method == className || AddonCodeBehind.FindMethodLine(text, className, method) > 0; i++)
         {
             method = baseName + "_" + i;
         }
@@ -196,9 +241,9 @@ internal static class MapCodeBehind
     }
 
     /// <summary><see cref="PlanEvent"/> 加插入：返回加好的文本（已有时原样返回），<paramref name="line"/> 是方法声明的行。</summary>
-    public static string AddEvent(string text, string className, MapEventKind kind, string? labelKey, out int line)
+    public static string AddEvent(string text, string className, MapEventKind kind, string? labelKey, out int line, Func<string, string?>? canonicalLabel = null)
     {
-        if (!PlanEvent(text, className, kind, labelKey, out int insertAt, out string insertion, out line))
+        if (!PlanEvent(text, className, kind, labelKey, out int insertAt, out string insertion, out line, canonicalLabel))
         {
             return text;
         }
@@ -241,7 +286,7 @@ internal static class MapCodeBehind
     // ---- VS ----
 
     /// <summary>
-    /// 新文件用的命名空间，要和生成器用的一致：已有生成的 X.g.cs 时取它的 namespace；否则按项目（<see cref="Cui.CuiVisualEditor.CuiCodeBehindSync.NamespaceFor"/>）；
+    /// 新文件用的命名空间，要和生成器用的一致：已有生成的 X.cmap.g.cs 时取它的 namespace；否则按项目（<see cref="Cui.CuiVisualEditor.CuiCodeBehindSync.NamespaceFor"/>）；
     /// 都拿不到时是 <see cref="FallbackNamespace"/>。
     /// </summary>
     public static string NamespaceFor(string cmapPath, ProjectItem? cmapItem)
@@ -249,7 +294,7 @@ internal static class MapCodeBehind
         ThreadHelper.ThrowIfNotOnUIThread();
 
         string? directory = Path.GetDirectoryName(cmapPath);
-        string generated = Path.Combine(directory ?? string.Empty, Path.GetFileNameWithoutExtension(cmapPath) + ".g.cs");
+        string generated = Path.Combine(directory ?? string.Empty, Path.GetFileName(cmapPath) + ".g.cs");
         try
         {
             if (File.Exists(generated))
@@ -281,9 +326,10 @@ internal static class MapCodeBehind
     /// <summary>
     /// 保证 X.cmap.cs 存在（没有就写骨架），<paramref name="kind"/> 不为 null 时保证有这个事件（没有就加在类末尾），再挂到 .cmap 下面。
     /// 返回文件路径和要跳到的行：事件方法的声明行，<paramref name="kind"/> 为 null 时是类的声明行。
+    /// <paramref name="canonicalLabel"/> 同 <see cref="FindEventLine"/>。
     /// </summary>
     /// <exception cref="InvalidOperationException">文件里没有 partial class X。</exception>
-    public static (string Path, int Line) Ensure(string cmapPath, MapEventKind? kind, string? labelKey)
+    public static (string Path, int Line) Ensure(string cmapPath, MapEventKind? kind, string? labelKey, Func<string, string?>? canonicalLabel = null)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
@@ -313,7 +359,7 @@ internal static class MapCodeBehind
         {
             line = ClassLine(text, className);
         }
-        else if (PlanEvent(text, className, kind.Value, labelKey, out int insertAt, out string insertion, out line))
+        else if (PlanEvent(text, className, kind.Value, labelKey, out int insertAt, out string insertion, out line, canonicalLabel))
         {
             if (buffer != null)
             {
@@ -325,7 +371,7 @@ internal static class MapCodeBehind
             }
         }
 
-        // 旧版生成器写的 X.g.cs 不是 partial、没有 Key：不重新生成的话，加了 X.cmap.cs 就编译不过。
+        // 生成文件是加 Key 之前的版本（不是 partial、没有 Key）：不重新生成的话，加了 X.cmap.cs 就编译不过。
         if (cmapItem != null && GeneratedLacksKey(cmapPath))
         {
             CradleToolkitPackage.EnableAndGenerate(cmapItem);
@@ -335,10 +381,10 @@ internal static class MapCodeBehind
         return (path, line);
     }
 
-    /// <summary>生成的 X.g.cs 不存在，或者是加 Key 常量之前的版本。读不到时当作没问题（不去重新生成）。</summary>
+    /// <summary>生成的 X.cmap.g.cs 不存在，或者是加 Key 常量之前的版本。读不到时当作没问题（不去重新生成）。</summary>
     private static bool GeneratedLacksKey(string cmapPath)
     {
-        string generated = Path.Combine(Path.GetDirectoryName(cmapPath) ?? string.Empty, Path.GetFileNameWithoutExtension(cmapPath) + ".g.cs");
+        string generated = Path.Combine(Path.GetDirectoryName(cmapPath) ?? string.Empty, Path.GetFileName(cmapPath) + ".g.cs");
         try
         {
             return !File.Exists(generated) || File.ReadAllText(generated).IndexOf("public const string Key", StringComparison.Ordinal) < 0;
@@ -419,6 +465,14 @@ internal static class MapCodeBehind
     }
 
     // ---- 私有辅助 ----
+
+    /// <summary>生成的类里的成员名（<see cref="Generation.CradleCmapGenerator"/>），类名不能和它们相同。</summary>
+    private static readonly HashSet<string> GeneratedMemberNames = new HashSet<string>(StringComparer.Ordinal) { "Key", "Payload", "Xml", "Enter" };
+
+    /// <summary>原版 M2DBase.RegFindPointLayer、RegFindPointLayerIndex：标签点 key 前面的 "层名.." 和 "下标~.."。</summary>
+    private static readonly Regex PointLayerPattern = new Regex(@"^(\w+) *\.\. *");
+
+    private static readonly Regex PointLayerIndexPattern = new Regex(@"^(\d+)~\.\. *");
 
     /// <summary>[CLMapEvent( 的开头（按原文匹配；调用方再用 code 确认那个 [ 不在注释或字符串里）。</summary>
     private static readonly Regex AttributePattern = new Regex(
@@ -584,19 +638,46 @@ internal static class MapCodeBehind
     }
 
     /// <summary>
-    /// 两个标签点是同一个事件：key 完全相等，或者 <c>..</c> 后面那段相等且至少一边没写图层（方法名都是 OnCheck_key，会撞）。
+    /// 两个标签点 key 是不是同一个事件。<paramref name="canonical"/> 解析得了 <paramref name="wanted"/> 时按实际绑到的点比较：
+    /// 只写 key 的旧事件绑在层序第一个同 key 的点上，给别的图层里同 key 的点加事件时不能算成它；绑不到任何点的旧事件也不算。
+    /// 解析不了时按文字比较：key 完全相等，或者 <c>..</c> 后面那段相等且至少一边没写图层。
     /// </summary>
-    private static bool SameLabel(string found, string wanted)
+    private static bool SameLabel(string found, string wanted, Func<string, string?>? canonical)
     {
         if (string.Equals(found, wanted, StringComparison.Ordinal))
         {
             return true;
         }
 
+        string? wantedPoint = canonical?.Invoke(wanted);
+        if (wantedPoint != null)
+        {
+            return string.Equals(canonical!(found), wantedPoint, StringComparison.Ordinal);
+        }
+
         bool foundHasLayer = found.Contains("..");
         bool wantedHasLayer = wanted.Contains("..");
         return (!foundHasLayer || !wantedHasLayer)
             && string.Equals(KeyPartOf(found), KeyPartOf(wanted), StringComparison.Ordinal);
+    }
+
+    /// <summary>第 <paramref name="layerIndex"/> 层里有 key 为 <paramref name="key"/> 的标签点时是 "下标..key"，否则（包括下标越界）为 null。</summary>
+    private static string? PointIn(CmapDocument document, int layerIndex, string key)
+    {
+        if (layerIndex < 0 || layerIndex >= document.Layers.Count)
+        {
+            return null;
+        }
+
+        foreach (CmapElement element in document.Layers[layerIndex].Elements)
+        {
+            if (element.Kind == CmapElementKind.LabelPoint && element.Key == key)
+            {
+                return layerIndex.ToString(CultureInfo.InvariantCulture) + ".." + key;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>标签点 key 里最后一个 <c>..</c> 后面那段；没有图层时是整个 key。</summary>

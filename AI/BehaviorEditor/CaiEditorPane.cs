@@ -45,6 +45,13 @@ public sealed class CaiEditorPane : CradleDocumentPane
 
     protected override void SaveDocument(string path) => control.SaveFile(path);
 
+    // 改名后、保存前也要用新路径：行为表按文件所在的项目目录找，旧路径会把改名后的自己当成另一个文件。
+    protected override void OnFilePathChanged(string path)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        control.UpdateFilePath(path);
+    }
+
     protected override string? SaveBlockedReason() => control.SaveBlockedReason;
 
     protected override bool CanUndo => control.CanUndo;

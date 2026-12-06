@@ -286,26 +286,33 @@ public sealed class CresEditorViewModel : ObservableObject
 
     public string ClassDisplay => string.IsNullOrEmpty(className) ? "" : $"{FolderDisplay}  →  class {className}";
 
-    public void LoadFromFile(string path)
+    public void LoadFromFile(string path, bool isReload)
     {
+        // 解析放在动编辑器之前。重新载入读不出来就原样抛出，行、只读状态和脏标记都不动，由基类提示并保留编辑器里的版本；
+        // 首次打开读不出来则转为只读，免得之后存盘覆盖原文。
+        CresDocument doc;
+        string? readError = null;
+        try
+        {
+            doc = CresDocument.Parse(System.IO.File.ReadAllText(path));
+        }
+        catch (Exception ex) when (!isReload && (ex is InvalidDataException || ex is IOException || ex is UnauthorizedAccessException))
+        {
+            doc = new CresDocument();
+            readError = ex.Message;
+        }
+
         loading = true;
         try
         {
             Rows.Clear();
-            IsReadOnly = false;
-            UpdateLocation(path);
+            IsReadOnly = readError != null;
+            if (readError != null)
+            {
+                StatusMessage = readError;
+            }
 
-            CresDocument doc;
-            try
-            {
-                doc = CresDocument.Parse(System.IO.File.ReadAllText(path));
-            }
-            catch (Exception ex) when (ex is InvalidDataException || ex is IOException || ex is UnauthorizedAccessException)
-            {
-                IsReadOnly = true;
-                StatusMessage = ex.Message;
-                doc = new CresDocument();
-            }
+            UpdateLocation(path);
 
             foreach (CresEntry entry in doc.Entries)
             {
@@ -328,7 +335,7 @@ public sealed class CresEditorViewModel : ObservableObject
     {
         var doc = new CresDocument();
         doc.Entries.AddRange(Rows.Select(row => row.ToEntry()));
-        System.IO.File.WriteAllText(path, doc.ToXmlString());
+        SafeFile.WriteAllText(path, doc.ToXmlString());
         IsDirty = false;
     }
 

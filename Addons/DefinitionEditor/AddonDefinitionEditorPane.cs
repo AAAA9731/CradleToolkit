@@ -52,7 +52,7 @@ public sealed class AddonDefinitionEditorPane : CradleDocumentPane
     protected override void LoadDocument(string path, bool isReload)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
-        control.LoadFromFile(path);
+        control.LoadFromFile(path, isReload);
     }
 
     protected override void SaveDocument(string path) => control.SaveToFile(path);

@@ -209,11 +209,7 @@ public sealed partial class MapCanvas
                 return true;
             case CradleEditCommand.Cut:
                 if (!HasCopyableSelection()) return false;
-                if (execute)
-                {
-                    CopySelection();
-                    DeleteSelection();
-                }
+                if (execute) CutSelection();
                 return true;
             default:
                 return false;

@@ -70,11 +70,19 @@ public partial class CEffectEditorControl : UserControl
         if (string.IsNullOrWhiteSpace(target))
             throw new InvalidOperationException("The .ceffect document has no file path.");
 
-        File.WriteAllText(target, SourceEditor.Text, new UTF8Encoding(false));
+        SafeFile.WriteAllText(target, SourceEditor.Text, new UTF8Encoding(false));
         _filePath = target;
         IsDirty = false;
         StatusText.Text = "Saved " + target;
         ShowFileName();
+    }
+
+    /// <summary>改名或另存为之后调：标题和解析错误里的文件名要跟着变，解析用的也是文件名。</summary>
+    internal void UpdateFilePath(string path)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        _filePath = path;
+        Reparse();
     }
 
     private void Save_Click(object sender, RoutedEventArgs e) => SaveRequested?.Invoke(this, EventArgs.Empty);

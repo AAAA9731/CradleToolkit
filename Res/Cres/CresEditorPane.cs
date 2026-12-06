@@ -38,7 +38,7 @@ public sealed class CresEditorPane : CradleDocumentPane
 
     protected override bool IsDocumentDirty => control.ViewModel.IsDirty;
 
-    protected override void LoadDocument(string path, bool isReload) => control.LoadFromFile(path);
+    protected override void LoadDocument(string path, bool isReload) => control.LoadFromFile(path, isReload);
 
     protected override void SaveDocument(string path) => control.SaveToFile(path);
 

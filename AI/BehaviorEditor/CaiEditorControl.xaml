@@ -97,9 +97,9 @@
                                    FontFamily="Consolas" TextTrimming="CharacterEllipsis" VerticalAlignment="Bottom"/>
                     </Grid>
 
-                    <!-- 兄弟序号，从左到右。根没有序号。 -->
+                    <!-- 兄弟序号，从左到右。根没有序号。底色用不透明的中灰：半透明灰在浅色主题的节点上太淡，白字看不清。 -->
                     <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,6,0,0"
-                            Width="16" Height="16" CornerRadius="8" Background="#66808080">
+                            Width="16" Height="16" CornerRadius="8" Background="#FF767676">
                         <Border.Style>
                             <Style TargetType="Border">
                                 <Style.Triggers>

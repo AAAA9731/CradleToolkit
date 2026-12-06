@@ -5,16 +5,16 @@
 
     游戏目录 AicGameDir 指含 AliceInCradle_Data 的那一层，按这个顺序找：
       1. 命令行 -p:AicGameDir=...
-      2. Mod Settings 窗口里给这个项目填的（存在 <项目>.csproj.user，只对本机有效）
+      2. Main.cminfo 的编辑页里 "This computer" 一节填的（存在 <项目>.csproj.user，只对本机有效）
       3. 项目目录或上层目录里的 aic_path.txt（单行，内容是游戏目录）
-      4. 本机默认：%LOCALAPPDATA%\CradleToolkit\aic_path.txt（Mod Settings 保存时会更新，新建的项目直接能用）
+      4. 本机默认：%LOCALAPPDATA%\CradleToolkit\aic_path.txt（编辑页保存时会更新，新建的项目直接能用）
     编译时引用游戏目录里的 CradleLoader、BepInEx 和游戏程序集，都不拷贝。
 
-    每次编译后打包，Id 取自 About\About.xml：
+    每次编译后打包，Id 取自项目根目录的 Main.cminfo（模组信息只认这一个文件；About\About.xml 已经不用）：
       <输出目录>\cmod\<Id>\        包的文件夹形式：About\、Assemblies\、Res\、Data\<模块>\
       <输出目录>\cmod\<Id>.cmod    打好的包
     Debug 配置把 pdb 一起放进 Assemblies\，异常堆栈里有行号；其他配置不放。
-    CradleModDeploy 为 true 时（Mod Settings 里勾选），再把 <Id>.cmod 复制到游戏的 Mods\。
+    CradleModDeploy 为 true 时（编辑页里勾选），再把 <Id>.cmod 复制到游戏的 Mods\。
   -->
 
   <PropertyGroup>
@@ -56,28 +56,43 @@
 
   <Target Name="CradleModCheckGame" BeforeTargets="ResolveAssemblyReferences" Condition="'$(DesignTimeBuild)' != 'true'">
     <Error Condition="'$(AicGameDir)' == ''"
-           Text="The AliceInCradle folder is not set. Right-click the project and choose 'CradleLoader Mod Settings...' to pick it, or put the folder path in an aic_path.txt next to the project." />
+           Text="The AliceInCradle folder is not set. Open Main.cminfo and pick it under 'This computer', or put the folder path in an aic_path.txt next to the project." />
     <Error Condition="'$(AicGameDir)' != '' And !Exists('$(AicGameDir)\AliceInCradle_Data\Managed\Assembly-CSharp.dll')"
-           Text="'$(AicGameDir)' is not an AliceInCradle folder (AliceInCradle_Data\Managed\Assembly-CSharp.dll not found). Pick the folder that contains AliceInCradle.exe in 'CradleLoader Mod Settings...'." />
+           Text="'$(AicGameDir)' is not an AliceInCradle folder (AliceInCradle_Data\Managed\Assembly-CSharp.dll not found). Pick the folder that contains AliceInCradle.exe in Main.cminfo, under 'This computer'." />
     <Error Condition="'$(AicGameDir)' != '' And Exists('$(AicGameDir)\AliceInCradle_Data') And !Exists('$(AicGameDir)\BepInEx\plugins\CradleLoader\CradleLoader.dll')"
            Text="CradleLoader is not installed in '$(AicGameDir)' (BepInEx\plugins\CradleLoader\CradleLoader.dll not found). Install CradleLoader into the game first." />
   </Target>
 
+  <!--
+    模组信息只认项目根目录的 Main.cminfo。多出来的 *.cminfo 和旧的 About\About.xml 会让人以为改的是它们，构建时直接报错，
+    免得改了不生效。Main.cminfo 缺了也报错（CradleToolkit 打开解决方案时会问要不要生成）。
+  -->
+  <Target Name="CradleModCheckInfo" BeforeTargets="ResolveAssemblyReferences" Condition="'$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_CradleModStrayInfo Include="**\*.cminfo" Exclude="Main.cminfo;bin\**;obj\**" />
+    </ItemGroup>
+    <Error Condition="!Exists('$(MSBuildProjectDirectory)\Main.cminfo')"
+           Text="Main.cminfo not found. Open the project in Visual Studio with CradleToolkit to create it." />
+    <Error Condition="'@(_CradleModStrayInfo)' != ''"
+           Text="Only Main.cminfo in the project root is used. Delete the other .cminfo file(s) (@(_CradleModStrayInfo, ', ')); the mod's Id, name and version live in Main.cminfo." />
+    <Error Condition="Exists('$(MSBuildProjectDirectory)\About\About.xml')"
+           Text="About\About.xml is no longer used; the mod info is Main.cminfo in the project root. Delete About\About.xml (the other files in About\ are still packed)." />
+  </Target>
+
   <Target Name="CradleModPack" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
     <PropertyGroup>
-      <_CradleModAbout>$(MSBuildProjectDirectory)\About\About.xml</_CradleModAbout>
+      <_CradleModInfo>$(MSBuildProjectDirectory)\Main.cminfo</_CradleModInfo>
     </PropertyGroup>
-    <Error Condition="!Exists('$(_CradleModAbout)')" Text="About\About.xml not found. Right-click the project and choose 'CradleLoader Mod Settings...' to create it." />
 
-    <XmlPeek XmlInputPath="$(_CradleModAbout)" Query="/Mod/@Id">
+    <XmlPeek XmlInputPath="$(_CradleModInfo)" Query="/Mod/@Id">
       <Output TaskParameter="Result" PropertyName="CradleModId" />
     </XmlPeek>
-    <XmlPeek XmlInputPath="$(_CradleModAbout)" Query="/Mod/GameVersion/text()">
+    <XmlPeek XmlInputPath="$(_CradleModInfo)" Query="/Mod/GameVersion/text()">
       <Output TaskParameter="Result" PropertyName="_CradleModGameVersion" />
     </XmlPeek>
-    <Error Condition="'$(CradleModId)' == ''" Text="About\About.xml: the &lt;Mod&gt; element needs an Id attribute." />
+    <Error Condition="'$(CradleModId)' == ''" Text="Main.cminfo: the &lt;Mod&gt; element needs an Id attribute." />
     <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(CradleModId)', '^[A-Za-z0-9._-]*[A-Za-z0-9_-]$'))"
-           Text="About\About.xml: Id '$(CradleModId)' may only use letters, digits, '.', '_' and '-', and must not end with '.'." />
+           Text="Main.cminfo: Id '$(CradleModId)' may only use letters, digits, '.', '_' and '-', and must not end with '.'." />
 
     <!-- 包声明的游戏版本和引用的那份游戏对不上时，装进这份游戏也不会加载。 -->
     <PropertyGroup>
@@ -86,17 +101,17 @@
       <_CradleModInstalledVersion Condition="'$(AicGameDir)' != '' And Exists('$(_CradleModGameManagers)')">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(_CradleModGameManagers)')), '0\.\d{2}[a-z]?\d*').Value)</_CradleModInstalledVersion>
     </PropertyGroup>
     <Warning Condition="'$(_CradleModGameVersion)' != '' And '$(_CradleModInstalledVersion)' != '' And '$(_CradleModGameVersion)' != '$(_CradleModInstalledVersion)'"
-             Text="About\About.xml targets AliceInCradle $(_CradleModGameVersion), but the game in '$(AicGameDir)' is $(_CradleModInstalledVersion). The package will be ignored by that game." />
+             Text="Main.cminfo targets AliceInCradle $(_CradleModGameVersion), but the game in '$(AicGameDir)' is $(_CradleModInstalledVersion). The package will be ignored by that game." />
 
     <PropertyGroup>
       <CradleModStageDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(OutDir)', 'cmod', '$(CradleModId)'))</CradleModStageDir>
       <CradleModFile>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(OutDir)', 'cmod', '$(CradleModId).cmod'))</CradleModFile>
-      <_CradleModJunk>**\.*;**\Thumbs.db;**\desktop.ini</_CradleModJunk>
+      <_CradleModJunk>**\.*;**\Thumbs.db;**\desktop.ini;**\*.tmp</_CradleModJunk>
     </PropertyGroup>
 
     <ItemGroup>
       <_CradleModAboutFile Include="About\**\*" Exclude="$(_CradleModJunk)" />
-      <!-- .cres 和它生成的 .g.cs 是编译用的，不进包。 -->
+      <!-- .cres 和它生成的 .cres.g.cs 是编译用的，不进包。 -->
       <_CradleModResFile Include="Res\**\*" Exclude="$(_CradleModJunk);Res\**\*.cres;Res\**\*.cs" />
       <!-- 只认 Data\<模块>\ 下的文件，直接放在 Data\ 下的加载器会忽略。 -->
       <_CradleModDataFile Include="Data\*\**\*" Exclude="$(_CradleModJunk)" />
@@ -108,6 +123,8 @@
 
     <RemoveDir Directories="$(CradleModStageDir)" />
     <Copy SourceFiles="@(_CradleModAboutFile)" DestinationFiles="@(_CradleModAboutFile->'$(CradleModStageDir)About\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <!-- 包里的清单还是 About\About.xml（加载器和游戏都认这个位置），内容就是 Main.cminfo。 -->
+    <Copy SourceFiles="$(_CradleModInfo)" DestinationFiles="$(CradleModStageDir)About\About.xml" />
     <Copy SourceFiles="@(_CradleModResFile)" DestinationFiles="@(_CradleModResFile->'$(CradleModStageDir)Res\%(RecursiveDir)%(Filename)%(Extension)')" />
     <Copy SourceFiles="@(_CradleModDataFile)" DestinationFiles="@(_CradleModDataFile->'$(CradleModStageDir)Data\%(RecursiveDir)%(Filename)%(Extension)')" />
     <Copy SourceFiles="@(_CradleModAssemblyFile)" DestinationFolder="$(CradleModStageDir)Assemblies" />

@@ -31,6 +31,8 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     private ClangKeyCatalog? texts; // 文件路径定了才有
     private CradleResourceCatalog? images;
+    private bool imageCatalogWatched; // 编辑器显示着时为 true，这时才订阅 images.Changed
+    private System.Windows.Threading.Dispatcher? uiDispatcher; // AttachImageCatalog 时记下界面线程，images.Changed 回到这里刷新
     private string filePath = string.Empty;
     private int suspend;
     // 录触发键的状态，不进文档：本次按下过的键（按顺序）、当前还按着的键、最近一次录制的错误。
@@ -40,8 +42,8 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsItem), nameof(IsPlugin), nameof(IsSkill), nameof(IsFacet), nameof(KindLabel), nameof(CallbackName),
-        nameof(NameLabel), nameof(IconHint), nameof(CallbackHint), nameof(OwnerLabel), nameof(IsPlainItem), nameof(IsStaff), nameof(ShowCode),
-        nameof(IsChest), nameof(IsFood), nameof(ShowStackLimit), nameof(ShowIconAndColor))]
+        nameof(NameLabel), nameof(IconHint), nameof(GameIconKind), nameof(CallbackHint), nameof(OwnerLabel), nameof(IsPlainItem), nameof(IsStaff), nameof(ShowCode),
+        nameof(IsChest), nameof(IsFood), nameof(ShowStackLimit), nameof(ShowIconAndColor), nameof(ShowIcon))]
     private AddonDocumentKind kind;
 
     [ObservableProperty] private string id = string.Empty;
@@ -78,7 +80,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     // 物品种类；选 Staff 时显示法杖卡片，选 Grenade、Chest、Food 时显示对应的卡片。
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsStaff), nameof(IsGrenade), nameof(IsChest), nameof(IsFood), nameof(IsPlainItem), nameof(ShowCode),
-        nameof(ShowStackLimit), nameof(ShowIconAndColor), nameof(KindLabel), nameof(IconHint), nameof(CallbackName))]
+        nameof(ShowStackLimit), nameof(ShowIconAndColor), nameof(ShowIcon), nameof(KindLabel), nameof(IconHint), nameof(GameIconKind), nameof(CallbackName))]
     private AddonItemKindOption? selectedItemKind;
 
     // 法杖的数值、光球和外观图。Look 是 Res 图片的 id，空串用默认法杖的图。
@@ -195,6 +197,9 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     /// <summary>箱子不显示图标和物品颜色（箱子的颜色在箱子卡片里）。</summary>
     public bool ShowIconAndColor => !IsChest;
 
+    /// <summary>图标那一栏要显示：物品（箱子除外）、插件和技能都有图标。</summary>
+    public bool ShowIcon => IsFacet || ShowIconAndColor;
+
     /// <summary>喝的食物在战斗中照常能喝，所以勾了"喝"就不能改"战斗中能吃"。</summary>
     public bool EdibleInBattleEnabled => !FoodDrink;
 
@@ -214,11 +219,14 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     // 运行时：物品和技能书按 MTR.AItemIcon 的编号取图（技能的图标画在技能书上），插件按 enhancer_icon 的帧名取；写 Res 图片 id 时，运行时另把图放进图标图集（见 AddonIcons）。
     public string IconHint => Kind switch
     {
-        AddonDocumentKind.Item when IsStaff => "The id of a Res image (like Icons.Staff, the same id CUI's Image uses; add pictures with a .cres file), or the number of a game item icon. Leave empty to use the game's staff icon.",
-        AddonDocumentKind.Item => "The id of a Res image (like Icons.Potion, the same id CUI's Image uses; add pictures with a .cres file), or the number of a game item icon. Leave empty to use the icon of the first category.",
-        AddonDocumentKind.Plugin => "The id of a Res image (like Icons.Charm, the same id CUI's Image uses; add pictures with a .cres file), or the name of a game enhancer icon frame. Leave empty for the default.",
-        _ => "The id of a Res image (like Icons.Book, the same id CUI's Image uses; add pictures with a .cres file), or the number of a game item icon. Shown on the skill book and as the skill's picture in the Skills menu. Leave empty for the default book icon.",
+        AddonDocumentKind.Item when IsStaff => "Choose a Res image or import a PNG (it is copied to Res\\Icons), or pick one of the game's icons with Game icon… (or type its number). Leave empty to use the game's staff icon.",
+        AddonDocumentKind.Item => "Choose a Res image or import a PNG (it is copied to Res\\Icons), or pick one of the game's icons with Game icon… (or type its number). Leave empty to use the icon of the first category.",
+        AddonDocumentKind.Plugin => "Choose a Res image or import a PNG (it is copied to Res\\Icons), or pick one of the game's icons with Game icon… (or type its frame name). Leave empty for the default.",
+        _ => "Choose a Res image or import a PNG (it is copied to Res\\Icons), or pick one of the game's icons with Game icon… (or type its number). Shown on the skill book and as the skill's picture in the Skills menu. Leave empty for the default book icon.",
     };
+
+    /// <summary>图标选择器里"原版图标"用的种类：插件是 enhancer 帧名（Enhancer），物品和技能是物品图标编号（Item）。</summary>
+    public string GameIconKind => IsPlugin ? "Enhancer" : "Item";
 
     private CradleImageResource? IconResource => images == null ? null : AddonIcons.Find(images, Icon);
 
@@ -235,6 +243,61 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     public ImageSource? IconThumbnail => IconResource?.FullImage;
 
     public bool HasIconThumbnail => IconThumbnail != null;
+
+    /// <summary>Res 图片清单，给图标选择器的 Catalog 绑定用。绑定要 public 属性，而 CradleResourceCatalog 是 internal，所以声明成 object，值还是清单本身。</summary>
+    public object? ImageCatalog => images;
+
+    /// <summary>编辑器显示时调用：订阅图片清单，导入图片或改了 .cs 后，图标和法杖外观的缩略图马上刷新。</summary>
+    public void AttachImageCatalog()
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        uiDispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+        imageCatalogWatched = true;
+        SubscribeImages(true);
+        RefreshImagePreviews();
+    }
+
+    /// <summary>编辑器关掉时调用：退订。清单是按项目缓存的静态对象，不退订的话关掉的编辑器会一直留在内存里。</summary>
+    public void DetachImageCatalog()
+    {
+        imageCatalogWatched = false;
+        SubscribeImages(false);
+    }
+
+    // 先退订再订阅，重复调用也只有一份。
+    private void SubscribeImages(bool on)
+    {
+        if (images == null)
+        {
+            return;
+        }
+
+        images.Changed -= ImagesChanged;
+        if (on)
+        {
+            images.Changed += ImagesChanged;
+        }
+    }
+
+    // 清单的 Changed 在线程池线程上触发，回到界面线程再刷新。这里出异常会带崩整个 VS，所以只排队，不做别的。
+    private void ImagesChanged(object? sender, EventArgs e)
+    {
+#pragma warning disable VSTHRD001, VSTHRD110 // 只排队、不等结果；用 Dispatcher 不用 JoinableTaskFactory，离线回归（没有 VS）里也能跑
+        uiDispatcher?.BeginInvoke(new Action(RefreshImagePreviews));
+#pragma warning restore VSTHRD001, VSTHRD110
+    }
+
+    private void RefreshImagePreviews()
+    {
+        foreach (string property in new[]
+        {
+            nameof(IconError), nameof(IconResolved), nameof(IconThumbnail), nameof(HasIconThumbnail),
+            nameof(StaffLookError), nameof(StaffLookResolved), nameof(StaffLookThumbnail), nameof(HasStaffLookThumbnail),
+        })
+        {
+            OnPropertyChanged(property);
+        }
+    }
 
     public IReadOnlyList<AddonCategoryOption> Categories { get; } = AddonCategoryOption.CreateAll();
 
@@ -1066,9 +1129,32 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    public void LoadFromFile(string path)
+    /// <summary>
+    /// 读文件。<paramref name="isReload"/> 为 false（首次打开）时读不出来就转只读，原因放进 StatusMessage；
+    /// 为 true（外部改动后重新载入）时读不出来就把异常原样抛出，编辑器里的内容、撤消栈、脏标记都不动，
+    /// 由 CradleDocumentPane.ReloadFromDisk 提示并保留编辑器里的版本（不然没存的修改没了，还变成只读存不了）。
+    /// </summary>
+    public void LoadFromFile(string path, bool isReload)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
+        AddonDocumentKind kind = AddonDocumentFiles.TryKindOf(path, out AddonDocumentKind k)
+            ? k
+            : throw new AddonFormatException("Unsupported Addons file extension '" + Path.GetExtension(path) + "'.");
+
+        // 先解析到局部变量，成功了再动编辑器的状态（Reset* 也在这之后）。
+        AddonDefinitionDocument? document = null;
+        string readError = string.Empty;
+        try
+        {
+            string xml = File.Exists(path) ? File.ReadAllText(path) : AddonDocumentFiles.ToXml(AddonDocumentFiles.Template(kind));
+            document = AddonDocumentFiles.Parse(kind, xml);
+        }
+        // IO 错误（被占用、没权限）和格式错误一样处理：首次打开时设为只读，原因放进 StatusMessage。
+        catch (Exception ex) when (!isReload && (ex is AddonFormatException || ex is IOException || ex is UnauthorizedAccessException))
+        {
+            readError = ex.Message;
+        }
+
         suspend++;
         try
         {
@@ -1077,21 +1163,17 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             ResetGrenade();
             ResetChest();
             ResetFood();
-            Kind = AddonDocumentFiles.TryKindOf(path, out AddonDocumentKind k)
-                ? k
-                : throw new AddonFormatException("Unsupported Addons file extension '" + Path.GetExtension(path) + "'.");
-            try
+            Kind = kind;
+            if (document != null)
             {
-                string xml = File.Exists(path) ? File.ReadAllText(path) : AddonDocumentFiles.ToXml(AddonDocumentFiles.Template(Kind));
-                Apply(AddonDocumentFiles.Parse(Kind, xml));
+                Apply(document);
                 IsReadOnly = false;
                 StatusMessage = string.Empty;
             }
-            // IO 错误（被占用、没权限）和格式错误一样处理：设为只读，原因放进 StatusMessage。
-            catch (Exception ex) when (ex is AddonFormatException || ex is IOException || ex is UnauthorizedAccessException)
+            else
             {
                 IsReadOnly = true;
-                StatusMessage = ex.Message;
+                StatusMessage = readError;
             }
 
             RefreshProject();
@@ -1120,7 +1202,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             return;
         }
 
-        File.WriteAllText(path, AddonDocumentFiles.ToXml(BuildDocument()), new UTF8Encoding(false));
+        SafeFile.WriteAllText(path, AddonDocumentFiles.ToXml(BuildDocument()), new UTF8Encoding(false));
         saved = current;
         IsDirty = false;
     }
@@ -1188,9 +1270,14 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         ThreadHelper.ThrowIfNotOnUIThread();
         filePath = path ?? string.Empty;
         texts = ClangKeyCatalog.ForCuiFile(filePath);
+        // 清单换了：旧的退订；编辑器显示着就订阅新的。
+        SubscribeImages(false);
         images = AddonIcons.CatalogFor(filePath);
+        SubscribeImages(imageCatalogWatched);
         OnPropertyChanged(nameof(FilePath));
         OnPropertyChanged(nameof(CallbackFileName));
+        OnPropertyChanged(nameof(ImageCatalog));
+        RefreshImagePreviews();
     }
 
     /// <summary>重新扫项目里的 .citem，供选所属物品。不记撤消，也不算改动。</summary>
@@ -2119,11 +2206,11 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         || property.StartsWith("Callback", StringComparison.Ordinal) || property.StartsWith("Can", StringComparison.Ordinal)
         || property is nameof(ColorSwatch) or nameof(HasColorSwatch) or nameof(IconThumbnail) or nameof(HasIconThumbnail)
             or nameof(TriggerBoxText) or nameof(HasTrigger) or nameof(TriggerHint) or nameof(TriggerButtonLabel) or nameof(TriggerText) or nameof(TriggerOverlap) or nameof(UnlockHint) or nameof(IsItem) or nameof(IsPlugin)
-            or nameof(IsSkill) or nameof(IsFacet) or nameof(KindLabel) or nameof(NameLabel) or nameof(IconHint) or nameof(OwnerLabel)
+            or nameof(IsSkill) or nameof(IsFacet) or nameof(KindLabel) or nameof(NameLabel) or nameof(IconHint) or nameof(GameIconKind) or nameof(OwnerLabel)
             or nameof(FilePath) or nameof(OwnerNote) or nameof(IsIngredient) or nameof(ShowUseStrength)
             or nameof(IsStaff) or nameof(IsPlainItem) or nameof(ShowCode) or nameof(StaffColorSwatch) or nameof(StaffGlowFill) or nameof(StaffGlowShape) or nameof(StaffGlowScale)
             or nameof(StaffLookThumbnail) or nameof(HasStaffLookThumbnail) or nameof(IsGrenade) or nameof(GrenadeColorSwatch)
-            or nameof(IsChest) or nameof(IsFood) or nameof(ShowStackLimit) or nameof(ShowIconAndColor) or nameof(EdibleInBattleEnabled)
+            or nameof(IsChest) or nameof(IsFood) or nameof(ShowStackLimit) or nameof(ShowIconAndColor) or nameof(ShowIcon) or nameof(ImageCatalog) or nameof(EdibleInBattleEnabled)
             or nameof(ChestColorSwatch);
 
     /// <summary>派生的提示和预览一起刷新；量很小，不必逐个追依赖。</summary>

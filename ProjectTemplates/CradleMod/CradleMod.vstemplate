@@ -2,7 +2,7 @@
 <VSTemplate Version="3.0.0" Type="Project" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
     <Name>CradleLoader Mod</Name>
-    <Description>An AliceInCradle mod for CradleLoader: About.xml, an entry class and a Res folder. Every build packs the mod into a .cmod; right-click the project for Mod Settings and Export .cmod.</Description>
+    <Description>An AliceInCradle mod for CradleLoader: Main.cminfo (the mod info), an entry class and a Res folder. Every build packs the mod into a .cmod; open Main.cminfo to edit the info, pick the game folder and export the .cmod.</Description>
     <ProjectType>CSharp</ProjectType>
     <LanguageTag>csharp</LanguageTag>
     <PlatformTag>windows</PlatformTag>
@@ -21,9 +21,7 @@
     <Project File="CradleMod.csproj" TargetFileName="$safeprojectname$.csproj" ReplaceParameters="true">
       <ProjectItem ReplaceParameters="false" TargetFileName="CradleMod.targets">CradleMod.targets</ProjectItem>
       <ProjectItem ReplaceParameters="true" TargetFileName="ModEntry.cs" OpenInEditor="true">ModEntry.cs</ProjectItem>
-      <Folder Name="About" TargetFolderName="About">
-        <ProjectItem ReplaceParameters="true" TargetFileName="About.xml">About.xml</ProjectItem>
-      </Folder>
+      <ProjectItem ReplaceParameters="true" TargetFileName="Main.cminfo">Main.cminfo</ProjectItem>
     </Project>
   </TemplateContent>
 </VSTemplate>
