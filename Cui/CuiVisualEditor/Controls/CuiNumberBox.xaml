@@ -4,8 +4,41 @@
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
              Focusable="False" MinWidth="40" PreviewMouseWheel="UserControl_PreviewMouseWheel">
     <UserControl.Resources>
-        <!-- 上/下 stepper 按钮：透明底 + hover 高亮，跟主编辑器里 Button 的 hover 配色一致，
-             但不用完整的 Button 模板（那个模板有圆角/居中内容对齐等跟 4px 高的窄条不搭的设定）。 -->
+        <!-- 里面的输入框只画文字：外框、底色和焦点色都由外面的 RootBorder 画，和 CradleTextBoxStyle 的输入框一样。 -->
+        <Style x:Key="BareTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxTextBrushKey}}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxTextBrushKey}}"/>
+            <Setter Property="SelectionBrush" Value="{DynamicResource {x:Static platformui:CommonControlsColors.ComboBoxSelectionBrushKey}}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <ScrollViewer x:Name="PART_ContentHost" Focusable="False" VerticalAlignment="Center"
+                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="RootBorderStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBackgroundBrushKey}}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBorderBrushKey}}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBackgroundFocusedBrushKey}}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBorderFocusedBrushKey}}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsEnabled, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="False">
+                    <Setter Property="Background" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBackgroundDisabledBrushKey}}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBorderDisabledBrushKey}}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 上/下步进按钮：透明底，悬停、按下时用 VS 按钮的颜色；不用 Button 的圆角模板，它只有一半输入框高。 -->
         <Style x:Key="StepperButtonStyle" TargetType="RepeatButton">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Focusable" Value="False"/>
@@ -30,19 +63,14 @@
         </Style>
     </UserControl.Resources>
 
-    <Border x:Name="RootBorder"
-            Background="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBackgroundBrushKey}}"
-            BorderBrush="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBorderBrushKey}}"
-            BorderThickness="1" CornerRadius="3">
+    <Border x:Name="RootBorder" Style="{StaticResource RootBorderStyle}">
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="14"/>
             </Grid.ColumnDefinitions>
-            <TextBox x:Name="EditBox" Grid.Column="0"
-                     Background="Transparent" BorderThickness="0"
-                     Padding="4,0,2,0" VerticalContentAlignment="Center"
-                     Foreground="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxTextBrushKey}}"
+            <TextBox x:Name="EditBox" Grid.Column="0" Style="{StaticResource BareTextBoxStyle}"
+                     Padding="6,4,2,4" VerticalContentAlignment="Center"
                      TextChanged="EditBox_TextChanged"
                      PreviewTextInput="EditBox_PreviewTextInput"
                      PreviewKeyDown="EditBox_PreviewKeyDown"
@@ -54,10 +82,10 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
                 <RepeatButton x:Name="UpButton" Grid.Row="0" Style="{StaticResource StepperButtonStyle}" Click="UpButton_Click">
-                    <Path Data="M0,3.5 L3.5,0 L7,3.5 Z" Fill="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}" Opacity="0.7"/>
+                    <Path Data="M0,3.5 L3.5,0 L7,3.5 Z" Fill="{DynamicResource {x:Static platformui:CommonControlsColors.ComboBoxGlyphBrushKey}}"/>
                 </RepeatButton>
                 <RepeatButton x:Name="DownButton" Grid.Row="1" Style="{StaticResource StepperButtonStyle}" Click="DownButton_Click">
-                    <Path Data="M0,0 L3.5,3.5 L7,0 Z" Fill="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}" Opacity="0.7"/>
+                    <Path Data="M0,0 L3.5,3.5 L7,0 Z" Fill="{DynamicResource {x:Static platformui:CommonControlsColors.ComboBoxGlyphBrushKey}}"/>
                 </RepeatButton>
             </Grid>
         </Grid>

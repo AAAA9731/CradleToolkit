@@ -372,11 +372,11 @@ public partial class MapInspectorPanel : UserControl
                 Text = meta.Name,
                 ToolTip = tip,
                 FontFamily = new FontFamily("Consolas"),
-                Style = (Style)FindResource("ClangFieldLabelStyle"),
+                Style = (Style)FindResource("CradleFieldLabelStyle"),
             };
-            var box = new TextBox { Style = (Style)FindResource("ClangTextBoxStyle"), ToolTip = tip, Tag = meta.Name };
+            var box = new TextBox { Style = (Style)FindResource("CradleTextBoxStyle"), ToolTip = tip, Tag = meta.Name };
             // 占位只显示能直接写进 META 的默认值；"未明(见代码)" 这类说明只放在 tooltip 里。
-            var hint = new TextBlock { Text = meta.PrefillValue ?? "", Style = (Style)FindResource("ClangWatermarkStyle") };
+            var hint = new TextBlock { Text = meta.PrefillValue ?? "", Style = (Style)FindResource("CradleWatermarkStyle") };
             box.TextChanged += (s, e) => hint.Visibility = box.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             var error = new TextBlock { Style = (Style)FindResource("FieldErrorStyle") };
 

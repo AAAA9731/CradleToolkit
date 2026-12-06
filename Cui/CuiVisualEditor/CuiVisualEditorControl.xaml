@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:CradleToolkit.Cui.CuiVisualEditor"
              xmlns:controls="clr-namespace:CradleToolkit.Cui.CuiVisualEditor.Controls"
+             xmlns:editors="clr-namespace:CradleToolkit.Editors"
              xmlns:wire="clr-namespace:CradleToolkit.Cui.Wire"
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
              xmlns:dd="urn:gong-wpf-dragdrop"
@@ -13,402 +14,183 @@
              mc:Ignorable="d" d:DesignHeight="600" d:DesignWidth="1000"
              Focusable="True" KeyDown="UserControl_KeyDown">
     <UserControl.Resources>
-        <local:ElementTypeToColorConverter x:Key="typeColorConverter"/>
-        <local:CuiLineAlignToBrushConverter x:Key="lineAlignBrushConverter"/>
-        <controls:ElementTypeToIconConverter x:Key="elementIconConverter"/>
-        <BooleanToVisibilityConverter x:Key="boolToVisConverter"/>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/CradleToolkit;component/Editors/CradleTheme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
 
-        <!-- 预览画布固定用一个深色调（模拟真机窗口所在的深色游戏画面），不跟着 VS 亮/暗主题切换——
-             ScrollViewer 和 Canvas 两处都引用同一个值，不会露出边缘色差。这是窗口外面那圈"游戏
-             画面"的底色，不是窗口本身的颜色——窗口本身的颜色在 CuiPreviewRenderer.RenderWindow。 -->
-        <SolidColorBrush x:Key="PreviewCanvasBackgroundBrush" Color="#1B1B1E"/>
+            <local:ElementTypeToColorConverter x:Key="typeColorConverter"/>
+            <local:CuiLineAlignToBrushConverter x:Key="lineAlignBrushConverter"/>
+            <controls:ElementTypeToIconConverter x:Key="elementIconConverter"/>
+            <BooleanToVisibilityConverter x:Key="boolToVisConverter"/>
 
-        <!-- 语义色：删除/解除绑定这类不可逆操作专用，跟其余中性操作（保存/新建）的按钮区分开，
-             不用等用户点了才知道后果。用固定色值而不是 DynamicResource——VS 主题字典里没有稳定导出的
-             "danger/destructive" 语义色 key，猜一个不存在的 key 只会悄悄失效。 -->
-        <SolidColorBrush x:Key="DestructiveTextBrush" Color="#E5484D"/>
+            <!-- 预览画布固定用深色（模拟游戏画面），不跟 VS 亮/暗主题走；ScrollViewer 和 Canvas 用同一个值，边缘不露色差。
+                 窗口本身的颜色在 CuiPreviewRenderer.RenderWindow。画在这块画布上的东西（行手柄）也用固定的浅色。 -->
+            <SolidColorBrush x:Key="PreviewCanvasBackgroundBrush" Color="#1B1B1E"/>
+            <SolidColorBrush x:Key="PreviewCanvasInkBrush" Color="#B0FFFFFF"/>
 
-        <!-- 矢量图标统一样式：描边跟主题文字色走，Fill 留空（Transparent），保证深浅两套主题下
-             颜色都跟得上、不同机器上也不会因为字体缺字形而变成方块——这是当初 emoji 图标最大的问题。
-             具体几何形状来自 CuiIconCatalog（C# 里用 Geometry.Parse 定义，不是 XAML 资源），
-             固定已知类型的地方用 {x:Static controls:CuiIconCatalog.Xxx}，随 Type 变化的地方
-             （工具箱条目）用 elementIconConverter。 -->
-        <Style x:Key="IconPathStyle" TargetType="Path">
-            <Setter Property="Width" Value="14"/>
-            <Setter Property="Height" Value="14"/>
-            <Setter Property="Stretch" Value="Uniform"/>
-            <Setter Property="Fill" Value="Transparent"/>
-            <Setter Property="Stroke" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
-            <Setter Property="StrokeThickness" Value="1.3"/>
-            <Setter Property="StrokeLineJoin" Value="Round"/>
-            <Setter Property="StrokeStartLineCap" Value="Round"/>
-            <Setter Property="StrokeEndLineCap" Value="Round"/>
-            <Setter Property="SnapsToDevicePixels" Value="True"/>
-        </Style>
+            <!-- 图标：形状来自 CradleIcons / CuiIconCatalog，描边跟主题文字色（CradleIconStyle）；这里定成 14 px、不带右边距。 -->
+            <Style x:Key="IconPathStyle" TargetType="Path" BasedOn="{StaticResource CradleIconStyle}">
+                <Setter Property="Width" Value="14"/>
+                <Setter Property="Height" Value="14"/>
+                <Setter Property="Margin" Value="0"/>
+                <Setter Property="StrokeLineJoin" Value="Round"/>
+                <Setter Property="StrokeStartLineCap" Value="Round"/>
+                <Setter Property="StrokeEndLineCap" Value="Round"/>
+                <Setter Property="SnapsToDevicePixels" Value="True"/>
+            </Style>
 
-        <!-- 跟随 VS 当前主题（亮/暗自适应）的通用控件样式；全文件的 Button/TextBox 都自动套用，不用逐个绑。 -->
-        <Style TargetType="Button">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.ButtonDefaultTextBrushKey}}"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="10,6"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="4">
-                            <ContentPresenter Margin="{TemplateBinding Padding}"
-                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                              VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource {x:Static platformui:CommonControlsColors.ButtonHoverBrushKey}}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.ButtonHoverTextBrushKey}}"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource {x:Static platformui:CommonControlsColors.ButtonPressedBrushKey}}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.ButtonPressedTextBrushKey}}"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource {x:Static platformui:CommonControlsColors.ButtonDisabledBrushKey}}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.ButtonDisabledTextBrushKey}}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+            <!-- 属性栏里的输入框、下拉框（包括 CuiNumberBox 等子控件里的）都用共用样式。 -->
+            <Style TargetType="TextBox" BasedOn="{StaticResource CradleTextBoxStyle}"/>
+            <Style TargetType="ComboBox" BasedOn="{StaticResource CradleComboBoxStyle}"/>
 
-        <!-- 删除 / 解除绑定：跟正文按钮一样的 chrome，但用红色标出"这个操作不可逆"。 -->
-        <Style x:Key="DestructiveButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Foreground" Value="{StaticResource DestructiveTextBrush}"/>
-        </Style>
+            <!-- 工具箱里的一项：工具条按钮的样子，图标和名字靠左。 -->
+            <Style x:Key="ToolboxItemButton" TargetType="Button" BasedOn="{StaticResource CradleToolbarButtonStyle}">
+                <Setter Property="Margin" Value="2,1"/>
+                <Setter Property="Padding" Value="8,5"/>
+                <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            </Style>
 
-        <Style TargetType="TextBox">
-            <Setter Property="Background" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBackgroundBrushKey}}"/>
-            <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxTextBrushKey}}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBorderBrushKey}}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="4,3"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="TextBox">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="3">
-                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBackgroundFocusedBrushKey}}"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBorderFocusedBrushKey}}"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBackgroundDisabledBrushKey}}"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBorderDisabledBrushKey}}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+            <!-- 属性栏里的普通按钮（Bring to front 这类）。 -->
+            <Style x:Key="PanelButton" TargetType="Button" BasedOn="{StaticResource CradleDialogButtonStyle}">
+                <Setter Property="MinWidth" Value="0"/>
+                <Setter Property="Padding" Value="10,4"/>
+            </Style>
 
-        <Style TargetType="CheckBox">
-            <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.CheckBoxTextBrushKey}}"/>
-        </Style>
-        <Style TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.CheckBoxTextBrushKey}}"/>
-        </Style>
+            <!-- 删除这类不可逆操作：文字用 VS 的验证错误色（暗色主题浅红、亮色主题红）。 -->
+            <Style x:Key="DestructiveButton" TargetType="Button" BasedOn="{StaticResource PanelButton}">
+                <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}"/>
+            </Style>
 
-        <!-- ComboBox 展开的下拉列表用的是 WPF 默认 Aero2 主题写死的弹出层配色，不会跟着
-             CommonControlsColors.ComboBox*BrushKey 这些 VS 主题键走（那几个键只管收起状态那个
-             方框本身）——跟菜单栏的下拉弹出层是同一个坑：不管 VS 是亮/暗主题，展开列表永远是
-             系统默认的浅色底，配上跟随主题可能变浅的文字，必然在某种主题下看不清。收起状态的
-             方框继续跟 VS 主题走（没坏，不用动），只有展开列表这部分写死成跟菜单栏同一套深色，
-             两处下拉弹出的视觉也统一了。 -->
-        <Style TargetType="ComboBoxItem">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#FFF1F1F1"/>
-            <Setter Property="Padding" Value="8,5"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ComboBoxItem">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#FF3E3E42"/>
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#FF0E5E96"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+            <!-- 属性栏的说明文字：分组名、字段标签（固定 92 宽，和右边的输入框排成一行；BackgroundColor 正好一行）、输入框上的小标、提示。 -->
+            <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource CradleFieldLabelStyle}">
+                <Setter Property="Margin" Value="0,8,0,2"/>
+            </Style>
+            <Style x:Key="FieldLabelInline" TargetType="TextBlock" BasedOn="{StaticResource CradleFieldLabelStyle}">
+                <Setter Property="Width" Value="92"/>
+                <Setter Property="Margin" Value="0,0,8,0"/>
+                <Setter Property="TextWrapping" Value="Wrap"/>
+            </Style>
+            <Style x:Key="SubFieldCaption" TargetType="TextBlock" BasedOn="{StaticResource CradleCaptionStyle}">
+                <Setter Property="Margin" Value="0,0,0,2"/>
+            </Style>
+            <Style x:Key="SectionHeading" TargetType="TextBlock" BasedOn="{StaticResource CradleTextStyle}">
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="FontSize" Value="13"/>
+                <Setter Property="Margin" Value="0,0,0,8"/>
+            </Style>
+            <Style x:Key="EmptyStateHint" TargetType="TextBlock" BasedOn="{StaticResource CradleCaptionStyle}">
+                <Setter Property="TextWrapping" Value="Wrap"/>
+            </Style>
 
-        <Style TargetType="ComboBox">
-            <Setter Property="Background" Value="{DynamicResource {x:Static platformui:CommonControlsColors.ComboBoxBackgroundBrushKey}}"/>
-            <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.ComboBoxTextBrushKey}}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource {x:Static platformui:CommonControlsColors.ComboBoxBorderBrushKey}}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="6,4"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ComboBox">
-                        <Grid>
-                            <ToggleButton x:Name="ToggleBtn" Focusable="False" ClickMode="Press"
-                                          Background="{TemplateBinding Background}"
-                                          BorderBrush="{TemplateBinding BorderBrush}"
-                                          BorderThickness="{TemplateBinding BorderThickness}"
-                                          Foreground="{TemplateBinding Foreground}"
-                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
-                                <ToggleButton.Template>
-                                    <ControlTemplate TargetType="ToggleButton">
-                                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="18"/>
-                                                </Grid.ColumnDefinitions>
-                                                <Path Grid.Column="1" Data="M0,0 L4,4 L8,0 Z" Fill="{TemplateBinding Foreground}"
-                                                      Width="8" Height="4" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.7"/>
-                                            </Grid>
-                                        </Border>
-                                    </ControlTemplate>
-                                </ToggleButton.Template>
-                            </ToggleButton>
-                            <ContentPresenter x:Name="ContentSite" IsHitTestVisible="False"
-                                              Content="{TemplateBinding SelectionBoxItem}"
-                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
-                                              Margin="{TemplateBinding Padding}"
-                                              HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                            <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
-                                   AllowsTransparency="True" Focusable="False" PopupAnimation="None">
-                                <Border Background="#FF2D2D30" BorderBrush="#FF505050" BorderThickness="1"
-                                        MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
-                                    <ScrollViewer MaxHeight="300" SnapsToDevicePixels="True">
-                                        <ItemsPresenter/>
-                                    </ScrollViewer>
-                                </Border>
-                            </Popup>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+            <!-- 属性栏里每种控件类型那一段的标题条：浅底 + 左边一道强调色 + 图标和类型名，文字是主题文字色。 -->
+            <Style x:Key="SectionChip" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowContentGridBrushKey}}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource {x:Static platformui:EnvironmentColors.CommandBarSelectedBorderBrushKey}}"/>
+                <Setter Property="BorderThickness" Value="2,0,0,0"/>
+                <Setter Property="CornerRadius" Value="3"/>
+                <Setter Property="Margin" Value="0,14,0,8"/>
+                <Setter Property="Padding" Value="8,5"/>
+            </Style>
+            <Style x:Key="SectionChipText" TargetType="TextBlock" BasedOn="{StaticResource CradleTextStyle}">
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Margin" Value="6,0,0,0"/>
+            </Style>
 
-        <!-- 属性面板里堆叠使用的说明文字（工具箱分组标题、启动覆盖层提示语），跟下面新增的
-             FieldLabelInline（同一行内、固定宽度的字段标签）是两种不同场景，分开两份样式。 -->
-        <Style x:Key="FieldLabel" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
-            <Setter Property="Opacity" Value="0.65"/>
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="Margin" Value="0,8,0,2"/>
-        </Style>
+            <!-- 行手柄（预览左边）：竖直位置绑 CuiLineLayout 算出的 Bounds.Y，不用 StackPanel 加固定间距去猜，
+                 Separator 和换行让每行高度不同。画在固定深色的预览画布上，选中色用 VS 强调色。 -->
+            <Style x:Key="LineHandleItemStyle" TargetType="ListBoxItem">
+                <Setter Property="Padding" Value="0"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Canvas.Top" Value="{Binding Bounds.Y}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem">
+                            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="2">
+                                <ContentPresenter/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource {x:Static platformui:EnvironmentColors.CommandBarSelectedBorderBrushKey}}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
 
-        <!-- 字段行标签：固定宽度 + 垂直居中 + 允许换行（"Scale / Columns / MarginW"这种合并标签在
-             属性栏当前宽度下经常放不下一行），跟右边的输入控件（CuiNumberBox/CuiColorPicker/
-             TextBox/ComboBox）在同一行左右排开，取代之前"标签独占一行、控件另占一行"的堆叠——
-             控件们的左边缘因此对成一条竖线，属性面板整体也矮了一截。 -->
-        <Style x:Key="FieldLabelInline" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
-            <Setter Property="Opacity" Value="0.65"/>
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="Width" Value="84"/>
-            <Setter Property="Margin" Value="0,0,8,0"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="TextWrapping" Value="Wrap"/>
-        </Style>
-
-        <!-- 多个数值框共用一行时，每个框头上顶一个自己的短标（"Columns"/"Scale"这种单个英文
-             词），取代原来"一整行标签+多个框"的写法——组合标签（比如"Columns / Scale / MarginW"）
-             在属性栏宽度下经常要换到两三行，反而把值挤得很窄。单词级别的小标不会有这个问题。 -->
-        <Style x:Key="SubFieldCaption" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
-            <Setter Property="Opacity" Value="0.55"/>
-            <Setter Property="FontSize" Value="10"/>
-            <Setter Property="Margin" Value="0,0,0,2"/>
-        </Style>
-
-        <!-- 分组标题（"行样式"这一类，不属于某个具体控件类型，纯粹划分面板里的一段）。字号比
-             PanelHeaderTitle 大一档、字重也更实，两者不再是"同一个模子刻出来的两处标题"。 -->
-        <Style x:Key="SectionHeading" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="Margin" Value="0,0,0,8"/>
-        </Style>
-
-        <!-- 空状态提示（"该类型没有可注册的回调"、"无选中元素"）统一用同一种"弱化提示"语气，
-             之前一个是 Opacity 0.55、一个干脆没设置直接用正文色，看起来不像同一套系统里的文案。 -->
-        <Style x:Key="EmptyStateHint" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
-            <Setter Property="Opacity" Value="0.6"/>
-            <Setter Property="FontStyle" Value="Italic"/>
-            <Setter Property="TextWrapping" Value="Wrap"/>
-        </Style>
-
-        <!-- 每种控件类型字段块顶部的小标题条：从"只有一条底边线"升级成带底色的卡片头（图标+类型名），
-             視覺上更有分量，也让每一块属性分组在扫视时能一眼跟上一块分开，不再是一整页齐平的文字。 -->
-        <Style x:Key="SectionChip" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource {x:Static platformui:EnvironmentColors.AccentMediumBrushKey}}"/>
-            <Setter Property="CornerRadius" Value="4"/>
-            <Setter Property="Margin" Value="0,14,0,8"/>
-            <Setter Property="Padding" Value="8,5"/>
-        </Style>
-        <!-- 卡片头背景是 AccentMediumBrushKey（强调色，偏深），文字必须写死白色——之前没设
-             Foreground、跟着环境继承下来的文字色跟这个背景撞在一起，看起来跟黑字差不多。 -->
-        <Style x:Key="SectionChipText" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Margin" Value="6,0,0,0"/>
-        </Style>
-
-        <!-- 四个面板（工具箱/预览/属性 回调/源代码）共用同一套头部 chrome：背景+底部分隔线，
-             标题字号比 SectionHeading 小一档、字重是 SemiBold 而不是 Bold、并且做了轻微透明度
-             衰减——面板头是"容器"层级的标题，内容区的 SectionHeading 是"这块内容具体在说什么"，
-             两者字号字重不同才看得出层级，之前两处都是同一个 12px Bold，扁得像一个模子刻出来的。 -->
-        <Style x:Key="PanelHeaderBorder" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource {x:Static platformui:EnvironmentColors.CommandBarMenuBackgroundGradientBrushKey}}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}"/>
-            <Setter Property="BorderThickness" Value="0,0,0,1"/>
-        </Style>
-        <Style x:Key="PanelHeaderTitle" TargetType="TextBlock">
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="Padding" Value="10,7"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Opacity" Value="0.85"/>
-            <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
-        </Style>
-
-        <!-- 拖动分栏用的 GridSplitter：跟面板之间原有的分隔线用同一个 BorderBrush，拖拽时不会
-             突然冒出一条视觉上不认识的新颜色。 -->
-        <Style x:Key="CuiGridSplitterStyle" TargetType="GridSplitter">
-            <Setter Property="Background" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}"/>
-        </Style>
-
-        <!-- 行选择器（左侧手柄）的竖直位置必须直接绑到 CuiLineLayout 算出来的 Bounds.Y，不能再用
-             StackPanel + 固定 margin 去猜行距——CuiLineLayout 里换行间距不是常量（Separator 的高度、
-             真实换行光标都会让每行高度不一样），任何写死的 margin 迟早会跟画布上的实际行位置对不上。 -->
-        <Style x:Key="LineHandleItemStyle" TargetType="ListBoxItem">
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Canvas.Top" Value="{Binding Bounds.Y}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}">
-                            <ContentPresenter/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource {x:Static platformui:EnvironmentColors.AccentMediumBrushKey}}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- 右侧对齐方式圆点指示器同理，用同一个 Bounds.Y 定位。ItemsControl 默认容器是 ContentPresenter。 -->
-        <Style x:Key="LineDotItemStyle" TargetType="ContentPresenter">
-            <Setter Property="Canvas.Top" Value="{Binding Bounds.Y}"/>
-        </Style>
+            <!-- 右边的对齐方式圆点同理，用同一个 Bounds.Y 定位。ItemsControl 默认容器是 ContentPresenter。 -->
+            <Style x:Key="LineDotItemStyle" TargetType="ContentPresenter">
+                <Setter Property="Canvas.Top" Value="{Binding Bounds.Y}"/>
+            </Style>
+        </ResourceDictionary>
     </UserControl.Resources>
     <DockPanel>
-        <!-- CUI 编辑器专属菜单栏：新建、打开、保存、撤销/重做、应用源代码更改都收在这里。
-             颜色写死、不跟 VS 主题走，而且是完整自定义 ControlTemplate，不是靠重定义
-             SystemColors.MenuBrushKey/HighlightBrushKey 这类"系统颜色钩子"——试过后者，发现
-             当前 WPF 默认主题（Aero2）的 MenuItem 高亮/hover 背景根本不是绑定到这些 SystemColors
-             键上的（是主题程序集内部的 ComponentResourceKey），重定义了也没用，弹出层背景色改对了
-             但选中高亮那一行还是系统默认的亮蓝色，配上写死的浅色文字反而更看不清。只有自己完整
-             接管 Border/背景/高亮的 ControlTemplate 才能保证每一种状态的颜色都是自己定的。 -->
-        <Menu DockPanel.Dock="Top" Background="#FF2D2D30">
-            <Menu.Resources>
-                <!-- 顶层菜单头（"文件"/"编辑"/"运行"）：本身画一个背景可变色的 Border + 一个
-                     跟着 IsSubmenuOpen 开关的 Popup，Popup 内容区自己再画一层深色底 + 细边框，
-                     不依赖任何默认模板的弹出层背景。 -->
-                <ControlTemplate x:Key="CuiTopLevelMenuItemTemplate" TargetType="MenuItem">
-                    <Grid>
-                        <Border x:Name="Bd" Background="Transparent">
-                            <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"
-                                               Margin="10,6" VerticalAlignment="Center"/>
-                        </Border>
-                        <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True"
-                               Focusable="False" PopupAnimation="None" IsOpen="{TemplateBinding IsSubmenuOpen}">
-                            <Border Background="#FF2D2D30" BorderBrush="#FF505050" BorderThickness="1">
-                                <StackPanel IsItemsHost="True" Orientation="Vertical" Margin="2"/>
-                            </Border>
-                        </Popup>
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsHighlighted" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#FF3E3E42"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-
-                <!-- 下拉里的具体条目（撤销/重做/应用源代码更改）：
-                     图标列 + 文字列 + 快捷键提示列，选中/hover 时整行换成同一个深灰高亮色。 -->
-                <ControlTemplate x:Key="CuiSubmenuItemTemplate" TargetType="MenuItem">
-                    <Border x:Name="Bd" Background="Transparent" Padding="2">
-                        <Grid Margin="2,4">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="22"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <ContentPresenter Grid.Column="0" ContentSource="Icon" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True"
-                                               Margin="6,0" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}"
-                                       Margin="16,0,6,0" Opacity="0.55" VerticalAlignment="Center"/>
-                        </Grid>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsHighlighted" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#FF3E3E42"/>
-                        </Trigger>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Foreground" Value="#FF6D6D6D"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-
-                <Style x:Key="CuiTopLevelMenuItemStyle" TargetType="MenuItem">
-                    <Setter Property="Foreground" Value="#FFF1F1F1"/>
-                    <Setter Property="Template" Value="{StaticResource CuiTopLevelMenuItemTemplate}"/>
-                </Style>
-                <Style x:Key="CuiSubmenuItemStyle" TargetType="MenuItem">
-                    <Setter Property="Foreground" Value="#FFF1F1F1"/>
-                    <Setter Property="Template" Value="{StaticResource CuiSubmenuItemTemplate}"/>
-                </Style>
-            </Menu.Resources>
-            <MenuItem Header="Edit" Style="{StaticResource CuiTopLevelMenuItemStyle}">
-                <MenuItem Header="Undo" Command="{Binding UndoCommand}" InputGestureText="Ctrl+Z" Style="{StaticResource CuiSubmenuItemStyle}"/>
-                <MenuItem Header="Redo" Command="{Binding RedoCommand}" InputGestureText="Ctrl+Y" Style="{StaticResource CuiSubmenuItemStyle}"/>
-                <MenuItem Header="Cut" Click="CutMenu_Click" InputGestureText="Ctrl+X" IsEnabled="{Binding HasSelection}" Style="{StaticResource CuiSubmenuItemStyle}"/>
-                <MenuItem Header="Copy" Click="CopyMenu_Click" InputGestureText="Ctrl+C" IsEnabled="{Binding HasSelection}" Style="{StaticResource CuiSubmenuItemStyle}"/>
-                <MenuItem Header="Paste" Click="PasteMenu_Click" InputGestureText="Ctrl+V" Style="{StaticResource CuiSubmenuItemStyle}"/>
-                <MenuItem Header="Duplicate" Click="DuplicateMenu_Click" InputGestureText="Ctrl+D" IsEnabled="{Binding HasSelection}" Style="{StaticResource CuiSubmenuItemStyle}"/>
-                <MenuItem Header="Delete" Click="DeleteMenu_Click" InputGestureText="Del" IsEnabled="{Binding HasSelection}" Style="{StaticResource CuiSubmenuItemStyle}"/>
-                <MenuItem Header="Select All" Click="SelectAllMenu_Click" InputGestureText="Ctrl+A" Style="{StaticResource CuiSubmenuItemStyle}"/>
+        <!-- 菜单栏和工具条：外观是 CradleTheme 的隐式样式和工具条样式，这里只列命令。 -->
+        <Menu DockPanel.Dock="Top">
+            <MenuItem Header="Edit">
+                <MenuItem Header="Undo" Command="{Binding UndoCommand}" InputGestureText="Ctrl+Z"/>
+                <MenuItem Header="Redo" Command="{Binding RedoCommand}" InputGestureText="Ctrl+Y"/>
+                <Separator/>
+                <MenuItem Header="Cut" Click="CutMenu_Click" InputGestureText="Ctrl+X" IsEnabled="{Binding HasSelection}"/>
+                <MenuItem Header="Copy" Click="CopyMenu_Click" InputGestureText="Ctrl+C" IsEnabled="{Binding HasSelection}"/>
+                <MenuItem Header="Paste" Click="PasteMenu_Click" InputGestureText="Ctrl+V"/>
+                <MenuItem Header="Duplicate" Click="DuplicateMenu_Click" InputGestureText="Ctrl+D" IsEnabled="{Binding HasSelection}"/>
+                <MenuItem Header="Delete" Click="DeleteMenu_Click" InputGestureText="Del" IsEnabled="{Binding HasSelection}"/>
+                <Separator/>
+                <MenuItem Header="Select All" Click="SelectAllMenu_Click" InputGestureText="Ctrl+A"/>
             </MenuItem>
-            <MenuItem Header="Run" Style="{StaticResource CuiTopLevelMenuItemStyle}">
-                <MenuItem Header="Apply source changes" Click="ApplySource_Click" Style="{StaticResource CuiSubmenuItemStyle}"/>
+            <MenuItem Header="Run">
+                <MenuItem Header="Apply source changes" Click="ApplySource_Click"/>
             </MenuItem>
         </Menu>
+
+        <Border DockPanel.Dock="Top" Style="{StaticResource CradleToolbarStyle}">
+            <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Command="{Binding UndoCommand}" ToolTip="Undo (Ctrl+Z)">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Undo}"/>
+                        <TextBlock Text="Undo"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Command="{Binding RedoCommand}" ToolTip="Redo (Ctrl+Y)">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Redo}"/>
+                        <TextBlock Text="Redo"/>
+                    </StackPanel>
+                </Button>
+                <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="DuplicateMenu_Click" IsEnabled="{Binding HasSelection}" ToolTip="Duplicate the selected elements (Ctrl+D)">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Copy}"/>
+                        <TextBlock Text="Duplicate"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="DeleteMenu_Click" IsEnabled="{Binding HasSelection}" ToolTip="Delete the selected elements (Del)">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Trash}"/>
+                        <TextBlock Text="Delete"/>
+                    </StackPanel>
+                </Button>
+                <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="ApplySource_Click" ToolTip="Apply the XML typed in the Source panel to the design (Run &gt; Apply source changes)">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Refresh}"/>
+                        <TextBlock Text="Apply source"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <!-- 状态栏：选中几个，右边是文件路径。 -->
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource CradleStatusBarStyle}">
+            <DockPanel LastChildFill="False">
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding SelectionCount, StringFormat='{}{0} selected'}"/>
+                <TextBlock DockPanel.Dock="Right" Style="{StaticResource CradleStatusTextStyle}" Margin="0" Text="{Binding FilePath}"/>
+            </DockPanel>
+        </Border>
 
         <Grid>
         <Grid.ColumnDefinitions>
@@ -427,8 +209,8 @@
         <!-- Left: Toolbox -->
         <Border Grid.Column="0" Grid.RowSpan="3" BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}" BorderThickness="0,0,1,0">
             <DockPanel>
-                <Border DockPanel.Dock="Top" Style="{StaticResource PanelHeaderBorder}">
-                    <TextBlock Text="Toolbox" Style="{StaticResource PanelHeaderTitle}"/>
+                <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
+                    <TextBlock Text="Toolbox" Style="{StaticResource CradlePanelTitleStyle}"/>
                 </Border>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <ItemsControl ItemsSource="{Binding ToolboxGroups}" Margin="4">
@@ -439,11 +221,11 @@
                                     <ItemsControl ItemsSource="{Binding Items}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Button Margin="2" Padding="8,6" HorizontalContentAlignment="Left"
+                                                <Button Style="{StaticResource ToolboxItemButton}"
                                                         Click="ToolboxItem_Click" Tag="{Binding}">
                                                     <StackPanel Orientation="Horizontal">
                                                         <Path Data="{Binding Type, Converter={StaticResource elementIconConverter}}"
-                                                              Style="{StaticResource IconPathStyle}" Margin="0,0,6,0"/>
+                                                              Style="{StaticResource IconPathStyle}" Margin="0,0,8,0"/>
                                                         <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
                                                     </StackPanel>
                                                 </Button>
@@ -458,17 +240,17 @@
             </DockPanel>
         </Border>
 
-        <GridSplitter Grid.Column="1" Grid.RowSpan="3" Width="4" Style="{StaticResource CuiGridSplitterStyle}"
+        <GridSplitter Grid.Column="1" Grid.RowSpan="3" Width="4"
                       HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
 
         <!-- Center: Preview -->
         <Border Grid.Column="2" Grid.Row="0" BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}" BorderThickness="0,0,0,0">
             <DockPanel>
-                <Border DockPanel.Dock="Top" Style="{StaticResource PanelHeaderBorder}">
+                <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
                     <DockPanel LastChildFill="False">
-                        <TextBlock DockPanel.Dock="Left" Text="Preview" Style="{StaticResource PanelHeaderTitle}"/>
+                        <TextBlock DockPanel.Dock="Left" Text="Preview" Style="{StaticResource CradlePanelTitleStyle}"/>
                         <!-- 窗口的布局方式：流式（原版从左往右排）或按位置（整个窗口是一块画布）。切换时现有内容按看到的样子转换，可以撤销。 -->
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0"
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
                                     ToolTip="Flow: elements line up left to right like the game's own windows.&#x0a;Position: the whole window is a canvas; drag elements anywhere (X, Y, anchor).&#x0a;Switching converts the current content so it keeps its look (Ctrl+Z undoes it).">
                             <TextBlock Text="Layout" Style="{StaticResource FieldLabelInline}" Width="Auto" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <RadioButton GroupName="WindowLayout" Content="Flow" IsChecked="{Binding IsFlowLayout, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,12,0"/>
@@ -532,8 +314,8 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <Border Height="{Binding Bounds.Height}" Cursor="SizeAll">
-                                        <Path Data="{x:Static controls:CuiIconCatalog.DragHandle}" Style="{StaticResource IconPathStyle}"
-                                              Width="10" Height="10" Opacity="0.6"
+                                        <Path Data="{x:Static editors:CradleIcons.DragHandle}" Style="{StaticResource IconPathStyle}"
+                                              Stroke="{StaticResource PreviewCanvasInkBrush}" Width="10" Height="10"
                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                 </DataTemplate>
@@ -569,14 +351,14 @@
             </DockPanel>
         </Border>
 
-        <GridSplitter Grid.Column="3" Grid.RowSpan="3" Width="4" Style="{StaticResource CuiGridSplitterStyle}"
+        <GridSplitter Grid.Column="3" Grid.RowSpan="3" Width="4"
                       HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
 
         <!-- Right: Properties -->
         <Border Grid.Column="4" Grid.RowSpan="3" BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}" BorderThickness="0,0,0,0">
             <DockPanel>
-                <Border DockPanel.Dock="Top" Style="{StaticResource PanelHeaderBorder}">
-                    <TextBlock Text="Properties / Callbacks" Style="{StaticResource PanelHeaderTitle}"/>
+                <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
+                    <TextBlock Text="Properties / Callbacks" Style="{StaticResource CradlePanelTitleStyle}"/>
                 </Border>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10,8,10,12">
@@ -597,8 +379,7 @@
                         <StackPanel Visibility="{Binding SelectedLine, Converter={StaticResource typeColorConverter}, ConverterParameter=NullVisible}">
                         <StackPanel DataContext="{Binding SelectedElement}">
                         <TextBlock Text="No element selected" Style="{StaticResource EmptyStateHint}" Visibility="{Binding Converter={StaticResource typeColorConverter}, ConverterParameter=NullVisible}"/>
-                        <TabControl Visibility="{Binding Converter={StaticResource typeColorConverter}, ConverterParameter=NotNullVisible}"
-                                    Background="Transparent" BorderThickness="0">
+                        <TabControl Visibility="{Binding Converter={StaticResource typeColorConverter}, ConverterParameter=NotNullVisible}">
                         <TabItem Header="Properties">
                         <StackPanel Margin="0,10,0,0">
                             <DockPanel Margin="0,0,0,6">
@@ -637,7 +418,7 @@
                             <StackPanel Visibility="{Binding DataContext.SelectedInCanvas, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource boolToVisConverter}}">
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
-                                        <Path Data="{x:Static controls:CuiIconCatalog.DragHandle}" Style="{StaticResource IconPathStyle}"/>
+                                        <Path Data="{x:Static editors:CradleIcons.DragHandle}" Style="{StaticResource IconPathStyle}"/>
                                         <TextBlock Text="Canvas position" Style="{StaticResource SectionChipText}"/>
                                     </StackPanel>
                                 </Border>
@@ -666,8 +447,8 @@
                                 </DockPanel>
                                 <TextBlock Text="X and Y are distances from the anchor; changing the anchor keeps the element where it is." Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                    <Button Content="Bring to front" Click="BringToFront_Click" Margin="0,0,6,0"/>
-                                    <Button Content="Send to back" Click="SendToBack_Click"/>
+                                    <Button Content="Bring to front" Style="{StaticResource PanelButton}" Click="BringToFront_Click" Margin="0,0,6,0"/>
+                                    <Button Content="Send to back" Style="{StaticResource PanelButton}" Click="SendToBack_Click"/>
                                 </StackPanel>
                                 <TextBlock Text="Drag to move, drag the handles to resize. Snaps to an 8 px grid and to other elements' edges; hold Alt to place freely. Arrow keys nudge by 1 px (Shift: 8 px)." Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                                 <TextBlock Text="Tabs, check boxes and radio dots that touch in a row or column (gaps up to 20 px) move as one group, shown with a dashed box. Hold Ctrl while dragging or nudging to move just this one." Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
@@ -723,15 +504,15 @@
                             <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowWindowExtra}">
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
-                                        <Path Data="{x:Static controls:CuiIconCatalog.Code}" Style="{StaticResource IconPathStyle}"/>
+                                        <Path Data="{x:Static editors:CradleIcons.Code}" Style="{StaticResource IconPathStyle}"/>
                                         <TextBlock Text="Window" Style="{StaticResource SectionChipText}"/>
                                     </StackPanel>
                                 </Border>
                                 <DockPanel Margin="0,0,0,2">
                                     <TextBlock Text="ViewModel" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
-                                    <Button DockPanel.Dock="Right" Width="26" Margin="4,0,0,0" Padding="0" Click="OpenViewModel_Click"
+                                    <Button DockPanel.Dock="Right" Width="26" Margin="4,0,0,0" Padding="0" Style="{StaticResource CradleIconButtonStyle}" Click="OpenViewModel_Click"
                                             ToolTip="Open the view model class (creates it next to the .cui when it doesn't exist yet)">
-                                        <Path Data="{x:Static controls:CuiIconCatalog.Code}" Style="{StaticResource IconPathStyle}" Width="11" Height="11"/>
+                                        <Path Data="{x:Static editors:CradleIcons.Code}" Style="{StaticResource IconPathStyle}" Width="11" Height="11"/>
                                     </Button>
                                     <TextBox Text="{Binding ViewModel, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"
                                              ToolTip="Full name of the view model class the Bindings tab refers to, e.g. MyMod.SettingsViewModel. It needs a public parameterless constructor."/>
@@ -869,9 +650,9 @@
                                 </Border>
                                 <DockPanel Margin="0,0,0,6">
                                     <TextBlock Text="Skin" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
-                                    <Button DockPanel.Dock="Right" Width="26" Margin="4,0,0,0" Padding="0" Click="PickSkin_Click"
+                                    <Button DockPanel.Dock="Right" Width="26" Margin="4,0,0,0" Padding="0" Style="{StaticResource CradleIconButtonStyle}" Click="PickSkin_Click"
                                             ToolTip="Pick one of the game's button skins (rows, tabs, check boxes, mini buttons, links...)">
-                                        <Path Data="{x:Static controls:CuiIconCatalog.Search}" Style="{StaticResource IconPathStyle}" Width="11" Height="11"/>
+                                        <Path Data="{x:Static editors:CradleIcons.Search}" Style="{StaticResource IconPathStyle}" Width="11" Height="11"/>
                                     </Button>
                                     <TextBox Text="{Binding Skin, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
                                 </DockPanel>
@@ -882,7 +663,7 @@
                             <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowSearchBar}">
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
-                                        <Path Data="{x:Static controls:CuiIconCatalog.Search}" Style="{StaticResource IconPathStyle}"/>
+                                        <Path Data="{x:Static editors:CradleIcons.Search}" Style="{StaticResource IconPathStyle}"/>
                                         <TextBlock Text="Search bar" Style="{StaticResource SectionChipText}"/>
                                     </StackPanel>
                                 </Border>
@@ -1223,7 +1004,7 @@
                             <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowImage}">
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
-                                        <Path Data="{x:Static controls:CuiIconCatalog.Image}" Style="{StaticResource IconPathStyle}"/>
+                                        <Path Data="{x:Static editors:CradleIcons.Image}" Style="{StaticResource IconPathStyle}"/>
                                         <TextBlock Text="Image" Style="{StaticResource SectionChipText}"/>
                                     </StackPanel>
                                 </Border>
@@ -1285,11 +1066,11 @@
                                            Style="{StaticResource EmptyStateHint}" FontSize="10" Margin="0,8,0,0"/>
                             </StackPanel>
 
-                            <Button HorizontalContentAlignment="Left" Margin="0,18,0,0" Click="Delete_Click" ToolTip="Delete the selected elements (Del, with the preview focused)"
+                            <Button HorizontalAlignment="Left" Margin="0,18,0,0" Click="Delete_Click" ToolTip="Delete the selected elements (Del, with the preview focused)"
                                     Style="{StaticResource DestructiveButton}"
                                     Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=CanDelete}">
                                 <StackPanel Orientation="Horizontal">
-                                    <Path Data="{x:Static controls:CuiIconCatalog.Trash}" Style="{StaticResource IconPathStyle}" Stroke="{StaticResource DestructiveTextBrush}" Width="12" Height="12" Margin="0,0,5,0"/>
+                                    <Path Data="{x:Static editors:CradleIcons.Trash}" Style="{StaticResource IconPathStyle}" Stroke="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}" Width="12" Height="12" Margin="0,0,5,0"/>
                                     <TextBlock Text="Delete"/>
                                 </StackPanel>
                             </Button>
@@ -1314,13 +1095,13 @@
                                                 </Grid.ColumnDefinitions>
                                                 <TextBox Grid.Column="0" Text="{Binding Expression, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"
                                                          FontFamily="Consolas"/>
-                                                <Button Grid.Column="1" Width="26" Margin="4,0,0,0" Padding="0" Click="PickBindingProperty_Click"
+                                                <Button Grid.Column="1" Width="26" Margin="4,0,0,0" Padding="0" Style="{StaticResource CradleIconButtonStyle}" Click="PickBindingProperty_Click"
                                                         ToolTip="Pick a property of the view model">
-                                                    <Path Data="{x:Static controls:CuiIconCatalog.Search}" Style="{StaticResource IconPathStyle}" Width="11" Height="11"/>
+                                                    <Path Data="{x:Static editors:CradleIcons.Search}" Style="{StaticResource IconPathStyle}" Width="11" Height="11"/>
                                                 </Button>
-                                                <Button Grid.Column="2" Width="26" Margin="4,0,0,0" Padding="0" Click="CreateBindingProperty_Click"
+                                                <Button Grid.Column="2" Width="26" Margin="4,0,0,0" Padding="0" Style="{StaticResource CradleIconButtonStyle}" Click="CreateBindingProperty_Click"
                                                         ToolTip="Add a property for this binding to the view model and bind to it (binds to it if it already exists)">
-                                                    <Path Data="{x:Static controls:CuiIconCatalog.Plus}" Style="{StaticResource IconPathStyle}" Width="11" Height="11"/>
+                                                    <Path Data="{x:Static editors:CradleIcons.Plus}" Style="{StaticResource IconPathStyle}" Width="11" Height="11"/>
                                                 </Button>
                                             </Grid>
                                         </StackPanel>
@@ -1345,17 +1126,17 @@
                                                     <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
                                                 <TextBox Grid.Column="0" Text="{Binding MethodName, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
-                                                <Button Grid.Column="1" Width="26" Margin="4,0,0,0" Padding="0"
+                                                <Button Grid.Column="1" Width="26" Margin="4,0,0,0" Padding="0" Style="{StaticResource CradleIconButtonStyle}"
                                                         ToolTip="Add a callback (when unbound, generates a method name and creates the code) / go to the existing callback method"
                                                         Click="CreateHandler_Click" Tag="{Binding HookKind}">
-                                                    <Path Data="{x:Static controls:CuiIconCatalog.Plus}" Style="{StaticResource IconPathStyle}" Width="11" Height="11"/>
+                                                    <Path Data="{x:Static editors:CradleIcons.Plus}" Style="{StaticResource IconPathStyle}" Width="11" Height="11"/>
                                                 </Button>
                                                 <Button Grid.Column="2" Width="26" Margin="4,0,0,0" Padding="0"
-                                                        Style="{StaticResource DestructiveButton}"
+                                                        Style="{StaticResource CradleIconButtonStyle}"
                                                         ToolTip="Unbind only: clears the binding here without deleting the method in the code-behind"
                                                         Click="Unbind_Click" Tag="{Binding HookKind}"
                                                         Visibility="{Binding IsBound, Converter={StaticResource boolToVisConverter}}">
-                                                    <Path Data="{x:Static controls:CuiIconCatalog.Unlink}" Style="{StaticResource IconPathStyle}" Stroke="{StaticResource DestructiveTextBrush}" Width="11" Height="11"/>
+                                                    <Path Data="{x:Static editors:CradleIcons.Unlink}" Style="{StaticResource IconPathStyle}" Stroke="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}" Width="11" Height="11"/>
                                                 </Button>
                                             </Grid>
                                         </StackPanel>
@@ -1372,14 +1153,14 @@
             </DockPanel>
         </Border>
 
-        <GridSplitter Grid.Row="1" Grid.Column="2" Height="4" Style="{StaticResource CuiGridSplitterStyle}"
+        <GridSplitter Grid.Row="1" Grid.Column="2" Height="4"
                       HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
 
         <!-- Bottom: XML Source -->
         <Border Grid.Column="2" Grid.Row="2" BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}" BorderThickness="0,0,0,0">
             <DockPanel>
-                <Border DockPanel.Dock="Top" Style="{StaticResource PanelHeaderBorder}">
-                    <TextBlock Text="Source" Style="{StaticResource PanelHeaderTitle}"/>
+                <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
+                    <TextBlock Text="Source" Style="{StaticResource CradlePanelTitleStyle}"/>
                 </Border>
                 <TextBox x:Name="SourceEditor"
                          Text="{Binding XmlSource, Mode=TwoWay}"

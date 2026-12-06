@@ -21,18 +21,15 @@
         </Grid.ColumnDefinitions>
 
         <!-- 色块：点击展开 RGBA 调整面板；本身也是当前颜色的即时预览。 -->
-        <Button x:Name="SwatchButton" Grid.Column="0" Width="22" Height="22" Margin="0,0,6,0"
-                Padding="0" Cursor="Hand" Click="SwatchButton_Click"
-                Background="Transparent" BorderThickness="0">
+        <!-- 外观样式用 DynamicResource 取：这个控件放在合并了 CradleTheme 的编辑器里，自己不再合并一份。 -->
+        <Button x:Name="SwatchButton" Grid.Column="0" Width="26" Height="26" Margin="0,0,6,0"
+                Padding="2" Click="SwatchButton_Click" Style="{DynamicResource CradleIconButtonStyle}"
+                ToolTip="Adjust R, G, B and A">
             <Border x:Name="SwatchPreview" Width="20" Height="20" CornerRadius="3"
                     BorderThickness="1" BorderBrush="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBorderBrushKey}}"/>
         </Button>
 
-        <TextBox x:Name="HexBox" Grid.Column="1"
-                 Background="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBackgroundBrushKey}}"
-                 Foreground="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxTextBrushKey}}"
-                 BorderBrush="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBorderBrushKey}}"
-                 BorderThickness="1" Padding="4,3" FontFamily="Consolas"
+        <TextBox x:Name="HexBox" Grid.Column="1" Style="{DynamicResource CradleKeyTextBoxStyle}"
                  MaxLength="8" CharacterCasing="Upper"
                  TextChanged="HexBox_TextChanged"
                  PreviewTextInput="HexBox_PreviewTextInput"
@@ -40,9 +37,7 @@
 
         <Popup x:Name="ChannelsPopup" PlacementTarget="{Binding ElementName=SwatchButton}"
                Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
-            <Border Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}"
-                    BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}"
-                    BorderThickness="1" CornerRadius="4" Padding="10">
+            <Border Style="{DynamicResource CradlePopupBorderStyle}" Padding="10">
                 <StackPanel Width="200">
                     <Border Height="28" CornerRadius="3" Margin="0,0,0,10"
                             BorderThickness="1" BorderBrush="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBorderBrushKey}}">
@@ -56,7 +51,7 @@
                             <ColumnDefinition Width="46"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="R" Style="{StaticResource ChannelLabelStyle}"/>
-                        <Slider x:Name="RSlider" Grid.Column="1" Minimum="0" Maximum="255" Margin="4,0"
+                        <Slider x:Name="RSlider" Grid.Column="1" Minimum="0" Maximum="255" Margin="6,0" Style="{DynamicResource CradleSliderStyle}"
                                 Value="{Binding Value, ElementName=RBox, Mode=TwoWay}" ValueChanged="ChannelSlider_ValueChanged"/>
                         <controls:CuiNumberBox x:Name="RBox" Grid.Column="2" IsInteger="True" Min="0" Max="255"/>
                     </Grid>
@@ -67,7 +62,7 @@
                             <ColumnDefinition Width="46"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="G" Style="{StaticResource ChannelLabelStyle}"/>
-                        <Slider x:Name="GSlider" Grid.Column="1" Minimum="0" Maximum="255" Margin="4,0"
+                        <Slider x:Name="GSlider" Grid.Column="1" Minimum="0" Maximum="255" Margin="6,0" Style="{DynamicResource CradleSliderStyle}"
                                 Value="{Binding Value, ElementName=GBox, Mode=TwoWay}" ValueChanged="ChannelSlider_ValueChanged"/>
                         <controls:CuiNumberBox x:Name="GBox" Grid.Column="2" IsInteger="True" Min="0" Max="255"/>
                     </Grid>
@@ -78,7 +73,7 @@
                             <ColumnDefinition Width="46"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="B" Style="{StaticResource ChannelLabelStyle}"/>
-                        <Slider x:Name="BSlider" Grid.Column="1" Minimum="0" Maximum="255" Margin="4,0"
+                        <Slider x:Name="BSlider" Grid.Column="1" Minimum="0" Maximum="255" Margin="6,0" Style="{DynamicResource CradleSliderStyle}"
                                 Value="{Binding Value, ElementName=BBox, Mode=TwoWay}" ValueChanged="ChannelSlider_ValueChanged"/>
                         <controls:CuiNumberBox x:Name="BBox" Grid.Column="2" IsInteger="True" Min="0" Max="255"/>
                     </Grid>
@@ -89,7 +84,7 @@
                             <ColumnDefinition Width="46"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="A" Style="{StaticResource ChannelLabelStyle}"/>
-                        <Slider x:Name="ASlider" Grid.Column="1" Minimum="0" Maximum="255" Margin="4,0"
+                        <Slider x:Name="ASlider" Grid.Column="1" Minimum="0" Maximum="255" Margin="6,0" Style="{DynamicResource CradleSliderStyle}"
                                 Value="{Binding Value, ElementName=ABox, Mode=TwoWay}" ValueChanged="ChannelSlider_ValueChanged"/>
                         <controls:CuiNumberBox x:Name="ABox" Grid.Column="2" IsInteger="True" Min="0" Max="255"/>
                     </Grid>

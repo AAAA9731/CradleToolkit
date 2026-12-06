@@ -82,14 +82,14 @@
                 BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}" BorderThickness="0,0,0,1">
             <StackPanel>
                 <DockPanel>
-                    <CheckBox DockPanel.Dock="Right" Content="Show automatic" IsChecked="{Binding ShowAutomatic}" VerticalAlignment="Top" Margin="12,0,0,0"
-                              Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
+                    <CheckBox DockPanel.Dock="Right" Content="Show automatic" IsChecked="{Binding ShowAutomatic}" VerticalAlignment="Top" Margin="12,0,0,0"/>
                     <TextBlock TextWrapping="Wrap" Opacity="0.8" FontSize="11"
                                Text="Drag from a dot to another control to link them both ways (the way back is the opposite key). Solid: linked by you. Dashed: automatic (nearest control that way). Right-click a dot to stop there or go back to automatic (Alt+click a dot also resets it); Alt+click a solid line, or select it and press Delete, to remove it. Right-drag pans, the wheel zooms, Home resets the view."/>
                 </DockPanel>
                 <TextBlock Text="{Binding Message}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"
                            Visibility="{Binding HasMessage, Converter={StaticResource boolToVis}}"/>
-                <TextBlock Text="{Binding Problems}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="#E5484D"
+                <TextBlock Text="{Binding Problems}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"
+                           Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}"
                            Visibility="{Binding HasProblems, Converter={StaticResource boolToVis}}"/>
             </StackPanel>
         </Border>

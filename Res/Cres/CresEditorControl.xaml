@@ -4,7 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
-             xmlns:icons="clr-namespace:CradleToolkit.Cui.CuiVisualEditor.Controls"
+             xmlns:icons="clr-namespace:CradleToolkit.Editors"
              xmlns:local="clr-namespace:CradleToolkit.Res.Cres"
              mc:Ignorable="d" d:DesignHeight="450" d:DesignWidth="900"
              AllowDrop="True" DragOver="Control_DragOver" Drop="Control_Drop"
@@ -13,7 +13,7 @@
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="pack://application:,,,/CradleToolkit;component/Lang/ClangEditorTheme.xaml"/>
+                <ResourceDictionary Source="pack://application:,,,/CradleToolkit;component/Editors/CradleTheme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
             <BooleanToVisibilityConverter x:Key="boolToVis"/>
@@ -42,7 +42,7 @@
             </Style>
 
             <!-- 单元格内容垂直居中；共用样式是顶对齐，给多行文案用。 -->
-            <Style x:Key="CresCellStyle" TargetType="DataGridCell" BasedOn="{StaticResource ClangGridCellStyle}">
+            <Style x:Key="CresCellStyle" TargetType="DataGridCell" BasedOn="{StaticResource CradleGridCellStyle}">
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="DataGridCell">
@@ -55,12 +55,6 @@
             </Style>
 
             <!-- 横幅：一行提示 + 右边的按钮，警告用验证色描边。 -->
-            <Style x:Key="BannerStyle" TargetType="Border">
-                <Setter Property="Padding" Value="10,6"/>
-                <Setter Property="BorderThickness" Value="0,0,0,1"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}"/>
-                <Setter Property="Background" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowContentGridBrushKey}}"/>
-            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
 
@@ -74,42 +68,40 @@
         </Grid.RowDefinitions>
 
         <!-- 命令栏 -->
-        <Border Grid.Row="0" Padding="4,0"
-                BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}"
-                BorderThickness="0,0,0,1">
+        <Border Grid.Row="0" Style="{StaticResource CradleToolbarStyle}">
             <DockPanel LastChildFill="False">
-                <Button DockPanel.Dock="Left" Style="{StaticResource ClangToolbarButtonStyle}" Click="AddFiles_Click"
+                <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="AddFiles_Click"
                         IsEnabled="{Binding CanAdd}"
                         ToolTip="Pick files to add. Files from elsewhere are copied into this folder. You can also drop files onto the editor.">
                     <StackPanel Orientation="Horizontal">
-                        <Path Style="{StaticResource ClangIconStyle}" Data="{x:Static icons:CuiIconCatalog.Plus}"/>
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Plus}"/>
                         <TextBlock Text="Add Files…"/>
                     </StackPanel>
                 </Button>
-                <Button DockPanel.Dock="Left" Style="{StaticResource ClangToolbarButtonStyle}" Click="Remove_Click"
+                <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="Remove_Click"
                         ToolTip="Remove the selected entries from the list (Delete). The files stay in the folder.">
                     <StackPanel Orientation="Horizontal">
-                        <Path Style="{StaticResource ClangIconStyle}" Data="{x:Static icons:CuiIconCatalog.Trash}"/>
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Trash}"/>
                         <TextBlock Text="Remove"/>
                     </StackPanel>
                 </Button>
 
-                <Rectangle DockPanel.Dock="Left" Style="{StaticResource ClangToolbarSeparatorStyle}"/>
+                <Rectangle DockPanel.Dock="Left" Style="{StaticResource CradleToolbarSeparatorStyle}"/>
 
-                <Button DockPanel.Dock="Left" Style="{StaticResource ClangToolbarButtonStyle}" Click="OpenFolder_Click"
+                <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="OpenFolder_Click"
                         ToolTip="Open this folder in File Explorer">
                     <StackPanel Orientation="Horizontal">
-                        <Path Style="{StaticResource ClangIconStyle}" Data="{x:Static icons:CuiIconCatalog.Export}"/>
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Export}"/>
                         <TextBlock Text="Open Folder"/>
                     </StackPanel>
                 </Button>
 
-                <Rectangle DockPanel.Dock="Left" Style="{StaticResource ClangToolbarSeparatorStyle}"/>
+                <Rectangle DockPanel.Dock="Left" Style="{StaticResource CradleToolbarSeparatorStyle}"/>
 
-                <Button DockPanel.Dock="Left" Style="{StaticResource ClangToolbarButtonStyle}" Click="Save_Click"
+                <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="Save_Click"
                         ToolTip="Save and generate the C# class">
                     <StackPanel Orientation="Horizontal">
-                        <Path Style="{StaticResource ClangIconStyle}" Data="{x:Static icons:CuiIconCatalog.Save}"/>
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Save}"/>
                         <TextBlock Text="Save"/>
                     </StackPanel>
                 </Button>
@@ -117,46 +109,40 @@
         </Border>
 
         <!-- 位置不对 -->
-        <Border Grid.Row="1" Style="{StaticResource BannerStyle}"
-                BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorBorderBrushKey}}"
+        <Border Grid.Row="1" Style="{StaticResource CradleInfoBarStyle}"
                 Visibility="{Binding HasLocationError, Converter={StaticResource boolToVis}}">
-            <TextBlock Text="{Binding LocationError}" TextWrapping="Wrap" Style="{StaticResource ClangTextStyle}"
-                       Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}"/>
+            <DockPanel>
+                <Path DockPanel.Dock="Left" Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Warning}" VerticalAlignment="Top" Margin="0,1,8,0"/>
+                <TextBlock Text="{Binding LocationError}" TextWrapping="Wrap"/>
+            </DockPanel>
         </Border>
 
         <!-- 没列进来的文件 -->
-        <Border Grid.Row="2" Style="{StaticResource BannerStyle}"
+        <Border Grid.Row="2" Style="{StaticResource CradleInfoBarStyle}"
                 Visibility="{Binding HasUnlisted, Converter={StaticResource boolToVis}}">
             <DockPanel LastChildFill="True">
-                <Button DockPanel.Dock="Right" Style="{StaticResource ClangToolbarButtonStyle}" Margin="8,0,0,0"
+                <Button DockPanel.Dock="Right" Style="{StaticResource CradleToolbarButtonStyle}" Margin="8,0,0,0"
                         Click="AddUnlisted_Click" ToolTip="Add every file listed here">
                     <StackPanel Orientation="Horizontal">
-                        <Path Style="{StaticResource ClangIconStyle}" Data="{x:Static icons:CuiIconCatalog.Plus}"/>
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Plus}"/>
                         <TextBlock Text="{Binding UnlistedCount, StringFormat='Add {0}'}"/>
                     </StackPanel>
                 </Button>
-                <TextBlock Text="{Binding UnlistedText}" TextTrimming="CharacterEllipsis" Style="{StaticResource ClangTextStyle}"
+                <TextBlock Text="{Binding UnlistedText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                            ToolTip="{Binding UnlistedText}"/>
             </DockPanel>
         </Border>
 
         <!-- 表格 -->
         <Grid Grid.Row="3">
-            <DataGrid x:Name="ResourceGrid" ItemsSource="{Binding Rows}"
+            <DataGrid x:Name="ResourceGrid" Style="{StaticResource CradleDataGridStyle}" ItemsSource="{Binding Rows}"
                       IsReadOnly="{Binding IsReadOnly}"
                       AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserResizeRows="False"
                       CanUserReorderColumns="False" CanUserSortColumns="False"
-                      HeadersVisibility="Column" SelectionUnit="FullRow" SelectionMode="Extended"
-                      Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}"
-                      Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
-                      BorderThickness="0" MinRowHeight="48" ColumnHeaderHeight="30"
-                      GridLinesVisibility="Horizontal"
-                      HorizontalGridLinesBrush="{DynamicResource {x:Static platformui:EnvironmentColors.GridLineBrushKey}}"
-                      ColumnHeaderStyle="{StaticResource ClangGridHeaderStyle}"
-                      RowStyle="{StaticResource ClangGridRowStyle}"
+                      SelectionUnit="FullRow" SelectionMode="Extended"
+                      MinRowHeight="48"
                       CellStyle="{StaticResource CresCellStyle}"
-                      PreviewKeyDown="ResourceGrid_PreviewKeyDown"
-                      VirtualizingPanel.ScrollUnit="Pixel">
+                      PreviewKeyDown="ResourceGrid_PreviewKeyDown">
                 <DataGrid.ContextMenu>
                     <ContextMenu>
                         <MenuItem Header="Copy Reference" Click="CopyReference_Click"/>
@@ -175,7 +161,7 @@
                                            StretchDirection="Both"/>
                                     <Path Width="20" Height="20" Margin="0" HorizontalAlignment="Center" Opacity="0.7">
                                         <Path.Style>
-                                            <Style TargetType="Path" BasedOn="{StaticResource ClangIconStyle}">
+                                            <Style TargetType="Path" BasedOn="{StaticResource CradleIconStyle}">
                                                 <Setter Property="Data" Value="{StaticResource FileIcon}"/>
                                                 <Setter Property="Visibility" Value="Collapsed"/>
                                                 <Style.Triggers>
@@ -183,10 +169,10 @@
                                                         <Setter Property="Visibility" Value="Visible"/>
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding KindOption.Kind}" Value="Image">
-                                                        <Setter Property="Data" Value="{x:Static icons:CuiIconCatalog.Image}"/>
+                                                        <Setter Property="Data" Value="{x:Static icons:CradleIcons.Image}"/>
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding KindOption.Kind}" Value="Texture">
-                                                        <Setter Property="Data" Value="{x:Static icons:CuiIconCatalog.Image}"/>
+                                                        <Setter Property="Data" Value="{x:Static icons:CradleIcons.Image}"/>
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding KindOption.Kind}" Value="Audio">
                                                         <Setter Property="Data" Value="{StaticResource AudioIcon}"/>
@@ -223,7 +209,7 @@
                     <DataGridTemplateColumn Header="Load as" Width="190" IsReadOnly="True">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
-                                <ComboBox Style="{StaticResource ClangComboBoxStyle}"
+                                <ComboBox Style="{StaticResource CradleComboBoxStyle}"
                                           ItemsSource="{Binding KindOptions}"
                                           SelectedItem="{Binding KindOption, UpdateSourceTrigger=PropertyChanged}"
                                           IsEnabled="{Binding CanChangeKind}"
@@ -248,7 +234,7 @@
                                 <Grid>
                                     <TextBlock Text="{Binding Info}" TextTrimming="CharacterEllipsis">
                                         <TextBlock.Style>
-                                            <Style TargetType="TextBlock" BasedOn="{StaticResource ClangCaptionStyle}">
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource CradleCaptionStyle}">
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding HasError}" Value="True">
                                                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -289,26 +275,22 @@
             <!-- 空表提示。不吃鼠标，拖文件进来照样落到控件上。 -->
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Margin="0,40,0,0"
                         Visibility="{Binding IsEmpty, Converter={StaticResource boolToVis}}">
-                <TextBlock Text="No resources yet" FontSize="14" HorizontalAlignment="Center" Opacity="0.7"
-                           Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
+                <TextBlock Text="No resources yet" Style="{StaticResource CradleEmptyTitleStyle}"/>
                 <TextBlock Text="Drop images, sounds or other files here, or click &quot;Add Files…&quot;" HorizontalAlignment="Center" Margin="0,6,0,0"
-                           Style="{StaticResource ClangCaptionStyle}"/>
+                           Style="{StaticResource CradleCaptionStyle}"/>
                 <TextBlock Text="Each file becomes a static field that CradleLoader fills when the game starts." HorizontalAlignment="Center" Margin="0,2,0,0"
-                           Style="{StaticResource ClangCaptionStyle}"/>
+                           Style="{StaticResource CradleCaptionStyle}"/>
             </StackPanel>
         </Grid>
 
         <!-- 状态栏 -->
-        <Border Grid.Row="4" Padding="10,4"
-                BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}"
-                BorderThickness="0,1,0,0">
+        <Border Grid.Row="4" Style="{StaticResource CradleStatusBarStyle}">
             <DockPanel LastChildFill="False">
-                <TextBlock DockPanel.Dock="Left" Style="{StaticResource ClangCaptionStyle}" Text="{Binding ClassDisplay}" FontFamily="Consolas"/>
-                <TextBlock DockPanel.Dock="Left" Style="{StaticResource ClangCaptionStyle}" Margin="14,0,0,0" Text="{Binding Summary}"/>
-                <TextBlock DockPanel.Dock="Left" Style="{StaticResource ClangCaptionStyle}" Margin="10,0,0,0" Text="● Unsaved"
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding ClassDisplay}" FontFamily="Consolas"/>
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding Summary}"/>
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="● Unsaved"
                            Visibility="{Binding IsDirty, Converter={StaticResource boolToVis}}"/>
-                <TextBlock DockPanel.Dock="Right" Style="{StaticResource ClangCaptionStyle}" Text="{Binding StatusMessage}"
-                           TextTrimming="CharacterEllipsis"/>
+                <TextBlock DockPanel.Dock="Right" Style="{StaticResource CradleStatusTextStyle}" Margin="0" Text="{Binding StatusMessage}"/>
             </DockPanel>
         </Border>
     </Grid>

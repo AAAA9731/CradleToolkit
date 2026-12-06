@@ -7,7 +7,7 @@
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="pack://application:,,,/CradleToolkit;component/Lang/ClangEditorTheme.xaml"/>
+                <ResourceDictionary Source="pack://application:,,,/CradleToolkit;component/Editors/CradleTheme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
             <!-- 列宽在表头和每一行里一致：显示 / 锁定 / key 各 34 px，计数 46 px。 -->
@@ -44,8 +44,8 @@
                 </Setter>
             </Style>
 
-            <Style x:Key="LayerErrorStyle" TargetType="TextBlock" BasedOn="{StaticResource ClangTextStyle}">
-                <Setter Property="Foreground" Value="#E5484D"/>
+            <Style x:Key="LayerErrorStyle" TargetType="TextBlock" BasedOn="{StaticResource CradleTextStyle}">
+                <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}"/>
                 <Setter Property="FontSize" Value="11"/>
                 <Setter Property="TextWrapping" Value="Wrap"/>
                 <Setter Property="Margin" Value="2,2,0,0"/>
@@ -56,7 +56,7 @@
                 </Style.Triggers>
             </Style>
 
-            <Style x:Key="ToolbarTextButtonStyle" TargetType="Button" BasedOn="{StaticResource ClangDialogButtonStyle}">
+            <Style x:Key="ToolbarTextButtonStyle" TargetType="Button" BasedOn="{StaticResource CradleDialogButtonStyle}">
                 <Setter Property="MinWidth" Value="0"/>
                 <Setter Property="Padding" Value="8,3"/>
                 <Setter Property="Margin" Value="0,0,4,0"/>
@@ -84,12 +84,14 @@
                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         <Grid Grid.Column="3" Background="Transparent" VerticalAlignment="Center"
                               MouseLeftButtonDown="OnNameMouseDown">
-                            <TextBlock Text="{Binding Name}" Style="{StaticResource ClangTextStyle}"
+                            <!-- 名字和数量不套 CradleTextStyle/CradleCaptionStyle：它们写死了文字色，
+                                 选中行（亮色主题是蓝底白字）上会变成深字。文字色跟着行走。 -->
+                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center"
                                        TextTrimming="CharacterEllipsis" ToolTip="Double-click to rename"/>
-                            <TextBox Visibility="Collapsed" Style="{StaticResource ClangTextBoxStyle}"
+                            <TextBox Visibility="Collapsed" Style="{StaticResource CradleTextBoxStyle}"
                                      KeyDown="OnNameEditKeyDown" LostFocus="OnNameEditLostFocus"/>
                         </Grid>
-                        <TextBlock Grid.Column="4" Text="{Binding ElementCount}" Style="{StaticResource ClangCaptionStyle}"
+                        <TextBlock Grid.Column="4" Text="{Binding ElementCount}" FontSize="11" Opacity="0.7"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip="Elements in this layer"/>
                     </Grid>
                     <TextBlock Text="{Binding Error}" Style="{StaticResource LayerErrorStyle}"/>
@@ -113,11 +115,11 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="46"/>
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" Text="Show" Style="{StaticResource ClangCaptionStyle}" HorizontalAlignment="Center"/>
-            <TextBlock Grid.Column="1" Text="Lock" Style="{StaticResource ClangCaptionStyle}" HorizontalAlignment="Center"/>
-            <TextBlock Grid.Column="2" Text="Key" Style="{StaticResource ClangCaptionStyle}" HorizontalAlignment="Center"/>
-            <TextBlock Grid.Column="3" Text="Layer (top first)" Style="{StaticResource ClangCaptionStyle}"/>
-            <TextBlock Grid.Column="4" Text="Items" Style="{StaticResource ClangCaptionStyle}" HorizontalAlignment="Center"/>
+            <TextBlock Grid.Column="0" Text="Show" Style="{StaticResource CradleCaptionStyle}" HorizontalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Text="Lock" Style="{StaticResource CradleCaptionStyle}" HorizontalAlignment="Center"/>
+            <TextBlock Grid.Column="2" Text="Key" Style="{StaticResource CradleCaptionStyle}" HorizontalAlignment="Center"/>
+            <TextBlock Grid.Column="3" Text="Layer (top first)" Style="{StaticResource CradleCaptionStyle}"/>
+            <TextBlock Grid.Column="4" Text="Items" Style="{StaticResource CradleCaptionStyle}" HorizontalAlignment="Center"/>
         </Grid>
 
         <ListBox x:Name="LayerList" Grid.Row="1" Style="{StaticResource LayerListStyle}"

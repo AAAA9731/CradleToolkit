@@ -65,6 +65,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 };
                 menu.Items.Add(item);
             }
+            CradleTheme.Apply(menu);
             menu.IsOpen = true;
         }
 
@@ -244,6 +245,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 };
                 menu.Items.Add(item);
             }
+            CradleTheme.Apply(menu);
             menu.IsOpen = true;
         }
 

@@ -450,7 +450,6 @@ public partial class MapEditorControl : UserControl
     {
         var item = new MenuItem { Header = header };
         item.SubmenuOpened += (_, _) => SyncControls();
-        item.Style = (Style)FindResource("MapMenuItem");
         return item;
     }
 
@@ -462,7 +461,6 @@ public partial class MapEditorControl : UserControl
             Header = header,
             InputGestureText = gesture,
             IsCheckable = isChecked != null,
-            Style = (Style)FindResource("MapMenuItem"),
         };
         item.Click += (_, _) =>
         {
@@ -609,9 +607,8 @@ public partial class MapEditorControl : UserControl
 
     private void UpdateHeader()
     {
-        FileNameText.Text = _filePath == null ? "No map loaded" : Path.GetFileName(_filePath);
-        FilePathText.Text = _filePath ?? "";
-        StatusText.Text = _session != null && _session.IsDirty ? "Unsaved changes" : "";
+        FilePathText.Text = _filePath ?? "No map loaded";
+        StatusText.Text = _session != null && _session.IsDirty ? "● Unsaved" : "";
     }
 
     private void UpdateZoomText() => ZoomText.Text = Math.Round(CanvasView.Zoom * 100) + "%";

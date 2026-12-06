@@ -4,6 +4,7 @@
              xmlns:nodify="https://miroiu.github.io/nodify"
              xmlns:local="clr-namespace:CradleToolkit.Map.Connections"
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
+             xmlns:editors="clr-namespace:CradleToolkit.Editors"
              x:Name="Root"
              Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}"
              Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
@@ -11,14 +12,13 @@
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="pack://application:,,,/CradleToolkit;component/Lang/ClangEditorTheme.xaml"/>
+                <ResourceDictionary Source="pack://application:,,,/CradleToolkit;component/Editors/CradleTheme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
             <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
             <SolidColorBrush x:Key="CmapcErrorBrush" Color="#E5534B"/>
             <SolidColorBrush x:Key="CmapcAccentBrush" Color="#4FA3E0"/>
             <SolidColorBrush x:Key="CmapcWarnBrush" Color="#D9A43A"/>
-            <SolidColorBrush x:Key="CmapcBannerBrush" Color="#33D9A43A"/>
 
             <!-- 接口的圆点。Nodify 用名为 PART_Connector 的元素算 Anchor，所以圆点必须是它。 -->
             <ControlTemplate x:Key="CmapcConnectorTemplate" TargetType="nodify:Connector">
@@ -144,23 +144,55 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 工具栏 -->
-        <DockPanel Grid.Row="0" LastChildFill="False" Margin="4">
-            <Button Content="Undo" Style="{StaticResource ClangToolbarButtonStyle}" Click="Undo_Click" ToolTip="Ctrl+Z"/>
-            <Button Content="Redo" Style="{StaticResource ClangToolbarButtonStyle}" Click="Redo_Click" ToolTip="Ctrl+Y"/>
-            <Button Content="Auto arrange" Style="{StaticResource ClangToolbarButtonStyle}" Click="AutoArrange_Click"/>
-            <Button Content="Fit to view" Style="{StaticResource ClangToolbarButtonStyle}" Click="Fit_Click" ToolTip="Ctrl+0"/>
-            <Button Content="Reload maps" Style="{StaticResource ClangToolbarButtonStyle}" Click="Reload_Click"/>
-            <Button Content="Save" Style="{StaticResource ClangToolbarButtonStyle}" Click="Save_Click"/>
-            <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" VerticalAlignment="Center" Margin="8,0,4,0" FontSize="11" Opacity="0.8"
-                       Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
-        </DockPanel>
+        <!-- 工具条 -->
+        <Border Grid.Row="0" Style="{StaticResource CradleToolbarStyle}">
+            <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Undo_Click" ToolTip="Undo (Ctrl+Z)">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Undo}"/>
+                        <TextBlock Text="Undo"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Redo_Click" ToolTip="Redo (Ctrl+Y)">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Redo}"/>
+                        <TextBlock Text="Redo"/>
+                    </StackPanel>
+                </Button>
+                <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="AutoArrange_Click" ToolTip="Lay out every map node again">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Arrange}"/>
+                        <TextBlock Text="Auto arrange"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Fit_Click" ToolTip="Fit to view (Ctrl+0)">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.FitView}"/>
+                        <TextBlock Text="Fit to view"/>
+                    </StackPanel>
+                </Button>
+                <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Reload_Click" ToolTip="Read the .cmap files again (labels, exits and landing points)">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Refresh}"/>
+                        <TextBlock Text="Reload maps"/>
+                    </StackPanel>
+                </Button>
+                <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Save_Click" ToolTip="Save (Ctrl+S)">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Save}"/>
+                        <TextBlock Text="Save"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
 
         <!-- 横幅：项目里有多份 .cmapc，或者这份文件读不了。 -->
-        <Border Grid.Row="1" Background="{StaticResource CmapcBannerBrush}" Padding="8,4"
+        <Border Grid.Row="1" Style="{StaticResource CradleInfoBarStyle}"
                 Visibility="{Binding HasBanner, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock Text="{Binding BannerText}" TextWrapping="Wrap" FontSize="11.5"
-                       Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
+            <TextBlock Text="{Binding BannerText}" TextWrapping="Wrap"/>
         </Border>
 
         <!-- 连接图：每张 .cmap 一个节点；拖动接口的圆点拉线，连线上有红色的是规则不通过的。 -->
@@ -197,24 +229,22 @@
             </nodify:NodifyEditor.ContextMenu>
         </nodify:NodifyEditor>
 
-        <GridSplitter Grid.Row="3" HorizontalAlignment="Stretch" Height="5"/>
+        <GridSplitter Grid.Row="3" HorizontalAlignment="Stretch" Height="4"/>
 
         <!-- 诊断：双击一行选中对应的连线。 -->
         <DockPanel Grid.Row="4" LastChildFill="True">
-            <TextBlock DockPanel.Dock="Top" Text="Diagnostics" FontSize="11.5" FontWeight="SemiBold" Margin="8,4,0,2"
-                       Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
-            <ListBox ItemsSource="{Binding Diagnostics}" MouseDoubleClick="Diagnostics_MouseDoubleClick"
-                     Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}"
-                     BorderThickness="0" FontSize="11.5">
+            <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
+                <TextBlock Text="Diagnostics" Style="{StaticResource CradlePanelTitleStyle}"/>
+            </Border>
+            <ListBox ItemsSource="{Binding Diagnostics}" MouseDoubleClick="Diagnostics_MouseDoubleClick" BorderThickness="0">
                 <ListBox.ItemTemplate>
                     <DataTemplate DataType="{x:Type local:CmapcDiagnosticItem}">
-                        <TextBlock Text="{Binding Message, StringFormat='{}{0}'}" TextWrapping="Wrap" Margin="4,1"
-                                   Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}">
+                        <TextBlock Text="{Binding Message, StringFormat='{}{0}'}" TextWrapping="Wrap">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding Severity}" Value="Error">
-                                            <Setter Property="Foreground" Value="{StaticResource CmapcErrorBrush}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -225,7 +255,14 @@
             </ListBox>
         </DockPanel>
 
-        <TextBlock Grid.Row="5" FontSize="10.5" Opacity="0.7" Margin="8,2,8,4" Text="{Binding ErrorCount, StringFormat='{}{0} error(s). Right-drag: menu. Middle-drag: pan. Ctrl+wheel: zoom. Del: delete link. Ctrl+0: fit.'}"
-                   Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
+        <!-- 状态栏：上一步的结果、错误数，右边是操作提示。 -->
+        <Border Grid.Row="5" Style="{StaticResource CradleStatusBarStyle}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding ErrorCount, StringFormat='{}{0} error(s)'}"/>
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding Status}" MaxWidth="520"/>
+                <TextBlock Style="{StaticResource CradleStatusTextStyle}" Margin="0" TextAlignment="Right"
+                           Text="Right-drag: menu. Middle-drag: pan. Ctrl+wheel: zoom. Del: delete link. Ctrl+0: fit."/>
+            </DockPanel>
+        </Border>
     </Grid>
 </UserControl>

@@ -10,62 +10,13 @@
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="pack://application:,,,/CradleToolkit;component/Lang/ClangEditorTheme.xaml"/>
+                <ResourceDictionary Source="pack://application:,,,/CradleToolkit;component/Editors/CradleTheme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
             <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
-            <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource ClangTextStyle}">
-                <Setter Property="FontWeight" Value="SemiBold"/>
-                <Setter Property="Margin" Value="2,22,0,8"/>
-            </Style>
-
-            <Style x:Key="Card" TargetType="Border" BasedOn="{StaticResource ClangCardStyle}">
-                <Setter Property="Padding" Value="18,16,18,4"/>
-            </Style>
-
-            <!-- 一个字段：标签、输入、下面的提示，字段之间留同样的距离。 -->
-            <Style x:Key="Field" TargetType="StackPanel">
-                <Setter Property="Margin" Value="0,0,0,14"/>
-            </Style>
-
-            <Style x:Key="Box" TargetType="TextBox" BasedOn="{StaticResource ClangTextBoxStyle}">
-                <Setter Property="MinHeight" Value="26"/>
-            </Style>
-
-            <Style x:Key="IdBox" TargetType="TextBox" BasedOn="{StaticResource ClangKeyTextBoxStyle}">
-                <Setter Property="MinHeight" Value="26"/>
-            </Style>
-
-            <Style x:Key="Combo" TargetType="ComboBox" BasedOn="{StaticResource ClangComboBoxStyle}">
-                <Setter Property="MinHeight" Value="26"/>
-            </Style>
-
-            <!-- 字段下面的灰字；没内容时收起，不占位置。 -->
-            <Style x:Key="Note" TargetType="TextBlock" BasedOn="{StaticResource ClangCaptionStyle}">
-                <Setter Property="TextWrapping" Value="Wrap"/>
-                <Setter Property="Margin" Value="1,5,0,0"/>
-                <Style.Triggers>
-                    <Trigger Property="Text" Value="">
-                        <Setter Property="Visibility" Value="Collapsed"/>
-                    </Trigger>
-                </Style.Triggers>
-            </Style>
-
-            <Style x:Key="Error" TargetType="TextBlock" BasedOn="{StaticResource ClangTextStyle}">
-                <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}"/>
-                <Setter Property="FontSize" Value="11"/>
-                <Setter Property="TextWrapping" Value="Wrap"/>
-                <Setter Property="Margin" Value="1,5,0,0"/>
-                <Style.Triggers>
-                    <Trigger Property="Text" Value="">
-                        <Setter Property="Visibility" Value="Collapsed"/>
-                    </Trigger>
-                </Style.Triggers>
-            </Style>
-
             <!-- 自定义属性表：名字或值填错时标红；编辑中的框同样描红边。 -->
-            <Style x:Key="PropNameText" TargetType="TextBlock" BasedOn="{StaticResource ClangTextStyle}">
+            <Style x:Key="PropNameText" TargetType="TextBlock" BasedOn="{StaticResource CradleTextStyle}">
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding NeedsName}" Value="True">
                         <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}"/>
@@ -73,7 +24,7 @@
                 </Style.Triggers>
             </Style>
 
-            <Style x:Key="PropNameEdit" TargetType="TextBox" BasedOn="{StaticResource ClangTextBoxStyle}">
+            <Style x:Key="PropNameEdit" TargetType="TextBox" BasedOn="{StaticResource CradleTextBoxStyle}">
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding NeedsName}" Value="True">
                         <Setter Property="BorderBrush" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorBorderBrushKey}}"/>
@@ -81,7 +32,7 @@
                 </Style.Triggers>
             </Style>
 
-            <Style x:Key="PropValueText" TargetType="TextBlock" BasedOn="{StaticResource ClangTextStyle}">
+            <Style x:Key="PropValueText" TargetType="TextBlock" BasedOn="{StaticResource CradleTextStyle}">
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding NeedsValue}" Value="True">
                         <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}"/>
@@ -89,7 +40,7 @@
                 </Style.Triggers>
             </Style>
 
-            <Style x:Key="PropValueEdit" TargetType="TextBox" BasedOn="{StaticResource ClangTextBoxStyle}">
+            <Style x:Key="PropValueEdit" TargetType="TextBox" BasedOn="{StaticResource CradleTextBoxStyle}">
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding NeedsValue}" Value="True">
                         <Setter Property="BorderBrush" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorBorderBrushKey}}"/>
@@ -106,7 +57,7 @@
             <Border Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVis}}" Margin="0,0,0,14" Padding="12,9"
                     CornerRadius="6" BorderThickness="1"
                     BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorBorderBrushKey}}">
-                <TextBlock TextWrapping="Wrap" Style="{StaticResource ClangTextStyle}"
+                <TextBlock TextWrapping="Wrap" Style="{StaticResource CradleTextStyle}"
                            Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}">
                     <Run Text="This file couldn't be read, so it's shown read-only:"/>
                     <Run Text="{Binding StatusMessage, Mode=OneWay}"/>
@@ -114,7 +65,7 @@
             </Border>
 
             <!-- 预览 -->
-            <Border Style="{StaticResource ClangCardStyle}" Padding="18,16">
+            <Border Style="{StaticResource CradleCardStyle}" Padding="18,16">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -129,7 +80,7 @@
                                    Visibility="{Binding HasIconThumbnail, Converter={StaticResource BoolToVis}}"/>
                             <TextBlock Text="Magic" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock.Style>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource ClangCaptionStyle}">
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CradleCaptionStyle}">
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding HasIconThumbnail}" Value="True">
                                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -141,10 +92,10 @@
                         </Grid>
                     </Border>
                     <StackPanel Grid.Column="1">
-                        <TextBlock Text="{Binding PreviewTitle}" Style="{StaticResource ClangTextStyle}" FontSize="17" FontWeight="SemiBold"
+                        <TextBlock Text="{Binding PreviewTitle}" Style="{StaticResource CradleTextStyle}" FontSize="17" FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Text="{Binding PreviewDetails}" Style="{StaticResource ClangCaptionStyle}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Text="{Binding PreviewDescription}" Style="{StaticResource ClangTextStyle}" TextWrapping="Wrap" Margin="0,10,0,0"
+                        <TextBlock Text="{Binding PreviewDetails}" Style="{StaticResource CradleCaptionStyle}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding PreviewDescription}" Style="{StaticResource CradleTextStyle}" TextWrapping="Wrap" Margin="0,10,0,0"
                                    Visibility="{Binding HasPreviewDescription, Converter={StaticResource BoolToVis}}"/>
                     </StackPanel>
                 </Grid>
@@ -153,16 +104,16 @@
             <StackPanel IsEnabled="{Binding IsEditable}">
 
                 <!-- 基本信息 -->
-                <TextBlock Text="Basics" Style="{StaticResource SectionTitle}"/>
-                <Border Style="{StaticResource Card}">
+                <TextBlock Text="Basics" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
-                        <StackPanel Style="{StaticResource Field}">
-                            <TextBlock Text="Id" Style="{StaticResource ClangFieldLabelStyle}"/>
-                            <TextBox Style="{StaticResource IdBox}" Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}"/>
-                            <TextBlock Text="{Binding IdError}" Style="{StaticResource Error}"/>
+                        <StackPanel Style="{StaticResource CradleFieldStyle}">
+                            <TextBlock Text="Id" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBox Style="{StaticResource CradleFormKeyTextBoxStyle}" Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="{Binding IdError}" Style="{StaticResource CradleErrorTextStyle}"/>
                             <TextBlock Text="Keep it stable once players have saves: saves refer to this id.">
                                 <TextBlock.Style>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Note}">
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CradleNoteStyle}">
                                         <Setter Property="Visibility" Value="Collapsed"/>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IdError}" Value="">
@@ -174,13 +125,13 @@
                             </TextBlock>
                         </StackPanel>
 
-                        <StackPanel Style="{StaticResource Field}">
-                            <TextBlock Text="Name" Style="{StaticResource ClangFieldLabelStyle}"/>
-                            <TextBox Style="{StaticResource Box}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
-                            <TextBlock Text="{Binding NameResolved}" Style="{StaticResource Note}"/>
+                        <StackPanel Style="{StaticResource CradleFieldStyle}">
+                            <TextBlock Text="Name" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="{Binding NameResolved}" Style="{StaticResource CradleNoteStyle}"/>
                             <TextBlock Text="Shown in the magic menu. Type the text, or &amp;&amp;key to use a key from a .clang file. Empty shows the id.">
                                 <TextBlock.Style>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Note}">
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CradleNoteStyle}">
                                         <Setter Property="Visibility" Value="Collapsed"/>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding NameResolved}" Value="">
@@ -192,14 +143,14 @@
                             </TextBlock>
                         </StackPanel>
 
-                        <StackPanel Style="{StaticResource Field}">
-                            <TextBlock Text="Description" Style="{StaticResource ClangFieldLabelStyle}"/>
-                            <TextBox Style="{StaticResource Box}" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
+                        <StackPanel Style="{StaticResource CradleFieldStyle}">
+                            <TextBlock Text="Description" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
                                      AcceptsReturn="True" TextWrapping="Wrap" MinHeight="58" VerticalScrollBarVisibility="Auto"/>
-                            <TextBlock Text="{Binding DescriptionResolved}" Style="{StaticResource Note}"/>
+                            <TextBlock Text="{Binding DescriptionResolved}" Style="{StaticResource CradleNoteStyle}"/>
                             <TextBlock Text="Shown in the magic menu under the name. Text or &amp;&amp;key.">
                                 <TextBlock.Style>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Note}">
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CradleNoteStyle}">
                                         <Setter Property="Visibility" Value="Collapsed"/>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding DescriptionResolved}" Value="">
@@ -211,134 +162,124 @@
                             </TextBlock>
                         </StackPanel>
 
-                        <StackPanel Style="{StaticResource Field}">
-                            <TextBlock Text="Icon" Style="{StaticResource ClangFieldLabelStyle}"/>
-                            <TextBox Style="{StaticResource Box}" Text="{Binding Icon, UpdateSourceTrigger=PropertyChanged}"/>
+                        <StackPanel Style="{StaticResource CradleFieldStyle}">
+                            <TextBlock Text="Icon" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding Icon, UpdateSourceTrigger=PropertyChanged}"/>
                             <StackPanel Orientation="Horizontal" Margin="1,6,0,0" Visibility="{Binding HasIconThumbnail, Converter={StaticResource BoolToVis}}">
                                 <Border Width="30" Height="30" CornerRadius="4" BorderThickness="1"
                                         BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}">
                                     <Image Source="{Binding IconThumbnail}" Stretch="Uniform" Margin="3" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
                                 </Border>
-                                <TextBlock Text="{Binding IconResolved}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                <TextBlock Text="{Binding IconResolved}" Style="{StaticResource CradleNoteStyle}" VerticalAlignment="Center" Margin="8,0,0,0"/>
                             </StackPanel>
-                            <TextBlock Text="{Binding IconError}" Style="{StaticResource Error}"/>
-                            <TextBlock Style="{StaticResource Note}"
+                            <TextBlock Text="{Binding IconError}" Style="{StaticResource CradleErrorTextStyle}"/>
+                            <TextBlock Style="{StaticResource CradleNoteStyle}"
                                        Text="The id of a Res image (like Icons.Fireball, the same id CUI's Image uses; add pictures with a .cres file). Used in the magic menu, the magic wheel and on the HUD while casting. Leave empty to use Energy Ball's icon."/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
 
                 <!-- 施法 -->
-                <TextBlock Text="Casting" Style="{StaticResource SectionTitle}"/>
-                <Border Style="{StaticResource Card}">
+                <TextBlock Text="Casting" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
-                        <StackPanel Style="{StaticResource Field}">
-                            <TextBlock Text="MP cost" Style="{StaticResource ClangFieldLabelStyle}"/>
-                            <TextBox Style="{StaticResource Box}" Text="{Binding MpCost, UpdateSourceTrigger=PropertyChanged}"/>
-                            <TextBlock Text="{Binding MpCostError}" Style="{StaticResource Error}"/>
-                            <TextBlock Style="{StaticResource Note}" Text="MP the player spends to cast it."/>
+                        <StackPanel Style="{StaticResource CradleFieldStyle}">
+                            <TextBlock Text="MP cost" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding MpCost, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="{Binding MpCostError}" Style="{StaticResource CradleErrorTextStyle}"/>
+                            <TextBlock Style="{StaticResource CradleNoteStyle}" Text="MP the player spends to cast it."/>
                         </StackPanel>
 
-                        <StackPanel Style="{StaticResource Field}">
-                            <TextBlock Text="Chant time (frames)" Style="{StaticResource ClangFieldLabelStyle}"/>
-                            <TextBox Style="{StaticResource Box}" Text="{Binding CastTime, UpdateSourceTrigger=PropertyChanged}"/>
-                            <TextBlock Text="{Binding CastTimeError}" Style="{StaticResource Error}"/>
-                            <TextBlock Text="{Binding CastTimeHint}" Style="{StaticResource Note}"/>
-                            <TextBlock Style="{StaticResource Note}"
+                        <StackPanel Style="{StaticResource CradleFieldStyle}">
+                            <TextBlock Text="Chant time (frames)" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding CastTime, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="{Binding CastTimeError}" Style="{StaticResource CradleErrorTextStyle}"/>
+                            <TextBlock Text="{Binding CastTimeHint}" Style="{StaticResource CradleNoteStyle}"/>
+                            <TextBlock Style="{StaticResource CradleNoteStyle}"
                                        Text="Frames of chanting before it fires; 60 frames ≈ 1 second, and the game counts whole frames."/>
                         </StackPanel>
 
-                        <StackPanel Style="{StaticResource Field}">
-                            <TextBlock Text="Wind-up (frames)" Style="{StaticResource ClangFieldLabelStyle}"/>
-                            <TextBox Style="{StaticResource Box}" Text="{Binding PrepareTime, UpdateSourceTrigger=PropertyChanged}"/>
-                            <TextBlock Text="{Binding PrepareTimeError}" Style="{StaticResource Error}"/>
-                            <TextBlock Style="{StaticResource Note}" Text="Frames between starting the cast and the chant starting to fill."/>
+                        <StackPanel Style="{StaticResource CradleFieldStyle}">
+                            <TextBlock Text="Wind-up (frames)" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding PrepareTime, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="{Binding PrepareTimeError}" Style="{StaticResource CradleErrorTextStyle}"/>
+                            <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Frames between starting the cast and the chant starting to fill."/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
 
                 <!-- 魔力 -->
-                <TextBlock Text="Mana" Style="{StaticResource SectionTitle}"/>
-                <Border Style="{StaticResource Card}">
+                <TextBlock Text="Mana" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
-                        <StackPanel Style="{StaticResource Field}">
-                            <TextBlock Text="Mana dropped" Style="{StaticResource ClangFieldLabelStyle}"/>
-                            <TextBox Style="{StaticResource Box}" Text="{Binding MpCrystalizeRatio, UpdateSourceTrigger=PropertyChanged}"/>
-                            <TextBlock Text="{Binding MpCrystalizeRatioError}" Style="{StaticResource Error}"/>
-                            <TextBlock Style="{StaticResource Note}"
+                        <StackPanel Style="{StaticResource CradleFieldStyle}">
+                            <TextBlock Text="Mana dropped" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding MpCrystalizeRatio, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="{Binding MpCrystalizeRatioError}" Style="{StaticResource CradleErrorTextStyle}"/>
+                            <TextBlock Style="{StaticResource CradleNoteStyle}"
                                        Text="Share of the spent MP that scatters as mana while enemies are after the player. Out of combat all of it scatters; in puzzle rooms none does."/>
                         </StackPanel>
 
-                        <StackPanel Style="{StaticResource Field}">
-                            <TextBlock Text="Recollectable share" Style="{StaticResource ClangFieldLabelStyle}"/>
-                            <TextBox Style="{StaticResource Box}" Text="{Binding NeutralCrystalizeRatio, UpdateSourceTrigger=PropertyChanged}"/>
-                            <TextBlock Text="{Binding NeutralCrystalizeRatioError}" Style="{StaticResource Error}"/>
-                            <TextBlock Style="{StaticResource Note}"
+                        <StackPanel Style="{StaticResource CradleFieldStyle}">
+                            <TextBlock Text="Recollectable share" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding NeutralCrystalizeRatio, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="{Binding NeutralCrystalizeRatioError}" Style="{StaticResource CradleErrorTextStyle}"/>
+                            <TextBlock Style="{StaticResource CradleNoteStyle}"
                                        Text="Share of that mana the player can absorb back; enemies can absorb all of it."/>
                         </StackPanel>
 
-                        <StackPanel Style="{StaticResource Field}">
-                            <TextBlock Text="Absorb lock (frames)" Style="{StaticResource ClangFieldLabelStyle}"/>
-                            <TextBox Style="{StaticResource Box}" Text="{Binding ManaDrainLock, UpdateSourceTrigger=PropertyChanged}"/>
-                            <TextBlock Text="{Binding ManaDrainLockError}" Style="{StaticResource Error}"/>
-                            <TextBlock Style="{StaticResource Note}"
+                        <StackPanel Style="{StaticResource CradleFieldStyle}">
+                            <TextBlock Text="Absorb lock (frames)" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding ManaDrainLock, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="{Binding ManaDrainLockError}" Style="{StaticResource CradleErrorTextStyle}"/>
+                            <TextBlock Style="{StaticResource CradleNoteStyle}"
                                        Text="Frames after casting during which the player can't absorb mana (at most 60 while no enemy is after the player)."/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
 
                 <!-- 战斗 -->
-                <TextBlock Text="Combat" Style="{StaticResource SectionTitle}"/>
-                <Border Style="{StaticResource Card}">
+                <TextBlock Text="Combat" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
-                        <StackPanel Style="{StaticResource Field}">
-                            <TextBlock Text="Projectile power" Style="{StaticResource ClangFieldLabelStyle}"/>
-                            <TextBox Style="{StaticResource Box}" Text="{Binding ProjectilePower, UpdateSourceTrigger=PropertyChanged}"/>
-                            <TextBlock Text="{Binding ProjectilePowerError}" Style="{StaticResource Error}"/>
-                            <TextBlock Style="{StaticResource Note}"
+                        <StackPanel Style="{StaticResource CradleFieldStyle}">
+                            <TextBlock Text="Projectile power" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding ProjectilePower, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="{Binding ProjectilePowerError}" Style="{StaticResource CradleErrorTextStyle}"/>
+                            <TextBlock Style="{StaticResource CradleNoteStyle}"
                                        Text="When it meets another projectile, the higher power breaks the lower one; equal powers break both."/>
                         </StackPanel>
 
-                        <StackPanel Style="{StaticResource Field}">
-                            <TextBlock Text="Shotgun ratio" Style="{StaticResource ClangFieldLabelStyle}"/>
-                            <TextBox Style="{StaticResource Box}" Text="{Binding ShotgunRatio, UpdateSourceTrigger=PropertyChanged}"/>
-                            <TextBlock Text="{Binding ShotgunRatioError}" Style="{StaticResource Error}"/>
-                            <TextBlock Style="{StaticResource Note}"
+                        <StackPanel Style="{StaticResource CradleFieldStyle}">
+                            <TextBlock Text="Shotgun ratio" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding ShotgunRatio, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="{Binding ShotgunRatioError}" Style="{StaticResource CradleErrorTextStyle}"/>
+                            <TextBlock Style="{StaticResource CradleNoteStyle}"
                                        Text="The Shotgun skill (Z while chanting) fires the magic early; its damage is the magic's base hit damage times this."/>
                         </StackPanel>
 
-                        <StackPanel Style="{StaticResource Field}">
-                            <TextBlock Text="Super armor stagger (frames)" Style="{StaticResource ClangFieldLabelStyle}"/>
-                            <TextBox Style="{StaticResource Box}" Text="{Binding SuperArmorTiredTime, UpdateSourceTrigger=PropertyChanged}"/>
-                            <TextBlock Text="{Binding SuperArmorTiredTimeError}" Style="{StaticResource Error}"/>
-                            <TextBlock Style="{StaticResource Note}"
+                        <StackPanel Style="{StaticResource CradleFieldStyle}">
+                            <TextBlock Text="Super armor stagger (frames)" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding SuperArmorTiredTime, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="{Binding SuperArmorTiredTimeError}" Style="{StaticResource CradleErrorTextStyle}"/>
+                            <TextBlock Style="{StaticResource CradleNoteStyle}"
                                        Text="Frames an enemy in super armor is staggered by a hit (at least the enemy's own value; halved on big enemies). The Shotgun skill uses it too."/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
 
                 <!-- 自定义静态属性 -->
-                <TextBlock Text="Custom properties" Style="{StaticResource SectionTitle}"/>
-                <Border Style="{StaticResource Card}">
+                <TextBlock Text="Custom properties" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
-                        <DataGrid x:Name="PropertyGrid"
+                        <DataGrid x:Name="PropertyGrid" Style="{StaticResource CradleDataGridStyle}"
                                   ItemsSource="{Binding Properties}"
                                   AutoGenerateColumns="False"
                                   CanUserAddRows="False"
                                   CanUserDeleteRows="False"
                                   CanUserReorderColumns="False"
                                   CanUserResizeRows="False"
-                                  CanUserSortColumns="False"
-                                  HeadersVisibility="Column"
-                                  GridLinesVisibility="Horizontal"
-                                  HorizontalGridLinesBrush="{DynamicResource {x:Static platformui:EnvironmentColors.GridLineBrushKey}}"
-                                  Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}"
-                                  Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
-                                  BorderThickness="0" MinRowHeight="30" ColumnHeaderHeight="30"
-                                  ColumnHeaderStyle="{StaticResource ClangGridHeaderStyle}"
-                                  RowStyle="{StaticResource ClangGridRowStyle}"
-                                  CellStyle="{StaticResource ClangGridCellStyle}"
-                                  VirtualizingPanel.ScrollUnit="Pixel">
+                                  CanUserSortColumns="False">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Name" Width="*"
                                                     Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
@@ -349,7 +290,7 @@
                                 <DataGridTemplateColumn Header="Type" Width="110">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <ComboBox Style="{StaticResource Combo}" ItemsSource="{Binding TypeChoices}"
+                                            <ComboBox Style="{StaticResource CradleFormComboBoxStyle}" ItemsSource="{Binding TypeChoices}"
                                                       SelectedItem="{Binding Type, UpdateSourceTrigger=PropertyChanged}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -361,8 +302,8 @@
                                 <DataGridTemplateColumn Header="" Width="44">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Button Style="{StaticResource ClangIconButtonStyle}" Padding="6" Click="OnDelete" ToolTip="Delete this property">
-                                                <Path Data="M0,0 L8,8 M8,0 L0,8" Style="{StaticResource ClangSmallIconStyle}"/>
+                                            <Button Style="{StaticResource CradleIconButtonStyle}" Padding="6" Click="OnDelete" ToolTip="Delete this property">
+                                                <Path Data="M0,0 L8,8 M8,0 L0,8" Style="{StaticResource CradleSmallIconStyle}"/>
                                             </Button>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -371,25 +312,25 @@
                         </DataGrid>
 
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <Button Content="Add" MinWidth="72" Style="{StaticResource ClangDialogButtonStyle}" Click="OnAdd"/>
-                            <Button Content="Move up" MinWidth="86" Margin="6,0,0,0" Style="{StaticResource ClangDialogButtonStyle}" Click="OnMoveUp"/>
-                            <Button Content="Move down" MinWidth="94" Margin="6,0,0,0" Style="{StaticResource ClangDialogButtonStyle}" Click="OnMoveDown"/>
+                            <Button Content="Add" MinWidth="72" Style="{StaticResource CradleDialogButtonStyle}" Click="OnAdd"/>
+                            <Button Content="Move up" MinWidth="86" Margin="6,0,0,0" Style="{StaticResource CradleDialogButtonStyle}" Click="OnMoveUp"/>
+                            <Button Content="Move down" MinWidth="94" Margin="6,0,0,0" Style="{StaticResource CradleDialogButtonStyle}" Click="OnMoveDown"/>
                         </StackPanel>
 
-                        <TextBlock Text="{Binding CustomPropertiesError}" Style="{StaticResource Error}"/>
-                        <TextBlock Text="{Binding CustomPropertiesHint}" Style="{StaticResource Note}" Margin="1,10,0,8"/>
+                        <TextBlock Text="{Binding CustomPropertiesError}" Style="{StaticResource CradleErrorTextStyle}"/>
+                        <TextBlock Text="{Binding CustomPropertiesHint}" Style="{StaticResource CradleNoteStyle}" Margin="1,10,0,8"/>
                     </StackPanel>
                 </Border>
 
                 <!-- 代码 -->
-                <TextBlock Text="Code" Style="{StaticResource SectionTitle}"/>
-                <Border Style="{StaticResource Card}" Padding="18,14">
+                <TextBlock Text="Code" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <Border Style="{StaticResource CradleSectionCardStyle}" Padding="18,14">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
-                            <Button Content="Go to RunAsync" Style="{StaticResource ClangDialogButtonStyle}" Click="OnGoToRunAsyncClick"/>
-                            <TextBlock Margin="10,0,0,0" Style="{StaticResource ClangCaptionStyle}" Text="{Binding CodeFileName}" VerticalAlignment="Center"/>
+                            <Button Content="Go to RunAsync" Style="{StaticResource CradleDialogButtonStyle}" Click="OnGoToRunAsyncClick"/>
+                            <TextBlock Margin="10,0,0,0" Style="{StaticResource CradleCaptionStyle}" Text="{Binding CodeFileName}" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <TextBlock Text="{Binding CodeHint}" Style="{StaticResource Note}" Margin="1,8,0,0"/>
+                        <TextBlock Text="{Binding CodeHint}" Style="{StaticResource CradleNoteStyle}" Margin="1,8,0,0"/>
                     </StackPanel>
                 </Border>
             </StackPanel>

@@ -235,10 +235,14 @@ internal static class ExternalChangePrompt
             ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             ShowInTaskbar = false;
+            CradleTheme.Apply(this);
             SetResourceReference(BackgroundProperty, EnvironmentColors.ToolWindowBackgroundBrushKey);
 
-            var text = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, MaxWidth = 560, Margin = new Thickness(0, 0, 0, 16) };
-            text.SetResourceReference(TextBlock.ForegroundProperty, EnvironmentColors.ToolWindowTextBrushKey);
+            var text = new TextBlock
+            {
+                Text = message, TextWrapping = TextWrapping.Wrap, MaxWidth = 560, Margin = new Thickness(0, 0, 0, 16),
+                Style = CradleTheme.Style("CradleTextStyle"),
+            };
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             buttons.Children.Add(CreateButton("_Yes", Answer.Yes, isDefault: true));
@@ -248,7 +252,7 @@ internal static class ExternalChangePrompt
             if (offerAll)
                 buttons.Children.Add(CreateButton("N_o to All", Answer.NoToAll));
 
-            var root = new StackPanel { Margin = new Thickness(16) };
+            var root = new StackPanel { Margin = new Thickness(20, 16, 20, 16) };
             root.Children.Add(text);
             root.Children.Add(buttons);
             Content = root;
@@ -259,8 +263,14 @@ internal static class ExternalChangePrompt
 
         private Button CreateButton(string label, Answer answer, bool isDefault = false, bool isCancel = false)
         {
-            var button = new Button { Content = label, MinWidth = 86, Margin = new Thickness(8, 0, 0, 0), IsDefault = isDefault, IsCancel = isCancel };
-            button.SetResourceReference(StyleProperty, VsResourceKeys.ThemedDialogButtonStyleKey);
+            // 和其它对话框一样用 CradleDialogButtonStyle。它的 ContentPresenter 不认下划线，
+            // 所以文字放进 AccessText，"_Yes" 照样是 Alt+Y。
+            var button = new Button
+            {
+                Content = new AccessText { Text = label },
+                Margin = new Thickness(8, 0, 0, 0), IsDefault = isDefault, IsCancel = isCancel,
+                Style = CradleTheme.Style("CradleDialogButtonStyle"),
+            };
             button.Click += (_, _) =>
             {
                 Result = answer;

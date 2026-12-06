@@ -4,15 +4,15 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
-             xmlns:icons="clr-namespace:CradleToolkit.Cui.CuiVisualEditor.Controls"
+             xmlns:icons="clr-namespace:CradleToolkit.Editors"
              mc:Ignorable="d" d:DesignHeight="450" d:DesignWidth="900"
              Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
              Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <!-- 工具栏按钮/输入框/对话框按钮那套共用外观，见 ClangEditorTheme.xaml。 -->
-                <ResourceDictionary Source="pack://application:,,,/CradleToolkit;component/Lang/ClangEditorTheme.xaml"/>
+                <!-- 工具栏按钮/输入框/对话框按钮那套共用外观，见 CradleTheme.xaml。 -->
+                <ResourceDictionary Source="pack://application:,,,/CradleToolkit;component/Editors/CradleTheme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
             <BooleanToVisibilityConverter x:Key="boolToVis"/>
@@ -101,20 +101,18 @@
         </Grid.RowDefinitions>
 
         <!-- ==================== 命令栏 ==================== -->
-        <Border Grid.Row="0" Padding="4,0"
-                BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}"
-                BorderThickness="0,0,0,1">
+        <Border Grid.Row="0" Style="{StaticResource CradleToolbarStyle}">
             <DockPanel LastChildFill="False">
                 <!-- 搜索框先声明：DockPanel 是按声明顺序分地方的，先占住右边这一块，窗口窄下来时
                      被挤掉的是最右边那几个按钮，而不是搜索框。 -->
                 <Grid DockPanel.Dock="Right" Width="210" Margin="6,5,4,5">
-                    <TextBox x:Name="SearchBox" Style="{StaticResource ClangTextBoxStyle}"
+                    <TextBox x:Name="SearchBox" Style="{StaticResource CradleTextBoxStyle}"
                              Padding="26,4,22,4" TextChanged="SearchBox_TextChanged"/>
-                    <Path Style="{StaticResource ClangSmallIconStyle}" Data="{x:Static icons:CuiIconCatalog.Search}"
+                    <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static icons:CradleIcons.Search}"
                           HorizontalAlignment="Left" Margin="8,0,0,0" Opacity="0.6" IsHitTestVisible="False"/>
                     <TextBlock Text="Search keys or text" Margin="27,0,0,0">
                         <TextBlock.Style>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource ClangWatermarkStyle}">
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource CradleWatermarkStyle}">
                                 <Setter Property="Visibility" Value="Collapsed"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
@@ -127,7 +125,7 @@
                     <Button HorizontalAlignment="Right" Margin="0,0,3,0"
                             Click="ClearSearch_Click" ToolTip="Clear search">
                         <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource ClangIconButtonStyle}">
+                            <Style TargetType="Button" BasedOn="{StaticResource CradleIconButtonStyle}">
                                 <Setter Property="Visibility" Value="Visible"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
@@ -136,52 +134,52 @@
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>
-                        <Path Style="{StaticResource ClangSmallIconStyle}" Data="{x:Static icons:CuiIconCatalog.Close}" Width="8" Height="8" Opacity="0.7"/>
+                        <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static icons:CradleIcons.Close}" Width="8" Height="8" Opacity="0.7"/>
                     </Button>
                 </Grid>
 
-                <Button DockPanel.Dock="Left" Style="{StaticResource ClangToolbarButtonStyle}" Click="AddKey_Click"
+                <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="AddKey_Click"
                         ToolTip="Add a key: fill in the key, description and neutral value at once in the dialog">
                     <StackPanel Orientation="Horizontal">
-                        <Path Style="{StaticResource ClangIconStyle}" Data="{x:Static icons:CuiIconCatalog.Plus}"/>
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Plus}"/>
                         <TextBlock Text="Add Key"/>
                     </StackPanel>
                 </Button>
-                <Button DockPanel.Dock="Left" Style="{StaticResource ClangToolbarButtonStyle}" Click="RemoveKey_Click" ToolTip="Delete the selected keys (multi-select allowed)">
+                <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="RemoveKey_Click" ToolTip="Delete the selected keys (multi-select allowed)">
                     <StackPanel Orientation="Horizontal">
-                        <Path Style="{StaticResource ClangIconStyle}" Data="{x:Static icons:CuiIconCatalog.Trash}"/>
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Trash}"/>
                         <TextBlock Text="Delete Key"/>
                     </StackPanel>
                 </Button>
-                <Button DockPanel.Dock="Left" Style="{StaticResource ClangToolbarButtonStyle}" Click="EditRow_Click"
+                <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="EditRow_Click"
                         ToolTip="Edit all text of the selected row (description, neutral value and every enabled language) in one window">
                     <StackPanel Orientation="Horizontal">
-                        <Path Style="{StaticResource ClangIconStyle}" Data="{x:Static icons:CuiIconCatalog.Pencil}"/>
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Pencil}"/>
                         <TextBlock Text="Edit this row"/>
                     </StackPanel>
                 </Button>
 
-                <Rectangle DockPanel.Dock="Left" Style="{StaticResource ClangToolbarSeparatorStyle}"/>
+                <Rectangle DockPanel.Dock="Left" Style="{StaticResource CradleToolbarSeparatorStyle}"/>
 
-                <Button DockPanel.Dock="Left" Style="{StaticResource ClangToolbarButtonStyle}" Click="Save_Click"
+                <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="Save_Click"
                         ToolTip="Save and generate the C# class (code generation runs automatically on save)">
                     <StackPanel Orientation="Horizontal">
-                        <Path Style="{StaticResource ClangIconStyle}" Data="{x:Static icons:CuiIconCatalog.Save}"/>
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Save}"/>
                         <TextBlock Text="Save"/>
                     </StackPanel>
                 </Button>
 
-                <Rectangle DockPanel.Dock="Left" Style="{StaticResource ClangToolbarSeparatorStyle}"/>
+                <Rectangle DockPanel.Dock="Left" Style="{StaticResource CradleToolbarSeparatorStyle}"/>
 
-                <Button DockPanel.Dock="Left" Style="{StaticResource ClangToolbarButtonStyle}" Click="ExportCsv_Click" ToolTip="Export the current grid as CSV (to send to translators)">
+                <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="ExportCsv_Click" ToolTip="Export the current grid as CSV (to send to translators)">
                     <StackPanel Orientation="Horizontal">
-                        <Path Style="{StaticResource ClangIconStyle}" Data="{x:Static icons:CuiIconCatalog.Export}"/>
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Export}"/>
                         <TextBlock Text="Export CSV"/>
                     </StackPanel>
                 </Button>
-                <Button DockPanel.Dock="Left" Style="{StaticResource ClangToolbarButtonStyle}" Click="ImportCsv_Click" ToolTip="Import/merge from CSV (overrides by key; a new language code automatically adds a column)">
+                <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="ImportCsv_Click" ToolTip="Import/merge from CSV (overrides by key; a new language code automatically adds a column)">
                     <StackPanel Orientation="Horizontal">
-                        <Path Style="{StaticResource ClangIconStyle}" Data="{x:Static icons:CuiIconCatalog.Import}"/>
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Import}"/>
                         <TextBlock Text="Import CSV"/>
                     </StackPanel>
                 </Button>
@@ -191,15 +189,13 @@
         <!-- ==================== 语言条 ==================== -->
         <!-- 每种语言一个 chip：点 chip 本体停用/启用（停用只是收起那一列、不参与生成，文案不丢），
              × 是移除，右上角小徽标是"这门语言还差几条没填"。 -->
-        <Border Grid.Row="1" Padding="8,5"
-                BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}"
-                BorderThickness="0,0,0,1">
+        <Border Grid.Row="1" Style="{StaticResource CradleToolbarStyle}">
             <DockPanel LastChildFill="True">
-                <TextBlock DockPanel.Dock="Left" Text="Language" Style="{StaticResource ClangCaptionStyle}" Margin="2,0,10,0"/>
-                <Button DockPanel.Dock="Right" Style="{StaticResource ClangToolbarButtonStyle}" Margin="4,0,0,0"
+                <TextBlock DockPanel.Dock="Left" Text="Language" Style="{StaticResource CradleToolbarLabelStyle}" VerticalAlignment="Center" Margin="6,0,10,0"/>
+                <Button DockPanel.Dock="Right" Style="{StaticResource CradleToolbarButtonStyle}" Margin="4,0,0,0"
                         Click="AddLanguage_Click" ToolTip="Pick from the languages shipped with the game, or type a third-party language pack code">
                     <StackPanel Orientation="Horizontal">
-                        <Path Style="{StaticResource ClangIconStyle}" Data="{x:Static icons:CuiIconCatalog.Plus}"/>
+                        <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Plus}"/>
                         <TextBlock Text="Add language"/>
                     </StackPanel>
                 </Button>
@@ -208,7 +204,7 @@
                 <TextBlock DockPanel.Dock="Left" Text="No languages yet -- click &quot;Add language&quot; on the right. With only a neutral value, every language in the game shows the same text."
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
                     <TextBlock.Style>
-                        <Style TargetType="TextBlock" BasedOn="{StaticResource ClangCaptionStyle}">
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource CradleCaptionStyle}">
                             <Setter Property="Visibility" Value="Collapsed"/>
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding Languages.Count}" Value="0">
@@ -233,7 +229,7 @@
                                         <ToggleButton Style="{StaticResource LanguageChipToggleStyle}" IsChecked="{Binding Enabled}"
                                                       ToolTip="Click to disable/enable this language: disabling only collapses its column and excludes it from code generation; text already filled in is not lost">
                                             <StackPanel Orientation="Horizontal">
-                                                <Path Style="{StaticResource ClangSmallIconStyle}" Data="{x:Static icons:CuiIconCatalog.Check}"
+                                                <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static icons:CradleIcons.Check}"
                                                       Width="8" Height="8" Margin="0,0,5,0" StrokeThickness="1.8"
                                                       Visibility="{Binding Enabled, Converter={StaticResource boolToVis}}"/>
                                                 <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
@@ -250,10 +246,10 @@
                                                 </Border>
                                             </StackPanel>
                                         </ToggleButton>
-                                        <Button Style="{StaticResource ClangIconButtonStyle}" Click="RemoveLanguage_Click" Tag="{Binding}"
+                                        <Button Style="{StaticResource CradleIconButtonStyle}" Click="RemoveLanguage_Click" Tag="{Binding}"
                                                 Margin="0,0,3,0" VerticalAlignment="Center"
                                                 ToolTip="Remove this language (text already filled in is kept; adding it back with the same code restores it)">
-                                            <Path Style="{StaticResource ClangSmallIconStyle}" Data="{x:Static icons:CuiIconCatalog.Close}" Width="8" Height="8"/>
+                                            <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static icons:CradleIcons.Close}" Width="8" Height="8"/>
                                         </Button>
                                     </StackPanel>
                                 </Border>
@@ -266,20 +262,11 @@
 
         <!-- ==================== 表格 ==================== -->
         <Grid Grid.Row="2">
-            <DataGrid x:Name="KeyGrid" ItemsSource="{Binding Rows}"
+            <DataGrid x:Name="KeyGrid" Style="{StaticResource CradleDataGridStyle}" ItemsSource="{Binding Rows}"
                       AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserResizeRows="False"
-                      HeadersVisibility="Column" SelectionUnit="FullRow" SelectionMode="Extended"
-                      Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}"
-                      Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
-                      BorderThickness="0" MinRowHeight="30" ColumnHeaderHeight="30"
+                      SelectionUnit="FullRow" SelectionMode="Extended"
                       GridLinesVisibility="All"
-                      HorizontalGridLinesBrush="{DynamicResource {x:Static platformui:EnvironmentColors.GridLineBrushKey}}"
-                      VerticalGridLinesBrush="{DynamicResource {x:Static platformui:EnvironmentColors.GridLineBrushKey}}"
-                      ColumnHeaderStyle="{StaticResource ClangGridHeaderStyle}"
-                      RowStyle="{StaticResource ClangGridRowStyle}"
-                      CellStyle="{StaticResource ClangGridCellStyle}"
-                      ClipboardCopyMode="IncludeHeader"
-                      VirtualizingPanel.ScrollUnit="Pixel">
+                      ClipboardCopyMode="IncludeHeader">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Key" Width="230"
                                         Binding="{Binding Key, UpdateSourceTrigger=PropertyChanged}"
@@ -309,26 +296,22 @@
                         </Style.Triggers>
                     </Style>
                 </StackPanel.Style>
-                <TextBlock Text="No keys yet" FontSize="14" HorizontalAlignment="Center" Opacity="0.7"
-                           Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
+                <TextBlock Text="No keys yet" Style="{StaticResource CradleEmptyTitleStyle}"/>
                 <TextBlock Text="Click &quot;Add Key&quot; in the top-left to add the first entry" HorizontalAlignment="Center" Margin="0,6,0,0"
-                           Style="{StaticResource ClangCaptionStyle}"/>
+                           Style="{StaticResource CradleCaptionStyle}"/>
             </StackPanel>
         </Grid>
 
         <!-- ==================== 状态栏 ==================== -->
-        <Border Grid.Row="3" Padding="10,4"
-                BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}"
-                BorderThickness="0,1,0,0">
+        <Border Grid.Row="3" Style="{StaticResource CradleStatusBarStyle}">
             <DockPanel LastChildFill="False">
-                <TextBlock DockPanel.Dock="Left" Style="{StaticResource ClangCaptionStyle}"
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}"
                            Text="{Binding RowCount, StringFormat='{}{0} keys'}"/>
-                <TextBlock DockPanel.Dock="Left" Style="{StaticResource ClangCaptionStyle}" Margin="10,0,0,0"
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}"
                            Text="{Binding EnabledLanguageCount, StringFormat='{}{0} languages enabled'}"/>
-                <TextBlock DockPanel.Dock="Left" Style="{StaticResource ClangCaptionStyle}" Margin="10,0,0,0" Text="● Unsaved"
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="● Unsaved"
                            Visibility="{Binding IsDirty, Converter={StaticResource boolToVis}}"/>
-                <TextBlock DockPanel.Dock="Right" Style="{StaticResource ClangCaptionStyle}" Text="{Binding StatusMessage}"
-                           TextTrimming="CharacterEllipsis"/>
+                <TextBlock DockPanel.Dock="Right" Style="{StaticResource CradleStatusTextStyle}" Margin="0" Text="{Binding StatusMessage}"/>
             </DockPanel>
         </Border>
     </Grid>

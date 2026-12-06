@@ -5,7 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
+using CradleToolkit.Editors;
 using Microsoft.VisualStudio.PlatformUI;
 
 namespace CradleToolkit.Map.Editor;
@@ -20,7 +20,7 @@ internal sealed class VanillaMapDialog : DialogWindow
     private readonly ListBox _list = new ListBox();
     private readonly TextBox _key = new TextBox();
     private readonly TextBlock _error = new TextBlock();
-    private readonly Button _ok = new Button { Content = "Open", IsDefault = true, MinWidth = 80 };
+    private readonly Button _ok = new Button { Content = "Open", IsDefault = true };
     private string _lastSuggestion = "";
 
     public VanillaMapDialog(IReadOnlyList<VanillaMaps.Entry> maps, string? documentPath)
@@ -34,42 +34,62 @@ internal sealed class VanillaMapDialog : DialogWindow
         Height = 560;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
-        Resources.MergedDictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri("pack://application:,,,/CradleToolkit;component/Lang/ClangEditorTheme.xaml"),
-        });
+        CradleTheme.Apply(this);
         SetResourceReference(BackgroundProperty, EnvironmentColors.ToolWindowBackgroundBrushKey);
         SetResourceReference(ForegroundProperty, EnvironmentColors.ToolWindowTextBrushKey);
 
-        var root = new DockPanel { Margin = new Thickness(12) };
+        // 和别的对话框一个样子：标题、灰字说明、内容、右下角按钮。
+        var root = new DockPanel { Margin = new Thickness(20, 16, 20, 16) };
 
+        var title = new TextBlock { Text = "New from vanilla map", Style = CradleTheme.Style("CradleDialogTitleStyle") };
+        DockPanel.SetDock(title, Dock.Top);
+        root.Children.Add(title);
         var note = new TextBlock
         {
             Text = "Pick a vanilla map. Its content replaces this document (one undo step).",
             TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 0, 0, 8),
+            Margin = new Thickness(0, 4, 0, 12),
+            Style = CradleTheme.Style("CradleCaptionStyle"),
         };
         DockPanel.SetDock(note, Dock.Top);
         root.Children.Add(note);
 
-        _search.Margin = new Thickness(0, 0, 0, 6);
+        // 搜索框：左边放大镜，空着时显示占位字（和 .clang 的搜索框一样）。
+        var searchBox = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+        _search.Style = CradleTheme.Style("CradleTextBoxStyle");
+        _search.Padding = new Thickness(26, 4, 6, 4);
         _search.ToolTip = "Filter by map key";
-        _search.TextChanged += (_, _) => Refilter();
-        DockPanel.SetDock(_search, Dock.Top);
-        root.Children.Add(_search);
+        searchBox.Children.Add(_search);
+        searchBox.Children.Add(new System.Windows.Shapes.Path
+        {
+            Style = CradleTheme.Style("CradleSmallIconStyle"),
+            Data = CradleIcons.Search,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(9, 0, 0, 0),
+            Opacity = 0.6,
+            IsHitTestVisible = false,
+        });
+        var watermark = new TextBlock { Text = "Search maps", Style = CradleTheme.Style("CradleWatermarkStyle"), Margin = new Thickness(27, 0, 0, 0) };
+        searchBox.Children.Add(watermark);
+        _search.TextChanged += (_, _) =>
+        {
+            watermark.Visibility = _search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            Refilter();
+        };
+        DockPanel.SetDock(searchBox, Dock.Top);
+        root.Children.Add(searchBox);
 
-        var bottom = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
-        bottom.Children.Add(new TextBlock { Text = "Map key for this document" });
-        _key.Margin = new Thickness(0, 4, 0, 0);
+        var bottom = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
+        bottom.Children.Add(new TextBlock { Text = "Map key for this document", Style = CradleTheme.Style("CradleFieldLabelStyle") });
+        _key.Style = CradleTheme.Style("CradleKeyTextBoxStyle");
         _key.TextChanged += (_, _) => Validate();
         bottom.Children.Add(_key);
-        _error.Foreground = Brushes.IndianRed;
-        _error.TextWrapping = TextWrapping.Wrap;
-        _error.Margin = new Thickness(0, 4, 0, 0);
+        _error.Style = CradleTheme.Style("CradleErrorTextStyle");
         bottom.Children.Add(_error);
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+        _ok.Style = CradleTheme.Style("CradleDialogButtonStyle");
         _ok.Click += (_, _) => { DialogResult = true; };
-        var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 80, Margin = new Thickness(8, 0, 0, 0) };
+        var cancel = new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(8, 0, 0, 0), Style = CradleTheme.Style("CradleDialogButtonStyle") };
         buttons.Children.Add(_ok);
         buttons.Children.Add(cancel);
         bottom.Children.Add(buttons);

@@ -29,8 +29,6 @@ public partial class CaiEditorControl : UserControl
     // 节点宽 200，两侧各 26 为插入区，中间为子节点区。
     const double EdgeZone = 26;
 
-    static readonly Brush ErrorBrush = new SolidColorBrush(Color.FromRgb(0xE5, 0x53, 0x4B));
-
     readonly CaiEditorViewModel viewModel = new CaiEditorViewModel();
     Point paletteDragStart;
     Point nodeDragStart;
@@ -643,11 +641,10 @@ public partial class CaiEditorControl : UserControl
 
     // ---------- 状态 ----------
 
-    /// <summary>在状态栏显示结果；错误用红色。</summary>
+    /// <summary>在状态栏显示结果；错误用 CradleStatusErrorStyle（VS 的验证错误色）。</summary>
     void Report(string text, bool isError)
     {
         viewModel.SetStatus(text);
-        if (isError) StatusBlock.Foreground = ErrorBrush;
-        else StatusBlock.ClearValue(TextBlock.ForegroundProperty);
+        StatusBlock.Style = (Style)FindResource(isError ? "CradleStatusErrorStyle" : "CradleStatusTextStyle");
     }
 }
