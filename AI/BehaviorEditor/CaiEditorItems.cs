@@ -384,8 +384,8 @@ public sealed class CaiPortRowViewModel : CaiNotifyObject
     }
 }
 
-/// <summary>行为属性表的一行。Default 按 TypeName 解析；解析不了的文本会留给校验报 CAI0403。</summary>
-public sealed class CaiAttributeRowViewModel : CaiNotifyObject
+/// <summary>行为参数表的一行。Default 按 TypeName 解析；解析不了的文本会留给校验报 CAI0403。</summary>
+public sealed class CaiParameterRowViewModel : CaiNotifyObject
 {
     public static readonly string[] TypeNames = { "string", "boolean", "integer", "number" };
 
@@ -395,7 +395,7 @@ public sealed class CaiAttributeRowViewModel : CaiNotifyObject
     string description;
     string? error;
 
-    public CaiAttributeRowViewModel(string key, string typeName, string defaultText, string description)
+    public CaiParameterRowViewModel(string key, string typeName, string defaultText, string description)
     {
         this.key = key;
         this.typeName = typeName;

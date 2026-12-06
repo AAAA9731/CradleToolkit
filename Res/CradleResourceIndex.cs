@@ -116,7 +116,7 @@ namespace CradleToolkit.Res
             foreach (string file in files)
             {
                 // bin/obj 里是生成产物，不是作者写的源文件。
-                if (!CuiProjectLocator.IsBuildOutput(file))
+                if (!CuiProjectLocator.IsBuildOutput(_rootDir, file))
                     yield return file;
             }
         }
@@ -154,7 +154,7 @@ namespace CradleToolkit.Res
 
         private void OnSourceFileChanged(object sender, FileSystemEventArgs e)
         {
-            if (CuiProjectLocator.IsBuildOutput(e.FullPath))
+            if (CuiProjectLocator.IsBuildOutput(_rootDir, e.FullPath))
             {
                 return;
             }

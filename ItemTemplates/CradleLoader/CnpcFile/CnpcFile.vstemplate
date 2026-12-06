@@ -2,7 +2,7 @@
 <VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
     <Name>NPC (.cnpc)</Name>
-    <Description>A custom NPC backed by a PXLS character from the mod's resources.</Description>
+    <Description>A custom NPC backed by a PXLS character from the mod's resources. Creates a placeholder resource class (Resources.cs) for its CharacterResource.</Description>
     <ProjectType>CSharp</ProjectType>
     <TemplateID>CradleToolkit.Item.Cnpc</TemplateID>
     <DefaultName>NewNpc.cnpc</DefaultName>
@@ -10,5 +10,6 @@
   </TemplateData>
   <TemplateContent>
     <ProjectItem TargetFileName="$fileinputname$.cnpc" ReplaceParameters="true">Template.cnpc</ProjectItem>
+    <ProjectItem TargetFileName="$fileinputname$Resources.cs" ReplaceParameters="true">Resources.cs</ProjectItem>
   </TemplateContent>
 </VSTemplate>

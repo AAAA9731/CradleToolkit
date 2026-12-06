@@ -11,7 +11,7 @@
   </PropertyGroup>
 
   <Target Name="CheckCradleLoaderDir" BeforeTargets="CoreCompile">
-    <Error Condition="!Exists('$(CradleLoaderDir)\Localization\LocalizedString.cs')"
+    <Error Condition="!Exists('$(CradleLoaderDir)\Localization\Authoring\LocalizedString.cs')"
            Text="Cannot find the CradleLoader sources: $(CradleLoaderDir)&#xA;Clone CradleLoader next to this repository (as a sibling ..\CradleLoader directory), or set the CradleLoaderDir MSBuild property in Directory.Build.props.user." />
   </Target>
 

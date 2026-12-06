@@ -65,6 +65,7 @@ internal static class CuiCodeBehindSync
         {
             string skeleton = CradleCuiGenerator.GenerateCodeBehindSkeleton(cuiPath, defaultNamespace);
             File.WriteAllText(codeBehindPath, skeleton, Encoding.UTF8);
+            ToolkitOutput.Info($"Created {Path.GetFileName(codeBehindPath)}.");
         }
 
         // 还没挂在 .cui 下面就挂上（AddFromFile 对已经在项目里的文件会重复加，先用 HasChildNamed 挡掉）。
@@ -100,6 +101,7 @@ internal static class CuiCodeBehindSync
 
         string updated = text.Substring(0, lastBrace) + stub + text.Substring(lastBrace);
         File.WriteAllText(codeBehindPath, updated, Encoding.UTF8);
+        ToolkitOutput.Info($"Added {handler.MethodName} to {Path.GetFileName(codeBehindPath)}.");
 
         return FindClassMethodLine(updated, className, handler.MethodName);
     }
@@ -182,7 +184,7 @@ internal static class CuiCodeBehindSync
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"CradleToolkit: failed to set DependentUpon: {ex}");
+            ToolkitOutput.Warning($"couldn't nest {codeBehindItem.Name} under {Path.GetFileName(cuiPath)}: {ex.Message}. Set its DependentUpon by hand.");
         }
     }
 }

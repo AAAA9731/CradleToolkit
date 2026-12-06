@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 namespace CradleToolkit.Lang
 {
     [ComVisible(true)]
-    [Guid("2B3C4D5E-6F7A-4B8C-9D0E-1F2A3B4C5D6E")]
+    [Guid("4399D066-D29B-4251-B59E-B751404CF6BD")]
     public sealed class ClangEditorPane : CradleDocumentPane
     {
         private readonly ClangEditorControl _control = new ClangEditorControl();

@@ -1,17 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  CharacterResource points to an accessible static PxlsCharacterHandle field:
-
-  [CLResourceFolder("NPC")]
-  public static class NpcResources
-  {
-      [CLResource("helper")]
-      public static CradleLoader.Res.Pxls.PxlsCharacterHandle Helper;
-  }
+  CharacterResource 指向同目录下 Resources.cs 里的占位字段（静态 PxlsCharacterHandle，
+  在 [CLResourceFolder] 类里、可访问）。新建时就能编译；要换成自己的角色，改 Resources.cs 里 [CLResource] 的路径，
+  或者把这里的值改成项目里别的 PxlsCharacterHandle 静态字段的全名（格式：命名空间.类.字段）。
 -->
 <CNpc Version="1"
       Id="$rootnamespace$.$safeitemname$"
-      CharacterResource="$rootnamespace$.NpcResources.Helper"
+      CharacterResource="$rootnamespace$.$safeitemname$Resources.Helper"
       InitialPose="stand"
       Width="0.5"
       Height="1"

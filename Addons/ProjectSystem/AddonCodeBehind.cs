@@ -80,6 +80,7 @@ internal static class AddonCodeBehind
         if (buffer == null && !File.Exists(codeBehindPath))
         {
             File.WriteAllText(codeBehindPath, Skeleton(namespaceName, className, callback, signature), new UTF8Encoding(true));
+            ToolkitOutput.Info("Created " + Path.GetFileName(codeBehindPath) + " with " + callback + ".");
         }
 
         string text = buffer != null ? ReadBuffer(buffer) : File.ReadAllText(codeBehindPath);
@@ -121,6 +122,7 @@ internal static class AddonCodeBehind
             }
 
             string updated = text.Substring(0, insertAt) + stub + text.Substring(insertAt);
+            ToolkitOutput.Info("Added " + callback + " to " + Path.GetFileName(codeBehindPath) + ".");
             line = FindMethodLine(updated, className, callback);
         }
 
@@ -297,7 +299,7 @@ internal static class AddonCodeBehind
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine("CradleToolkit: couldn't look up the open buffer of " + path + ": " + ex);
+            ToolkitOutput.Warning("couldn't look up the open editor buffer of " + Path.GetFileName(path) + ", so the file on disk is used: " + ex.Message);
         }
 
         return null;
@@ -346,7 +348,7 @@ internal static class AddonCodeBehind
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine("CradleToolkit: couldn't nest " + codeBehindPath + " under " + definitionPath + ": " + ex);
+            ToolkitOutput.Warning("couldn't nest " + Path.GetFileName(codeBehindPath) + " under " + Path.GetFileName(definitionPath) + ": " + ex.Message);
         }
     }
 

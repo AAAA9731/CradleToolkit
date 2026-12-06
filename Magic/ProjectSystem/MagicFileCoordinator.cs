@@ -49,7 +49,7 @@ internal static class MagicFileCoordinator
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine("CradleToolkit: failed to prepare " + codeBehindPath + ": " + ex);
+            ToolkitOutput.Error("couldn't set up " + Path.GetFileName(codeBehindPath) + ": " + ex.Message);
         }
 
         Nest(definitionItem, codeBehindPath, generated: false);
@@ -116,10 +116,11 @@ internal static class MagicFileCoordinator
         try
         {
             File.WriteAllText(path, document.ToXml(), new UTF8Encoding(false));
+            ToolkitOutput.Info("Set the Id of " + Path.GetFileName(path) + " to " + id + ".");
         }
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
         {
-            System.Diagnostics.Debug.WriteLine("CradleToolkit: failed to set the id of " + path + ": " + ex);
+            ToolkitOutput.Error("couldn't set the Id of " + Path.GetFileName(path) + " to " + id + ": " + ex.Message + ". Set it by hand.");
         }
     }
 
@@ -243,7 +244,7 @@ internal static class MagicFileCoordinator
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine("CradleToolkit: failed to rename class " + oldClass + " in " + codeBehindPath + ": " + ex);
+            ToolkitOutput.Error("couldn't rename class " + oldClass + " to " + newClass + " in " + Path.GetFileName(codeBehindPath) + ": " + ex.Message + ". Rename it by hand.");
         }
     }
 
@@ -276,7 +277,7 @@ internal static class MagicFileCoordinator
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine("CradleToolkit: failed to add " + childPath + " to the project: " + ex);
+            ToolkitOutput.Warning("couldn't add " + Path.GetFileName(childPath) + " to the project yet (" + ex.Message + "). Toolkit will try again shortly.");
         }
 
         ProjectItemNesting.Nest(solution, definitionPath, childPath, generated);
@@ -313,14 +314,16 @@ internal static class MagicFileCoordinator
                 // 交给 DTE 改名：它会同时改磁盘文件和项目文件里的项，比我们自己搬文件再补项目项少一步失步。
                 child.Name = Path.GetFileName(newPath);
                 SetProperty(child, "DependentUpon", Path.GetFileName(TryGetPath(definitionItem)));
+                ToolkitOutput.Info("Renamed " + Path.GetFileName(oldPath) + " to " + Path.GetFileName(newPath) + ".");
                 return;
             }
 
             File.Move(oldPath, newPath);
+            ToolkitOutput.Info("Renamed " + Path.GetFileName(oldPath) + " to " + Path.GetFileName(newPath) + ".");
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine("CradleToolkit: failed to rename " + oldPath + ": " + ex);
+            ToolkitOutput.Error("couldn't rename " + Path.GetFileName(oldPath) + " to " + Path.GetFileName(newPath) + ": " + ex.Message + ". Rename both by hand.");
         }
     }
 

@@ -71,6 +71,11 @@
 		<EmbeddedResource Include="Addons\Templates\StaffTemplate.guide.png" LogicalName="CradleToolkit.Addons.Templates.StaffTemplate.guide.png" />
 		<EmbeddedResource Include="Map\Editor\Elements\lp-catalog.json" LogicalName="CradleToolkit.Map.Editor.Elements.lp-catalog.json" />
 		<EmbeddedResource Include="$(CradleLoaderDir)\AI\Defaults\*.cai" LogicalName="CradleToolkit.BuiltInBehaviors.%(Filename)%(Extension)" />
+		<!-- SDK 默认已经把 *.resx 当 EmbeddedResource 收进来，这里用 Update 改它的元数据，不能再 Include（会报 NETSDK1022 重复项）。 -->
+		<EmbeddedResource Update="VSPackage.resx">
+			<MergeWithCTO>true</MergeWithCTO>
+			<ManifestResourceName>VSPackage</ManifestResourceName>
+		</EmbeddedResource>
 	</ItemGroup>
 
 	<!--
@@ -79,13 +84,13 @@
     不引用 Unity、BepInEx 或原版程序集。
   -->
 	<ItemGroup>
-		<Compile Include="$(CradleLoaderDir)\Localization\LocalizedString.cs" Link="Shared\LocalizedString.cs" />
+		<Compile Include="$(CradleLoaderDir)\Localization\Authoring\LocalizedString.cs" Link="Shared\LocalizedString.cs" />
 		<Compile Include="$(CradleLoaderDir)\Map\Authoring\CmapDocument.cs" Link="Map\Shared\CmapDocument.cs" />
 		<!-- 模组原件预览用的 .pxls 解析器，与 MapAssetExtractor 共用同一份源码（不引用那个 exe）。 -->
 		<Compile Include="Tools\MapAssetExtractor\PxlFile.cs" Link="Map\Editor\Elements\Pxl\PxlFile.cs" />
 		<Compile Include="Tools\MapAssetExtractor\BigEndianReader.cs" Link="Map\Editor\Elements\Pxl\BigEndianReader.cs" />
 		<Compile Include="$(CradleLoaderDir)\Map\Authoring\CmapcDocument.cs" Link="Map\Shared\CmapcDocument.cs" />
-		<Compile Include="$(CradleLoaderDir)\Map\Internal\MapFormat.cs" Link="Map\Shared\MapFormat.cs" />
+		<Compile Include="$(CradleLoaderDir)\Map\Authoring\MapFormat.cs" Link="Map\Shared\MapFormat.cs" />
 		<!-- 原版 TMAP → .cmap 转换器（地图编辑器的 "New from vanilla map"），源码在 CradleLoader/tools/AicTmapToCmap，那边按隐式 using 写，下面的 Using 补上。 -->
 		<Compile Include="$(CradleLoaderDir)\..\tools\AicTmapToCmap\TmapConverter.cs" Link="Map\Shared\AicTmapToCmap\TmapConverter.cs" />
 		<Compile Include="$(CradleLoaderDir)\..\tools\AicTmapToCmap\ChipCatalog.cs" Link="Map\Shared\AicTmapToCmap\ChipCatalog.cs" />
@@ -96,7 +101,7 @@
 		<Using Include="System.IO" />
 		<Using Include="System.Linq" />
 		<Using Include="System.Text" />
-		<Compile Include="$(CradleLoaderDir)\Particles\CEffectSyntax.cs" Link="Particles\Shared\CEffectSyntax.cs" />
+		<Compile Include="$(CradleLoaderDir)\Particles\Authoring\CEffectSyntax.cs" Link="Particles\Shared\CEffectSyntax.cs" />
 		<Compile Include="$(CradleLoaderDir)\Magic\Authoring\*.cs" LinkBase="Magic\Shared" />
 		<Compile Include="$(CradleLoaderDir)\Addons\Authoring\AddonFormat.cs" Link="Addons\Shared\AddonFormat.cs" />
 		<Compile Include="$(CradleLoaderDir)\Addons\Authoring\AddonDocuments.cs" Link="Addons\Shared\AddonDocuments.cs" />

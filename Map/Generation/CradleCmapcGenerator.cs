@@ -38,17 +38,11 @@ public sealed class CradleCmapcGenerator : IVsSingleFileGenerator
         outputSize = 0;
         try
         {
-            byte[] bytes = Encoding.UTF8.GetBytes(Build(inputPath, inputContents, defaultNamespace));
-            IntPtr buffer = Marshal.AllocCoTaskMem(bytes.Length);
-            Marshal.Copy(bytes, 0, buffer, bytes.Length);
-            outputContents[0] = buffer;
-            outputSize = (uint)bytes.Length;
-            return VSConstants.S_OK;
+            return GeneratorOutput.Write(GeneratorOutput.WithHashLine(inputContents, Build(inputPath, inputContents, defaultNamespace)), outputContents, out outputSize);
         }
         catch (Exception ex)
         {
-            progress?.GeneratorError(0, 0, ex.Message, 0, 0);
-            return VSConstants.E_FAIL;
+            return GeneratorOutput.Fail(progress, inputPath, inputContents, ex, outputContents, out outputSize);
         }
     }
 

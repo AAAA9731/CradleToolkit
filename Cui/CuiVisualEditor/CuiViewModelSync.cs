@@ -100,7 +100,7 @@ internal static class CuiViewModelSync
         {
             foreach (string file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories))
             {
-                if (CuiProjectLocator.IsBuildOutput(file) || file.EndsWith(".g.cs", StringComparison.OrdinalIgnoreCase))
+                if (CuiProjectLocator.IsBuildOutput(root, file) || file.EndsWith(".g.cs", StringComparison.OrdinalIgnoreCase))
                     continue;
                 if (DeclaresClass(file, shortName) && InNamespace(file, ns))
                     return file;
@@ -157,6 +157,7 @@ internal static class CuiViewModelSync
         if (File.Exists(path))
             throw new InvalidOperationException($"{shortName}.cs already exists but doesn't declare class {shortName}, so it was not overwritten. Rename the class in it, or set ViewModel to the class it declares.");
         File.WriteAllText(path, Skeleton(ns, shortName, Path.GetFileName(cuiPath)), new UTF8Encoding(true));
+        ToolkitOutput.Info($"Created {Path.GetFileName(path)} for the ViewModel of {Path.GetFileName(cuiPath)}.");
         created = true;
         return path;
     }
@@ -411,7 +412,7 @@ internal static class CuiViewModelSync
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"CradleToolkit: failed to nest {fileName} under {cuiName}: {ex}");
+            ToolkitOutput.Warning($"couldn't nest {fileName} under {cuiName}: {ex.Message}");
         }
     }
 
@@ -430,7 +431,7 @@ internal static class CuiViewModelSync
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"CradleToolkit: failed to add {viewModelPath} to the project: {ex}");
+            ToolkitOutput.Warning($"couldn't add {Path.GetFileName(viewModelPath)} to the project: {ex.Message}");
         }
     }
 }

@@ -3,9 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using EnvDTE;
-using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
-using Microsoft.VisualStudio.Shell.Interop;
 
 namespace CradleToolkit;
 
@@ -58,7 +56,11 @@ internal static class ProjectItemNesting
         if (child == null)
             return false;
 
-        bool ok = SetIfDifferent(child, "DependentUpon", Path.GetFileName(parentPath));
+        string parentName = Path.GetFileName(parentPath);
+        bool nestedBefore = string.Equals(GetString(child, "DependentUpon"), parentName, StringComparison.OrdinalIgnoreCase);
+        bool ok = SetIfDifferent(child, "DependentUpon", parentName);
+        if (ok && !nestedBefore)
+            ToolkitOutput.Info($"Nested {Path.GetFileName(childPath)} under {parentName}.");
         if (generated)
         {
             // 生成物是样板代码：作者只看自己写的文件。AutoGen、DesignTime 有的项目系统没有，改不了不算失败。
@@ -133,37 +135,8 @@ internal static class ProjectItemNesting
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine("CradleToolkit: failed to delete " + path + ": " + ex);
+            ToolkitOutput.Warning("couldn't delete " + path + ": " + ex.Message + ". Delete it by hand.");
             return false;
-        }
-    }
-}
-
-/// <summary>"Cradle Toolkit" 输出窗格：自动改项目文件、删文件时在这里留一行，作者看得到发生了什么。</summary>
-internal static class ToolkitOutput
-{
-    private static readonly Guid PaneGuid = new("5f3c2a8e-7d41-4b6a-9e2f-1c0b8d7a6e53");
-
-    internal static void WriteLine(string message)
-    {
-        ThreadHelper.ThrowIfNotOnUIThread();
-        try
-        {
-            if (Package.GetGlobalService(typeof(SVsOutputWindow)) is not IVsOutputWindow output)
-                return;
-
-            Guid guid = PaneGuid;
-            if (ErrorHandler.Failed(output.GetPane(ref guid, out IVsOutputWindowPane pane)) || pane == null)
-            {
-                output.CreatePane(ref guid, "Cradle Toolkit", 1, 1);
-                output.GetPane(ref guid, out pane);
-            }
-
-            pane?.OutputStringThreadSafe(message + Environment.NewLine);
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine("CradleToolkit: " + message + " (output pane failed: " + ex.Message + ")");
         }
     }
 }

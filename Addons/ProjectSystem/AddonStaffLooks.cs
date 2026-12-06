@@ -116,7 +116,7 @@ internal static class AddonStaffLooks
         catch (Exception ex)
         {
             // 文件已经写好，加进项目失败只记到调试输出。
-            System.Diagnostics.Debug.WriteLine("CradleToolkit: couldn't add " + picturePath + " to the project: " + ex);
+            ToolkitOutput.Warning("couldn't add " + Path.GetFileName(picturePath) + " to the project: " + ex.Message + ". Add it by hand.");
         }
     }
 

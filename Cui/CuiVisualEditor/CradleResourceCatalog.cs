@@ -246,7 +246,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
             foreach (string file in files)
             {
-                if (CuiProjectLocator.IsBuildOutput(file))
+                if (CuiProjectLocator.IsBuildOutput(_rootDir, file))
                 {
                     continue;
                 }
@@ -329,7 +329,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             string folderTail = folder.Replace('/', '\\').Trim('\\');
             foreach (string dir in AllDirectories())
             {
-                if (CuiProjectLocator.IsBuildOutput(dir))
+                if (CuiProjectLocator.IsBuildOutput(_rootDir, dir))
                 {
                     continue;
                 }
@@ -458,7 +458,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 return;
             }
 
-            if (CuiProjectLocator.IsBuildOutput(e.FullPath))
+            if (CuiProjectLocator.IsBuildOutput(_rootDir, e.FullPath))
             {
                 // obj\、bin\ 下的文件不参与扫描，改了不用重扫。
                 return;

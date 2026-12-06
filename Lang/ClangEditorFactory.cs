@@ -9,7 +9,7 @@ namespace CradleToolkit.Lang
     [Guid(GuidString)]
     public class ClangEditorFactory : IVsEditorFactory
     {
-        public const string GuidString = "1A2B3C4D-5E6F-4A7B-8C9D-0E1F2A3B4C5D";
+        public const string GuidString = "AB3C3753-AA5A-4387-A98B-2610220100FD";
         private ServiceProvider _serviceProvider;
 
         public int SetSite(Microsoft.VisualStudio.OLE.Interop.IServiceProvider psp)

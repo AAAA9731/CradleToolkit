@@ -41,19 +41,13 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
                 warning =>
                 {
                     ThreadHelper.ThrowIfNotOnUIThread();
-                    progress?.GeneratorError(1, 0, warning, 0, 0);
+                    GeneratorOutput.Warning(progress, warning, 0, 0);
                 });
-            byte[] bytes = Encoding.UTF8.GetBytes(generated);
-            IntPtr buffer = Marshal.AllocCoTaskMem(bytes.Length);
-            Marshal.Copy(bytes, 0, buffer, bytes.Length);
-            outputFileContents[0] = buffer;
-            outputSize = (uint)bytes.Length;
-            return VSConstants.S_OK;
+            return GeneratorOutput.Write(GeneratorOutput.WithHashLine(inputFileContents, generated), outputFileContents, out outputSize);
         }
         catch (Exception ex)
         {
-            progress?.GeneratorError(0, 0, ex.Message, 0, 0);
-            return VSConstants.E_FAIL;
+            return GeneratorOutput.Fail(progress, inputFilePath, inputFileContents, ex, outputFileContents, out outputSize);
         }
     }
 

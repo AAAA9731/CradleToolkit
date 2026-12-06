@@ -345,7 +345,7 @@
                             </Button.Style>
                         </Button>
                         <ComboBox ItemsSource="{Binding BindOptions}" SelectedItem="{Binding BindChoice}"
-                                  ToolTip="Bind this port to a behavior attribute">
+                                  ToolTip="Bind this port to a behavior parameter">
                             <ComboBox.Style>
                                 <Style TargetType="ComboBox" BasedOn="{StaticResource CradleComboBoxStyle}">
                                     <Style.Triggers>
@@ -374,8 +374,8 @@
                 </StackPanel>
             </DataTemplate>
 
-            <!-- 行为属性表的一行：key、类型、默认值、说明。 -->
-            <DataTemplate x:Key="CaiAttributeRowTemplate" DataType="{x:Type local:CaiAttributeRowViewModel}">
+            <!-- 行为参数表的一行：key、类型、默认值、说明。 -->
+            <DataTemplate x:Key="CaiParameterRowTemplate" DataType="{x:Type local:CaiParameterRowViewModel}">
                 <Grid Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -387,20 +387,20 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <TextBox Grid.Column="0" Text="{Binding Key, UpdateSourceTrigger=Explicit}" LostFocus="AttributeText_LostFocus"
+                    <TextBox Grid.Column="0" Text="{Binding Key, UpdateSourceTrigger=Explicit}" LostFocus="ParameterText_LostFocus"
                              Style="{StaticResource CradleTextBoxStyle}" ToolTip="Key"/>
-                    <ComboBox Grid.Column="1" ItemsSource="{x:Static local:CaiAttributeRowViewModel.TypeNames}"
-                              SelectedItem="{Binding TypeName, Mode=OneWay}" DropDownClosed="AttributeType_DropDownClosed"
+                    <ComboBox Grid.Column="1" ItemsSource="{x:Static local:CaiParameterRowViewModel.TypeNames}"
+                              SelectedItem="{Binding TypeName, Mode=OneWay}" DropDownClosed="ParameterType_DropDownClosed"
                               Style="{StaticResource CradleComboBoxStyle}"/>
-                    <Button Grid.Column="2" Margin="4,0,0,0" Padding="6" Click="AttributeRemove_Click"
-                            Style="{StaticResource CradleIconButtonStyle}" ToolTip="Remove attribute">
+                    <Button Grid.Column="2" Margin="4,0,0,0" Padding="6" Click="ParameterRemove_Click"
+                            Style="{StaticResource CradleIconButtonStyle}" ToolTip="Remove parameter">
                         <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static editors:CradleIcons.Close}"/>
                     </Button>
                     <TextBox Grid.Row="1" Grid.ColumnSpan="2" Margin="0,4,0,0" FontFamily="Consolas"
-                             Text="{Binding DefaultText, UpdateSourceTrigger=Explicit}" LostFocus="AttributeText_LostFocus"
+                             Text="{Binding DefaultText, UpdateSourceTrigger=Explicit}" LostFocus="ParameterText_LostFocus"
                              Style="{StaticResource CradleTextBoxStyle}" ToolTip="Default value"/>
                     <TextBox Grid.Row="2" Grid.ColumnSpan="3" Margin="0,4,0,0"
-                             Text="{Binding Description, UpdateSourceTrigger=Explicit}" LostFocus="AttributeText_LostFocus"
+                             Text="{Binding Description, UpdateSourceTrigger=Explicit}" LostFocus="ParameterText_LostFocus"
                              Style="{StaticResource CradleTextBoxStyle}" ToolTip="Description"/>
                 </Grid>
             </DataTemplate>
@@ -591,7 +591,7 @@
 
             <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch"/>
 
-            <!-- 检查器：选中节点的名称、说明、端口；下面是行为属性表。 -->
+            <!-- 检查器：选中节点的名称、说明、端口；下面是行为参数表。 -->
             <DockPanel Grid.Column="4">
                 <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
                     <TextBlock Text="Properties" Style="{StaticResource CradlePanelTitleStyle}"/>
@@ -638,14 +638,14 @@
                                           ItemTemplate="{StaticResource CaiPortRowTemplate}"/>
                         </StackPanel>
 
-                        <TextBlock Style="{StaticResource CaiCardHeader}" Text="Behavior attributes"/>
-                        <ItemsControl ItemsSource="{Binding DataContext.AttributeRows, ElementName=Root}"
-                                      ItemTemplate="{StaticResource CaiAttributeRowTemplate}"/>
+                        <TextBlock Style="{StaticResource CaiCardHeader}" Text="Behavior parameters"/>
+                        <ItemsControl ItemsSource="{Binding DataContext.ParameterRows, ElementName=Root}"
+                                      ItemTemplate="{StaticResource CaiParameterRowTemplate}"/>
                         <Button Style="{StaticResource CradleToolbarButtonStyle}" HorizontalAlignment="Left" Margin="-6,0,0,0"
-                                Click="AttributeAdd_Click">
+                                Click="ParameterAdd_Click">
                             <StackPanel Orientation="Horizontal">
                                 <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Plus}"/>
-                                <TextBlock Text="Add attribute"/>
+                                <TextBlock Text="Add parameter"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>

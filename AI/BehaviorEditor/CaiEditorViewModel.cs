@@ -88,7 +88,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     public ObservableCollection<object> SelectedNodes { get; } = new ObservableCollection<object>();
     public ObservableCollection<CaiDiagnosticItem> Diagnostics { get; } = new ObservableCollection<CaiDiagnosticItem>();
     public ObservableCollection<CaiPortRowViewModel> PortRows { get; } = new ObservableCollection<CaiPortRowViewModel>();
-    public ObservableCollection<CaiAttributeRowViewModel> AttributeRows { get; } = new ObservableCollection<CaiAttributeRowViewModel>();
+    public ObservableCollection<CaiParameterRowViewModel> ParameterRows { get; } = new ObservableCollection<CaiParameterRowViewModel>();
     public ListCollectionView Palette { get; }
     public IEnumerable<CaiNodeDescriptor> Descriptors => catalog.Descriptors;
 
@@ -106,7 +106,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     /// <summary>结构有错误时不能存盘，返回原因；能存时为 null。</summary>
     public string? SaveBlockedReason => errorCount == 0 ? null : $"Cannot save: {errorCount} error(s). First: {firstError}";
 
-    public IReadOnlyList<string> BindingKeys => Document.BehaviorAttributes.Keys.ToList();
+    public IReadOnlyList<string> BindingKeys => Document.BehaviorParameters.Keys.ToList();
 
     public static CaiDocument CreateNew(string id)
     {
@@ -143,7 +143,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         redo.Clear();
         RecomputeManualLayout();
         NormalizeEditorState();
-        RebuildAttributeRows();
+        RebuildParameterRows();
         SelectOnly(null);
         Sync();
         IsDirty = false;
@@ -543,30 +543,30 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         return true;
     }
 
-    /// <summary>把端口绑到行为属性 <paramref name="choice"/>，或选 <see cref="LiteralChoice"/> 清除绑定。</summary>
+    /// <summary>把端口绑到行为参数 <paramref name="choice"/>，或选 <see cref="LiteralChoice"/> 清除绑定。</summary>
     public bool TrySetPortBinding(string nodeId, string portName, string choice, out string message)
     {
         if (choice == LiteralChoice) return TrySetPortValue(nodeId, portName, null, out message);
-        if (!Document.BehaviorAttributes.ContainsKey(choice))
-            return Fail(out message, $"Unknown behavior attribute '{choice}'.");
+        if (!Document.BehaviorParameters.ContainsKey(choice))
+            return Fail(out message, $"Unknown behavior parameter '{choice}'.");
         return TrySetPortValue(nodeId, portName, new JValue("{behavior." + choice + "}"), out message);
     }
 
-    public void AddAttributeRow()
-        => AttributeRows.Add(new CaiAttributeRowViewModel(string.Empty, "number", string.Empty, string.Empty));
+    public void AddParameterRow()
+        => ParameterRows.Add(new CaiParameterRowViewModel(string.Empty, "number", string.Empty, string.Empty));
 
-    public void RemoveAttributeRow(CaiAttributeRowViewModel row) => AttributeRows.Remove(row);
+    public void RemoveParameterRow(CaiParameterRowViewModel row) => ParameterRows.Remove(row);
 
-    /// <summary>把行为属性表写回文档。key 为空或重复时不写，返回原因。</summary>
-    public bool TrySetBehaviorAttributes(out string message)
+    /// <summary>把行为参数表写回文档。key 为空或重复时不写，返回原因。</summary>
+    public bool TrySetBehaviorParameters(out string message)
     {
-        var result = new Dictionary<string, CaiBehaviorAttribute>(StringComparer.Ordinal);
-        foreach (CaiAttributeRowViewModel row in AttributeRows)
+        var result = new Dictionary<string, CaiBehaviorParameter>(StringComparer.Ordinal);
+        foreach (CaiParameterRowViewModel row in ParameterRows)
         {
             string key = (row.Key ?? string.Empty).Trim();
-            if (key.Length == 0) return Fail(out message, "Every behavior attribute needs a key.");
-            if (result.ContainsKey(key)) return Fail(out message, $"Duplicate behavior attribute '{key}'.");
-            result.Add(key, new CaiBehaviorAttribute
+            if (key.Length == 0) return Fail(out message, "Every behavior parameter needs a key.");
+            if (result.ContainsKey(key)) return Fail(out message, $"Duplicate behavior parameter '{key}'.");
+            result.Add(key, new CaiBehaviorParameter
             {
                 Type = row.TypeName,
                 Default = ParseDefault(row.TypeName, row.DefaultText),
@@ -575,8 +575,8 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         }
 
         message = string.Empty;
-        if (JsonConvert.SerializeObject(result) == JsonConvert.SerializeObject(Document.BehaviorAttributes)) return true;
-        Apply(() => Document.BehaviorAttributes = result);
+        if (JsonConvert.SerializeObject(result) == JsonConvert.SerializeObject(Document.BehaviorParameters)) return true;
+        Apply(() => Document.BehaviorParameters = result);
         return true;
     }
 
@@ -664,7 +664,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         Document = CaiJson.Parse(json);
         RecomputeManualLayout();
         NormalizeEditorState();
-        RebuildAttributeRows();
+        RebuildParameterRows();
         MarkDirty();
         Sync();
         OnHistoryChanged();
@@ -748,11 +748,11 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     HashSet<string> KnownIds()
         => new HashSet<string>(Document.Trees.SelectMany(t => t.Nodes).Select(n => n.Id), StringComparer.Ordinal);
 
-    void RebuildAttributeRows()
+    void RebuildParameterRows()
     {
-        AttributeRows.Clear();
-        foreach (KeyValuePair<string, CaiBehaviorAttribute> pair in Document.BehaviorAttributes)
-            AttributeRows.Add(new CaiAttributeRowViewModel(pair.Key, pair.Value.Type,
+        ParameterRows.Clear();
+        foreach (KeyValuePair<string, CaiBehaviorParameter> pair in Document.BehaviorParameters)
+            ParameterRows.Add(new CaiParameterRowViewModel(pair.Key, pair.Value.Type,
                 DefaultTextOf(pair.Value.Default), pair.Value.Description ?? string.Empty));
     }
 

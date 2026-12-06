@@ -104,7 +104,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
             foreach (string file in files)
             {
-                if (CuiProjectLocator.IsBuildOutput(file))
+                if (CuiProjectLocator.IsBuildOutput(_rootDir, file))
                 {
                     continue;
                 }
@@ -152,7 +152,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         private void OnSourceFileChanged(object sender, FileSystemEventArgs e)
         {
-            if (CuiProjectLocator.IsBuildOutput(e.FullPath))
+            if (CuiProjectLocator.IsBuildOutput(_rootDir, e.FullPath))
             {
                 return;
             }

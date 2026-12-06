@@ -388,7 +388,7 @@ public sealed class AddonProjectItem
 
         foreach (string file in files)
         {
-            if (CuiProjectLocator.IsBuildOutput(file))
+            if (CuiProjectLocator.IsBuildOutput(projectDir!, file))
             {
                 continue;
             }

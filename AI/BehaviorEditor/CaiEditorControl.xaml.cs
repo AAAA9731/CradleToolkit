@@ -519,34 +519,34 @@ public partial class CaiEditorControl : UserControl
         if (sender is FrameworkElement { DataContext: CaiPortRowViewModel row }) row.Remove();
     }
 
-    void AttributeText_LostFocus(object sender, RoutedEventArgs e)
+    void ParameterText_LostFocus(object sender, RoutedEventArgs e)
     {
         if (sender is TextBox box) BindingOperations.GetBindingExpression(box, TextBox.TextProperty)?.UpdateSource();
-        CommitAttributes();
+        CommitParameters();
     }
 
-    void AttributeType_DropDownClosed(object sender, EventArgs e)
+    void ParameterType_DropDownClosed(object sender, EventArgs e)
     {
-        if (sender is ComboBox box && box.DataContext is CaiAttributeRowViewModel row &&
+        if (sender is ComboBox box && box.DataContext is CaiParameterRowViewModel row &&
             box.SelectedItem is string type && row.TypeName != type)
         {
             row.TypeName = type;
-            CommitAttributes();
+            CommitParameters();
         }
     }
 
-    void AttributeRemove_Click(object sender, RoutedEventArgs e)
+    void ParameterRemove_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not FrameworkElement { DataContext: CaiAttributeRowViewModel row }) return;
-        viewModel.RemoveAttributeRow(row);
-        CommitAttributes();
+        if (sender is not FrameworkElement { DataContext: CaiParameterRowViewModel row }) return;
+        viewModel.RemoveParameterRow(row);
+        CommitParameters();
     }
 
-    void AttributeAdd_Click(object sender, RoutedEventArgs e) => viewModel.AddAttributeRow();
+    void ParameterAdd_Click(object sender, RoutedEventArgs e) => viewModel.AddParameterRow();
 
-    void CommitAttributes()
+    void CommitParameters()
     {
-        if (!viewModel.TrySetBehaviorAttributes(out string message)) Report(message, true);
+        if (!viewModel.TrySetBehaviorParameters(out string message)) Report(message, true);
     }
 
     void Diagnostics_SelectionChanged(object sender, SelectionChangedEventArgs e)

@@ -50,10 +50,11 @@ internal static class AddonFileCoordinator
         try
         {
             File.WriteAllText(path, AddonDocumentFiles.ToXml(document), new UTF8Encoding(false));
+            ToolkitOutput.Info("Set the Id of " + Path.GetFileName(path) + " to " + id + ".");
         }
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
         {
-            System.Diagnostics.Debug.WriteLine("CradleToolkit: failed to set the id of " + path + ": " + ex);
+            ToolkitOutput.Error("couldn't set the Id of " + Path.GetFileName(path) + " to " + id + ": " + ex.Message + ". Set it by hand.");
         }
     }
 
@@ -107,10 +108,12 @@ internal static class AddonFileCoordinator
                 {
                     // 交给 DTE 改名：磁盘文件和项目里的项一起改。
                     child.Name = Path.GetFileName(newCodeBehind);
+                    ToolkitOutput.Info("Renamed " + Path.GetFileName(oldCodeBehind) + " to " + Path.GetFileName(newCodeBehind) + ".");
                 }
                 else
                 {
                     File.Move(oldCodeBehind, newCodeBehind);
+                    ToolkitOutput.Info("Renamed " + Path.GetFileName(oldCodeBehind) + " to " + Path.GetFileName(newCodeBehind) + ".");
                 }
             }
 
@@ -136,7 +139,7 @@ internal static class AddonFileCoordinator
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine("CradleToolkit: failed to carry " + oldCodeBehind + " along with the rename: " + ex);
+            ToolkitOutput.Error("couldn't carry " + Path.GetFileName(oldCodeBehind) + " along with the rename to " + Path.GetFileName(newCodeBehind) + ": " + ex.Message + ". Rename both by hand.");
         }
     }
 
@@ -173,7 +176,7 @@ internal static class AddonFileCoordinator
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine("CradleToolkit: failed to prepare " + AddonCodeBehind.PathOf(path) + ": " + ex);
+            ToolkitOutput.Error("couldn't set up " + Path.GetFileName(AddonCodeBehind.PathOf(path)) + ": " + ex.Message);
         }
     }
 

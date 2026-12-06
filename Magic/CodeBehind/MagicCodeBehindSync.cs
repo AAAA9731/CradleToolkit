@@ -37,6 +37,7 @@ internal static class MagicCodeBehindSync
                 codeBehindPath,
                 MagicCodeBehindContract.BuildSkeleton(namespaceName, className),
                 new UTF8Encoding(false));
+            ToolkitOutput.Info("Created " + Path.GetFileName(codeBehindPath) + ".");
         }
     }
 
@@ -134,6 +135,7 @@ internal static class MagicCodeBehindSync
 
         // 原文件带 BOM 就继续带，不带就不加：这个文件在源码控制里，编码抖动会制造无意义的 diff。
         File.WriteAllText(codeBehindPath, updated, new UTF8Encoding(HasUtf8Bom(codeBehindPath)));
+        ToolkitOutput.Info("Added " + MagicCodeBehindContract.RunMethodName + " to " + Path.GetFileName(codeBehindPath) + ".");
     }
 
     private static bool HasUtf8Bom(string path)

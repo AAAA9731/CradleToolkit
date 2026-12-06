@@ -38,28 +38,22 @@ public sealed class CradleCEffectGenerator : IVsSingleFileGenerator
 
         try
         {
-            var warnings = new List<string>();
+            var warnings = new List<(string Message, int Line)>();
             string generated = Build(wszInputFilePath, bstrInputFileContents, wszDefaultNamespace, warnings);
-            foreach (string warning in warnings)
-                pGenerateProgress?.GeneratorError(1, 0, warning, 0, 0);
-            byte[] bytes = Encoding.UTF8.GetBytes(generated);
-            IntPtr buffer = Marshal.AllocCoTaskMem(bytes.Length);
-            Marshal.Copy(bytes, 0, buffer, bytes.Length);
-            rgbOutputFileContents[0] = buffer;
-            pcbOutput = (uint)bytes.Length;
-            return VSConstants.S_OK;
+            foreach ((string message, int line) in warnings)
+                GeneratorOutput.Warning(pGenerateProgress, message, line, 0);
+            return GeneratorOutput.Write(GeneratorOutput.WithHashLine(bstrInputFileContents, generated), rgbOutputFileContents, out pcbOutput);
         }
         catch (Exception ex)
         {
-            pGenerateProgress?.GeneratorError(0, 0, ex.Message, 0, 0);
-            return VSConstants.E_FAIL;
+            return GeneratorOutput.Fail(pGenerateProgress, wszInputFilePath, bstrInputFileContents, ex, rgbOutputFileContents, out pcbOutput);
         }
     }
 
     // 生成类里嵌套的三个组，外层类的名字不能和它们一样（CS0542）。
     private static readonly string[] NestedGroupNames = { "Particles", "Timelines", "AttackGhosts" };
 
-    internal static string Build(string inputFilePath, string inputFileContents, string defaultNamespace, List<string>? warnings = null)
+    internal static string Build(string inputFilePath, string inputFileContents, string defaultNamespace, List<(string Message, int Line)>? warnings = null)
     {
         // 同目录撞名要在解析之前报错：Fire.ceffect 和 Fire.cmagic 生成的类型同名，编译会失败。
         GeneratedNameClash.ThrowIfClashing(inputFilePath);
@@ -86,13 +80,13 @@ public sealed class CradleCEffectGenerator : IVsSingleFileGenerator
             switch (section.Kind)
             {
                 case CEffectSectionKind.Timeline:
-                    EmitField(timelines, timelineNames, "Timelines", "TimelineKey", section.Key, warnings);
+                    EmitField(timelines, timelineNames, "Timelines", "TimelineKey", section.Key, section.Line, warnings);
                     break;
                 case CEffectSectionKind.AttackGhost:
-                    EmitField(attackGhosts, attackGhostNames, "AttackGhosts", "AttackGhostKey", section.Key, warnings);
+                    EmitField(attackGhosts, attackGhostNames, "AttackGhosts", "AttackGhostKey", section.Key, section.Line, warnings);
                     break;
                 default:
-                    EmitField(particles, particleNames, "Particles", "ParticleKey", section.Key, warnings);
+                    EmitField(particles, particleNames, "Particles", "ParticleKey", section.Key, section.Line, warnings);
                     break;
             }
         }
@@ -111,7 +105,7 @@ public sealed class CradleCEffectGenerator : IVsSingleFileGenerator
             "}\r\n";
     }
 
-    private static void EmitField(StringBuilder output, ISet<string> usedNames, string groupName, string keyType, string key, List<string>? warnings)
+    private static void EmitField(StringBuilder output, ISet<string> usedNames, string groupName, string keyType, string key, int line, List<(string Message, int Line)>? warnings)
     {
         string name = CSharpLiteral.SanitizeIdentifier(key);
 
@@ -127,7 +121,7 @@ public sealed class CradleCEffectGenerator : IVsSingleFileGenerator
             while (usedNames.Contains(name + "_" + n))
                 n++;
             member = name + "_" + n;
-            warnings?.Add($"The section \"{key}\" maps to the field name {name}, which an earlier section already uses; it is generated as {member}.");
+            warnings?.Add(($"The section \"{key}\" maps to the field name {name}, which an earlier section already uses; it is generated as {member}.", line));
         }
 
         usedNames.Add(member);

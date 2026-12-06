@@ -111,7 +111,7 @@ internal static class MapCodeBehind
             "{",
             "    // C# events for the map in " + cmapFileName + ". CradleLoader registers every [CLMapEvent] method in this class when the game starts.",
             "    // Key is the map key of the .cmap (a constant in the generated code), so changing the map key needs no edit here.",
-            "    // e.Run(\"...\") queues vanilla event commands; e.GetFlag/SetFlag read and write save flags; e.GetVariable/SetVariable read and write event variables.",
+            "    // e.Run(\"...\") queues vanilla event commands; e.GetStoryFlag/SetStoryFlag read and write story flags; e.GetVariable/SetVariable read and write event variables.",
             "    internal static partial class " + className,
             "    {",
             "    }",
@@ -344,13 +344,14 @@ internal static class MapCodeBehind
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine("CradleToolkit: couldn't find " + cmapPath + " in the solution: " + ex);
+            ToolkitOutput.Warning("couldn't find " + Path.GetFileName(cmapPath) + " in the solution: " + ex.Message);
         }
 
         TextDocument? buffer = AddonCodeBehind.OpenBuffer(path);
         if (buffer == null && !File.Exists(path))
         {
             File.WriteAllText(path, Skeleton(NamespaceFor(cmapPath, cmapItem), className, Path.GetFileName(cmapPath)), new UTF8Encoding(true));
+            ToolkitOutput.Info("Created " + Path.GetFileName(path) + ".");
         }
 
         string text = buffer != null ? AddonCodeBehind.ReadBuffer(buffer) : File.ReadAllText(path);
@@ -460,7 +461,7 @@ internal static class MapCodeBehind
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine("CradleToolkit: failed to carry the C# events of " + oldName + " along with the rename: " + ex);
+            ToolkitOutput.Error("couldn't carry the C# events of " + oldName + " along with the rename: " + ex.Message + ". Rename the .cmap.cs and its class by hand.");
         }
     }
 

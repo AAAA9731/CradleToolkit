@@ -61,7 +61,7 @@ internal static class GeneratedNameClash
 
     /// <summary>
     /// 同一个文件夹里有类型名相同的别的源文件时抛 <see cref="InvalidOperationException"/>。
-    /// 生成器会把它转成 Error List 里的一行，并且不写输出，原来的生成文件保持不动。
+    /// 生成器会把它转成 Error List 里的一行，并输出失败文本（<see cref="GeneratorOutput.Failed"/>），编译会报错，不再留着旧的生成文件。
     /// 文件夹不存在或读不了时不查：genharness 会拿 C:\x\Forest.cmap 这种不存在的路径直接调生成器。
     /// </summary>
     internal static void ThrowIfClashing(string sourcePath)

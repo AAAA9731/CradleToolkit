@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 namespace CradleToolkit.Cui.CuiVisualEditor
 {
     [ComVisible(true)]
-    [Guid("B2C3D4E5-F6A7-4B5C-9D0E-1F2A3B4C5D6E")]
+    [Guid("AC3B5A44-B754-4797-8A22-BF7442FD45BE")]
     public sealed class CuiEditorPane : CradleDocumentPane
     {
         private readonly CuiVisualEditorControl _control = new CuiVisualEditorControl();

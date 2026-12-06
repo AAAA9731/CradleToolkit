@@ -76,8 +76,27 @@ internal static class CmodExporter
 
         string configuration = PickConfiguration(build);
         DateTime started = DateTime.Now.AddSeconds(-2);
-        dte.StatusBar.Text = $"Building {project.Name} ({configuration}) for export...";
-        build.BuildProject(configuration, project.Project.UniqueName, true);
+
+        // DTE 的 BuildProject 没法给 MSBuild 传属性，所以导出时临时关掉"编译后部署到 Mods"（本机设置，存在 .csproj.user），
+        // 编完一定恢复。否则 Release 包会覆盖 Mods 里正在用的开发包。打包本身不受影响，bin\cmod 下照样生成。
+        string? deployWas = project.GetUserProperty(ModProject.DeployProperty);
+        if (deployWas != null)
+        {
+            project.SetUserProperty(ModProject.DeployProperty, null);
+        }
+        try
+        {
+            dte.StatusBar.Text = $"Building {project.Name} ({configuration}) for export...";
+            build.BuildProject(configuration, project.Project.UniqueName, true);
+        }
+        finally
+        {
+            if (deployWas != null)
+            {
+                project.SetUserProperty(ModProject.DeployProperty, deployWas);
+            }
+        }
+
         if (build.LastBuildInfo != 0)
         {
             dte.StatusBar.Text = "Export .cmod: build failed.";

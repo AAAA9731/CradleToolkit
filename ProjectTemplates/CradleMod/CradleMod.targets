@@ -79,6 +79,87 @@
            Text="About\About.xml is no longer used; the mod info is Main.cminfo in the project root. Delete About\About.xml (the other files in About\ are still packed)." />
   </Target>
 
+  <!--
+    生成物（X.ext.g.cs）第一行记着生成时源文件的哈希（// CradleSourceHash: …），由 CradleToolkit 写入。源文件改了、生成物没跟上
+    （生成失败，或在 VS 外改过、git 切分支），编译前报错，免得部署出去的是旧内容。第一行没有这个标记的（旧版生成的）跳过；源文件不存在的也跳过。
+    哈希的算法和 CradleToolkit 的 GeneratorOutput.SourceHash 一致：去掉 BOM，换行统一成 \n，按 UTF-8 算 SHA256。
+  -->
+  <UsingTask TaskName="CradleCheckGeneratedFilesTask" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Items ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Class" Language="cs"><![CDATA[
+using System;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.Build.Framework;
+using Microsoft.Build.Utilities;
+
+public class CradleCheckGeneratedFilesTask : Task
+{
+    private const string Prefix = "// CradleSourceHash: ";
+
+    public ITaskItem[] Items { get; set; }
+
+    public override bool Execute()
+    {
+        if (Items == null) return true;
+        foreach (ITaskItem item in Items)
+        {
+            string generatedPath = item.GetMetadata("FullPath");
+            if (!generatedPath.EndsWith(".g.cs", StringComparison.OrdinalIgnoreCase)) continue;
+            string dependentUpon = item.GetMetadata("DependentUpon");
+            if (string.IsNullOrEmpty(dependentUpon)) continue;
+
+            string sourcePath = Path.Combine(Path.GetDirectoryName(generatedPath), dependentUpon);
+            if (!File.Exists(sourcePath)) continue;
+
+            string recorded = RecordedHash(generatedPath);
+            if (recorded == null) continue;
+            if (string.Equals(recorded, SourceHash(sourcePath), StringComparison.Ordinal)) continue;
+
+            string relative = Path.Combine(item.GetMetadata("RelativeDir"), dependentUpon);
+            Log.LogError(subcategory: null, errorCode: "CRADLE0001", helpKeyword: null, file: sourcePath,
+                lineNumber: 0, columnNumber: 0, endLineNumber: 0, endColumnNumber: 0,
+                message: relative + " changed after its code was generated (for example by git or another editor). Open it in Visual Studio and save it, or right-click it and choose Run Custom Tool.");
+        }
+        return !Log.HasLoggedErrors;
+    }
+
+    // 生成物第一行的哈希；第一行不是这个标记（旧版生成的）时返回 null。
+    private static string RecordedHash(string generatedPath)
+    {
+        using (var reader = new StreamReader(generatedPath, Encoding.UTF8, true))
+        {
+            string first = reader.ReadLine();
+            if (first == null || !first.StartsWith(Prefix, StringComparison.Ordinal)) return null;
+            return first.Substring(Prefix.Length).Trim();
+        }
+    }
+
+    private static string SourceHash(string sourcePath)
+    {
+        string text = File.ReadAllText(sourcePath, Encoding.UTF8);
+        if (text.Length > 0 && text[0] == '\uFEFF') text = text.Substring(1);
+        text = text.Replace("\r\n", "\n").Replace('\r', '\n');
+        using (SHA256 sha = SHA256.Create())
+        {
+            byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(text));
+            return BitConverter.ToString(hash).Replace("-", "").ToLowerInvariant();
+        }
+    }
+}
+]]></Code>
+    </Task>
+  </UsingTask>
+
+  <!-- 编译前核对生成物，见上面的 CradleCheckGeneratedFilesTask。 -->
+  <Target Name="CradleCheckGeneratedFiles" BeforeTargets="CoreCompile" Condition="'$(DesignTimeBuild)' != 'true'">
+    <CradleCheckGeneratedFilesTask Items="@(Compile)" />
+  </Target>
+
   <Target Name="CradleModPack" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
     <PropertyGroup>
       <_CradleModInfo>$(MSBuildProjectDirectory)\Main.cminfo</_CradleModInfo>
@@ -135,6 +216,12 @@
   <Target Name="CradleModDeploy" AfterTargets="CradleModPack" Condition="'$(CradleModDeploy)' == 'true' And '$(DesignTimeBuild)' != 'true'">
     <Error Condition="'$(AicGameDir)' == '' Or !Exists('$(AicGameDir)\AliceInCradle_Data')" Text="Cannot deploy: the AliceInCradle folder is not set or not found ('$(AicGameDir)')." />
     <MakeDir Directories="$(AicGameDir)\Mods" />
+    <!-- 同一个模组的别的包（比如导出的 <Id>-<版本>.cmod，或它的 .disabled 副本）留在 Mods 里时，加载器可能先读到它，把刚部署的开发包盖掉。只警告，不删。 -->
+    <ItemGroup>
+      <_CradleModOtherPackage Include="$(AicGameDir)\Mods\$(CradleModId)-*.cmod" />
+      <_CradleModOtherPackage Include="$(AicGameDir)\Mods\$(CradleModId)-*.cmod.disabled" />
+    </ItemGroup>
+    <Warning Text="Mods\%(_CradleModOtherPackage.Filename)%(_CradleModOtherPackage.Extension) is another package of the same mod and may be loaded instead of this build. Remove it while developing." />
     <Copy SourceFiles="$(CradleModFile)" DestinationFolder="$(AicGameDir)\Mods" />
     <Message Importance="high" Text="$(MSBuildProjectName) -> $(AicGameDir)\Mods\$(CradleModId).cmod" />
   </Target>

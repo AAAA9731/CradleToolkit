@@ -56,12 +56,36 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        /// <summary>路径在 bin 或 obj 里（生成出来的文件）。</summary>
-        public static bool IsBuildOutput(string path)
+        /// <summary>
+        /// 路径是不是项目的构建输出：相对于 <paramref name="projectDir"/> 的第一段是 <c>bin</c> 或 <c>obj</c>（不区分大小写）。
+        /// 项目目录为空、路径不在项目目录下、路径无法解析时返回 false。
+        /// </summary>
+        public static bool IsBuildOutput(string projectDir, string path)
         {
-            string p = path.Replace('/', '\\');
-            return p.IndexOf("\\bin\\", StringComparison.OrdinalIgnoreCase) >= 0
-                || p.IndexOf("\\obj\\", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (string.IsNullOrEmpty(projectDir) || string.IsNullOrEmpty(path))
+            {
+                return false;
+            }
+
+            try
+            {
+                string root = Path.GetFullPath(projectDir).TrimEnd('\\', '/') + "\\";
+                string full = Path.GetFullPath(path);
+                if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+
+                string rel = full.Substring(root.Length);
+                int end = rel.IndexOfAny(new[] { '\\', '/' });
+                string first = end < 0 ? rel : rel.Substring(0, end);
+                return string.Equals(first, "bin", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(first, "obj", StringComparison.OrdinalIgnoreCase);
+            }
+            catch
+            {
+                return false;
+            }
         }
     }
 }

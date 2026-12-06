@@ -95,7 +95,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
             foreach (string file in files)
             {
-                if (CuiProjectLocator.IsBuildOutput(file))
+                if (CuiProjectLocator.IsBuildOutput(_rootDir, file))
                 {
                     continue;
                 }

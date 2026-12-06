@@ -1,4 +1,3 @@
-using Microsoft.VisualStudio.Shell;
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
@@ -73,43 +72,24 @@ namespace CradleToolkit.Lang
             RebuildLanguageColumns();
         }
 
-        /// <summary>存盘（VS 保存时由 <see cref="ClangEditorPane"/> 调），存完跑一遍代码生成，结果显示在状态栏。</summary>
+        /// <summary>
+        /// 存盘（VS 保存时由 <see cref="ClangEditorPane"/> 调）。代码生成不在这里跑：包里的"保存时生成"（CradleToolkitPackage.OnDocumentSaved）
+        /// 已经对 .clang 统一处理，这里再跑一次只会生成两遍。
+        /// </summary>
         public void SaveToFile(string path)
         {
             ViewModel.SaveToFile(path);
             filePath = path;
-
-            // 甩到下一个调度轮次再跑：这个方法可能正在 VS 的存盘流程里被调用，别在人家存盘的
-            // 半路上再去驱动项目系统。
-            Dispatcher.BeginInvoke(new Action(RunCodeGen), DispatcherPriority.Background);
+            ViewModel.StatusMessage = $"Saved - {DateTime.Now:HH:mm:ss}";
         }
 
         /// <summary>
-        /// 文件改名、另存为之后调：导出 CSV 的默认文件名和代码生成都按这个路径走，不更新的话会沿用旧名字。
+        /// 文件改名、另存为之后调：导出 CSV 的默认文件名按这个路径走，不更新的话会沿用旧名字。
         /// 只换路径，不重新读文件。
         /// </summary>
         public void UpdateFilePath(string path)
         {
             filePath = path;
-        }
-
-        void RunCodeGen()
-        {
-            if (string.IsNullOrEmpty(filePath)) return;
-
-            string stamp = DateTime.Now.ToString("HH:mm:ss");
-            try
-            {
-                ThreadHelper.ThrowIfNotOnUIThread();
-                bool generated = ClangCodeGenTrigger.RunCustomTool(filePath);
-                ViewModel.StatusMessage = generated
-                    ? $"Saved and generated code - {stamp}"
-                    : $"Saved - {stamp} (the file is not in the current solution, so code generation did not run)";
-            }
-            catch (Exception ex)
-            {
-                ViewModel.StatusMessage = $"Saved - {stamp}, but code generation failed: {ex.Message}";
-            }
         }
 
         void AddKey_Click(object sender, RoutedEventArgs e)

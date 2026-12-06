@@ -15,7 +15,7 @@ namespace CradleToolkit.Crafting;
 
 /// <summary>
 /// .cct 的单文件生成器。输出类和 .cmapc 一样用 Payload（base64）存原文，运行时由加载器按 <c>CLCraftTable</c> 特性找到、读 <c>Xml</c>。
-/// 生成前检查：文件本身有 Error 就不写输出（Warning 不挡）；项目里别的 .cct 用了同一个配方 Id 也不写，否则加载器只能二选一，结果难猜。
+/// 生成前检查：文件本身有 Error 就输出失败文本（Warning 不挡）；项目里别的 .cct 用了同一个配方 Id 也一样，否则加载器只能二选一，结果难猜。
 /// </summary>
 [ComVisible(true)]
 [Guid("d0c27665-3e67-4c04-ad3d-ef9d647d2b19")]
@@ -38,17 +38,11 @@ public sealed class CradleCctGenerator : IVsSingleFileGenerator
         outputSize = 0;
         try
         {
-            byte[] bytes = Encoding.UTF8.GetBytes(Build(inputPath, inputContents, defaultNamespace));
-            IntPtr buffer = Marshal.AllocCoTaskMem(bytes.Length);
-            Marshal.Copy(bytes, 0, buffer, bytes.Length);
-            outputContents[0] = buffer;
-            outputSize = (uint)bytes.Length;
-            return VSConstants.S_OK;
+            return GeneratorOutput.Write(GeneratorOutput.WithHashLine(inputContents, Build(inputPath, inputContents, defaultNamespace)), outputContents, out outputSize);
         }
         catch (Exception ex)
         {
-            progress?.GeneratorError(0, 0, ex.Message, 0, 0);
-            return VSConstants.E_FAIL;
+            return GeneratorOutput.Fail(progress, inputPath, inputContents, ex, outputContents, out outputSize);
         }
     }
 

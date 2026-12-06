@@ -9,7 +9,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
     [Guid(GuidString)]
     public class CuiEditorFactory : IVsEditorFactory
     {
-        public const string GuidString = "A1B2C3D4-E5F6-4A5B-8C9D-0E1F2A3B4C5D";
+        public const string GuidString = "A0BF0341-BFC8-4252-86CD-4D9B57636097";
         private ServiceProvider _serviceProvider;
 
         public int SetSite(Microsoft.VisualStudio.OLE.Interop.IServiceProvider psp)

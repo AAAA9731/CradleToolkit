@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Xml;
 using System.Xml.Linq;
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
@@ -11,7 +12,7 @@ using Microsoft.VisualStudio.Shell.Interop;
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
 [ComVisible(true)]
-[Guid(CradleToolkitPackage.PackageGuidString)]
+[Guid("b82bbc94-2390-42c3-be1c-4e842cd91671")]
 [ClassInterface(ClassInterfaceType.None)]
 public sealed class CradleCuiGenerator : IVsSingleFileGenerator
 {
@@ -41,26 +42,12 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
                 bstrInputFileContents,
                 wszDefaultNamespace);
 
-            byte[] bytes = Encoding.UTF8.GetBytes(generatedCode);
-
-            IntPtr outputBuffer = Marshal.AllocCoTaskMem(bytes.Length);
-            Marshal.Copy(bytes, 0, outputBuffer, bytes.Length);
-
-            rgbOutputFileContents[0] = outputBuffer;
-            pcbOutput = (uint)bytes.Length;
-
-            return VSConstants.S_OK;
+            return GeneratorOutput.Write(GeneratorOutput.WithHashLine(bstrInputFileContents, generatedCode), rgbOutputFileContents, out pcbOutput);
         }
         catch (Exception ex)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            pGenerateProgress?.GeneratorError(
-                0,
-                0,
-                ex.Message,
-                0,
-                0);
-            return VSConstants.E_FAIL;
+            return GeneratorOutput.Fail(pGenerateProgress, wszInputFilePath, bstrInputFileContents, ex, rgbOutputFileContents, out pcbOutput);
         }
     }
 
@@ -72,7 +59,7 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
 
     /// <summary>
     /// 把 .cui 的 XML 内容解析成 CuiElement 树；内容为空（刚新建）时是一个空窗口。
-    /// XML 写错、数值写错、根元素不是 Window、有不认识的元素时抛异常（由调用方报成生成错误，不把 Test.cui.g.cs 覆盖成空界面）。
+    /// XML 写错、数值写错、根元素不是 Window、有不认识的元素时抛异常（由调用方报成生成错误并输出失败文本，不会生成一个空界面）。
     /// </summary>
     internal static CuiElement ParseRoot(string xml, string fallbackName)
     {
@@ -80,10 +67,47 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
             return new CuiElement(CuiElementType.Window) { Name = fallbackName };
 
         XElement doc = XElement.Parse(xml, LoadOptions.SetLineInfo);
-        CuiElement parsed = CuiElement.FromXml(doc);
+        CuiElement parsed;
+        try
+        {
+            parsed = CuiElement.FromXml(doc);
+        }
+        catch (Exception ex) when (ex is not InvalidDataException)
+        {
+            // 数值写错之类的错误是 CuiElement 里抛出的，消息里没有位置：找出出错的元素，把行号接在消息后面，GeneratorOutput.Locate 认得出来。
+            int line = FailingLine(doc);
+            if (line > 0)
+                throw new InvalidDataException(ex.Message + " (line " + line + ")", ex);
+            throw;
+        }
+
         if (parsed == null || parsed.ElementType != CuiElementType.Window)
             throw new InvalidDataException($"The root element must be <Window>, not <{doc.Name.LocalName}>.");
         return parsed;
+    }
+
+    /// <summary>解析失败的最里层元素的行号：先找第一个自己解析不下去（抛异常，或是不认识的元素）的子元素，递归进去；都解析得了时就是这个元素自己。</summary>
+    private static int FailingLine(XElement element)
+    {
+        foreach (XElement child in element.Elements())
+        {
+            if (ParseFails(child))
+                return FailingLine(child);
+        }
+
+        return element is IXmlLineInfo info && info.HasLineInfo() ? info.LineNumber : 0;
+    }
+
+    private static bool ParseFails(XElement element)
+    {
+        try
+        {
+            return CuiElement.FromXml(element) == null;
+        }
+        catch (Exception)
+        {
+            return true;
+        }
     }
 
     // 回调的参数，照原版的委托（FnBtnBindings、FnRadioBindings、aBtnMeter.FnMeterBindings 等）。

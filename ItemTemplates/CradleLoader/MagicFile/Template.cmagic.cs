@@ -4,7 +4,7 @@ using CradleLoader.Magic.Runtime;
 
 namespace $rootnamespace$
 {
-    public sealed partial class $fileinputname$
+    public sealed partial class $safeitemname$
     {
         /// <summary>
         /// 一次施法只调用一次。这个 Task 存活期间魔法就在运行；它不管以什么方式退出

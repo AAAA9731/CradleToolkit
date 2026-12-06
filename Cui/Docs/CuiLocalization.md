@@ -57,7 +57,14 @@ Text = &&mymod_btn_ok
 
 游戏里显示键本身（不带 `&&`），编辑器画布上原样显示 `&&键名`，两处都能一眼看出键没查到。
 
-`.clang` 生成的属性（`Lang.mymod_hello` 这类）直接调 `ClangRuntime.Get`，只查 `.clang` 注册的文案，查不到返回 `null`。
+`.clang` 生成的属性（`Lang.mymod_hello` 这类）调 `ClangRuntime.Get`，和 `CLAPI.Localization.Get` 一样先查原版文本表、再查文案表，两边都没有返回 `null`。
+
+模组自己写代码时，不经过 `.clang` 也能登记和取文案，用 `CLAPI.Localization`：
+
+- `Register(key, neutral, values)`：登记一条。`neutral` 是所有语言都没有覆盖时显示的文字（建议填英文），`values` 是语言代码到文字的映射（可以为 null）。同一个 key 只认第一次登记，后来的记一行警告后丢弃。
+- `Get(key)`、`TryGet(key, out text)`、`Contains(key)`：按游戏当前语言取文字或判断有没有这个 key。查表顺序和 `Text` 一样，**原版优先**：原版文本表有这个 key 就用原版的文字，没有再查文案表。两边都没有时 `Get` 返回 `null`，`TryGet` 返回 `false`。
+
+key 写裸 key 或 `&&key` 都行，规则同上。模组的 key 和原版重名时显示原版的文字；这个警告是在第一次查到该 key 时记的（每个 key 一次），登记时不报。
 
 ## 编辑器预览
 

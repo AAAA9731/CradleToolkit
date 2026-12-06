@@ -16,12 +16,12 @@ namespace CradleToolkit.Magic.Generation;
 /// 三文件一组：<c>ExampleMagic.cmagic</c>（静态参数，编辑器写）、
 /// <c>ExampleMagic.cmagic.g.cs</c>（本生成器写）、<c>ExampleMagic.cmagic.cs</c>（作者写 RunAsync）。
 ///
-/// 失败方式与仓库里其它几个生成器一致：抛异常 → 把那句话交给
-/// <see cref="IVsGeneratorProgress.GeneratorError"/> → 返回 <c>E_FAIL</c>。没有错误码体系，
+/// 失败方式与仓库里其它几个生成器一致：抛异常 → 转成 Error List 里的一条错误（能找到位置就带上）→ 输出失败文本
+/// （<see cref="GeneratorOutput.Failed"/>，编译时报 #error）。没有错误码体系，
 /// 因为 <c>.cmagic</c> 只有十来个字段；真正需要逐行诊断的是作者写的 C#，那是编译器的活。
 ///
-/// 生成全部在内存完成，只有 <c>S_OK</c> 时才把缓冲区交出去——半份生成文件带来的一串 CS 错误
-/// 远比一句"读不了这个文件"难查。失败时 Visual Studio 保留上一次成功的 <c>.g.cs</c>。
+/// 生成全部在内存完成再交给 VS——半份生成文件带来的一串 CS 错误远比一句"读不了这个文件"难查。
+/// 失败时输出的是失败文本，不会让上一次的 <c>.g.cs</c> 悄悄留着、编译用旧内容。
 /// </summary>
 [ComVisible(true)]
 [Guid("f68048c2-8be0-4a86-90e3-ff6cd81ed8be")]
@@ -55,19 +55,11 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
         try
         {
             string generated = Build(wszInputFilePath, bstrInputFileContents, wszDefaultNamespace);
-
-            byte[] bytes = Encoding.UTF8.GetBytes(generated);
-            IntPtr buffer = Marshal.AllocCoTaskMem(bytes.Length);
-            Marshal.Copy(bytes, 0, buffer, bytes.Length);
-
-            rgbOutputFileContents[0] = buffer;
-            pcbOutput = (uint)bytes.Length;
-            return VSConstants.S_OK;
+            return GeneratorOutput.Write(GeneratorOutput.WithHashLine(bstrInputFileContents, generated), rgbOutputFileContents, out pcbOutput);
         }
         catch (Exception ex)
         {
-            pGenerateProgress?.GeneratorError(0, 0, ex.Message, 0, 0);
-            return VSConstants.E_FAIL;
+            return GeneratorOutput.Fail(pGenerateProgress, wszInputFilePath, bstrInputFileContents, ex, rgbOutputFileContents, out pcbOutput);
         }
     }
 

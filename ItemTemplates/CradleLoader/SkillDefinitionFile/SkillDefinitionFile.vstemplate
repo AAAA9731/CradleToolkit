@@ -2,7 +2,7 @@
 <VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
     <Name>Skill (.cskill)</Name>
-    <Description>A passive skill learned from a .citem item.</Description>
+    <Description>A skill learned from a .citem item. It can be passive or triggered by a key.</Description>
     <ProjectType>CSharp</ProjectType>
     <TemplateID>CradleToolkit.Item.Cskill</TemplateID>
     <DefaultName>NewSkill.cskill</DefaultName>
