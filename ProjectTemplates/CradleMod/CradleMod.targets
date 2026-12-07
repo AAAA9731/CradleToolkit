@@ -221,7 +221,8 @@ public class CradleCheckGeneratedFilesTask : Task
       <_CradleModOtherPackage Include="$(AicGameDir)\Mods\$(CradleModId)-*.cmod" />
       <_CradleModOtherPackage Include="$(AicGameDir)\Mods\$(CradleModId)-*.cmod.disabled" />
     </ItemGroup>
-    <Warning Text="Mods\%(_CradleModOtherPackage.Filename)%(_CradleModOtherPackage.Extension) is another package of the same mod and may be loaded instead of this build. Remove it while developing." />
+    <Warning Condition="'@(_CradleModOtherPackage)' != ''"
+             Text="Mods\%(_CradleModOtherPackage.Filename)%(_CradleModOtherPackage.Extension) is another package of the same mod and may be loaded instead of this build. Remove it while developing." />
     <Copy SourceFiles="$(CradleModFile)" DestinationFolder="$(AicGameDir)\Mods" />
     <Message Importance="high" Text="$(MSBuildProjectName) -> $(AicGameDir)\Mods\$(CradleModId).cmod" />
   </Target>
