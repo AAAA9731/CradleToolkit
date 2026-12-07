@@ -28,9 +28,9 @@ public sealed class CmapEditorPane : CradleDocumentPane
 
     protected override string EditorFactoryGuid => CmapEditorFactory.GuidString;
 
-    protected override string EditorName => "CMap Editor";
+    protected override string EditorName => "CMap 编辑器";
 
-    protected override string FormatList => "CradleLoader Map (*.cmap)\n*.cmap\n";
+    protected override string FormatList => "CradleLoader 地图 (*.cmap)\n*.cmap\n";
 
     protected override bool IsDocumentDirty => _control.IsDirty;
 

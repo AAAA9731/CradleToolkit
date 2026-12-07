@@ -96,9 +96,9 @@
             <!-- 一行 = 一组芯片（每行 _perRow 个，随面板宽度变）。外层 ListBox 按行虚拟化，目录再大也只建可见行的缩略图。 -->
             <!-- 缩略图右键菜单：ChipList 和 RecentList 共用，点击时 OnCellRightButtonDown 记下目标芯片。 -->
             <ContextMenu x:Key="CellMenu">
-                <MenuItem Tag="brush" Header="Use as brush" Click="OnCellMenuUseBrush"/>
-                <MenuItem Tag="copy" Header="Copy path" Click="OnCellMenuCopyPath"/>
-                <MenuItem Tag="dir" Header="Show in directory" Click="OnCellMenuShowInDirectory"/>
+                <MenuItem Tag="brush" Header="用作画笔" Click="OnCellMenuUseBrush"/>
+                <MenuItem Tag="copy" Header="复制路径" Click="OnCellMenuCopyPath"/>
+                <MenuItem Tag="dir" Header="在文件夹中显示" Click="OnCellMenuShowInDirectory"/>
             </ContextMenu>
 
             <DataTemplate x:Key="ChipCellTemplate">
@@ -208,8 +208,8 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,4">
-            <RadioButton x:Name="ChipsTab" GroupName="PaletteTabs" Content="Chips" Style="{StaticResource PaletteTabStyle}"/>
-            <RadioButton x:Name="ElementsTab" GroupName="PaletteTabs" Content="Elements" Style="{StaticResource PaletteTabStyle}"/>
+            <RadioButton x:Name="ChipsTab" GroupName="PaletteTabs" Content="图块" Style="{StaticResource PaletteTabStyle}"/>
+            <RadioButton x:Name="ElementsTab" GroupName="PaletteTabs" Content="元素" Style="{StaticResource PaletteTabStyle}"/>
         </StackPanel>
 
         <!-- 芯片页：原来的内容，整个放在第 1 行。 -->
@@ -235,16 +235,16 @@
             <TextBox x:Name="SearchBox" Style="{StaticResource CradleTextBoxStyle}" Padding="26,4,6,4" TextChanged="OnSearchChanged"/>
             <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static editors:CradleIcons.Search}"
                   HorizontalAlignment="Left" Margin="9,0,0,0" Opacity="0.6" IsHitTestVisible="False"/>
-            <TextBlock x:Name="SearchHint" Grid.Column="0" Text="Search chips by name or path" Style="{StaticResource CradleWatermarkStyle}" Margin="27,0,0,0"/>
-            <Button x:Name="ImportImageButton" Grid.Column="1" Content="Import image..." Margin="4,0,0,0" Style="{StaticResource CradleDialogButtonStyle}"
-                    ToolTip="Copy PNG or JPG files into the project's Res\MapImages folder and use them as picture brushes" Click="OnImportImageClick" Visibility="Collapsed"/>
+            <TextBlock x:Name="SearchHint" Grid.Column="0" Text="按名字或路径搜索图块" Style="{StaticResource CradleWatermarkStyle}" Margin="27,0,0,0"/>
+            <Button x:Name="ImportImageButton" Grid.Column="1" Content="导入图片…" Margin="4,0,0,0" Style="{StaticResource CradleDialogButtonStyle}"
+                    ToolTip="把 PNG 或 JPG 文件复制到项目的 Res\MapImages 文件夹，并把它们用作图片画笔" Click="OnImportImageClick" Visibility="Collapsed"/>
         </Grid>
 
         <TextBlock x:Name="NoCatalogText" Grid.Row="1" Margin="0,0,0,6" TextWrapping="Wrap"
                    Style="{StaticResource CradleTextStyle}" Visibility="Collapsed"
-                   Text="Original map chips are not extracted yet."/>
+                   Text="原版地图图块还没有提取。"/>
 
-        <TextBlock x:Name="RecentLabel" Grid.Row="2" Text="Recent" Style="{StaticResource CradleFieldLabelStyle}"/>
+        <TextBlock x:Name="RecentLabel" Grid.Row="2" Text="最近" Style="{StaticResource CradleFieldLabelStyle}"/>
         <ItemsControl x:Name="RecentList" Grid.Row="3" Margin="0,0,0,6" Focusable="False"
                       ContextMenu="{StaticResource CellMenu}" PreviewMouseRightButtonDown="OnCellRightButtonDown"
                       ItemTemplate="{StaticResource ChipCellTemplate}">
@@ -255,7 +255,7 @@
             </ItemsControl.ItemsPanel>
         </ItemsControl>
 
-        <TextBlock Grid.Row="4" Text="Directories" Style="{StaticResource CradleFieldLabelStyle}"/>
+        <TextBlock Grid.Row="4" Text="目录" Style="{StaticResource CradleFieldLabelStyle}"/>
         <ListBox x:Name="DirectoryList" Grid.Row="5" Style="{StaticResource PaletteListStyle}"
                  ItemContainerStyle="{StaticResource DirectoryItemStyle}"
                  ItemTemplate="{StaticResource DirectoryTemplate}"
@@ -271,7 +271,7 @@
                  SizeChanged="OnChipListSizeChanged"/>
 
         <TextBlock x:Name="BrushStatus" Grid.Row="8" Margin="0,6,0,0" Style="{StaticResource CradleCaptionStyle}"
-                   TextTrimming="CharacterEllipsis" Text="Brush: none"/>
+                   TextTrimming="CharacterEllipsis" Text="画笔：无"/>
         </Grid>
 
         <!-- 元素页：标记点种类的目录，按常用分组，其余按原版用量排序。点一行 = 设为标记点模板并切到 L 工具。 -->
@@ -291,9 +291,9 @@
                 <TextBox x:Name="ElementSearchBox" Style="{StaticResource CradleTextBoxStyle}" Padding="26,4,6,4" TextChanged="OnElementSearchChanged"/>
                 <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static editors:CradleIcons.Search}"
                       HorizontalAlignment="Left" Margin="9,0,0,0" Opacity="0.6" IsHitTestVisible="False"/>
-                <TextBlock x:Name="ElementSearchHint" Text="Search elements by name, prefix or description" Style="{StaticResource CradleWatermarkStyle}" Margin="27,0,0,0"/>
-                <Button Grid.Column="1" Content="Refresh" Margin="4,0,0,0" Style="{StaticResource CradleDialogButtonStyle}"
-                        ToolTip="Reread the project's built DLL for custom elements" Click="OnElementRefreshClick"/>
+                <TextBlock x:Name="ElementSearchHint" Text="按名字、前缀或说明搜索元素" Style="{StaticResource CradleWatermarkStyle}" Margin="27,0,0,0"/>
+                <Button Grid.Column="1" Content="刷新" Margin="4,0,0,0" Style="{StaticResource CradleDialogButtonStyle}"
+                        ToolTip="重新读取项目编译出的自定义元素 DLL" Click="OnElementRefreshClick"/>
             </Grid>
 
             <StackPanel Grid.Row="1" Margin="0,0,0,6">

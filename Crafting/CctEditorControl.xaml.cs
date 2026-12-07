@@ -37,7 +37,7 @@ public partial class CctEditorControl : UserControl
         Keyboard.ClearFocus();
         if (ViewModel.HasReadErrors)
         {
-            throw new InvalidOperationException("Some numbers can't be read; fix the red problems before saving.");
+            throw new InvalidOperationException("有些数字读不出来；保存前请先修正标红的问题。");
         }
 
         SafeFile.WriteAllText(path, ViewModel.ToXml());
@@ -103,12 +103,12 @@ public partial class CctEditorControl : UserControl
         try
         {
             Clipboard.SetText(key);
-            ViewModel.StatusMessage = "Copied " + key;
+            ViewModel.StatusMessage = "已复制 " + key;
         }
         catch (ExternalException)
         {
             // 剪贴板被别的程序占着时不挡编辑，下次再复制。
-            ViewModel.StatusMessage = "The clipboard is busy; try Copy again.";
+            ViewModel.StatusMessage = "剪贴板正忙；请再试一次复制。";
         }
     }
 
@@ -156,19 +156,19 @@ public partial class CctEditorControl : UserControl
         CradleTheme.Apply(menu);
         if (!ReferenceEquals(from, recipe.Ingredients))
         {
-            AddMoveItem(menu, "Main list", () => ViewModel.MoveIngredientTo(from, item, recipe.Ingredients));
+            AddMoveItem(menu, "主列表", () => ViewModel.MoveIngredientTo(from, item, recipe.Ingredients));
         }
 
         foreach (CctChoiceEditor group in recipe.Choices)
         {
             if (ReferenceEquals(from, group.Options)) continue;
             CctChoiceEditor target = group;
-            AddMoveItem(menu, "Choice group " + group.Number, () => ViewModel.MoveIngredientToChoice(from, item, target));
+            AddMoveItem(menu, "任选组 " + group.Number, () => ViewModel.MoveIngredientToChoice(from, item, target));
         }
 
         if (menu.Items.Count == 0)
         {
-            AddMoveItem(menu, "No other place to move to", () => { });
+            AddMoveItem(menu, "没有其他可以移到的位置", () => { });
             ((MenuItem)menu.Items[0]).IsEnabled = false;
         }
 

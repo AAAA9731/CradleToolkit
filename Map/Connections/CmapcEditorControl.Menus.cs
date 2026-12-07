@@ -19,11 +19,11 @@ public partial class CmapcEditorControl
         if (owner.DataContext is not CmapcNodeViewModel node) return;
 
         menu.Items.Clear();
-        menu.Items.Add(Item("Open map", null, node.FilePath != null,
-            () => OpenMapRequested?.Invoke(node.FilePath!), "This map is not in the project."));
+        menu.Items.Add(Item("打开地图", null, node.FilePath != null,
+            () => OpenMapRequested?.Invoke(node.FilePath!), "这张地图不在项目里。"));
         bool hasLinks = graph.Links.Any(l => l.Source.Node == node || l.Target.Node == node);
-        menu.Items.Add(Item("Remove links on this map", null, hasLinks,
-            () => graph.RemoveLinksOf(node), "No links on this map."));
+        menu.Items.Add(Item("移除这张地图上的连线", null, hasLinks,
+            () => graph.RemoveLinksOf(node), "这张地图上没有连线。"));
     }
 
     private void Link_ContextMenuOpening(object sender, ContextMenuEventArgs e)
@@ -33,13 +33,13 @@ public partial class CmapcEditorControl
 
         bool bothExits = link.Source.IsExit && link.Target.IsExit;
         menu.Items.Clear();
-        menu.Items.Add(Item("Make one-way", null, !link.IsOneWay, () => graph.SetOneWay(link, true), "The link is already one-way."));
-        menu.Items.Add(Item("Make two-way", null, link.IsOneWay && bothExits, () => graph.SetOneWay(link, false),
-            "Only a link between two exits can be two-way."));
-        menu.Items.Add(Item("Reverse", null, link.IsOneWay && link.Target.IsExit, () => graph.Reverse(link),
-            "Only a one-way link whose landing point is an exit can be reversed."));
+        menu.Items.Add(Item("改为单向", null, !link.IsOneWay, () => graph.SetOneWay(link, true), "这条连线已经是单向的。"));
+        menu.Items.Add(Item("改为双向", null, link.IsOneWay && bothExits, () => graph.SetOneWay(link, false),
+            "只有两个出口之间的连线可以是双向的。"));
+        menu.Items.Add(Item("反向", null, link.IsOneWay && link.Target.IsExit, () => graph.Reverse(link),
+            "只有落点是出口的单向连线可以反向。"));
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Delete", "Delete", true, () => graph.DeleteLinks(new[] { link })));
+        menu.Items.Add(Item("删除", "Delete", true, () => graph.DeleteLinks(new[] { link })));
     }
 
     private void Editor_ContextMenuOpening(object sender, ContextMenuEventArgs e)
@@ -48,9 +48,9 @@ public partial class CmapcEditorControl
         if (IsInsideNodeOrLink(e.OriginalSource as DependencyObject)) return;
 
         menu.Items.Clear();
-        menu.Items.Add(Item("Auto arrange", null, graph.Nodes.Count > 0, () => { graph.AutoArrange(); RequestFit(); }));
-        menu.Items.Add(Item("Fit to view", "Ctrl+0", graph.Nodes.Count > 0, FitToView));
-        menu.Items.Add(Item("Reload maps", null, true, graph.ReloadMaps));
+        menu.Items.Add(Item("自动排列", null, graph.Nodes.Count > 0, () => { graph.AutoArrange(); RequestFit(); }));
+        menu.Items.Add(Item("适应窗口", "Ctrl+0", graph.Nodes.Count > 0, FitToView));
+        menu.Items.Add(Item("重新加载地图", null, true, graph.ReloadMaps));
     }
 
     /// <summary>点在节点或连线上时，那边的菜单负责，画布的不动。</summary>

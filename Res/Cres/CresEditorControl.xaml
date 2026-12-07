@@ -72,37 +72,37 @@
             <DockPanel LastChildFill="False">
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="AddFiles_Click"
                         IsEnabled="{Binding CanAdd}"
-                        ToolTip="Pick files to add. Files from elsewhere are copied into this folder. You can also drop files onto the editor.">
+                        ToolTip="选择要添加的文件，外面的文件会复制进这个文件夹。也可以把文件直接拖进来。">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Plus}"/>
-                        <TextBlock Text="Add Files…"/>
+                        <TextBlock Text="添加文件…"/>
                     </StackPanel>
                 </Button>
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="Remove_Click"
-                        ToolTip="Remove the selected entries from the list (Delete). The files stay in the folder.">
+                        ToolTip="从列表里移除选中的条目（Delete）。文件仍留在文件夹里。">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Trash}"/>
-                        <TextBlock Text="Remove"/>
+                        <TextBlock Text="移除"/>
                     </StackPanel>
                 </Button>
 
                 <Rectangle DockPanel.Dock="Left" Style="{StaticResource CradleToolbarSeparatorStyle}"/>
 
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="OpenFolder_Click"
-                        ToolTip="Open this folder in File Explorer">
+                        ToolTip="在资源管理器里打开这个文件夹">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Export}"/>
-                        <TextBlock Text="Open Folder"/>
+                        <TextBlock Text="打开文件夹"/>
                     </StackPanel>
                 </Button>
 
                 <Rectangle DockPanel.Dock="Left" Style="{StaticResource CradleToolbarSeparatorStyle}"/>
 
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="Save_Click"
-                        ToolTip="Save and generate the C# class">
+                        ToolTip="保存并生成 C# 类">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Save}"/>
-                        <TextBlock Text="Save"/>
+                        <TextBlock Text="保存"/>
                     </StackPanel>
                 </Button>
             </DockPanel>
@@ -122,10 +122,10 @@
                 Visibility="{Binding HasUnlisted, Converter={StaticResource boolToVis}}">
             <DockPanel LastChildFill="True">
                 <Button DockPanel.Dock="Right" Style="{StaticResource CradleToolbarButtonStyle}" Margin="8,0,0,0"
-                        Click="AddUnlisted_Click" ToolTip="Add every file listed here">
+                        Click="AddUnlisted_Click" ToolTip="把这里列出的文件全部添加">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Plus}"/>
-                        <TextBlock Text="{Binding UnlistedCount, StringFormat='Add {0}'}"/>
+                        <TextBlock Text="{Binding UnlistedCount, StringFormat='添加 {0}'}"/>
                     </StackPanel>
                 </Button>
                 <TextBlock Text="{Binding UnlistedText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
@@ -145,11 +145,11 @@
                       PreviewKeyDown="ResourceGrid_PreviewKeyDown">
                 <DataGrid.ContextMenu>
                     <ContextMenu>
-                        <MenuItem Header="Copy Reference" Click="CopyReference_Click"/>
-                        <MenuItem Header="Open File" Click="OpenFile_Click"/>
-                        <MenuItem Header="Show in File Explorer" Click="ShowInExplorer_Click"/>
+                        <MenuItem Header="复制引用" Click="CopyReference_Click"/>
+                        <MenuItem Header="打开文件" Click="OpenFile_Click"/>
+                        <MenuItem Header="在资源管理器里显示" Click="ShowInExplorer_Click"/>
                         <Separator/>
-                        <MenuItem Header="Remove from List" Click="Remove_Click"/>
+                        <MenuItem Header="从列表移除" Click="Remove_Click"/>
                     </ContextMenu>
                 </DataGrid.ContextMenu>
                 <DataGrid.Columns>
@@ -192,12 +192,12 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
 
-                    <DataGridTextColumn x:Name="NameColumn" Header="Name" Width="200"
+                    <DataGridTextColumn x:Name="NameColumn" Header="名字" Width="200"
                                         Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
                                         ElementStyle="{StaticResource NameCellStyle}"
                                         EditingElementStyle="{StaticResource NameCellEditStyle}"/>
 
-                    <DataGridTemplateColumn Header="File" Width="*" MinWidth="140" IsReadOnly="True">
+                    <DataGridTemplateColumn Header="文件" Width="*" MinWidth="140" IsReadOnly="True">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding File}" FontFamily="Consolas" TextTrimming="CharacterEllipsis"
@@ -206,7 +206,7 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
 
-                    <DataGridTemplateColumn Header="Load as" Width="190" IsReadOnly="True">
+                    <DataGridTemplateColumn Header="加载为" Width="190" IsReadOnly="True">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <ComboBox Style="{StaticResource CradleComboBoxStyle}"
@@ -228,7 +228,7 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
 
-                    <DataGridTemplateColumn Header="Details" Width="260" IsReadOnly="True">
+                    <DataGridTemplateColumn Header="详细信息" Width="260" IsReadOnly="True">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <Grid>
@@ -275,10 +275,10 @@
             <!-- 空表提示。不吃鼠标，拖文件进来照样落到控件上。 -->
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Margin="0,40,0,0"
                         Visibility="{Binding IsEmpty, Converter={StaticResource boolToVis}}">
-                <TextBlock Text="No resources yet" Style="{StaticResource CradleEmptyTitleStyle}"/>
-                <TextBlock Text="Drop images, sounds or other files here, or click &quot;Add Files…&quot;" HorizontalAlignment="Center" Margin="0,6,0,0"
+                <TextBlock Text="还没有资源" Style="{StaticResource CradleEmptyTitleStyle}"/>
+                <TextBlock Text="把图片、声音或其他文件拖到这里，或点“添加文件…”" HorizontalAlignment="Center" Margin="0,6,0,0"
                            Style="{StaticResource CradleCaptionStyle}"/>
-                <TextBlock Text="Each file becomes a static field that CradleLoader fills when the game starts." HorizontalAlignment="Center" Margin="0,2,0,0"
+                <TextBlock Text="每个文件对应一个静态字段，游戏启动时由 CradleLoader 填好。" HorizontalAlignment="Center" Margin="0,2,0,0"
                            Style="{StaticResource CradleCaptionStyle}"/>
             </StackPanel>
         </Grid>
@@ -288,7 +288,7 @@
             <DockPanel LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding ClassDisplay}" FontFamily="Consolas"/>
                 <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding Summary}"/>
-                <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="● Unsaved"
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="● 未保存"
                            Visibility="{Binding IsDirty, Converter={StaticResource boolToVis}}"/>
                 <TextBlock DockPanel.Dock="Right" Style="{StaticResource CradleStatusTextStyle}" Margin="0" Text="{Binding StatusMessage}"/>
             </DockPanel>

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
-    <Name>AI Behavior (.cai)</Name>
-    <Description>A behavior tree for CradleLoader AI, edited as a node graph and embedded in the mod.</Description>
+    <Name>AI 行为（.cai）</Name>
+    <Description>CradleLoader AI 的行为树，用节点图编辑，嵌入模组中。</Description>
     <ProjectType>CSharp</ProjectType>
     <TemplateID>CradleToolkit.Item.Cai</TemplateID>
     <DefaultName>NewBehavior.cai</DefaultName>

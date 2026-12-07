@@ -40,7 +40,7 @@ internal static class AddonStaffLooks
         catch (Exception)
         {
             // IO 和解码错误都说明文件读不了。
-            return "This file can't be read as a picture.";
+            return "这个文件无法作为图片读取。";
         }
 
         if (width == AddonStaffTemplate.Width && height == AddonStaffTemplate.Height)
@@ -48,7 +48,7 @@ internal static class AddonStaffLooks
             return null;
         }
 
-        return $"The picture is {width}x{height}; it must be {AddonStaffTemplate.Width}x{AddonStaffTemplate.Height}, the size of the staff template.";
+        return $"图片尺寸是 {width}x{height}；必须是 {AddonStaffTemplate.Width}x{AddonStaffTemplate.Height}，即法杖模板的尺寸。";
     }
 
     /// <summary>定义文件对应的 Res 图：项目根\Res\Staffs\&lt;类名&gt;.png。</summary>
@@ -116,14 +116,14 @@ internal static class AddonStaffLooks
         catch (Exception ex)
         {
             // 文件已经写好，加进项目失败只记到调试输出。
-            ToolkitOutput.Warning("couldn't add " + Path.GetFileName(picturePath) + " to the project: " + ex.Message + ". Add it by hand.");
+            ToolkitOutput.Warning("无法把 " + Path.GetFileName(picturePath) + " 添加到项目：" + ex.Message + "。请手动添加。");
         }
     }
 
     /// <summary>把嵌入资源按名字写到 path。</summary>
     private static void WriteResource(string resourceName, string path)
     {
-        using Stream source = typeof(AddonStaffLooks).Assembly.GetManifestResourceStream(resourceName) ?? throw new InvalidOperationException("Missing embedded resource " + resourceName + ".");
+        using Stream source = typeof(AddonStaffLooks).Assembly.GetManifestResourceStream(resourceName) ?? throw new InvalidOperationException("缺少内嵌资源 " + resourceName + "。");
         using FileStream target = File.Create(path);
         source.CopyTo(target);
     }
@@ -139,6 +139,6 @@ internal static class AddonStaffLooks
             }
         }
 
-        throw new InvalidOperationException("The .citem isn't inside a project folder.");
+        throw new InvalidOperationException("这个 .citem 不在项目文件夹里。");
     }
 }

@@ -44,7 +44,7 @@ internal sealed class ChipTable
         int version = r.U8();
         if (version != 11 && version != 12)
         {
-            throw new InvalidDataException("unsupported chip table version " + version);
+            throw new InvalidDataException("不支持的图块表版本 " + version);
         }
         uint capacity = r.U32();
         r.U32();
@@ -111,12 +111,12 @@ internal sealed class ChipTable
                         break;
                     default:
                         throw new InvalidDataException(
-                            "unknown chip record type " + type + " in " + dir.Name + " at 0x" + (r.Position - 1).ToString("X"));
+                            "未知的图块记录类型 " + type + " in " + dir.Name + " 位于 0x" + (r.Position - 1).ToString("X"));
                 }
             }
             if (r.Position != end)
             {
-                throw new InvalidDataException("chip directory " + dir.Name + " ends at unexpected offset");
+                throw new InvalidDataException("图块目录 " + dir.Name + " 的结束位置不对");
             }
         }
         return new ChipTable(version, sha1, records);
@@ -516,7 +516,7 @@ internal sealed class ChipTable
             case 2:
                 return 5;
             default:
-                throw new InvalidDataException("unexpected nested config calc " + c);
+                throw new InvalidDataException("嵌套的配置计算不符合预期 " + c);
         }
     }
 

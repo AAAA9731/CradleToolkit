@@ -109,17 +109,17 @@ internal static class MagicCustomPropertyRules
         switch (kind)
         {
             case MagicPropertyIssueKind.InvalidName:
-                return "Property name '" + name + "' is not a valid C# identifier; rename it.";
+                return "属性名 '" + name + "' 不是合法的 C# 标识符；请重命名。";
 
             case MagicPropertyIssueKind.DuplicateName:
-                return "Property name '" + name + "' is used more than once; names must be unique.";
+                return "属性名 '" + name + "' 被用了不止一次；名字必须唯一。";
 
             case MagicPropertyIssueKind.ReservedName:
-                return "Property '" + name + "' has a name the generated class already uses; rename it.";
+                return "属性 '" + name + "' 的名字已被生成的类用了；请重命名。";
 
             default:
-                return "Property '" + name + "' has value '" + (property.Value ?? string.Empty) + "', which is not a valid "
-                    + MagicPropertyValue.TypeToText(property.Type) + " value.";
+                return "属性 '" + name + "' 的值 '" + (property.Value ?? string.Empty) + "'，不是合法的 "
+                    + MagicPropertyValue.TypeToText(property.Type) + " 值。";
         }
     }
 

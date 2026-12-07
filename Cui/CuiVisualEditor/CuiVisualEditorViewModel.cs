@@ -43,70 +43,70 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         {
             new ToolboxGroup
             {
-                GroupName = "Basic controls",
+                GroupName = "基础控件",
                 Items = new ObservableCollection<ToolboxItem>
                 {
-                    new ToolboxItem { Type = CuiElementType.Button, DisplayName = "Button" },
-                    new ToolboxItem { Type = CuiElementType.Text, DisplayName = "Text" },
-                    new ToolboxItem { Type = CuiElementType.LineBreak, DisplayName = "Line break" },
-                    new ToolboxItem { Type = CuiElementType.Separator, DisplayName = "Separator" }
+                    new ToolboxItem { Type = CuiElementType.Button, DisplayName = "按钮" },
+                    new ToolboxItem { Type = CuiElementType.Text, DisplayName = "文字" },
+                    new ToolboxItem { Type = CuiElementType.LineBreak, DisplayName = "换行" },
+                    new ToolboxItem { Type = CuiElementType.Separator, DisplayName = "分隔线" }
                 }
             },
             new ToolboxGroup
             {
-                GroupName = "Game-style controls",
+                GroupName = "游戏风格控件",
                 Items = new ObservableCollection<ToolboxItem>
                 {
-                    new ToolboxItem { Type = CuiElementType.Button, Preset = "row", DisplayName = "Row (list item)" },
-                    new ToolboxItem { Type = CuiElementType.Button, Preset = "row_toggle", DisplayName = "Row with switch" },
-                    new ToolboxItem { Type = CuiElementType.Button, Preset = "checkbox", DisplayName = "Check box" },
-                    new ToolboxItem { Type = CuiElementType.Button, Preset = "row_tab", DisplayName = "Tab" },
-                    new ToolboxItem { Type = CuiElementType.Button, Preset = "mini", DisplayName = "Mini button" },
-                    new ToolboxItem { Type = CuiElementType.Button, Preset = "url", DisplayName = "Link" },
-                    new ToolboxItem { Type = CuiElementType.Button, Preset = "popper", DisplayName = "Pop-up selector" },
-                    new ToolboxItem { Type = CuiElementType.Text, Preset = "section", DisplayName = "Section header" },
-                    new ToolboxItem { Type = CuiElementType.Text, Preset = "note", DisplayName = "Note" },
-                    new ToolboxItem { Type = CuiElementType.SearchBar, DisplayName = "Search bar" }
+                    new ToolboxItem { Type = CuiElementType.Button, Preset = "row", DisplayName = "行（列表项）" },
+                    new ToolboxItem { Type = CuiElementType.Button, Preset = "row_toggle", DisplayName = "带开关的行" },
+                    new ToolboxItem { Type = CuiElementType.Button, Preset = "checkbox", DisplayName = "勾选框" },
+                    new ToolboxItem { Type = CuiElementType.Button, Preset = "row_tab", DisplayName = "页签" },
+                    new ToolboxItem { Type = CuiElementType.Button, Preset = "mini", DisplayName = "小按钮" },
+                    new ToolboxItem { Type = CuiElementType.Button, Preset = "url", DisplayName = "链接" },
+                    new ToolboxItem { Type = CuiElementType.Button, Preset = "popper", DisplayName = "弹出选择框" },
+                    new ToolboxItem { Type = CuiElementType.Text, Preset = "section", DisplayName = "分区标题" },
+                    new ToolboxItem { Type = CuiElementType.Text, Preset = "note", DisplayName = "说明" },
+                    new ToolboxItem { Type = CuiElementType.SearchBar, DisplayName = "搜索栏" }
                 }
             },
             new ToolboxGroup
             {
-                GroupName = "Selection and lists",
+                GroupName = "选择与列表",
                 Items = new ObservableCollection<ToolboxItem>
                 {
-                    new ToolboxItem { Type = CuiElementType.ButtonMulti, DisplayName = "Multi-button" },
-                    new ToolboxItem { Type = CuiElementType.Checks, DisplayName = "Checkbox group" },
-                    new ToolboxItem { Type = CuiElementType.Radio, DisplayName = "Radio group" }
+                    new ToolboxItem { Type = CuiElementType.ButtonMulti, DisplayName = "多选按钮" },
+                    new ToolboxItem { Type = CuiElementType.Checks, DisplayName = "勾选框组" },
+                    new ToolboxItem { Type = CuiElementType.Radio, DisplayName = "单选组" }
                 }
             },
             new ToolboxGroup
             {
-                GroupName = "Numbers and input",
+                GroupName = "数字与输入",
                 Items = new ObservableCollection<ToolboxItem>
                 {
-                    new ToolboxItem { Type = CuiElementType.Slider, DisplayName = "Slider" },
-                    new ToolboxItem { Type = CuiElementType.Input, DisplayName = "Input box" },
-                    new ToolboxItem { Type = CuiElementType.NumCounter, DisplayName = "Number counter" }
+                    new ToolboxItem { Type = CuiElementType.Slider, DisplayName = "滑条" },
+                    new ToolboxItem { Type = CuiElementType.Input, DisplayName = "输入框" },
+                    new ToolboxItem { Type = CuiElementType.NumCounter, DisplayName = "数字计数器" }
                 }
             },
             new ToolboxGroup
             {
-                GroupName = "Images and colors",
+                GroupName = "图片与颜色",
                 Items = new ObservableCollection<ToolboxItem>
                 {
-                    new ToolboxItem { Type = CuiElementType.Image, DisplayName = "Image" },
-                    new ToolboxItem { Type = CuiElementType.ColorCell, DisplayName = "Color cell" }
+                    new ToolboxItem { Type = CuiElementType.Image, DisplayName = "图片" },
+                    new ToolboxItem { Type = CuiElementType.ColorCell, DisplayName = "颜色格" }
                 }
             },
             new ToolboxGroup
             {
-                GroupName = "Advanced",
+                GroupName = "高级",
                 Items = new ObservableCollection<ToolboxItem>
                 {
-                    new ToolboxItem { Type = CuiElementType.Custom, DisplayName = "Custom control" },
-                    new ToolboxItem { Type = CuiElementType.ListBegin, DisplayName = "List (repeat per item)" },
-                    new ToolboxItem { Type = CuiElementType.CanvasBegin, DisplayName = "Canvas (place by position)" },
-                    new ToolboxItem { Type = CuiElementType.PanelBegin, DisplayName = "Panel (rows, inside a canvas)" }
+                    new ToolboxItem { Type = CuiElementType.Custom, DisplayName = "自定义控件" },
+                    new ToolboxItem { Type = CuiElementType.ListBegin, DisplayName = "列表（每项重复一份）" },
+                    new ToolboxItem { Type = CuiElementType.CanvasBegin, DisplayName = "画布（按位置放置）" },
+                    new ToolboxItem { Type = CuiElementType.PanelBegin, DisplayName = "面板（画布里的行）" }
                 }
             }
         };
@@ -417,8 +417,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             {
                 var choices = new List<CuiNavigationChoice>
                 {
-                    new CuiNavigationChoice("", "Automatic"),
-                    new CuiNavigationChoice(CuiNavigationPlanner.None, "Stop here (None)"),
+                    new CuiNavigationChoice("", "自动"),
+                    new CuiNavigationChoice(CuiNavigationPlanner.None, "停在这里（无）"),
                 };
                 if (SelectedIsNavigationNode)
                 {
@@ -880,7 +880,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
             bool inCanvas = CuiCanvasGeometry.CanvasAt(RootElement, insertIndex) != null;
             if (inCanvas && (type == CuiElementType.LineBreak || CuiElement.IsMarker(type)))
-                return "A canvas places elements by X and Y, so line breaks and line styles don't apply there. Add a Panel to the canvas and put rows in it.";
+                return "画布按 X 和 Y 放置元素，所以换行和行样式在这里不起作用。请在画布里添加面板，再把行放进面板。";
 
             SaveUndoState();
             SelectedLine = null;
@@ -1280,7 +1280,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 var doc = XDocument.Parse(XmlSource);
                 var root = CuiElement.FromXml(doc.Root);
                 if (root == null || root.ElementType != CuiElementType.Window)
-                    throw new InvalidDataException($"The root element must be <Window>, not <{doc.Root?.Name.LocalName}>.");
+                    throw new InvalidDataException($"根元素必须是 <Window>，而不是 <{doc.Root?.Name.LocalName}>。");
                 RootElement = root;
                 SelectedElement = root;
                 IsDirty = true;
@@ -1329,7 +1329,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         /// <summary>不能存盘的原因：打开时没读出来的文件（<see cref="LoadError"/>）不写，免得覆盖原文。能存时为 null。</summary>
         public string? SaveBlockedReason(string path)
-            => _loadFailed ? $"{Path.GetFileName(path)} couldn't be read ({LoadError}), so it isn't saved over. Fix the XML in the Source panel and use Run > Apply source changes first." : null;
+            => _loadFailed ? $"{Path.GetFileName(path)} 无法读取（{LoadError}），因此不会保存覆盖它。请先在源代码面板里修正 XML，再使用“运行 > 应用源代码改动”。" : null;
 
         /// <summary>另存一份到 <paramref name="path"/>，编辑器还是编辑原来的文件（VS 的"保存副本"）。</summary>
         public void SaveCopyToFile(string path)

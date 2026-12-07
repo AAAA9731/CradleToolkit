@@ -30,7 +30,7 @@ public sealed class GameInstallOption
     internal GameInstallOption(GameFolderInfo info)
     {
         Directory = info.Directory;
-        Label = $"{info.Directory}  ({(info.Version ?? "version unknown")}{(info.HasCradleLoader ? "" : ", no CradleLoader")})";
+        Label = $"{info.Directory}  ({(info.Version ?? "版本未知")}{(info.HasCradleLoader ? "" : "，没有 CradleLoader")})";
     }
 
     public string Directory { get; }
@@ -63,7 +63,7 @@ public sealed class ModSettingsViewModel : ObservableObject
 {
     // 同一个字段一秒内接着改（打字）合成一步撤消。
     const int MaxUndoSteps = 200;
-    const string OnlyInfoFileMessage = "Only Main.cminfo in the root of a CradleLoader mod project is used.";
+    const string OnlyInfoFileMessage = "只使用 CradleLoader 模组项目根目录里的 Main.cminfo。";
 
     string id = "";
     string version = "";
@@ -156,7 +156,7 @@ public sealed class ModSettingsViewModel : ObservableObject
     }
 
     public string GameDirHint => fallbackGameDir == null
-        ? "The folder that contains AliceInCradle.exe"
+        ? "含有 AliceInCradle.exe 的文件夹"
         : $"{fallbackGameDir}  ({fallbackSource})";
 
     public bool Deploy { get => deploy; set { if (SetProperty(ref deploy, value)) Edited(nameof(Deploy)); } }
@@ -188,14 +188,14 @@ public sealed class ModSettingsViewModel : ObservableObject
 
     public bool CanUseDetectedGameVersion => DetectedGameVersion != null && !string.Equals(GameVersion.Trim(), DetectedGameVersion, StringComparison.Ordinal);
 
-    public string UseDetectedGameVersionText => $"Use {DetectedGameVersion}";
+    public string UseDetectedGameVersionText => $"使用 {DetectedGameVersion}";
 
     /// <summary>本机设置那一块的说明：存到哪个文件、空着时用什么。</summary>
     public string LocalNote => project == null
         ? string.Empty
         : fallbackGameDir == null
-            ? $"Saved in {Path.GetFileName(project.UserFile)}, only for this computer."
-            : $"Saved in {Path.GetFileName(project.UserFile)}, only for this computer. Leave the folder empty to use the one shown in grey.";
+            ? $"保存在 {Path.GetFileName(project.UserFile)} 中，仅对这台电脑有效。"
+            : $"保存在 {Path.GetFileName(project.UserFile)} 中，仅对这台电脑有效。留空则使用灰色显示的文件夹。";
 
     // ---- 页面状态 ----
 
@@ -243,7 +243,7 @@ public sealed class ModSettingsViewModel : ObservableObject
     public bool CanExport => !IsReadOnly && IsValid;
 
     /// <summary>页面标题：项目名。</summary>
-    public string Heading => project?.Name ?? "Mod info";
+    public string Heading => project?.Name ?? "模组信息";
 
     /// <summary>页面上显示的文件路径。</summary>
     public string PathText => filePath;
@@ -278,7 +278,7 @@ public sealed class ModSettingsViewModel : ObservableObject
         string dir = Path.GetDirectoryName(infoPath) ?? string.Empty;
         string? fallback = GameFolder.FromPathFileAbove(dir, out string? pathFile) ?? GameFolder.ReadMachineDefault();
         fallbackGameDir = fallback;
-        fallbackSource = pathFile != null ? pathFile : "this computer's default";
+        fallbackSource = pathFile != null ? pathFile : "本机默认";
 
         project = found;
         filePath = infoPath;
@@ -328,7 +328,7 @@ public sealed class ModSettingsViewModel : ObservableObject
         string banner = string.Join("\n", new[]
         {
             found == null ? OnlyInfoFileMessage : null,
-            problem.Length != 0 ? $"This file couldn't be read, so it's shown read-only: {problem}" : null,
+            problem.Length != 0 ? $"无法读取此文件，因此以只读方式显示：{problem}" : null,
         }.OfType<string>());
         BannerText = banner;
         IsReadOnly = found == null || problem.Length != 0;
@@ -529,15 +529,15 @@ public sealed class ModSettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(CanUseDetectedGameVersion));
         if (game == null && SearchingGame)
         {
-            GameStatus = "Looking for AliceInCradle on this computer...";
+            GameStatus = "正在本机查找 AliceInCradle…";
             GameStatusIsProblem = false;
             return;
         }
 
         if (game == null)
         {
-            GameStatus = (searchFoundNothing ? "No AliceInCradle was found on this computer. " : "Not set. ")
-                + "Click Browse and pick AliceInCradle.exe; until then the project can't reference the game and CradleLoader.";
+            GameStatus = (searchFoundNothing ? "本机没有找到 AliceInCradle。" : "尚未设置。")
+                + "请点“浏览”选择 AliceInCradle.exe；在此之前，项目无法引用游戏和 CradleLoader。";
             GameStatusIsProblem = true;
             return;
         }
@@ -549,22 +549,22 @@ public sealed class ModSettingsViewModel : ObservableObject
             return;
         }
 
-        var parts = new List<string> { game.Version == null ? "AliceInCradle (version unknown)" : $"AliceInCradle {game.Version}" };
+        var parts = new List<string> { game.Version == null ? "AliceInCradle（版本未知）" : $"AliceInCradle {game.Version}" };
         bool problem = false;
         if (game.HasCradleLoader)
         {
-            parts.Add("CradleLoader installed");
+            parts.Add("已安装 CradleLoader");
         }
         else
         {
-            parts.Add("CradleLoader is not installed here");
+            parts.Add("本机未安装 CradleLoader");
             problem = true;
         }
 
         string target = GameVersion.Trim();
         if (target.Length != 0 && game.Version != null && !string.Equals(target, game.Version, StringComparison.Ordinal))
         {
-            parts.Add($"this mod targets {target}, so this game will ignore it");
+            parts.Add($"本模组面向 {target}，所以这份游戏会忽略它");
             problem = true;
         }
 
@@ -697,19 +697,19 @@ public sealed class ModSettingsViewModel : ObservableObject
         }
         if (ModRules.IsReservedId(Id))
         {
-            return $"Id '{Id.Trim()}' is reserved.";
+            return $"Id '{Id.Trim()}' 是保留的，不能使用。";
         }
         if (Version.Trim().Length == 0)
         {
-            return "Version is required, for example 1.0.0.";
+            return "版本不能为空，例如 1.0.0。";
         }
         if (!ModRules.IsVersion(Version))
         {
-            return $"Version '{Version.Trim()}' is not a semantic version such as 1.0.0 or 1.2.0-beta.";
+            return $"版本 '{Version.Trim()}' 不是语义化版本，例如 1.0.0 或 1.2.0-beta。";
         }
         if (GameVersion.Trim().Length != 0 && !ModRules.IsGameVersion(GameVersion))
         {
-            return $"Game version '{GameVersion.Trim()}' must be a full version such as 0.30i, or empty for any version.";
+            return $"游戏版本 '{GameVersion.Trim()}' 必须是完整版本，例如 0.30i；留空则适用于任意版本。";
         }
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -720,21 +720,21 @@ public sealed class ModSettingsViewModel : ObservableObject
             {
                 continue;
             }
-            if (ModRules.CheckId(depId, "Dependency Id") is { } depProblem)
+            if (ModRules.CheckId(depId, "依赖的 Id") is { } depProblem)
             {
                 return depProblem;
             }
             if (string.Equals(depId, Id.Trim(), StringComparison.OrdinalIgnoreCase))
             {
-                return "The mod can't depend on itself.";
+                return "模组不能依赖它自己。";
             }
             if (!seen.Add(depId))
             {
-                return $"'{depId}' is listed twice under Dependencies.";
+                return $"'{depId}' 在依赖里重复列出了。";
             }
             if (row.MinVersion.Trim().Length != 0 && !ModRules.IsVersion(row.MinVersion))
             {
-                return $"Min version '{row.MinVersion.Trim()}' of '{depId}' is not a semantic version such as 1.0.0.";
+                return $"'{depId}' 的最低版本 '{row.MinVersion.Trim()}' 不是语义化版本，例如 1.0.0。";
             }
         }
 

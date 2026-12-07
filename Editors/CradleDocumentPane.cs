@@ -72,7 +72,7 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
     protected abstract void SaveDocument(string path);
 
     /// <summary>VS 的"保存副本"：写到 <paramref name="path"/>，编辑的还是原来的文件，脏标记不变。</summary>
-    protected virtual void SaveDocumentCopy(string path) => throw new NotSupportedException(EditorName + " can't save a copy of the file.");
+    protected virtual void SaveDocumentCopy(string path) => throw new NotSupportedException(EditorName + "不支持保存副本。");
 
     /// <summary>不能存盘的原因（比如打开时没读出来的文件，存了会覆盖原文），保存时提示并取消。能存时为 null。</summary>
     protected virtual string? SaveBlockedReason() => null;
@@ -384,7 +384,7 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
         }
         catch (Exception ex) when (!ErrorHandler.IsCriticalException(ex))
         {
-            ShowMessage($"{FilePath}\n\nCouldn't reload the file: {ex.Message}");
+            ShowMessage($"{FilePath}\n\n无法重新加载文件：{ex.Message}");
             KeepEditorVersion();
             return;
         }

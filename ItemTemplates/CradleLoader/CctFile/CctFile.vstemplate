@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
-    <Name>Craft Table (.cct)</Name>
-    <Description>A crafting recipe table: cooking, alchemy, aroma and Actihol recipes that CradleLoader adds to the game.</Description>
+    <Name>合成配方表（.cct）</Name>
+    <Description>合成配方表：CradleLoader 添加进游戏的料理、炼金釜、香氛和 Actihol 配方。</Description>
     <ProjectType>CSharp</ProjectType>
     <TemplateID>CradleToolkit.Item.Cct</TemplateID>
     <DefaultName>CraftTable.cct</DefaultName>

@@ -30,7 +30,7 @@ public sealed class CaiEditorFactory : IVsEditorFactory
         pane.LoadFile(document);
         view = Marshal.GetIUnknownForObject(pane);
         docData = Marshal.GetIUnknownForObject(pane);
-        caption = " [CradleLoader AI Tree]";
+        caption = " [CradleLoader AI 行为树]";
         commandUi = new Guid(GuidString);
         return VSConstants.S_OK;
     }

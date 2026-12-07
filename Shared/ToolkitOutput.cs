@@ -62,7 +62,7 @@ internal static class ToolkitOutput
             if (statusBar && Package.GetGlobalService(typeof(SVsStatusbar)) is IVsStatusbar status)
             {
                 string firstLine = message.Split('\n')[0].Trim();
-                status.SetText("CradleToolkit: " + firstLine + " (see Output > " + PaneTitle + ")");
+                status.SetText("CradleToolkit：" + firstLine + "（见输出窗口 > " + PaneTitle + "）");
             }
         }
         catch (Exception ex)

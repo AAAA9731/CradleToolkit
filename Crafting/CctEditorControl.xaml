@@ -24,15 +24,15 @@
                     <StackPanel>
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Style="{StaticResource CradleIconButtonStyle}" Margin="6,0,0,0"
-                                    Click="RemoveIngredient_Click" ToolTip="Remove this ingredient">
+                                    Click="RemoveIngredient_Click" ToolTip="移除这个材料">
                                 <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static icons:CradleIcons.Close}"/>
                             </Button>
                             <ComboBox DockPanel.Dock="Left" Width="130" Style="{StaticResource CradleFormComboBoxStyle}"
                                       ItemsSource="{Binding ViewModel.TargetKindOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                       DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding TargetKind}"
-                                      ToolTip="What the ingredient is: one item, a category, an item category or another recipe"/>
+                                      ToolTip="材料是什么：一个物品、一个分类、一个物品类别，或另一个配方"/>
                             <Button DockPanel.Dock="Right" Style="{StaticResource CradlePickerButtonStyle}" Margin="6,0,0,0"
-                                    Content="Pick…" Click="PickTarget_Click" ToolTip="Choose from a list"/>
+                                    Content="选择…" Click="PickTarget_Click" ToolTip="从列表里选"/>
                             <TextBox Style="{StaticResource CradleFormKeyTextBoxStyle}" Margin="6,0,0,0"
                                      Text="{Binding Target, UpdateSourceTrigger=LostFocus}"/>
                         </DockPanel>
@@ -40,41 +40,41 @@
 
                         <WrapPanel Margin="0,6,0,0">
                             <StackPanel Orientation="Horizontal" Margin="0,0,14,4">
-                                <TextBlock Text="Need" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="需要" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                 <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="52" Text="{Binding Need, UpdateSourceTrigger=LostFocus}"
-                                         ToolTip="How many are needed (default 1)"/>
+                                         ToolTip="需要多少个（默认 1）"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,14,4">
-                                <TextBlock Text="Extra" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="额外" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                 <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="52" Text="{Binding Extra, UpdateSourceTrigger=LostFocus}"
-                                         ToolTip="How many more can be added before the dish gets worse (default 0)"/>
+                                         ToolTip="再多加几个才会让料理变差（默认 0）"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,14,4">
-                                <TextBlock Text="Influence" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="影响力" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                 <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="60" Text="{Binding Influence, UpdateSourceTrigger=LostFocus}"
-                                         ToolTip="Influence in percent, as the game writes it: 100 = full effect, 60 = 60%. Empty = 1, the game's value when it is left out (its alchemy recipes leave it out)."/>
+                                         ToolTip="影响力，按游戏的写法用百分比：100 = 完整效果，60 = 60%。留空则为 1，即省略时游戏的值（炼金配方会省略它）。"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,14,4">
-                                <TextBlock Text="Grade" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="等级" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                 <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="44" Text="{Binding Grade, UpdateSourceTrigger=LostFocus}"
-                                         ToolTip="Lowest item grade allowed, 0 to 4"/>
+                                         ToolTip="允许的最低物品等级，0 到 4"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,14,4">
-                                <TextBlock Text="Name rule" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="名字规则" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                 <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="52" Text="{Binding NameRule, UpdateSourceTrigger=LostFocus}"
-                                         ToolTip="Which name group this ingredient counts for; -1 leaves it out of the name, empty = automatic"/>
+                                         ToolTip="这个材料算入哪个名字分组；-1 表示不算入名字，留空则自动"/>
                             </StackPanel>
-                            <CheckBox Content="No overfill penalty" IsChecked="{Binding NoOverfillPenalty}" Margin="0,4,14,4" VerticalAlignment="Center"
-                                      ToolTip="Adding more than Need doesn't lower the dish's quality"/>
+                            <CheckBox Content="超量不扣分" IsChecked="{Binding NoOverfillPenalty}" Margin="0,4,14,4" VerticalAlignment="Center"
+                                      ToolTip="加得比“需要”多也不会降低料理的品质"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                                <Button Style="{StaticResource CradleIconButtonStyle}" Click="MoveIngredientUp_Click" ToolTip="Move up">
+                                <Button Style="{StaticResource CradleIconButtonStyle}" Click="MoveIngredientUp_Click" ToolTip="上移">
                                     <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static icons:CradleIcons.ArrowUp}"/>
                                 </Button>
-                                <Button Style="{StaticResource CradleIconButtonStyle}" Click="MoveIngredientDown_Click" ToolTip="Move down">
+                                <Button Style="{StaticResource CradleIconButtonStyle}" Click="MoveIngredientDown_Click" ToolTip="下移">
                                     <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static icons:CradleIcons.ArrowDown}"/>
                                 </Button>
-                                <Button Style="{StaticResource CradleDialogButtonStyle}" Content="Move to…" Margin="6,0,0,0" MinWidth="0" Padding="10,2"
-                                        Click="MoveIngredientTo_Click" ToolTip="Move into the main list or into a choice group"/>
+                                <Button Style="{StaticResource CradleDialogButtonStyle}" Content="移到…" Margin="6,0,0,0" MinWidth="0" Padding="10,2"
+                                        Click="MoveIngredientTo_Click" ToolTip="移到主列表或某个任选组里"/>
                             </StackPanel>
                         </WrapPanel>
                     </StackPanel>
@@ -96,62 +96,62 @@
         <Border Grid.Row="0" Style="{StaticResource CradleToolbarStyle}">
             <DockPanel LastChildFill="False">
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="AddRecipe_Click"
-                        ToolTip="Add a recipe">
+                        ToolTip="添加一个配方">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Plus}"/>
-                        <TextBlock Text="New Recipe"/>
+                        <TextBlock Text="新配方"/>
                     </StackPanel>
                 </Button>
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="Duplicate_Click"
-                        IsEnabled="{Binding HasSelection}" ToolTip="Copy the selected recipe; its Id gets _copy">
+                        IsEnabled="{Binding HasSelection}" ToolTip="复制选中的配方；它的 Id 会加上 _copy">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Copy}"/>
-                        <TextBlock Text="Duplicate"/>
+                        <TextBlock Text="创建副本"/>
                     </StackPanel>
                 </Button>
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="Delete_Click"
-                        IsEnabled="{Binding HasSelection}" ToolTip="Delete the selected recipe">
+                        IsEnabled="{Binding HasSelection}" ToolTip="删除选中的配方">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Trash}"/>
-                        <TextBlock Text="Delete"/>
+                        <TextBlock Text="删除"/>
                     </StackPanel>
                 </Button>
 
                 <Rectangle DockPanel.Dock="Left" Style="{StaticResource CradleToolbarSeparatorStyle}"/>
 
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="MoveUp_Click"
-                        IsEnabled="{Binding CanMoveUp}" ToolTip="Move the recipe up in the list">
+                        IsEnabled="{Binding CanMoveUp}" ToolTip="把配方在列表里上移">
                     <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.ArrowUp}"/>
                 </Button>
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="MoveDown_Click"
-                        IsEnabled="{Binding CanMoveDown}" ToolTip="Move the recipe down in the list">
+                        IsEnabled="{Binding CanMoveDown}" ToolTip="把配方在列表里下移">
                     <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.ArrowDown}"/>
                 </Button>
 
                 <Rectangle DockPanel.Dock="Left" Style="{StaticResource CradleToolbarSeparatorStyle}"/>
 
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="Undo_Click"
-                        IsEnabled="{Binding CanUndo}" ToolTip="Undo (Ctrl+Z)">
+                        IsEnabled="{Binding CanUndo}" ToolTip="撤消（Ctrl+Z）">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Undo}"/>
-                        <TextBlock Text="Undo"/>
+                        <TextBlock Text="撤消"/>
                     </StackPanel>
                 </Button>
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="Redo_Click"
-                        IsEnabled="{Binding CanRedo}" ToolTip="Redo (Ctrl+Y)">
+                        IsEnabled="{Binding CanRedo}" ToolTip="重做（Ctrl+Y）">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Redo}"/>
-                        <TextBlock Text="Redo"/>
+                        <TextBlock Text="重做"/>
                     </StackPanel>
                 </Button>
 
                 <Rectangle DockPanel.Dock="Left" Style="{StaticResource CradleToolbarSeparatorStyle}"/>
 
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="Save_Click"
-                        ToolTip="Save the .cct file (Ctrl+S)">
+                        ToolTip="保存 .cct 文件（Ctrl+S）">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Save}"/>
-                        <TextBlock Text="Save"/>
+                        <TextBlock Text="保存"/>
                     </StackPanel>
                 </Button>
             </DockPanel>
@@ -176,7 +176,7 @@
             <!-- 左边：配方列表。 -->
             <DockPanel Grid.Column="0">
                 <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
-                    <TextBlock Text="Recipes" Style="{StaticResource CradlePanelTitleStyle}"/>
+                    <TextBlock Text="配方" Style="{StaticResource CradlePanelTitleStyle}"/>
                 </Border>
                 <ListBox x:Name="RecipeList" ItemsSource="{Binding Recipes}" SelectedItem="{Binding SelectedRecipe}"
                          BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -197,34 +197,34 @@
             <Grid Grid.Column="2">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420"
                             Visibility="{Binding IsEmpty, Converter={StaticResource boolToVis}}">
-                    <TextBlock Text="No recipes yet" Style="{StaticResource CradleEmptyTitleStyle}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="还没有配方" Style="{StaticResource CradleEmptyTitleStyle}" HorizontalAlignment="Center"/>
                     <TextBlock Style="{StaticResource CradleCaptionStyle}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,12"
-                               Text="A .cct file holds one or more recipes. Each recipe needs an Id that is unique in the project."/>
-                    <Button Style="{StaticResource CradleDialogButtonStyle}" Content="New Recipe" HorizontalAlignment="Center" Click="AddRecipe_Click"/>
+                               Text="一个 .cct 文件里有一个或多个配方。每个配方都需要一个在项目里唯一的 Id。"/>
+                    <Button Style="{StaticResource CradleDialogButtonStyle}" Content="新配方" HorizontalAlignment="Center" Click="AddRecipe_Click"/>
                 </StackPanel>
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding HasSelection, Converter={StaticResource boolToVis}}">
                     <StackPanel Margin="20,16" MaxWidth="700" DataContext="{Binding SelectedRecipe}">
 
-                        <TextBlock Text="Recipe" Style="{StaticResource CradleSectionTitleStyle}"/>
+                        <TextBlock Text="配方" Style="{StaticResource CradleSectionTitleStyle}"/>
                         <Border Style="{StaticResource CradleSectionCardStyle}">
                             <StackPanel>
                                 <StackPanel Style="{StaticResource CradleFieldStyle}">
                                     <TextBlock Text="Id" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <TextBox Style="{StaticResource CradleFormKeyTextBoxStyle}" Width="260" HorizontalAlignment="Left"
                                              Text="{Binding Id, UpdateSourceTrigger=LostFocus}"
-                                             ToolTip="Only letters, digits and _. Must be unique in the project."/>
+                                             ToolTip="只能用字母、数字和 _，并且在项目里必须唯一。"/>
                                     <TextBlock Style="{StaticResource CradleNoteStyle}"
-                                               Text="Letters, digits and _ only; unique in the project."/>
+                                               Text="只能用字母、数字和 _；在项目里唯一。"/>
                                 </StackPanel>
                                 <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                    <TextBlock Text="Key in the game" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                    <TextBlock Text="游戏里的键" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <DockPanel>
                                         <Button DockPanel.Dock="Right" Style="{StaticResource CradleToolbarButtonStyle}" Margin="8,0,0,0"
-                                                Click="CopyKey_Click" ToolTip="Copy the key to the clipboard">
+                                                Click="CopyKey_Click" ToolTip="把键复制到剪贴板">
                                             <StackPanel Orientation="Horizontal">
                                                 <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Copy}"/>
-                                                <TextBlock Text="Copy"/>
+                                                <TextBlock Text="复制"/>
                                             </StackPanel>
                                         </Button>
                                         <TextBox Text="{Binding ViewModel.GameKeyText, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=OneWay}"
@@ -234,71 +234,71 @@
                                                Text="{Binding ViewModel.ModHint, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=OneWay}"/>
                                 </StackPanel>
                                 <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                    <TextBlock Text="Cooked on" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                    <TextBlock Text="在哪里做" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <ComboBox Style="{StaticResource CradleFormComboBoxStyle}" Width="260" HorizontalAlignment="Left"
                                               ItemsSource="{Binding ViewModel.KindOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                               DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Kind}"/>
                                     <TextBlock Style="{StaticResource CradleNoteStyle}"
-                                               Text="Which station makes the recipe: the cooking pot, the alchemy pot, the aroma station or the Actihol station."/>
+                                               Text="哪个台子做这个配方：料理锅、炼金釜、香氛台或 Actihol 台。"/>
                                 </StackPanel>
                                 <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                    <TextBlock Text="Learned by" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                    <TextBlock Text="学会方式" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <ComboBox Style="{StaticResource CradleFormComboBoxStyle}" Width="260" HorizontalAlignment="Left"
                                               ItemsSource="{Binding ViewModel.UnlockOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                               DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Unlock}"/>
                                     <TextBlock Style="{StaticResource CradleNoteStyle}" Text="{Binding UnlockNote}"/>
                                 </StackPanel>
                                 <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                    <TextBlock Text="Title" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                    <TextBlock Text="标题" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <TextBox Style="{StaticResource CradleFormTextBoxStyle}" IsEnabled="{Binding IsTitleEnabled}"
                                              Text="{Binding Title, UpdateSourceTrigger=LostFocus}"/>
                                     <TextBlock Style="{StaticResource CradleNoteStyle}"
-                                               Text="Shown in the recipe book. Plain text, or &amp;&amp;key to use a .clang text. Alchemy recipes show the result item's name instead."/>
+                                               Text="显示在配方书里。直接输入文字，或写 &amp;&amp;key 使用 .clang 文字。炼金配方会改为显示产出物品的名字。"/>
                                 </StackPanel>
                                 <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                    <TextBlock Text="Description" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                    <TextBlock Text="说明" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding Description, UpdateSourceTrigger=LostFocus}"/>
-                                    <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Shown under the title; same format as Title."/>
+                                    <TextBlock Style="{StaticResource CradleNoteStyle}" Text="显示在标题下面；格式和标题一样。"/>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
 
                         <!-- 炼金才有产出。 -->
                         <StackPanel Visibility="{Binding IsAlchemy, Converter={StaticResource boolToVis}}">
-                            <TextBlock Text="Result" Style="{StaticResource CradleSectionTitleStyle}"/>
+                            <TextBlock Text="产出" Style="{StaticResource CradleSectionTitleStyle}"/>
                             <Border Style="{StaticResource CradleSectionCardStyle}">
                                 <StackPanel>
                                     <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                        <TextBlock Text="Item made" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                        <TextBlock Text="产出物品" Style="{StaticResource CradleFieldLabelStyle}"/>
                                         <DockPanel>
                                             <Button DockPanel.Dock="Right" Style="{StaticResource CradlePickerButtonStyle}" Margin="6,0,0,0"
-                                                    Content="Pick…" Click="PickResult_Click"/>
+                                                    Content="选择…" Click="PickResult_Click"/>
                                             <TextBox Style="{StaticResource CradleFormKeyTextBoxStyle}"
                                                      Text="{Binding ResultItem, UpdateSourceTrigger=LostFocus}"/>
                                         </DockPanel>
-                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="The item key (original or from this project)."/>
+                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="物品的键（原版的，或本项目里的）。"/>
                                     </StackPanel>
                                     <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                        <TextBlock Text="Count" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                        <TextBlock Text="数量" Style="{StaticResource CradleFieldLabelStyle}"/>
                                         <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="80" HorizontalAlignment="Left"
                                                  Text="{Binding ResultCount, UpdateSourceTrigger=LostFocus}"/>
-                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="How many one brew makes (default 1)."/>
+                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="一次制作做出多少个（默认 1）。"/>
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
 
                         <!-- 材料：每样都要的，然后是任选组（每组里选一样）。 -->
-                        <TextBlock Text="Ingredients" Style="{StaticResource CradleSectionTitleStyle}"/>
+                        <TextBlock Text="材料" Style="{StaticResource CradleSectionTitleStyle}"/>
                         <Border Style="{StaticResource CradleSectionCardStyle}">
                             <StackPanel>
                                 <ItemsControl ItemsSource="{Binding Ingredients}" ItemTemplate="{StaticResource IngredientTemplate}"/>
-                                <Button Style="{StaticResource CradleDialogButtonStyle}" Content="Add Ingredient" HorizontalAlignment="Left" Margin="0,8,0,0"
-                                        Click="AddIngredient_Click" ToolTip="Add an ingredient that every dish of this recipe needs"/>
+                                <Button Style="{StaticResource CradleDialogButtonStyle}" Content="添加材料" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                        Click="AddIngredient_Click" ToolTip="添加一个这个配方的每道料理都需要的材料"/>
 
-                                <TextBlock Text="Choice groups" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,16,0,2"/>
+                                <TextBlock Text="任选组" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,16,0,2"/>
                                 <TextBlock Style="{StaticResource CradleNoteStyle}" Margin="0,0,0,6"
-                                           Text="Each group needs one of its options. Use these for 'any fruit' style choices."/>
+                                           Text="每个任选组需要其中一个选项。用于“任意水果”这类选择。"/>
                                 <ItemsControl ItemsSource="{Binding Choices}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="{x:Type local:CctChoiceEditor}">
@@ -306,65 +306,65 @@
                                                 <StackPanel>
                                                     <DockPanel>
                                                         <Button DockPanel.Dock="Right" Style="{StaticResource CradleIconButtonStyle}" Margin="6,0,0,0"
-                                                                Click="RemoveChoice_Click" ToolTip="Delete this group">
+                                                                Click="RemoveChoice_Click" ToolTip="删除这个任选组">
                                                             <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static icons:CradleIcons.Trash}"/>
                                                         </Button>
                                                         <Button DockPanel.Dock="Right" Style="{StaticResource CradleIconButtonStyle}" Margin="2,0,0,0"
-                                                                Click="MoveChoiceDown_Click" ToolTip="Move group down">
+                                                                Click="MoveChoiceDown_Click" ToolTip="把任选组下移">
                                                             <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static icons:CradleIcons.ArrowDown}"/>
                                                         </Button>
                                                         <Button DockPanel.Dock="Right" Style="{StaticResource CradleIconButtonStyle}" Margin="2,0,0,0"
-                                                                Click="MoveChoiceUp_Click" ToolTip="Move group up">
+                                                                Click="MoveChoiceUp_Click" ToolTip="把任选组上移">
                                                             <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static icons:CradleIcons.ArrowUp}"/>
                                                         </Button>
-                                                        <TextBlock Text="{Binding Number, StringFormat='Choice group {0}'}" Style="{StaticResource CradleFieldLabelStyle}"
+                                                        <TextBlock Text="{Binding Number, StringFormat='任选组 {0}'}" Style="{StaticResource CradleFieldLabelStyle}"
                                                                    VerticalAlignment="Center"/>
                                                     </DockPanel>
                                                     <ItemsControl ItemsSource="{Binding Options}" ItemTemplate="{StaticResource IngredientTemplate}" Margin="0,4,0,0"/>
-                                                    <Button Style="{StaticResource CradleDialogButtonStyle}" Content="Add Option" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                                    <Button Style="{StaticResource CradleDialogButtonStyle}" Content="添加选项" HorizontalAlignment="Left" Margin="0,8,0,0"
                                                             Click="AddOption_Click"/>
                                                 </StackPanel>
                                             </Border>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <Button Style="{StaticResource CradleDialogButtonStyle}" Content="Add Choice Group" HorizontalAlignment="Left" Margin="0,4,0,0"
+                                <Button Style="{StaticResource CradleDialogButtonStyle}" Content="添加任选组" HorizontalAlignment="Left" Margin="0,4,0,0"
                                         Click="AddChoice_Click"/>
                             </StackPanel>
                         </Border>
 
                         <!-- 其它数值：空着就是原版的默认值。 -->
-                        <Expander Header="Advanced" Margin="0,12,0,0" IsExpanded="False">
+                        <Expander Header="高级" Margin="0,12,0,0" IsExpanded="False">
                             <Border Style="{StaticResource CradleSectionCardStyle}" Margin="0,6,0,0">
                                 <StackPanel>
                                     <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                        <TextBlock Text="Book price" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                        <TextBlock Text="配方书价格" Style="{StaticResource CradleFieldLabelStyle}"/>
                                         <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="100" HorizontalAlignment="Left" Text="{Binding BookPrice, UpdateSourceTrigger=LostFocus}"/>
-                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Price of the recipe book. Empty = the game's default, 140."/>
+                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="配方书的价格。留空则使用游戏默认值 140。"/>
                                     </StackPanel>
                                     <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                        <TextBlock Text="Cost" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                        <TextBlock Text="成本" Style="{StaticResource CradleFieldLabelStyle}"/>
                                         <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="100" HorizontalAlignment="Left" Text="{Binding Cost, UpdateSourceTrigger=LostFocus}"/>
-                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Empty = the game's default, 1."/>
+                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="留空则使用游戏默认值 1。"/>
                                     </StackPanel>
                                     <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                        <TextBlock Text="After price" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                        <TextBlock Text="后续价格" Style="{StaticResource CradleFieldLabelStyle}"/>
                                         <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="100" HorizontalAlignment="Left" Text="{Binding AfterPrice, UpdateSourceTrigger=LostFocus}"/>
-                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Empty = the game's default, 20."/>
+                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="留空则使用游戏默认值 20。"/>
                                     </StackPanel>
                                     <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                        <TextBlock Text="Cost reduce ratio" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                        <TextBlock Text="成本折扣比例" Style="{StaticResource CradleFieldLabelStyle}"/>
                                         <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="100" HorizontalAlignment="Left" Text="{Binding CostReduceRatio, UpdateSourceTrigger=LostFocus}"/>
-                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Empty = the game's default, 1. Must be greater than 0."/>
+                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="留空则使用游戏默认值 1。必须大于 0。"/>
                                     </StackPanel>
                                     <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                        <TextBlock Text="Stockable" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                        <TextBlock Text="可堆叠数量" Style="{StaticResource CradleFieldLabelStyle}"/>
                                         <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="100" HorizontalAlignment="Left" Text="{Binding Stockable, UpdateSourceTrigger=LostFocus}"/>
-                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="How many a stack can hold. Empty = the game's default, 1."/>
+                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="一叠最多能放多少个。留空则使用游戏默认值 1。"/>
                                     </StackPanel>
-                                    <CheckBox Content="Does not rot" IsChecked="{Binding DoNotRot}" Margin="0,0,0,6"/>
-                                    <CheckBox Content="Is a drink (water)" IsChecked="{Binding IsWater}" Margin="0,0,0,6"/>
-                                    <CheckBox Content="Can be eaten in battle" IsChecked="{Binding EdibleInBattle}"/>
+                                    <CheckBox Content="不会腐坏" IsChecked="{Binding DoNotRot}" Margin="0,0,0,6"/>
+                                    <CheckBox Content="是饮料（水）" IsChecked="{Binding IsWater}" Margin="0,0,0,6"/>
+                                    <CheckBox Content="战斗中可食用" IsChecked="{Binding EdibleInBattle}"/>
                                 </StackPanel>
                             </Border>
                         </Expander>
@@ -376,7 +376,7 @@
         <!-- 问题列表：Validate 的错误和警告。双击一条选中出问题的配方。 -->
         <StackPanel Grid.Row="3">
             <Border Style="{StaticResource CradlePanelHeaderStyle}" BorderThickness="0,1,0,0" Padding="8,4">
-                <TextBlock Text="Problems" Style="{StaticResource CradlePanelTitleStyle}"/>
+                <TextBlock Text="问题" Style="{StaticResource CradlePanelTitleStyle}"/>
             </Border>
             <ListBox x:Name="ProblemList" ItemsSource="{Binding Problems}" MaxHeight="120" BorderThickness="0"
                      MouseDoubleClick="ProblemList_DoubleClick">
@@ -403,7 +403,7 @@
         <Border Grid.Row="4" Style="{StaticResource CradleStatusBarStyle}">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Left" Text="{Binding Summary}" Style="{StaticResource CradleStatusTextStyle}"/>
-                <TextBlock DockPanel.Dock="Right" Text="● Unsaved" Style="{StaticResource CradleStatusTextStyle}" Margin="0,0,0,0"
+                <TextBlock DockPanel.Dock="Right" Text="● 未保存" Style="{StaticResource CradleStatusTextStyle}" Margin="0,0,0,0"
                            Visibility="{Binding IsDirty, Converter={StaticResource boolToVis}}"/>
                 <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource CradleStatusTextStyle}" HorizontalAlignment="Right"
                            Margin="0,0,14,0" TextTrimming="CharacterEllipsis"/>

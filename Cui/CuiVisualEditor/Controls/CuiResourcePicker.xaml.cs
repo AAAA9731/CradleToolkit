@@ -103,7 +103,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 
             if (reference.Length == 0)
             {
-                SelectedText.Text = "(none)";
+                SelectedText.Text = "（无）";
                 SelectedText.ToolTip = null;
                 SelectedThumbBorder.Visibility = Visibility.Collapsed;
                 SelectedThumb.Source = null;
@@ -120,7 +120,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             }
 
             SelectedText.Text = "⚠ " + reference;
-            SelectedText.ToolTip = "This resource field was not found in the project. It may have been renamed or removed.";
+            SelectedText.ToolTip = "项目里找不到这个资源字段，它可能被改名或删除了。";
             SelectedThumbBorder.Visibility = Visibility.Collapsed;
             SelectedThumb.Source = null;
         }
@@ -160,8 +160,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 
             EmptyHint.Visibility = Visibility.Visible;
             EmptyHint.Text = all.Count == 0
-                ? "This project has no MImage resource fields. Add [CLResource(\"file\")] MImage fields to a class tagged with [CLResourceFolder(\"folder\")]."
-                : "No resource matches the search.";
+                ? "项目里没有 MImage 资源字段。请在带有 [CLResourceFolder(\"folder\")] 标记的类里添加 [CLResource(\"file\")] MImage 字段。"
+                : "没有符合搜索的资源。";
         }
 
         private static string[] SplitTerms(string search)

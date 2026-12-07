@@ -219,7 +219,7 @@ internal static class GameIconCache
             string exe = MapAssetCache.ExtractorPath;
             if (!File.Exists(exe))
             {
-                throw new InvalidOperationException("MapAssetExtractor.exe not found: " + exe);
+                throw new InvalidOperationException("找不到 MapAssetExtractor.exe：" + exe);
             }
 
             // 只建上一级：输出目录本身由提取程序建，和 MapAssetCache 的约定一样。
@@ -227,12 +227,12 @@ internal static class GameIconCache
             (int exitCode, string stderr) = await RunExtractorAsync(run, exe).ConfigureAwait(false);
             if (exitCode != 0)
             {
-                throw new InvalidOperationException("Extracting game icons failed (exit code " + exitCode + ")." + Tail(stderr));
+                throw new InvalidOperationException("提取游戏图标失败（退出码 " + exitCode + ")。" + Tail(stderr));
             }
 
             if (!File.Exists(Path.Combine(run.Root, IndexFileName)))
             {
-                throw new InvalidOperationException("MapAssetExtractor finished without icons.json." + Tail(stderr));
+                throw new InvalidOperationException("MapAssetExtractor 结束了，但没有生成 icons.json。" + Tail(stderr));
             }
 
             run.Completion.TrySetResult(run.Root);
@@ -363,13 +363,13 @@ internal static class GameIconCache
         }
         catch (JsonException ex)
         {
-            throw new InvalidDataException("icons.json can't be parsed: " + file, ex);
+            throw new InvalidDataException("无法解析 icons.json：" + file, ex);
         }
 
         int format = ReadInt(json, "format", -1);
         if (format != FormatVersion)
         {
-            throw new InvalidDataException("Unsupported icons.json format " + format + ": " + file);
+            throw new InvalidDataException("不支持的 icons.json 格式 " + format + "：" + file);
         }
 
         var items = new List<GameItemIcon>();
@@ -461,13 +461,13 @@ internal static class GameIconCache
     static int RequiredInt(JObject o, string name, string file)
         => o[name] is JValue { Type: JTokenType.Integer } value
             ? (int)value
-            : throw new InvalidDataException("icons.json: '" + name + "' is missing or not a number: " + file);
+            : throw new InvalidDataException("icons.json：'" + name + "' 缺失或不是数字：" + file);
 
     static string? ReadString(JObject o, string name)
         => o[name] is JValue { Type: JTokenType.String } value ? value.Value as string : null;
 
     static string RequiredString(JObject o, string name, string file)
-        => ReadString(o, name) ?? throw new InvalidDataException("icons.json: '" + name + "' is missing: " + file);
+        => ReadString(o, name) ?? throw new InvalidDataException("icons.json：'" + name + "' 缺失：" + file);
 
     /// <summary>一次提取运行，同一根目录的调用方共享。</summary>
     sealed class ExtractionRun
@@ -542,13 +542,13 @@ internal sealed class GameIconSet
     public GameEnhancerIcon? FindEnhancer(string name) => enhancers.TryGetValue(name, out GameEnhancerIcon? enhancer) ? enhancer : null;
 
     /// <summary>
-    /// 使用者的显示名：按当前界面语言挑 names 里的一个，没有就英文，再没有就随便一个，都没有用 key。
+    /// 使用者的显示名：优先简体中文（zh-cn），没有再按当前界面语言挑 names 里的一个，没有就英文，再没有就随便一个，都没有用 key。
     /// 繁体中文（zh-Hant、zh-TW、zh-HK、zh-MO）用 zh-tc，其它中文用 zh-cn，和 icons.json 的语言键一致。
     /// </summary>
     public static string DisplayName(GameIconUsage usage)
     {
         // Named 和下面的 FirstOrDefault 都已经排掉空白的名字，所以这里的 name 要么是有内容的，要么是 null。
-        string? name = Named(usage, LanguageKey(CultureInfo.CurrentUICulture))
+        string? name = Named(usage, "zh-cn") ?? Named(usage, LanguageKey(CultureInfo.CurrentUICulture))
             ?? Named(usage, "en")
             ?? usage.Names.Values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
         return name ?? usage.Key;

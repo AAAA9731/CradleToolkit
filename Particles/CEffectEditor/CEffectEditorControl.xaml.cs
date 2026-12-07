@@ -68,12 +68,12 @@ public partial class CEffectEditorControl : UserControl
         ThreadHelper.ThrowIfNotOnUIThread();
         string target = string.IsNullOrWhiteSpace(path) ? _filePath ?? string.Empty : path!;
         if (string.IsNullOrWhiteSpace(target))
-            throw new InvalidOperationException("The .ceffect document has no file path.");
+            throw new InvalidOperationException("这个 .ceffect 文档没有文件路径。");
 
         SafeFile.WriteAllText(target, SourceEditor.Text, new UTF8Encoding(false));
         _filePath = target;
         IsDirty = false;
-        StatusText.Text = "Saved " + target;
+        StatusText.Text = "已保存 " + target;
         ShowFileName();
     }
 
@@ -124,32 +124,32 @@ public partial class CEffectEditorControl : UserControl
         }
 
         EffectList.ItemsSource = rows;
-        DetailsText.Text = parsed ? Summarize(rows) : "Fix the problem below to count the effects";
+        DetailsText.Text = parsed ? Summarize(rows) : "先修正下面的问题，才能统计特效数量";
         if (!parsed)
-            EffectsNote.Text = "The list appears once the problem below is fixed.";
+            EffectsNote.Text = "修正下面的问题后，这里会显示列表。";
         else if (rows.Count == 0)
-            EffectsNote.Text = "No effects yet. Write a section in the source below.";
+            EffectsNote.Text = "还没有特效。请在下面的源代码里写一个段落。";
         else
             EffectsNote.Text = string.Empty;
 
         ProblemList.ItemsSource = problems;
-        NoProblemsText.Text = problems.Count == 0 ? "No problems." : string.Empty;
+        NoProblemsText.Text = problems.Count == 0 ? "没有问题。" : string.Empty;
     }
 
     private void ShowFileName() =>
-        TitleText.Text = _filePath is null ? "CEffect Editor" : Path.GetFileName(_filePath);
+        TitleText.Text = _filePath is null ? "CEffect 编辑器" : Path.GetFileName(_filePath);
 
     /// <summary>形如 "3 particles · 1 timeline · 0 attack ghosts"；没有分节时写 "No effects yet"。</summary>
     private static string Summarize(IReadOnlyList<CEffectSectionRow> rows)
     {
         if (rows.Count == 0)
-            return "No effects yet";
+            return "还没有特效";
         int particles = rows.Count(row => row.Kind == CEffectSectionKind.Particle);
         int timelines = rows.Count(row => row.Kind == CEffectSectionKind.Timeline);
         int attackGhosts = rows.Count(row => row.Kind == CEffectSectionKind.AttackGhost);
-        return Plural(particles, "particle", "particles") + " · "
-               + Plural(timelines, "timeline", "timelines") + " · "
-               + Plural(attackGhosts, "attack ghost", "attack ghosts");
+        return Plural(particles, "粒子", "粒子") + " · "
+               + Plural(timelines, "时间线", "时间线") + " · "
+               + Plural(attackGhosts, "攻击残影", "攻击残影");
     }
 
     private static string Plural(int count, string singular, string plural) =>

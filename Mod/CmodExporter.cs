@@ -14,7 +14,7 @@ namespace CradleToolkit.Mod;
 /// </summary>
 internal static class CmodExporter
 {
-    const string Title = "Export .cmod";
+    const string Title = "导出 .cmod";
 
     public static void Export(IServiceProvider package, ModProject project)
     {
@@ -27,7 +27,7 @@ internal static class CmodExporter
         // 编译要走解决方案里的项目；没加进解决方案的项目只能看、不能导出。
         if (project.Project == null)
         {
-            Warn(package, $"{project.Name} isn't part of the open solution, so it can't be built. Add it to the solution first.");
+            Warn(package, $"{project.Name} 不在打开的解决方案里，无法编译。请先把它添加到解决方案。");
             return;
         }
 
@@ -38,24 +38,24 @@ internal static class CmodExporter
         }
         catch (Exception ex)
         {
-            Warn(package, $"Main.cminfo can't be read:\n{ex.Message}");
+            Warn(package, $"无法读取 Main.cminfo：\n{ex.Message}");
             return;
         }
         if (about == null)
         {
-            Warn(package, "Main.cminfo not found in the project root. It holds the mod's Id, name and version.");
+            Warn(package, "项目根目录里找不到 Main.cminfo。它保存模组的 Id、名字和版本。");
             return;
         }
         if (ModRules.CheckId(about.Id) is { } idProblem || !ModRules.IsVersion(about.Version))
         {
-            Warn(package, (ModRules.CheckId(about.Id) ?? $"Version '{about.Version}' is not a semantic version such as 1.0.0.") + "\n\nFix it in Main.cminfo.");
+            Warn(package, (ModRules.CheckId(about.Id) ?? $"版本 '{about.Version}' 不是语义化版本，例如 1.0.0。") + "\n\n请在 Main.cminfo 里修正。");
             return;
         }
 
         SolutionBuild build = dte.Solution.SolutionBuild;
         if (build.BuildState == vsBuildState.vsBuildStateInProgress)
         {
-            Warn(package, "A build is already running. Try again when it finishes.");
+            Warn(package, "已有编译在进行中，请等它结束后再试。");
             return;
         }
 
@@ -86,7 +86,7 @@ internal static class CmodExporter
         }
         try
         {
-            dte.StatusBar.Text = $"Building {project.Name} ({configuration}) for export...";
+            dte.StatusBar.Text = $"正在为导出编译 {project.Name}（{configuration}）…";
             build.BuildProject(configuration, project.Project.UniqueName, true);
         }
         finally
@@ -99,16 +99,16 @@ internal static class CmodExporter
 
         if (build.LastBuildInfo != 0)
         {
-            dte.StatusBar.Text = "Export .cmod: build failed.";
-            Warn(package, $"Building {project.Name} ({configuration}) failed. See the Error List.");
+            dte.StatusBar.Text = "导出 .cmod：编译失败。";
+            Warn(package, $"编译 {project.Name}（{configuration}）失败，请查看错误列表。");
             return;
         }
 
         string? built = FindBuiltPackage(project, about.Id.Trim(), configuration, started);
         if (built == null)
         {
-            Warn(package, $"The build succeeded, but no {about.Id.Trim()}.cmod was produced under {project.Name}\\bin.\n\n" +
-                          "The packing step lives in CradleMod.targets; make sure the project still imports it.");
+            Warn(package, $"编译成功，但在 {project.Name}\\bin 下没有生成 {about.Id.Trim()}.cmod。\n\n" +
+                          "打包步骤在 CradleMod.targets 里；请确认项目仍然导入了它。");
             return;
         }
 
@@ -118,16 +118,16 @@ internal static class CmodExporter
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Warn(package, $"Copying the package to {destination} failed:\n{ex.Message}");
+            Warn(package, $"复制包到 {destination} 失败：\n{ex.Message}");
             return;
         }
 
         project.SetUserProperty(ModProject.ExportDirProperty, Path.GetDirectoryName(destination));
         project.SaveProjectFiles();
-        dte.StatusBar.Text = $"Exported {Path.GetFileName(destination)}";
+        dte.StatusBar.Text = $"已导出 {Path.GetFileName(destination)}";
 
         int answer = VsShellUtilities.ShowMessageBox(package,
-            $"Exported {about.Id.Trim()} {about.Version.Trim()} ({configuration}) to\n{destination}\n\nShow it in File Explorer?",
+            $"已导出 {about.Id.Trim()} {about.Version.Trim()}（{configuration}）到\n{destination}\n\n要在资源管理器里显示它吗？",
             Title, OLEMSGICON.OLEMSGICON_INFO, OLEMSGBUTTON.OLEMSGBUTTON_YESNO, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_SECOND);
         if (answer == 6)
         {
@@ -146,7 +146,7 @@ internal static class CmodExporter
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
             Title = Title,
-            Filter = "CradleLoader mod package (*.cmod)|*.cmod",
+            Filter = "CradleLoader 模组包 (*.cmod)|*.cmod",
             DefaultExt = ".cmod",
             AddExtension = true,
             OverwritePrompt = true,

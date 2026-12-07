@@ -48,7 +48,7 @@ namespace CradleToolkit.Lang
             this.keyTakenByOthers = keyTakenByOthers;
             InitializeComponent();
 
-            TitleText.Text = string.IsNullOrEmpty(row.Key) ? "Edit this row" : row.Key;
+            TitleText.Text = string.IsNullOrEmpty(row.Key) ? "编辑此行" : row.Key;
             KeyBox.Text = row.Key ?? "";
             CommentBox.Text = row.Comment ?? "";
             NeutralBox.Text = row.NeutralValue ?? "";
@@ -63,7 +63,7 @@ namespace CradleToolkit.Lang
             int disabled = all.Count(l => !l.Enabled);
             if (disabled > 0)
             {
-                DisabledHint.Text = $"There are {disabled} more languages currently disabled and not listed here -- re-enable them on the language bar to make them appear.";
+                DisabledHint.Text = $"另外还有 {disabled} 个语言当前停用，没有列在这里；要显示它们，请在语言栏里重新启用。";
                 DisabledHint.Visibility = Visibility.Visible;
             }
 
@@ -90,11 +90,11 @@ namespace CradleToolkit.Lang
             string error = null;
             if (key.Length == 0)
             {
-                error = "Key cannot be empty.";
+                error = "键不能为空。";
             }
             else if (keyTakenByOthers != null && keyTakenByOthers(key))
             {
-                error = $"\"{key}\" is already the key of another row; pick another name.";
+                error = $"\"{key}\" 已经是另一行的键了，请换一个名字。";
             }
 
             KeyError.Text = error ?? "";

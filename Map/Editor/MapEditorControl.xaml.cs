@@ -189,12 +189,12 @@ public partial class MapEditorControl : UserControl
     }
 
     private static string NotAGameMessage(string directory)
-        => "Game folder \"" + directory + "\" is not an AliceInCradle install (it may have been moved or deleted). Set it in Main.cminfo.";
+        => "游戏目录 \"" + directory + "\" 不是 AliceInCradle 安装目录（可能被移动或删除了）。请在 Main.cminfo 里设置它。";
 
     /// <summary>把会话写到 path。失败（例如地图不合法）时抛出异常，会话不变。</summary>
     public void SaveFile(string path)
     {
-        if (_session == null) throw new InvalidOperationException("No map is loaded.");
+        if (_session == null) throw new InvalidOperationException("没有加载地图。");
         _session.Save(path);
         UpdateFilePath(path);
     }
@@ -248,7 +248,7 @@ public partial class MapEditorControl : UserControl
         {
             _catalogLoadFailed = true;
             SetCatalog(null);
-            ShowBanner(BannerState.Error, "Map chips could not be loaded: " + ex.Message);
+            ShowBanner(BannerState.Error, "无法加载地图图块：" + ex.Message);
         }
     }
 
@@ -300,12 +300,12 @@ public partial class MapEditorControl : UserControl
         catch (OperationCanceledException)
         {
             if (version == _loadVersion)
-                ShowBanner(BannerState.NeedsExtract, "Extraction cancelled. Original map chips are not extracted yet.");
+                ShowBanner(BannerState.NeedsExtract, "已取消提取。原版地图图块还没有提取。");
         }
         catch (Exception ex)
         {
             if (version == _loadVersion)
-                ShowBanner(BannerState.Error, "Extraction failed: " + ex.Message);
+                ShowBanner(BannerState.Error, "提取失败：" + ex.Message);
         }
         finally
         {
@@ -320,9 +320,9 @@ public partial class MapEditorControl : UserControl
         Banner.Visibility = state == BannerState.None ? Visibility.Collapsed : Visibility.Visible;
         BannerText.Text = message ?? state switch
         {
-            BannerState.NoGame => "Game folder not found. Set it in Main.cminfo.",
-            BannerState.NeedsExtract => "Original map chips are not extracted yet.",
-            BannerState.Extracting => "Extracting original map chips.",
+            BannerState.NoGame => "找不到游戏目录。请在 Main.cminfo 里设置它。",
+            BannerState.NeedsExtract => "原版地图图块还没有提取。",
+            BannerState.Extracting => "正在提取原版地图图块。",
             _ => "",
         };
         bool canExtract = state == BannerState.NeedsExtract || (state == BannerState.Error && _gameDirectory != null && _catalog == null);
@@ -381,7 +381,7 @@ public partial class MapEditorControl : UserControl
     {
         if (_gameDirectory == null)
         {
-            ShowBanner(BannerState.Error, "Game folder not found. Set it in Main.cminfo to open vanilla maps.");
+            ShowBanner(BannerState.Error, "找不到游戏目录。请在 Main.cminfo 里设置它，以打开原版地图。");
             return;
         }
 
@@ -393,12 +393,12 @@ public partial class MapEditorControl : UserControl
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             // 载入之后游戏目录可能被移走了，别让异常一直抛到 VS。
-            ShowBanner(BannerState.Error, "The game folder could not be read: " + ex.Message);
+            ShowBanner(BannerState.Error, "无法读取游戏目录：" + ex.Message);
             return;
         }
         if (maps.Count == 0)
         {
-            ShowBanner(BannerState.Error, "No vanilla maps were found in the game folder.");
+            ShowBanner(BannerState.Error, "游戏目录里没有找到原版地图。");
             return;
         }
 
@@ -412,11 +412,11 @@ public partial class MapEditorControl : UserControl
             session.ReplaceDocument(document);
             CanvasView.FitToMap();
             if (warnings.Count != 0)
-                ShowBanner(BannerState.Error, "Converted with warnings: " + string.Join("; ", warnings));
+                ShowBanner(BannerState.Error, "转换时有警告：" + string.Join("; ", warnings));
         }
         catch (Exception ex) when (ex is System.IO.IOException || ex is System.IO.InvalidDataException || ex is FormatException || ex is ArgumentException || ex is KeyNotFoundException)
         {
-            ShowBanner(BannerState.Error, "The vanilla map could not be opened: " + ex.Message);
+            ShowBanner(BannerState.Error, "无法打开原版地图：" + ex.Message);
         }
     }
 
@@ -446,7 +446,7 @@ public partial class MapEditorControl : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Couldn't open the C# events file: " + ex.Message, "Map Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show("无法打开 C# 事件文件：" + ex.Message, "地图编辑器", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -454,55 +454,55 @@ public partial class MapEditorControl : UserControl
 
     private void BuildMenus()
     {
-        var file = NewMenu("_File");
-        file.Items.Add(Command("_Save", "Ctrl+S", Need.Session, _ => SaveRequested?.Invoke(this, EventArgs.Empty)));
+        var file = NewMenu("文件(_F)");
+        file.Items.Add(Command("保存(_S)", "Ctrl+S", Need.Session, _ => SaveRequested?.Invoke(this, EventArgs.Empty)));
         file.Items.Add(new Separator());
-        file.Items.Add(Command("New from _vanilla map...", "", Need.Session, NewFromVanilla));
-        file.Items.Add(Command("Map _script...", "", Need.Session, EditScript));
-        file.Items.Add(Command("C# _events...", "", Need.Session, _ =>
+        file.Items.Add(Command("从原版地图新建(_V)…", "", Need.Session, NewFromVanilla));
+        file.Items.Add(Command("地图脚本(_S)…", "", Need.Session, EditScript));
+        file.Items.Add(Command("C# 事件(_E)…", "", Need.Session, _ =>
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             OpenMapEvents(null, null);
         }));
         MainMenu.Items.Add(file);
 
-        var edit = NewMenu("_Edit");
-        edit.Items.Add(Command("_Undo", "Ctrl+Z", Need.Undo, s => s.Undo()));
-        edit.Items.Add(Command("_Redo", "Ctrl+Y", Need.Redo, s => s.Redo()));
+        var edit = NewMenu("编辑(_E)");
+        edit.Items.Add(Command("撤消(_U)", "Ctrl+Z", Need.Undo, s => s.Undo()));
+        edit.Items.Add(Command("重做(_R)", "Ctrl+Y", Need.Redo, s => s.Redo()));
         edit.Items.Add(new Separator());
-        edit.Items.Add(Command("Cu_t", "Ctrl+X", Need.Selection, _ => CanvasView.EditCommand(CradleEditCommand.Cut, true)));
-        edit.Items.Add(Command("_Copy", "Ctrl+C", Need.Selection, _ => CanvasView.EditCommand(CradleEditCommand.Copy, true)));
-        edit.Items.Add(Command("_Delete", "Del", Need.Selection, s => s.Remove(s.Selection.ToList())));
-        edit.Items.Add(Command("_Paste", "Ctrl+V", Need.Session, Paste));
-        edit.Items.Add(Command("Select all in layer", "Ctrl+A", Need.Session, SelectAllInLayer));
-        edit.Items.Add(Command("Clear selection", "Esc", Need.Selection, s => s.ClearSelection()));
+        edit.Items.Add(Command("剪切(_T)", "Ctrl+X", Need.Selection, _ => CanvasView.EditCommand(CradleEditCommand.Cut, true)));
+        edit.Items.Add(Command("复制(_C)", "Ctrl+C", Need.Selection, _ => CanvasView.EditCommand(CradleEditCommand.Copy, true)));
+        edit.Items.Add(Command("删除(_D)", "Del", Need.Selection, s => s.Remove(s.Selection.ToList())));
+        edit.Items.Add(Command("粘贴(_P)", "Ctrl+V", Need.Session, Paste));
+        edit.Items.Add(Command("全选图层", "Ctrl+A", Need.Session, SelectAllInLayer));
+        edit.Items.Add(Command("清除选择", "Esc", Need.Selection, s => s.ClearSelection()));
         edit.Items.Add(new Separator());
-        edit.Items.Add(Command("Rotate brush", "R", Need.Session, s => s.BrushRotation = s.BrushRotation + 1));
-        edit.Items.Add(Command("Flip brush", "F", Need.Session, s => s.BrushFlip = !s.BrushFlip, s => s.BrushFlip));
+        edit.Items.Add(Command("旋转画笔", "R", Need.Session, s => s.BrushRotation = s.BrushRotation + 1));
+        edit.Items.Add(Command("翻转画笔", "F", Need.Session, s => s.BrushFlip = !s.BrushFlip, s => s.BrushFlip));
         MainMenu.Items.Add(edit);
 
-        var tools = NewMenu("_Tools");
+        var tools = NewMenu("工具(_T)");
         AddToolItems(tools.Items);
         MainMenu.Items.Add(tools);
 
-        var view = NewMenu("_View");
-        view.Items.Add(Command("Show _grid", "Ctrl+Shift+G", Need.Session, s => s.ShowGrid = !s.ShowGrid, s => s.ShowGrid));
-        view.Items.Add(Command("Show _label points", "Ctrl+Shift+L", Need.Session, s => s.ShowLabels = !s.ShowLabels, s => s.ShowLabels));
-        view.Items.Add(Command("Show _invisible chips", "Ctrl+Shift+I", Need.Session, s => s.ShowInvisible = !s.ShowInvisible, s => s.ShowInvisible));
-        view.Items.Add(Command("Show _collision", "Ctrl+Shift+C", Need.Session, s => s.ShowCollision = !s.ShowCollision, s => s.ShowCollision));
+        var view = NewMenu("视图(_V)");
+        view.Items.Add(Command("显示网格(_G)", "Ctrl+Shift+G", Need.Session, s => s.ShowGrid = !s.ShowGrid, s => s.ShowGrid));
+        view.Items.Add(Command("显示标记点(_L)", "Ctrl+Shift+L", Need.Session, s => s.ShowLabels = !s.ShowLabels, s => s.ShowLabels));
+        view.Items.Add(Command("显示隐形图块(_I)", "Ctrl+Shift+I", Need.Session, s => s.ShowInvisible = !s.ShowInvisible, s => s.ShowInvisible));
+        view.Items.Add(Command("显示碰撞(_C)", "Ctrl+Shift+C", Need.Session, s => s.ShowCollision = !s.ShowCollision, s => s.ShowCollision));
         view.Items.Add(new Separator());
-        view.Items.Add(Command("_Fit to window", "Ctrl+0", Need.Session, _ => CanvasView.FitToMap()));
+        view.Items.Add(Command("适应窗口(_F)", "Ctrl+0", Need.Session, _ => CanvasView.FitToMap()));
         MainMenu.Items.Add(view);
     }
 
     private void AddToolItems(ItemCollection items)
     {
-        items.Add(ToolCommand("_Select", MapTool.Select, "V"));
-        items.Add(ToolCommand("_Brush", MapTool.Brush, "B"));
-        items.Add(ToolCommand("_Rectangle fill", MapTool.Rect, "U"));
-        items.Add(ToolCommand("_Erase", MapTool.Erase, "E"));
-        items.Add(ToolCommand("_Picker", MapTool.Picker, "I"));
-        items.Add(ToolCommand("_Label point", MapTool.LabelPoint, "L"));
+        items.Add(ToolCommand("选择(_S)", MapTool.Select, "V"));
+        items.Add(ToolCommand("画笔(_B)", MapTool.Brush, "B"));
+        items.Add(ToolCommand("矩形填充(_R)", MapTool.Rect, "U"));
+        items.Add(ToolCommand("擦除(_E)", MapTool.Erase, "E"));
+        items.Add(ToolCommand("吸管(_P)", MapTool.Picker, "I"));
+        items.Add(ToolCommand("标记点(_L)", MapTool.LabelPoint, "L"));
     }
 
     private MenuItem NewMenu(string header)
@@ -666,15 +666,15 @@ public partial class MapEditorControl : UserControl
 
     private void UpdateHeader()
     {
-        FilePathText.Text = _filePath ?? "No map loaded";
-        StatusText.Text = _session != null && _session.IsDirty ? "● Unsaved" : "";
+        FilePathText.Text = _filePath ?? "没有加载地图";
+        StatusText.Text = _session != null && _session.IsDirty ? "● 未保存" : "";
     }
 
     private void UpdateZoomText() => ZoomText.Text = Math.Round(CanvasView.Zoom * 100) + "%";
 
     private void UpdateCursorText(Point? cell)
     {
-        CursorText.Text = cell is Point p ? "Cell " + (int)Math.Floor(p.X) + ", " + (int)Math.Floor(p.Y) : "";
+        CursorText.Text = cell is Point p ? "格子 " + (int)Math.Floor(p.X) + ", " + (int)Math.Floor(p.Y) : "";
     }
 
     private void UpdateStatus()
@@ -691,11 +691,11 @@ public partial class MapEditorControl : UserControl
 
         CmapDocument doc = s.Document;
         int layer = s.CurrentLayer;
-        LayerText.Text = layer >= 0 && layer < doc.Layers.Count ? "Layer: " + doc.Layers[layer].Name : "";
-        ElementCountText.Text = "Elements: " + doc.Layers.Sum(l => l.Elements.Count);
-        MissingText.Text = _catalog == null ? "Chips not loaded" : "Missing images: " + _missingImages;
-        string brush = s.BrushChip == null ? "none" : s.BrushChip.Path;
-        BrushText.Text = "Brush: " + brush + ", rotation " + s.BrushRotation * 90 + (s.BrushFlip ? ", flipped" : "");
+        LayerText.Text = layer >= 0 && layer < doc.Layers.Count ? "图层：" + doc.Layers[layer].Name : "";
+        ElementCountText.Text = "元素：" + doc.Layers.Sum(l => l.Elements.Count);
+        MissingText.Text = _catalog == null ? "图块未加载" : "缺少图片：" + _missingImages;
+        string brush = s.BrushChip == null ? "无" : s.BrushChip.Path;
+        BrushText.Text = "画笔：" + brush + "，旋转 " + s.BrushRotation * 90 + (s.BrushFlip ? "，已翻转" : "");
     }
 
     // ---- 工具条按钮 ----

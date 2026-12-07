@@ -14,39 +14,39 @@
   </resheader>
   <!-- 编辑器在"打开方式"里的显示名：ProvideEditorFactory 的数字就是这里的键。名字照各编辑器面板的 EditorName。 -->
   <data name="111" xml:space="preserve">
-    <value>CUI Editor</value>
+    <value>CUI 编辑器</value>
   </data>
   <data name="112" xml:space="preserve">
-    <value>CLang Editor</value>
+    <value>CLang 编辑器</value>
   </data>
   <data name="113" xml:space="preserve">
-    <value>CEffect Editor</value>
+    <value>CEffect 编辑器</value>
   </data>
   <data name="114" xml:space="preserve">
-    <value>Magic Definition Editor</value>
+    <value>魔法定义编辑器</value>
   </data>
   <data name="115" xml:space="preserve">
-    <value>CMap Editor</value>
+    <value>CMap 编辑器</value>
   </data>
   <data name="116" xml:space="preserve">
-    <value>Addon Definition Editor</value>
+    <value>物品/插件/技能编辑器</value>
   </data>
   <data name="117" xml:space="preserve">
-    <value>CradleLoader AI Tree</value>
+    <value>CradleLoader AI 行为树</value>
   </data>
   <data name="118" xml:space="preserve">
-    <value>Resource Editor</value>
+    <value>资源编辑器</value>
   </data>
   <data name="119" xml:space="preserve">
-    <value>CMap Connections</value>
+    <value>CMap 连接图</value>
   </data>
   <data name="120" xml:space="preserve">
-    <value>NPC Editor</value>
+    <value>NPC 编辑器</value>
   </data>
   <data name="121" xml:space="preserve">
-    <value>Mod Info</value>
+    <value>模组信息</value>
   </data>
   <data name="122" xml:space="preserve">
-    <value>Craft Table Editor</value>
+    <value>合成配方表编辑器</value>
   </data>
 </root>

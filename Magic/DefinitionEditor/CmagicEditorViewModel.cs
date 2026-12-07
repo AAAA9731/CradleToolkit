@@ -73,9 +73,9 @@ public partial class MagicPropertyRowViewModel : ObservableObject
 /// </summary>
 public partial class CmagicEditorViewModel : ObservableObject
 {
-    private const string WholeError = "Write a whole number, 0 or more.";
-    private const string NumberError = "Write a number, 0 or more.";
-    private const string RatioError = "Write a number from 0 to 1.";
+    private const string WholeError = "请写一个 0 或更大的整数。";
+    private const string NumberError = "请写一个 0 或更大的数字。";
+    private const string RatioError = "请写一个 0 到 1 之间的数字。";
     private const float FramesPerSecond = 60f;
     private const int MaxUndoSteps = 200;
 
@@ -147,7 +147,7 @@ public partial class CmagicEditorViewModel : ObservableObject
     /// <summary>Id 进注册表，还决定存档里分配的数字 Id，所以必须是至少两段的点分名。</summary>
     public string IdError => MagicIdentifier.IsValidMagicId(Trim(Id))
         ? string.Empty
-        : "Use at least two dot-separated parts, like mymod.fireball.";
+        : "请用至少两段、用点分隔的名字，例如 mymod.fireball。";
 
     public string NameResolved => AddonText.Resolution(Name, texts, out _);
 
@@ -184,10 +184,10 @@ public partial class CmagicEditorViewModel : ObservableObject
             IReadOnlyList<CradleImageResource> matches = IconMatches;
             if (matches.Count > 1)
             {
-                return "Several Res images are called this: " + string.Join(", ", matches.Select(image => image.Reference)) + ". Write the full name.";
+                return "Res 里有好几张图片叫这个名字： " + string.Join("、", matches.Select(image => image.Reference)) + "。请写完整的名字。";
             }
 
-            return Trim(Icon).Length > 0 && matches.Count == 0 ? "No Res image has this id." : string.Empty;
+            return Trim(Icon).Length > 0 && matches.Count == 0 ? "Res 里没有这个 id 的图片。" : string.Empty;
         }
     }
 
@@ -197,7 +197,7 @@ public partial class CmagicEditorViewModel : ObservableObject
         get
         {
             CradleImageResource? image = IconResource;
-            return image == null ? string.Empty : "→ Res image " + image.DisplayName + ": " + image.Detail;
+            return image == null ? string.Empty : "→ Res 图片 " + image.DisplayName + "：" + image.Detail;
         }
     }
 
@@ -227,7 +227,7 @@ public partial class CmagicEditorViewModel : ObservableObject
 
     /// <summary>读得出时，字段下面的换算：帧数和秒数。</summary>
     public string CastTimeHint => TryNumber(CastTime, out float frames)
-        ? MagicPropertyValue.FormatFloat(frames) + " frames ≈ " + Seconds(frames) + " s"
+        ? MagicPropertyValue.FormatFloat(frames) + " 帧 ≈ " + Seconds(frames) + " 秒"
         : string.Empty;
 
     private bool HasNumberError => new[]
@@ -253,25 +253,25 @@ public partial class CmagicEditorViewModel : ObservableObject
             List<string> invalidNames = LabelsOf(issues, MagicPropertyIssueKind.InvalidName);
             if (invalidNames.Count > 0)
             {
-                parts.Add("Names must be C# identifiers: " + string.Join(", ", invalidNames) + ".");
+                parts.Add("名字必须是 C# 标识符： " + string.Join("、", invalidNames) + "。");
             }
 
             List<string> duplicates = LabelsOf(issues, MagicPropertyIssueKind.DuplicateName);
             if (duplicates.Count > 0)
             {
-                parts.Add("Names must be unique: " + string.Join(", ", duplicates) + ".");
+                parts.Add("名字必须唯一：" + string.Join("、", duplicates) + "。");
             }
 
             List<string> reserved = LabelsOf(issues, MagicPropertyIssueKind.ReservedName);
             if (reserved.Count > 0)
             {
-                parts.Add("Names already used by the generated class: " + string.Join(", ", reserved) + ".");
+                parts.Add("名字已被生成的类用了：" + string.Join("、", reserved) + "。");
             }
 
             List<string> mismatched = LabelsOf(issues, MagicPropertyIssueKind.ValueMismatch);
             if (mismatched.Count > 0)
             {
-                parts.Add("Values don't match their type: " + string.Join(", ", mismatched) + ".");
+                parts.Add("值和它的类型不匹配：" + string.Join("、", mismatched) + "。");
             }
 
             return string.Join("  ", parts);
@@ -299,14 +299,14 @@ public partial class CmagicEditorViewModel : ObservableObject
 
     /// <summary>表格下面的说明；类名取自文件名。</summary>
     public string CustomPropertiesHint =>
-        "Static values your code reads as " + ClassNameForText + ".<Name>, like " + ClassNameForText
-        + ".Damage. Row order is the order in the generated class.";
+        "你的代码会以 " + ClassNameForText + " 的形式读取静态值，例如 " + ClassNameForText
+        + ".Damage。行的顺序就是生成的类里的顺序。";
 
     // ==================== 代码 ====================
 
     public string CodeHint =>
-        "RunAsync runs once per cast. The magic lasts while its Task runs and ends when the Task finishes, is cancelled or throws. "
-        + "Players learn the magic when your code calls MagicAPI.Grant(" + ClassNameForText + ".Id).";
+        "RunAsync 每次施法运行一次。魔法会在它的 Task 运行期间持续，并在 Task 结束、被取消或抛出异常时结束。 "
+        + "当你的代码调用 MagicAPI.Grant(" + ClassNameForText + ".Id) 时，玩家会学会这个魔法。";
 
     // ==================== 预览 ====================
 
@@ -321,7 +321,7 @@ public partial class CmagicEditorViewModel : ObservableObject
                 return text;
             }
 
-            return Trim(Id).Length > 0 ? Trim(Id) : "(No name)";
+            return Trim(Id).Length > 0 ? Trim(Id) : "（没有名字）";
         }
     }
 
@@ -334,7 +334,7 @@ public partial class CmagicEditorViewModel : ObservableObject
     {
         get
         {
-            var parts = new List<string> { "Magic" };
+            var parts = new List<string> { "魔法" };
             if (TryWhole(MpCost, out int mp))
             {
                 parts.Add(MagicPropertyValue.FormatInt(mp) + " MP");
@@ -342,7 +342,7 @@ public partial class CmagicEditorViewModel : ObservableObject
 
             if (TryNumber(CastTime, out float frames))
             {
-                parts.Add("chant " + MagicPropertyValue.FormatFloat(frames) + " f (" + Seconds(frames) + " s)");
+                parts.Add("咏唱 " + MagicPropertyValue.FormatFloat(frames) + " 帧（" + Seconds(frames) + " 秒）");
             }
 
             return string.Join("  ·  ", parts);
@@ -358,10 +358,10 @@ public partial class CmagicEditorViewModel : ObservableObject
         {
             if (HasNumberError)
             {
-                return "Fix the numbers marked in red first.";
+                return "请先修正标红的数字。";
             }
 
-            return CustomPropertiesError.Length > 0 ? "Fix the custom properties marked in red first." : string.Empty;
+            return CustomPropertiesError.Length > 0 ? "请先修正标红的自定义属性。" : string.Empty;
         }
     }
 

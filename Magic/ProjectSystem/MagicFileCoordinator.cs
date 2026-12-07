@@ -49,7 +49,7 @@ internal static class MagicFileCoordinator
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error("couldn't set up " + Path.GetFileName(codeBehindPath) + ": " + ex.Message);
+            ToolkitOutput.Error("无法设置 " + Path.GetFileName(codeBehindPath) + "：" + ex.Message);
         }
 
         Nest(definitionItem, codeBehindPath, generated: false);
@@ -116,11 +116,11 @@ internal static class MagicFileCoordinator
         try
         {
             ProjectFileText.Write(path, document.ToXml(), new UTF8Encoding(false));
-            ToolkitOutput.Info("Set the Id of " + Path.GetFileName(path) + " to " + id + ".");
+            ToolkitOutput.Info("已把 " + Path.GetFileName(path) + " 的 Id 设为 " + id + "。");
         }
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
         {
-            ToolkitOutput.Error("couldn't set the Id of " + Path.GetFileName(path) + " to " + id + ": " + ex.Message + ". Set it by hand.");
+            ToolkitOutput.Error("无法把 " + Path.GetFileName(path) + " 的 Id 设为 " + id + "：" + ex.Message + "。请手动设置。");
         }
     }
 
@@ -230,7 +230,7 @@ internal static class MagicFileCoordinator
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error("couldn't rename class " + oldClass + " to " + newClass + " in " + Path.GetFileName(codeBehindPath) + ": " + ex.Message + ". Rename it by hand.");
+            ToolkitOutput.Error("无法把类 " + oldClass + " 改名为 " + newClass + "（文件 " + Path.GetFileName(codeBehindPath) + "）：" + ex.Message + "。请手动改名。");
         }
     }
 
@@ -256,7 +256,7 @@ internal static class MagicFileCoordinator
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Warning("couldn't add " + Path.GetFileName(childPath) + " to the project yet (" + ex.Message + "). Toolkit will try again shortly.");
+            ToolkitOutput.Warning("暂时无法把 " + Path.GetFileName(childPath) + " 添加到项目（" + ex.Message + "）。工具会稍后再试。");
         }
 
         ProjectItemNesting.Nest(solution, definitionPath, childPath, generated);
@@ -293,16 +293,16 @@ internal static class MagicFileCoordinator
                 // 交给 DTE 改名：它会同时改磁盘文件和项目文件里的项，比我们自己搬文件再补项目项少一步失步。
                 child.Name = Path.GetFileName(newPath);
                 SetProperty(child, "DependentUpon", Path.GetFileName(TryGetPath(definitionItem)));
-                ToolkitOutput.Info("Renamed " + Path.GetFileName(oldPath) + " to " + Path.GetFileName(newPath) + ".");
+                ToolkitOutput.Info("已把 " + Path.GetFileName(oldPath) + " 改名为 " + Path.GetFileName(newPath) + "。");
                 return;
             }
 
             File.Move(oldPath, newPath);
-            ToolkitOutput.Info("Renamed " + Path.GetFileName(oldPath) + " to " + Path.GetFileName(newPath) + ".");
+            ToolkitOutput.Info("已把 " + Path.GetFileName(oldPath) + " 改名为 " + Path.GetFileName(newPath) + "。");
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error("couldn't rename " + Path.GetFileName(oldPath) + " to " + Path.GetFileName(newPath) + ": " + ex.Message + ". Rename both by hand.");
+            ToolkitOutput.Error("无法把 " + Path.GetFileName(oldPath) + " 改名为 " + Path.GetFileName(newPath) + "：" + ex.Message + "。请手动给两个文件改名。");
         }
     }
 

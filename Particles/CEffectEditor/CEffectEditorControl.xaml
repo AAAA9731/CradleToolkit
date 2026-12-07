@@ -62,10 +62,10 @@
         <!-- 工具条 -->
         <Border DockPanel.Dock="Top" Style="{StaticResource CradleToolbarStyle}">
             <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Save_Click" ToolTip="Save this .ceffect file">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Save_Click" ToolTip="保存这个 .ceffect 文件">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Save}"/>
-                        <TextBlock Text="Save"/>
+                        <TextBlock Text="保存"/>
                     </StackPanel>
                 </Button>
             </StackPanel>
@@ -73,7 +73,7 @@
 
         <!-- 状态栏：打开后是文件路径，保存后是保存结果。 -->
         <Border DockPanel.Dock="Bottom" Style="{StaticResource CradleStatusBarStyle}">
-            <TextBlock x:Name="StatusText" Text="Ready" Style="{StaticResource CradleStatusTextStyle}" Margin="0"/>
+            <TextBlock x:Name="StatusText" Text="就绪" Style="{StaticResource CradleStatusTextStyle}" Margin="0"/>
         </Border>
 
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
@@ -92,16 +92,16 @@
                             <Path Data="{StaticResource CEffectIconGeometry}" Style="{StaticResource CEffectIconStyle}"/>
                         </Border>
                         <StackPanel Grid.Column="1">
-                            <TextBlock x:Name="TitleText" Text="CEffect Editor" Style="{StaticResource CradleTextStyle}"
+                            <TextBlock x:Name="TitleText" Text="CEffect 编辑器" Style="{StaticResource CradleTextStyle}"
                                        FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock x:Name="DetailsText" Text="No effects yet" Style="{StaticResource CradleCaptionStyle}"
+                            <TextBlock x:Name="DetailsText" Text="还没有特效" Style="{StaticResource CradleCaptionStyle}"
                                        Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </Grid>
                 </Border>
 
                 <!-- 文件里的每个分节一行，点击跳到源码对应行。 -->
-                <TextBlock Text="Effects in this file" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <TextBlock Text="这个文件里的特效" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
                         <ItemsControl x:Name="EffectList" Focusable="False">
@@ -128,7 +128,7 @@
                 </Border>
 
                 <!-- 源码：整个文件的文本，改动后停下来 300 ms 再重新解析。 -->
-                <TextBlock Text="Source" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <TextBlock Text="源代码" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}" Padding="10">
                     <TextBox x:Name="SourceEditor" Style="{StaticResource SourceBox}"
                              AcceptsReturn="True" AcceptsTab="True"
@@ -137,7 +137,7 @@
                 </Border>
 
                 <!-- 解析错误，和构建时生成器报的是同一份。 -->
-                <TextBlock Text="Problems" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <TextBlock Text="问题" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
                         <ItemsControl x:Name="ProblemList" Focusable="False">

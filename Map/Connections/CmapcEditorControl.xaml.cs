@@ -55,7 +55,7 @@ public partial class CmapcEditorControl : UserControl
     public void Redo() => graph.Redo();
 
     /// <summary>读不了原文件时不能存盘，存了会覆盖它；返回原因。能存时为 null。</summary>
-    public string? SaveBlockedReason => graph.LoadError.Length == 0 ? null : "This file can't be read, so it can't be saved: " + graph.LoadError;
+    public string? SaveBlockedReason => graph.LoadError.Length == 0 ? null : "这个文件无法读取，因此不能保存：" + graph.LoadError;
 
     public void LoadFile(string filePath, bool isReload)
     {

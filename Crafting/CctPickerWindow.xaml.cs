@@ -134,19 +134,19 @@ public partial class CctPickerWindow : Window
     /// <summary>选一个物品 key。<paramref name="filePath"/> 是正在编辑的 .cct，用来找项目和游戏目录。取消时返回 null。</summary>
     public static string? PickItem(Window owner, string filePath, string current)
     {
-        var window = new CctPickerWindow("Pick an item",
-            "Original items come from the game's icon set; items marked mod are from this project's .citem files.",
+        var window = new CctPickerWindow("选择物品",
+            "原版物品来自游戏的图标集；标记为“模组”的物品来自这个项目的 .citem 文件。",
             multi: false, current) { Owner = owner };
         window.SetEntries(ProjectItems(CmapcProject.FindDirectory(filePath)));
 
         string? gameDirectory = GameIconCache.FindGameDirectory(filePath);
         if (gameDirectory == null)
         {
-            window.ShowStatus("No game folder was found for this project, so only the project's items are listed. You can also type an item key into the box.");
+            window.ShowStatus("找不到这个项目的游戏目录，所以只列出项目里的物品。你也可以直接在框里输入物品的键。");
         }
         else
         {
-            window.ShowStatus("Loading the game's icons…");
+            window.ShowStatus("正在加载游戏图标…");
             window.StartGameLoad(gameDirectory, window.AddGameItems);
         }
 
@@ -168,8 +168,8 @@ public partial class CctPickerWindow : Window
     {
         if (task.IsFaulted || task.IsCanceled)
         {
-            string message = task.IsFaulted ? task.Exception!.GetBaseException().Message : "The load was canceled.";
-            ShowStatus("Couldn't load the game's icons: " + message);
+            string message = task.IsFaulted ? task.Exception!.GetBaseException().Message : "加载已取消。";
+            ShowStatus("无法加载游戏图标：" + message);
             return;
         }
 
@@ -229,10 +229,10 @@ public partial class CctPickerWindow : Window
     /// </summary>
     public static string? PickCategories(Window owner, string filePath, bool itemCategory, string current)
     {
-        string title = itemCategory ? "Pick item categories" : "Pick ingredient categories";
+        string title = itemCategory ? "选择物品分类" : "选择材料分类";
         string caption = itemCategory
-            ? "The ingredient must match all the categories you pick (for example Tool and Food for a kitchen tool)."
-            : "The ingredient can be any of the categories you pick (for example Vegetable or Fruit).";
+            ? "材料必须同时符合你选的所有分类（例如厨房工具需要同时是工具和食物）。"
+            : "材料只要符合你选的任一分类即可（例如蔬菜或水果）。";
         var window = new CctPickerWindow(title, caption, multi: true, current) { Owner = owner };
         string[] names = itemCategory ? CctCategories.ItemCategories : CctCategories.RecipeCategories;
         window.SetEntries(names.Select(key => new CctPickEntry(key,
@@ -240,7 +240,7 @@ public partial class CctPickerWindow : Window
         string? gameDirectory = itemCategory ? null : GameIconCache.FindGameDirectory(filePath);
         if (gameDirectory != null)
         {
-            window.ShowStatus("Loading the game's icons…");
+            window.ShowStatus("正在加载游戏图标…");
             window.StartGameLoad(gameDirectory, set =>
             {
                 // 换成带图标的新项；顺序和选中状态（按 key 记在 initial 里）不变。
@@ -260,12 +260,12 @@ public partial class CctPickerWindow : Window
     /// <summary>选配方：本文件的配方 Id，以及原版配方 key。取消时返回 null。</summary>
     public static string? PickRecipe(Window owner, IEnumerable<string> localIds, string current)
     {
-        var window = new CctPickerWindow("Pick a recipe",
-            "Recipes in this file come first; the others are the game's own recipes.", multi: false, current) { Owner = owner };
+        var window = new CctPickerWindow("选择配方",
+            "这个文件里的配方排在前面；其他是游戏自带的配方。", multi: false, current) { Owner = owner };
         var entries = new List<CctPickEntry>();
         foreach (string id in localIds.Where(id => id.Length > 0))
         {
-            entries.Add(new CctPickEntry(id, id, "this file"));
+            entries.Add(new CctPickEntry(id, id, "这个文件"));
         }
 
         foreach (CctVanillaRecipe recipe in CctVanillaRecipes.All)

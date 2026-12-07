@@ -48,7 +48,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
             ppunkDocView = Marshal.GetIUnknownForObject(pane);
             ppunkDocData = Marshal.GetIUnknownForObject(pane);
-            pbstrEditorCaption = " [CUI Visual Editor]";
+            pbstrEditorCaption = " [CUI 可视化编辑器]";
 
             return VSConstants.S_OK;
         }

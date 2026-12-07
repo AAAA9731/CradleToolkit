@@ -104,7 +104,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     public string Status { get => status; set => SetField(ref status, value); }
 
     /// <summary>结构有错误时不能存盘，返回原因；能存时为 null。</summary>
-    public string? SaveBlockedReason => errorCount == 0 ? null : $"Cannot save: {errorCount} error(s). First: {firstError}";
+    public string? SaveBlockedReason => errorCount == 0 ? null : $"无法保存：{errorCount} 个错误。第一个： {firstError}";
 
     public IReadOnlyList<string> BindingKeys => Document.BehaviorParameters.Keys.ToList();
 
@@ -248,14 +248,14 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     public CaiDropPlan PlanDrop(string? movingId, string targetId, CaiDropPosition position)
     {
         CaiTree? tree = MainTree;
-        if (tree == null) return Invalid("The document has no main tree.");
+        if (tree == null) return Invalid("文档里没有主树。");
         Dictionary<string, CaiNode> nodes = IndexNodes(tree);
-        if (!nodes.ContainsKey(targetId)) return Invalid("The drop target does not exist.");
+        if (!nodes.ContainsKey(targetId)) return Invalid("放置的目标不存在。");
         if (movingId != null)
         {
-            if (!nodes.ContainsKey(movingId)) return Invalid("The node to move does not exist.");
-            if (movingId == tree.Root) return Invalid("The root cannot be moved or detached.");
-            if (movingId == targetId) return Invalid("A node cannot be dropped onto itself.");
+            if (!nodes.ContainsKey(movingId)) return Invalid("要移动的节点不存在。");
+            if (movingId == tree.Root) return Invalid("根节点不能移动或分离。");
+            if (movingId == targetId) return Invalid("节点不能放到它自己上面。");
         }
 
         string parentId;
@@ -269,22 +269,22 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
             if (owner == null)
             {
                 return Invalid(targetId == tree.Root
-                    ? "The root has no parent to insert beside."
-                    : "A detached node has no parent. Drop onto a node to attach it.");
+                    ? "根节点没有父节点，无法在旁边插入。"
+                    : "独立节点没有父节点。拖放到一个节点上即可连上它。");
             }
             parentId = owner.Id;
         }
 
         CaiNode parent = nodes[parentId];
         CaiNodeDescriptor? parentDescriptor = Describe(parent.Type);
-        if (parentDescriptor == null) return Invalid($"Unknown node type '{parent.Type}'.");
+        if (parentDescriptor == null) return Invalid($"未知的节点类型 '{parent.Type}'。");
         if (parentDescriptor.Kind == CaiNodeKind.Action || parentDescriptor.Kind == CaiNodeKind.Condition ||
             parentDescriptor.Kind == CaiNodeKind.SubTree)
-            return Invalid($"{NodeLabelOf(parent)} is a leaf and cannot have children.");
+            return Invalid($"{NodeLabelOf(parent)} 是叶子节点，不能有子节点。");
         if (parentDescriptor.Kind == CaiNodeKind.Decorator && parent.Children.Count > 0)
-            return Invalid($"{NodeLabelOf(parent)} already has a child. Delete that connection first.");
+            return Invalid($"{NodeLabelOf(parent)} 已经有一个子节点了。请先删除那条连接。");
         if (movingId != null && Collect(nodes, movingId).Contains(parentId))
-            return Invalid("A node cannot be dropped into its own subtree.");
+            return Invalid("节点不能放进它自己的子树里。");
 
         List<string> rest = parent.Children.Where(c => c != movingId).ToList();
         int index;
@@ -295,14 +295,14 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         else
         {
             int at = rest.IndexOf(targetId);
-            if (at < 0) return Invalid("The drop target is not a child of its parent.");
+            if (at < 0) return Invalid("放置的目标不是它父节点的子节点。");
             index = position == CaiDropPosition.Before ? at : at + 1;
         }
 
         string where = position == CaiDropPosition.Child
-            ? $"as last child of {NodeLabelOf(parent)}"
-            : $"{(position == CaiDropPosition.Before ? "before" : "after")} {NodeLabelOf(nodes[targetId])} under {NodeLabelOf(parent)}";
-        return new CaiDropPlan(true, "Drop " + where, parentId, index);
+            ? $"作为  {NodeLabelOf(parent)} 的最后一个子节点"
+            : $"{(position == CaiDropPosition.Before ? "在前面" : "在后面")} {NodeLabelOf(nodes[targetId])} （属于 {NodeLabelOf(parent)}）";
+        return new CaiDropPlan(true, "放置 " + where, parentId, index);
     }
 
     // ---------- 结构操作 ----------
@@ -345,9 +345,9 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     public bool TryInsertParent(string nodeId, CaiNodeDescriptor descriptor, out string message)
     {
         CaiTree? tree = MainTree;
-        if (tree == null || FindIn(tree, nodeId) == null) return Fail(out message, "The node does not exist.");
+        if (tree == null || FindIn(tree, nodeId) == null) return Fail(out message, "节点不存在。");
         if (descriptor.Kind != CaiNodeKind.Composite && descriptor.Kind != CaiNodeKind.Decorator)
-            return Fail(out message, "Only composite or decorator nodes can wrap a node.");
+            return Fail(out message, "只有组合节点或装饰节点可以包裹节点。");
 
         CaiTree target = tree;
         CaiNode? owner = ParentOf(tree, nodeId);
@@ -367,7 +367,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
             }
         }, pos => PlaceWrapper(target, pos, nodeId, wrapperId));
         SelectOnly(wrapperId);
-        message = $"Wrapped {NodeLabel(nodeId)} in {descriptor.DisplayName}.";
+        message = $"已把 {NodeLabel(nodeId)} 包进 {descriptor.DisplayName}。";
         return true;
     }
 
@@ -375,14 +375,14 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     public bool TryDetach(string nodeId, out string message)
     {
         CaiTree? tree = MainTree;
-        if (tree == null || FindIn(tree, nodeId) == null) return Fail(out message, "The node does not exist.");
-        if (nodeId == tree.Root) return Fail(out message, "The root cannot be detached.");
-        if (ParentOf(tree, nodeId) == null) return Fail(out message, "The node is already detached.");
+        if (tree == null || FindIn(tree, nodeId) == null) return Fail(out message, "节点不存在。");
+        if (nodeId == tree.Root) return Fail(out message, "根节点不能分离。");
+        if (ParentOf(tree, nodeId) == null) return Fail(out message, "节点已经是独立的了。");
 
         CaiTree target = tree;
         Apply(() => RemoveFromParents(target, nodeId));
         SelectOnly(nodeId);
-        message = "Detached. Attach it again or delete it before saving.";
+        message = "已分离。保存前请重新连上它或删除它。";
         return true;
     }
 
@@ -390,14 +390,14 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     public bool TryDelete(IReadOnlyCollection<string> nodeIds, out string message)
     {
         CaiTree? tree = MainTree;
-        if (tree == null) return Fail(out message, "The document has no main tree.");
-        if (nodeIds.Contains(tree.Root)) return Fail(out message, "The root cannot be deleted.");
+        if (tree == null) return Fail(out message, "文档里没有主树。");
+        if (nodeIds.Contains(tree.Root)) return Fail(out message, "根节点不能删除。");
 
         Dictionary<string, CaiNode> nodes = IndexNodes(tree);
         var doomed = new HashSet<string>(StringComparer.Ordinal);
         foreach (string id in nodeIds)
             if (nodes.ContainsKey(id)) doomed.UnionWith(Collect(nodes, id));
-        if (doomed.Count == 0) return Fail(out message, "Nothing to delete.");
+        if (doomed.Count == 0) return Fail(out message, "没有可以删除的内容。");
 
         Apply(() =>
         {
@@ -405,7 +405,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
             tree.Nodes.RemoveAll(n => doomed.Contains(n.Id));
             foreach (string id in doomed) Document.Editor.Nodes.Remove(id);
         });
-        message = $"Deleted {doomed.Count} node(s).";
+        message = $"已删除 {doomed.Count} 个节点。";
         return true;
     }
 
@@ -413,13 +413,13 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     {
         CaiTree? tree = MainTree;
         CaiNode? owner = tree == null ? null : ParentOf(tree, nodeId);
-        if (tree == null || owner == null) return Fail(out message, "Only children can move among siblings.");
+        if (tree == null || owner == null) return Fail(out message, "只有子节点可以在兄弟之间移动。");
 
         CaiTree target = tree;
         CaiNode parent = owner;
         int from = parent.Children.IndexOf(nodeId);
         int to = Math.Max(0, Math.Min(parent.Children.Count - 1, from + delta));
-        if (to == from) return Fail(out message, "Already at the edge.");
+        if (to == from) return Fail(out message, "已经在边缘了。");
 
         List<string> oldOrder = parent.Children.ToList();
         ApplyWithLayout(target, () =>
@@ -428,7 +428,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
             parent.Children.Insert(to, nodeId);
         }, pos => ReflowSiblings(target, pos, oldOrder, parent.Children));
         SelectOnly(nodeId);
-        message = $"Moved to position {to + 1} of {parent.Children.Count}.";
+        message = $"已移到第 {to + 1} 个位置（共 {parent.Children.Count} 个）。";
         return true;
     }
 
@@ -458,7 +458,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     public bool TrySetNodeText(string nodeId, string? name, string? description, out string message)
     {
         CaiNode? node = FindModel(nodeId);
-        if (node == null) return Fail(out message, "The node does not exist.");
+        if (node == null) return Fail(out message, "节点不存在。");
         CaiNode target = node;
         string? newName = Blank(name);
         string? newDescription = Blank(description);
@@ -491,14 +491,14 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
                 case CaiPortEditKind.Number:
                     if (!double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) ||
                         double.IsNaN(number) || double.IsInfinity(number))
-                        return Fail(out message, "Enter a number or a {behavior.key} binding.");
+                        return Fail(out message, "请输入数字，或输入 {behavior.key} 形式的绑定。");
                     if ((minimum.HasValue && number < minimum.Value) || (maximum.HasValue && number > maximum.Value))
                         return Fail(out message, RangeText(minimum, maximum));
                     value = new JValue(number);
                     break;
                 case CaiPortEditKind.Integer:
                     if (!long.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out long integer))
-                        return Fail(out message, "Enter an integer or a {behavior.key} binding.");
+                        return Fail(out message, "请输入整数，或输入 {behavior.key} 形式的绑定。");
                     if ((minimum.HasValue && integer < minimum.Value) || (maximum.HasValue && integer > maximum.Value))
                         return Fail(out message, RangeText(minimum, maximum));
                     value = new JValue(integer);
@@ -518,7 +518,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
                     }
                     break;
                 default:
-                    return Fail(out message, "This port cannot be edited as text.");
+                    return Fail(out message, "这个接口不能用文字编辑。");
             }
         }
         return TrySetPortValue(nodeId, portName, value, out message);
@@ -528,7 +528,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     public bool TrySetPortValue(string nodeId, string portName, JToken? value, out string message)
     {
         CaiNode? node = FindModel(nodeId);
-        if (node == null) return Fail(out message, "The node does not exist.");
+        if (node == null) return Fail(out message, "节点不存在。");
         CaiNode target = node;
         bool same = target.Ports.TryGetValue(portName, out JToken? current)
             ? value != null && JToken.DeepEquals(current!, value)
@@ -548,7 +548,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     {
         if (choice == LiteralChoice) return TrySetPortValue(nodeId, portName, null, out message);
         if (!Document.BehaviorParameters.ContainsKey(choice))
-            return Fail(out message, $"Unknown behavior parameter '{choice}'.");
+            return Fail(out message, $"未知的行为参数 '{choice}'。");
         return TrySetPortValue(nodeId, portName, new JValue("{behavior." + choice + "}"), out message);
     }
 
@@ -564,8 +564,8 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         foreach (CaiParameterRowViewModel row in ParameterRows)
         {
             string key = (row.Key ?? string.Empty).Trim();
-            if (key.Length == 0) return Fail(out message, "Every behavior parameter needs a key.");
-            if (result.ContainsKey(key)) return Fail(out message, $"Duplicate behavior parameter '{key}'.");
+            if (key.Length == 0) return Fail(out message, "每个行为参数都需要一个键。");
+            if (result.ContainsKey(key)) return Fail(out message, $"行为参数 '{key}' 重复了。");
             result.Add(key, new CaiBehaviorParameter
             {
                 Type = row.TypeName,
@@ -597,7 +597,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     public bool TryPaste(string? parentId, string? json, out string message)
     {
         CaiTree? tree = MainTree;
-        if (tree == null) return Fail(out message, "The document has no main tree.");
+        if (tree == null) return Fail(out message, "文档里没有主树。");
         if (!CaiSubtreeFragment.TryParse(json, out CaiSubtreeFragment? fragment, out string error))
             return Fail(out message, error);
         if (parentId != null)
@@ -639,7 +639,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
             else PlaceDetached(target, pos, rootId);
         });
         SelectOnly(rootId);
-        message = $"Pasted {pasted.Count} node(s).";
+        message = $"已粘贴 {pasted.Count} 个节点。";
         return true;
     }
 
@@ -887,7 +887,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
             {
                 warnings++;
             }
-            Diagnostics.Add(new CaiDiagnosticItem((isError ? "ERROR " : "WARN  ") + diagnostic, isError, diagnostic.NodeId));
+            Diagnostics.Add(new CaiDiagnosticItem((isError ? "错误 " : "警告 ") + diagnostic, isError, diagnostic.NodeId));
             if (diagnostic.NodeId == null) continue;
             Dictionary<string, List<string>> map = isError ? errorsByNode : warningsByNode;
             if (!map.TryGetValue(diagnostic.NodeId, out List<string>? list))
@@ -913,10 +913,10 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         var result = CaiValidator.Validate(Document, catalog, behaviors.Resolve).ToList();
         foreach (string file in behaviors.FilesWithId(Document.Id))
             result.Add(new CaiDiagnostic("CED001", CaiDiagnosticSeverity.Warning,
-                $"Behavior id '{Document.Id}' is also used by {file} in this project. SubTree references to it are ambiguous."));
+                $"行为 id '{Document.Id}' 在这个项目里也被 {file} 使用。指向它的 SubTree 引用会有歧义。"));
         foreach (string text in behaviors.Unreadable)
             result.Add(new CaiDiagnostic("CED002", CaiDiagnosticSeverity.Warning,
-                $"Project file is not a readable behavior and is skipped: {text}."));
+                $"项目文件不是可读取的行为，已跳过： {text}."));
         return result;
     }
 
@@ -1030,13 +1030,13 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     /// <summary>清掉所有位置，回到自动排版。折叠保留。一个撤销步。已是自动排版时返回 false。</summary>
     public bool AutoArrange(out string message)
     {
-        if (!manualLayout) return Fail(out message, "The layout is already automatic.");
+        if (!manualLayout) return Fail(out message, "布局已经是自动的了。");
         Apply(() =>
         {
             manualLayout = false;
             NormalizeEditorState();
         });
-        message = "Arranged automatically.";
+        message = "已自动排列。";
         return true;
     }
 
@@ -1248,7 +1248,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
 
     CaiNodeDescriptor? Describe(string type) => catalog.TryGet(type, out CaiNodeDescriptor descriptor) ? descriptor : null;
 
-    static string KindNameOf(CaiNodeDescriptor? descriptor) => descriptor == null ? "Unknown" : descriptor.Kind.ToString();
+    static string KindNameOf(CaiNodeDescriptor? descriptor) => descriptor == null ? "未知" : descriptor.Kind.ToString();
 
     static string NodeLabelOf(CaiNode node) => string.IsNullOrWhiteSpace(node.Name) ? node.Type : node.Name!;
 
@@ -1276,9 +1276,9 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     }
 
     static string RangeText(double? minimum, double? maximum)
-        => minimum.HasValue && maximum.HasValue ? "Must be between " + minimum.Value + " and " + maximum.Value + "."
-           : minimum.HasValue ? "Must be at least " + minimum.Value + "."
-           : "Must be at most " + maximum!.Value + ".";
+        => minimum.HasValue && maximum.HasValue ? "必须在 " + minimum.Value + " 到 " + maximum.Value + " 之间。"
+           : minimum.HasValue ? "必须至少是 " + minimum.Value + "."
+           : "必须至多是 " + maximum!.Value + ".";
 
     static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text!.Trim();
 

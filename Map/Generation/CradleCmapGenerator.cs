@@ -57,7 +57,7 @@ public sealed class CradleCmapGenerator : IVsSingleFileGenerator
                "namespace " + ns + "\r\n{\r\n" +
                "    [global::CradleLoader.Map.CLCmap]\r\n" +
                "    internal static partial class " + className + "\r\n    {\r\n" +
-               "        /// <summary>The map key of this .cmap, for [CLMapEvent(Key, ...)] in the .cmap.cs file.</summary>\r\n" +
+               "        /// <summary>这个 .cmap 的地图键，供 .cmap.cs 里的 [CLMapEvent(Key, ...)] 使用。</summary>\r\n" +
                "        public const string Key = \"" + CSharpLiteral.Escape(document.Key) + "\";\r\n\r\n" +
                "        private const string Payload = \"" + payload + "\";\r\n\r\n" +
                "        public static string Xml => global::System.Text.Encoding.UTF8.GetString(global::System.Convert.FromBase64String(Payload));\r\n\r\n" +

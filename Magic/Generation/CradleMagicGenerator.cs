@@ -74,13 +74,13 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
         if (!MagicIdentifier.IsValidName(className))
         {
             throw new MagicFormatException(
-                "'" + className + "' cannot be used as a C# class name; rename the .cmagic file.");
+                "'" + className + "' 不能用作 C# 类名；请给 .cmagic 文件改名。");
         }
 
         string namespaceName = ResolveNamespace(defaultNamespace);
         if (!MagicIdentifier.IsValidNamespace(namespaceName))
         {
-            throw new MagicFormatException("'" + namespaceName + "' is not a valid C# namespace.");
+            throw new MagicFormatException("'" + namespaceName + "' 不是合法的 C# 命名空间。");
         }
 
         MagicDefinitionDocument document = MagicDefinitionDocument.Parse(inputFileContents);
@@ -90,8 +90,8 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
         if (!MagicIdentifier.IsValidMagicId(document.Id))
         {
             throw new MagicFormatException(
-                "'" + document.Id + "' is not a usable magic id; use at least two dot-separated segments, " +
-                "for example 'mymod.fireball'.");
+                "'" + document.Id + "' 不能用作魔法 id；请用至少两段、用点分隔的名字， " +
+                "例如 'mymod.fireball'。");
         }
 
         // 基本浮点字段写进生成代码时必须是有限数：NaN、无穷写出来是 NaNf、Infinityf，编译不过。
@@ -119,8 +119,8 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
             // 正常路径上 MagicFileCoordinator 会先把骨架建好；走到这里说明作者把它删了。
             // 缺了它，生成的那一半 partial 引用不到 RunAsync。
             throw new MagicFormatException(
-                "Missing " + Path.GetFileName(codeBehindPath) + "; it must declare 'partial class " +
-                className + "' with " + MagicCodeBehindContract.SignatureText + ".");
+                "缺少 " + Path.GetFileName(codeBehindPath) + "；它必须声明 'partial class " +
+                className + "' 且带有 " + MagicCodeBehindContract.SignatureText + "。");
         }
 
         return MagicCSharpEmitter.Emit(document, className, namespaceName, iconImage);
@@ -130,7 +130,7 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
     {
         if (!MagicCustomPropertyRules.IsFinite(value))
         {
-            throw new MagicFormatException("'" + fieldName + "' must be a finite number, not NaN or Infinity.");
+            throw new MagicFormatException("'" + fieldName + "' 必须是有限的数字，不能是 NaN 或 Infinity。");
         }
     }
 
@@ -162,10 +162,10 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
         if (images.Count > 1)
         {
             throw new MagicFormatException(
-                "Several Res images are called " + icon + " (" + string.Join(", ", images.Select(x => x.Reference)) + "). Write the full name.");
+                "Res 里有好几张图片叫 " + icon + " (" + string.Join("、", images.Select(x => x.Reference)) + ")。请写完整的名字。");
         }
 
         throw new MagicFormatException(
-            "Icon '" + icon + "': no Res image has this id (like Icons.Fireball: an Image entry in a .cres file).");
+            "图标 '" + icon + "'：Res 里没有这个 id 的图片（例如 Icons.Fireball：.cres 文件里的一个 Image 条目）。");
     }
 }

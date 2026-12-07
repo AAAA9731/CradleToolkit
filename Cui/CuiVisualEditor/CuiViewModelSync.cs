@@ -159,9 +159,9 @@ internal static class CuiViewModelSync
         // 文件已经在、只是里面没有这个类（类改过名、文件没改）：覆盖会丢掉里面的代码，所以不写，交给作者处理。
         string path = Path.Combine(Path.GetDirectoryName(cuiPath) ?? "", shortName + ".cs");
         if (ProjectFileText.Exists(path))
-            throw new InvalidOperationException($"{shortName}.cs already exists but doesn't declare class {shortName}, so it was not overwritten. Rename the class in it, or set ViewModel to the class it declares.");
+            throw new InvalidOperationException($"{shortName}.cs 已存在，但里面没有声明类 {shortName}，因此没有覆盖它。请改掉其中的类名，或把 ViewModel 设为它声明的类。");
         ProjectFileText.Write(path, Skeleton(ns, shortName, Path.GetFileName(cuiPath)), new UTF8Encoding(true));
-        ToolkitOutput.Info($"Created {Path.GetFileName(path)} for the ViewModel of {Path.GetFileName(cuiPath)}.");
+        ToolkitOutput.Info($"已为 {Path.GetFileName(cuiPath)} 的视图模型创建 {Path.GetFileName(path)}。");
         created = true;
         return path;
     }
@@ -220,7 +220,7 @@ internal static class CuiViewModelSync
 
         string text = ProjectFileText.Read(path);
         if (ClassBody(path, shortName, out int closeBrace) == null)
-            throw new InvalidOperationException($"class {shortName} was not found in {Path.GetFileName(path)}.");
+            throw new InvalidOperationException($"在 {Path.GetFileName(path)} 里没有找到类 {shortName}。");
 
         // 类成员的缩进：类声明那一行的缩进再加一级（文件用 Tab 缩进时加一个 Tab，否则四格）。
         int classLine = text.LastIndexOf('\n', ClassStart(text, shortName)) + 1;
@@ -409,7 +409,7 @@ internal static class CuiViewModelSync
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Warning($"couldn't nest {fileName} under {cuiName}: {ex.Message}");
+            ToolkitOutput.Warning($"无法把 {fileName} 归到 {cuiName} 下面：{ex.Message}");
         }
     }
 
@@ -428,7 +428,7 @@ internal static class CuiViewModelSync
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Warning($"couldn't add {Path.GetFileName(viewModelPath)} to the project: {ex.Message}");
+            ToolkitOutput.Warning($"无法把 {Path.GetFileName(viewModelPath)} 添加到项目：{ex.Message}");
         }
     }
 }

@@ -86,7 +86,7 @@ internal static class CEffectFileCoordinator
         catch (Exception ex)
         {
             // 新建的文件已经加进项目了，这里只是善后，出错不能影响它。
-            ToolkitOutput.Warning("Could not add the mod Id prefix to the section names of " + path + ": " + ex.Message);
+            ToolkitOutput.Warning("无法给 " + path + " 的段落名加上模组 Id 前缀：" + ex.Message);
         }
     }
 

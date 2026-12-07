@@ -104,7 +104,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 
             if (qualifiedName.Length == 0)
             {
-                SelectedText.Text = "(none)";
+                SelectedText.Text = "（无）";
                 SelectedText.ToolTip = null;
                 return;
             }
@@ -117,7 +117,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             }
 
             SelectedText.Text = "⚠ " + qualifiedName;
-            SelectedText.ToolTip = "This type was not found in the project (or the project could not be scanned yet). It may have been renamed, removed, or not implement CradleLoader.UI.ICuiCustomControl.";
+            SelectedText.ToolTip = "项目里找不到这个类型（或者项目还没扫描完）。它可能被改名、删除，或者没有实现 CradleLoader.UI.ICuiCustomControl。";
         }
 
         private void OpenButton_Click(object sender, RoutedEventArgs e) => DropDown.IsOpen = !DropDown.IsOpen;
@@ -155,8 +155,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 
             EmptyHint.Visibility = Visibility.Visible;
             EmptyHint.Text = all.Count == 0
-                ? "This project has no class implementing CradleLoader.UI.ICuiCustomControl yet. Write one (public, non-abstract, non-generic, with a public parameterless constructor) and it will show up here."
-                : "No type matches the search.";
+                ? "项目里还没有实现 CradleLoader.UI.ICuiCustomControl 的类。请写一个（公开、非抽象、非泛型，并有公开的无参构造函数），它就会出现在这里。"
+                : "没有符合搜索的类型。";
         }
 
         private static bool Matches(TypeImplementation type, string[] terms)

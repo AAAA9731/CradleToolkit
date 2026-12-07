@@ -42,7 +42,7 @@ internal sealed class ModAbout
         XElement root = document.Root;
         if (root == null || root.Name.LocalName != "Mod" || root.Name.NamespaceName.Length != 0)
         {
-            throw new FormatException("The root element must be <Mod>.");
+            throw new FormatException("根元素必须是 <Mod>。");
         }
 
         var about = new ModAbout
@@ -215,15 +215,15 @@ internal static class ModRules
         id = id.Trim();
         if (id.Length == 0)
         {
-            return $"{what} is required.";
+            return $"{what} 不能为空。";
         }
         if (!IdPattern.IsMatch(id))
         {
-            return $"{what} '{id}' may only use letters, digits, '.', '_' and '-'.";
+            return $"{what} '{id}' 只能包含字母、数字、'.'、'_' 和 '-'。";
         }
         if (id.EndsWith(".", StringComparison.Ordinal))
         {
-            return $"{what} '{id}' must not end with '.'.";
+            return $"{what} '{id}' 不能以 '.' 结尾。";
         }
         return null;
     }

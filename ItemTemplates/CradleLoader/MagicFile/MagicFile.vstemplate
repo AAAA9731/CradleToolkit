@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
-    <Name>Magic (.cmagic)</Name>
-    <Description>A custom magic: its parameters (.cmagic) plus the RunAsync code-behind (.cmagic.cs).</Description>
+    <Name>魔法（.cmagic）</Name>
+    <Description>自定义魔法：参数（.cmagic）加上 RunAsync 的代码文件（.cmagic.cs）。</Description>
     <ProjectType>CSharp</ProjectType>
     <TemplateID>CradleToolkit.Item.Cmagic</TemplateID>
     <DefaultName>NewMagic.cmagic</DefaultName>

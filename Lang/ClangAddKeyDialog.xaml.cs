@@ -34,7 +34,7 @@ namespace CradleToolkit.Lang
             string error = null;
             if (key.Length > 0 && keyExists != null && keyExists(key))
             {
-                error = $"\"{key}\" is already in this file; pick another name.";
+                error = $"\"{key}\" 已经在这个文件里了，请换一个名字。";
             }
 
             KeyError.Text = error ?? "";

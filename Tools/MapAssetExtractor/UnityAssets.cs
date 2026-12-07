@@ -28,7 +28,7 @@ internal static class UnityAssets
             AssetTypeValueField field = manager.GetBaseField(file, info);
             return field["m_Script"].AsByteArray;
         }
-        throw new InvalidDataException("no TextAsset in " + bundlePath);
+        throw new InvalidDataException("没有 TextAsset，位于 " + bundlePath);
     }
 
     /// <summary>返回左上原点的 BGRA 图像（Unity 行序已翻转）。</summary>
@@ -46,7 +46,7 @@ internal static class UnityAssets
             byte[] data = ReadTextureData(bundle, tex);
             return Decode(data, width, height, format);
         }
-        throw new InvalidDataException("no Texture2D in " + bundlePath);
+        throw new InvalidDataException("没有 Texture2D，位于 " + bundlePath);
     }
 
     /// <summary>m_StreamData.size 为 0 时取内联的 m_PictureData，否则从包内 .resS 条目读取。</summary>
@@ -65,12 +65,12 @@ internal static class UnityAssets
         int index = bundle.file.GetFileIndex(entry);
         if (index < 0)
         {
-            throw new InvalidDataException("stream entry not found: " + path);
+            throw new InvalidDataException("找不到流数据条目：" + path);
         }
         bundle.file.GetFileRange(index, out long rangeOffset, out long rangeLength);
         if ((long)offset + size > rangeLength)
         {
-            throw new InvalidDataException("stream range out of bounds: " + path);
+            throw new InvalidDataException("流数据范围越界：" + path);
         }
         bundle.file.DataReader.Position = rangeOffset + (long)offset;
         return bundle.file.DataReader.ReadBytes((int)size);
@@ -88,7 +88,7 @@ internal static class UnityAssets
                 compression = CompressionFormat.Bc3;
                 break;
             default:
-                throw new NotSupportedException("texture format " + format + " is not supported");
+                throw new NotSupportedException("不支持的贴图格式 " + format);
         }
 
         ColorRgba32[] colors = Decoder.DecodeRaw(data, width, height, compression);

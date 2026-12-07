@@ -24,7 +24,7 @@
         <!-- 外观样式用 DynamicResource 取：这个控件放在合并了 CradleTheme 的编辑器里，自己不再合并一份。 -->
         <Button x:Name="SwatchButton" Grid.Column="0" Width="26" Height="26" Margin="0,0,6,0"
                 Padding="2" Click="SwatchButton_Click" Style="{DynamicResource CradleIconButtonStyle}"
-                ToolTip="Adjust R, G, B and A">
+                ToolTip="调整 R、G、B 和 A">
             <Border x:Name="SwatchPreview" Width="20" Height="20" CornerRadius="3"
                     BorderThickness="1" BorderBrush="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBorderBrushKey}}"/>
         </Button>

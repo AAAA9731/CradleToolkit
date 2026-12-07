@@ -109,9 +109,9 @@ internal static class MapCodeBehind
             "",
             "namespace " + ns,
             "{",
-            "    // C# events for the map in " + cmapFileName + ". CradleLoader registers every [CLMapEvent] method in this class when the game starts.",
-            "    // Key is the map key of the .cmap (a constant in the generated code), so changing the map key needs no edit here.",
-            "    // e.Run(\"...\") queues vanilla event commands; e.GetStoryFlag/SetStoryFlag read and write story flags; e.GetVariable/SetVariable read and write event variables.",
+            "    // " + cmapFileName + " 的 C# 事件。CradleLoader 在游戏启动时会注册这个类里的每一个 [CLMapEvent] 方法。",
+            "    // Key 是 .cmap 的地图键（生成代码里的常量），所以改地图键不需要在这里修改。",
+            "    // e.Run(\"...\") 会排入原版事件命令；e.GetStoryFlag/SetStoryFlag 读写剧情标记；e.GetVariable/SetVariable 读写事件变量。",
             "    internal static partial class " + className,
             "    {",
             "    }",
@@ -201,7 +201,7 @@ internal static class MapCodeBehind
         string? body = CuiViewModelSync.ClassBodyOf(code, className, out int closeBrace);
         if (body == null)
         {
-            throw new InvalidOperationException("The C# events file has no \"partial class " + className + "\" to add the event to.");
+            throw new InvalidOperationException("C# 事件文件里没有可以添加事件的 \"partial class " + className + "\"。");
         }
 
         string baseName = MethodNameOf(kind, labelKey);
@@ -344,13 +344,13 @@ internal static class MapCodeBehind
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Warning("couldn't find " + Path.GetFileName(cmapPath) + " in the solution: " + ex.Message);
+            ToolkitOutput.Warning("在解决方案里找不到 " + Path.GetFileName(cmapPath) + "：" + ex.Message);
         }
 
         if (!ProjectFileText.Exists(path))
         {
             ProjectFileText.Write(path, Skeleton(NamespaceFor(cmapPath, cmapItem), className, Path.GetFileName(cmapPath)), new UTF8Encoding(true));
-            ToolkitOutput.Info("Created " + Path.GetFileName(path) + ".");
+            ToolkitOutput.Info("已创建 " + Path.GetFileName(path) + "。");
         }
 
         string text = ProjectFileText.Read(path);
@@ -453,7 +453,7 @@ internal static class MapCodeBehind
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error("couldn't carry the C# events of " + oldName + " along with the rename: " + ex.Message + ". Rename the .cmap.cs and its class by hand.");
+            ToolkitOutput.Error("无法把 " + oldName + " 的 C# 事件一起改名：" + ex.Message + "。请手动改 .cmap.cs 及其类名。");
         }
     }
 
@@ -502,21 +502,21 @@ internal static class MapCodeBehind
             case MapEventKind.Enter:
                 lines = new[]
                 {
-                    "// Runs every time the player enters this map.",
+                    "// 玩家每次进入这张地图时运行。",
                     "[CLMapEvent(Key, MapEventTrigger.Enter)]",
                 };
                 break;
             case MapEventKind.Check:
                 lines = new[]
                 {
-                    "// Runs when the player presses the check key inside label point \"" + label + "\".",
+                    "// 玩家在标记点 \"" + label + "\" 里按下检查键时运行。",
                     "[CLMapEvent(Key, MapEventTrigger.Check, \"" + CSharpLiteral.Escape(label) + "\")]",
                 };
                 break;
             default:
                 lines = new[]
                 {
-                    "// Runs when the player steps into label point \"" + label + "\".",
+                    "// 玩家走进标记点 \"" + label + "\" 时运行。",
                     "[CLMapEvent(Key, MapEventTrigger.Stand, \"" + CSharpLiteral.Escape(label) + "\")]",
                 };
                 break;

@@ -37,9 +37,9 @@ public sealed class CminfoEditorPane : CradleDocumentPane
 
     protected override string EditorFactoryGuid => CminfoEditorFactory.GuidString;
 
-    protected override string EditorName => "Mod Info";
+    protected override string EditorName => "模组信息";
 
-    protected override string FormatList => "CradleLoader Mod Info (Main.cminfo)\n*.cminfo\n";
+    protected override string FormatList => "CradleLoader 模组信息（Main.cminfo）\n*.cminfo\n";
 
     protected override bool IsDocumentDirty => control.ViewModel.IsDirty;
 
@@ -70,7 +70,7 @@ public sealed class CminfoEditorPane : CradleDocumentPane
         ThreadHelper.ThrowIfNotOnUIThread();
         if (!string.Equals(path, FilePath, StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException("Main.cminfo can only be saved in place.");
+            throw new InvalidOperationException("Main.cminfo 只能原地保存。");
         }
 
         control.SaveToFile(path);
@@ -87,11 +87,11 @@ public sealed class CminfoEditorPane : CradleDocumentPane
         ModSettingsViewModel model = control.ViewModel;
         if (model.IsReadOnly)
         {
-            return $"{Path.GetFileName(FilePath)} isn't saved, because this editor is read-only for it. {model.BannerText}";
+            return $"{Path.GetFileName(FilePath)} 没有保存，因为这个编辑器对它是只读的。{model.BannerText}";
         }
 
         return model.SaveProblem.Length > 0
-            ? $"{Path.GetFileName(FilePath)} isn't saved. {model.SaveProblem}"
+            ? $"{Path.GetFileName(FilePath)} 没有保存。{model.SaveProblem}"
             : null;
     }
 

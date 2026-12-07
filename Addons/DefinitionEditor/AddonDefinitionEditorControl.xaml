@@ -97,7 +97,7 @@
                     BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorBorderBrushKey}}">
                 <TextBlock TextWrapping="Wrap" Style="{StaticResource CradleTextStyle}"
                            Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}">
-                    <Run Text="This file couldn't be read, so it's shown read-only:"/>
+                    <Run Text="此文件无法读取，因此以只读方式显示："/>
                     <Run Text="{Binding StatusMessage, Mode=OneWay}"/>
                 </TextBlock>
             </Border>
@@ -163,7 +163,7 @@
             <StackPanel IsEnabled="{Binding IsEditable}">
 
                 <!-- 基本信息 -->
-                <TextBlock Text="Basics" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <TextBlock Text="基础" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
                         <StackPanel Style="{StaticResource CradleFieldStyle}">
@@ -203,14 +203,14 @@
                         </StackPanel>
 
                         <StackPanel Style="{StaticResource CradleFieldStyle}">
-                            <TextBlock Text="Description" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBlock Text="说明" Style="{StaticResource CradleFieldLabelStyle}"/>
                             <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
                                      AcceptsReturn="True" TextWrapping="Wrap" MinHeight="58" VerticalScrollBarVisibility="Auto"/>
                             <TextBlock Text="{Binding DescriptionResolved}" Style="{StaticResource CradleNoteStyle}"/>
                         </StackPanel>
 
                         <StackPanel Style="{StaticResource CradleFieldStyle}" Visibility="{Binding IsItem, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Kind" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBlock Text="类型" Style="{StaticResource CradleFieldLabelStyle}"/>
                             <ComboBox Style="{StaticResource CradleFormComboBoxStyle}" ItemsSource="{Binding ItemKindOptions}" DisplayMemberPath="Label"
                                       SelectedItem="{Binding SelectedItemKind}"/>
                         </StackPanel>
@@ -223,7 +223,7 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Style="{StaticResource IconFieldStyle}">
-                                <TextBlock Text="Icon" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="图标" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <local:AddonIconPicker Value="{Binding Icon, UpdateSourceTrigger=PropertyChanged}" Catalog="{Binding ImageCatalog}" DefinitionPath="{Binding FilePath}" GameIconKind="{Binding GameIconKind}"/>
                                 <StackPanel Orientation="Horizontal" Margin="1,6,0,0" Visibility="{Binding HasIconThumbnail, Converter={StaticResource BoolToVis}}">
                                     <Border Width="30" Height="30" CornerRadius="4" BorderThickness="1"
@@ -237,7 +237,7 @@
                             </StackPanel>
                             <!-- 插件、技能没有颜色，所以右栏只给物品看（箱子整格已经收起）。 -->
                             <StackPanel Grid.Column="2" Style="{StaticResource CradleFieldStyle}" Visibility="{Binding IsItem, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="Color" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="颜色" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -254,7 +254,7 @@
                                             Background="{Binding ColorSwatch}"/>
                                 </Grid>
                                 <TextBlock Text="{Binding ColorError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Tints the icon. Leave empty for the game's color (a Res image keeps its own colors)."/>
+                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="给图标着色。留空则使用游戏原本的颜色（Res 里的图片保留它自己的颜色）。"/>
                             </StackPanel>
                         </Grid>
                     </StackPanel>
@@ -262,11 +262,11 @@
 
                 <!-- 物品：背包里的样子 -->
                 <StackPanel Visibility="{Binding IsItem, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="In the inventory" Style="{StaticResource CradleSectionTitleStyle}"/>
+                    <TextBlock Text="背包里" Style="{StaticResource CradleSectionTitleStyle}"/>
                     <Border Style="{StaticResource CradleSectionCardStyle}">
                         <StackPanel>
                             <StackPanel Style="{StaticResource CradleFieldStyle}" Visibility="{Binding IsPlainItem, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="Category" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="分类" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <ItemsControl ItemsSource="{Binding Categories}" Margin="0,2,0,0" Focusable="False">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
@@ -280,7 +280,7 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <TextBlock Style="{StaticResource CradleNoteStyle}" Margin="1,0,0,0"
-                                           Text="Groups the item in the inventory. Leave all off for Other."/>
+                                           Text="在背包里给物品分组。全部不勾选则归入“其他”。"/>
                             </StackPanel>
 
                             <Grid>
@@ -290,12 +290,12 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                    <TextBlock Text="Price" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                    <TextBlock Text="价格" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding Price, UpdateSourceTrigger=PropertyChanged}"/>
                                     <TextBlock Text="{Binding PriceError}" Style="{StaticResource CradleErrorTextStyle}"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Style="{StaticResource CradleFieldStyle}" Visibility="{Binding ShowStackLimit, Converter={StaticResource BoolToVis}}">
-                                    <TextBlock Text="Stack limit" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                    <TextBlock Text="堆叠上限" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding StackLimit, UpdateSourceTrigger=PropertyChanged}"/>
                                     <TextBlock Text="{Binding StackLimitError}" Style="{StaticResource CradleErrorTextStyle}"/>
                                 </StackPanel>
@@ -306,11 +306,11 @@
 
                 <!-- 法杖：属性倍率、光球颜色、头的位置、光球形状 -->
                 <StackPanel Visibility="{Binding IsStaff, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="Staff" Style="{StaticResource CradleSectionTitleStyle}"/>
+                    <TextBlock Text="法杖" Style="{StaticResource CradleSectionTitleStyle}"/>
                     <Border Style="{StaticResource CradleSectionCardStyle}">
                         <StackPanel>
                             <TextBlock Style="{StaticResource CradleNoteStyle}" Margin="1,0,0,14"
-                                       Text="Each number multiplies the game's base value; 1 is the default staff. Write one number, or the grade 0 and grade 4 numbers to scale with the staff's grade."/>
+                                       Text="每个数字都会乘以游戏的基础值；1 是默认法杖。写一个数字，或写出 0 级和 4 级两个数字，让它随法杖等级变化。"/>
 
                             <Grid Margin="0,0,0,6">
                                 <Grid.ColumnDefinitions>
@@ -318,20 +318,20 @@
                                     <ColumnDefinition Width="120"/>
                                     <ColumnDefinition Width="120"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="1" Text="Grade 0" Margin="0,0,10,0" Style="{StaticResource CradleCaptionStyle}"/>
-                                <TextBlock Grid.Column="2" Text="Grade 4" Style="{StaticResource CradleCaptionStyle}"/>
+                                <TextBlock Grid.Column="1" Text="0 级" Margin="0,0,10,0" Style="{StaticResource CradleCaptionStyle}"/>
+                                <TextBlock Grid.Column="2" Text="4 级" Style="{StaticResource CradleCaptionStyle}"/>
                             </Grid>
 
                             <ItemsControl ItemsSource="{Binding MainStaffStats}" ItemTemplate="{StaticResource StaffStatItem}" Focusable="False"/>
 
-                            <ToggleButton Style="{StaticResource Chip}" Content="Show advanced stats" IsChecked="{Binding ShowAdvancedStaffStats}"
+                            <ToggleButton Style="{StaticResource Chip}" Content="显示高级属性" IsChecked="{Binding ShowAdvancedStaffStats}"
                                           HorizontalAlignment="Left" Margin="0,4,0,12"/>
 
                             <ItemsControl ItemsSource="{Binding AdvancedStaffStats}" ItemTemplate="{StaticResource StaffStatItem}" Focusable="False"
                                           Visibility="{Binding ShowAdvancedStaffStats, Converter={StaticResource BoolToVis}}"/>
 
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                <TextBlock Text="Glow color" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="光晕颜色" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -348,11 +348,11 @@
                                             Background="{Binding StaffColorSwatch}"/>
                                 </Grid>
                                 <TextBlock Text="{Binding StaffColorError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Color of the glow at the staff head when a spell is fully charged. #BAF4FF is the game's own."/>
+                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="魔法完全蓄满时，法杖顶端光晕的颜色。#BAF4FF 是游戏自带的颜色。"/>
                             </StackPanel>
 
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                <TextBlock Text="Head position" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="顶端位置" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -360,21 +360,21 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
-                                        <TextBlock Text="Along the staff" Style="{StaticResource CradleCaptionStyle}" Margin="1,0,0,4"/>
+                                        <TextBlock Text="沿法杖方向" Style="{StaticResource CradleCaptionStyle}" Margin="1,0,0,4"/>
                                         <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding StaffHeadX, UpdateSourceTrigger=PropertyChanged}"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Sideways" Style="{StaticResource CradleCaptionStyle}" Margin="1,0,0,4"/>
+                                        <TextBlock Text="侧向" Style="{StaticResource CradleCaptionStyle}" Margin="1,0,0,4"/>
                                         <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding StaffHeadY, UpdateSourceTrigger=PropertyChanged}"/>
                                     </StackPanel>
                                 </Grid>
                                 <TextBlock Text="{Binding HeadError}" Style="{StaticResource CradleErrorTextStyle}"/>
                                 <TextBlock Style="{StaticResource CradleNoteStyle}"
-                                           Text="Where the head is, compared with the default staff: along the staff (+ farther toward the tip) and sideways. The glow and the spells start there."/>
+                                           Text="顶端相对默认法杖的位置：沿法杖方向（+ 表示更靠近尖端）和侧向。光晕和魔法都从这里开始。"/>
                             </StackPanel>
 
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                <TextBlock Text="Glow shape" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="光晕形状" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -404,29 +404,29 @@
                                     </Border>
                                 </Grid>
                                 <TextBlock Style="{StaticResource CradleNoteStyle}"
-                                           Text="Path in pixels around the head (SVG-like: M L H V C Q Z, y down). It replaces the round glow of a fully charged spell and is drawn around 0,0; the game's ball is about 11 px across the radius. Empty keeps the game's round glow."/>
+                                           Text="顶端周围的路径，单位是像素（类似 SVG：M L H V C Q Z，y 向下）。它替换魔法完全蓄满时的圆形光晕，以 0,0 为中心绘制；游戏里的光球半径约 11 像素。留空则保留游戏的圆形光晕。"/>
                             </StackPanel>
 
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                <TextBlock Text="Look" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="外观" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <Grid>
                                     <TextBox x:Name="StaffLookBox" Style="{StaticResource CradleFormKeyTextBoxStyle}" Text="{Binding StaffLook, UpdateSourceTrigger=PropertyChanged}"/>
-                                    <TextBlock Text="Default staff" Style="{StaticResource CradleWatermarkStyle}">
+                                    <TextBlock Text="默认法杖" Style="{StaticResource CradleWatermarkStyle}">
                                         <TextBlock.Visibility>
                                             <Binding Path="Text.IsEmpty" ElementName="StaffLookBox" Converter="{StaticResource BoolToVis}"/>
                                         </TextBlock.Visibility>
                                     </TextBlock>
                                 </Grid>
                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                    <Button Content="Download template…" Style="{StaticResource CradleDialogButtonStyle}" MinWidth="64" Padding="10,3" IsEnabled="{Binding IsEditable}" Click="OnDownloadStaffTemplateClick"/>
-                                    <Button Content="Upload picture…" Style="{StaticResource CradleDialogButtonStyle}" MinWidth="64" Padding="10,3" Margin="8,0,0,0" IsEnabled="{Binding IsEditable}" Click="OnUploadStaffLookClick"/>
+                                    <Button Content="下载模板…" Style="{StaticResource CradleDialogButtonStyle}" MinWidth="64" Padding="10,3" IsEnabled="{Binding IsEditable}" Click="OnDownloadStaffTemplateClick"/>
+                                    <Button Content="上传图片…" Style="{StaticResource CradleDialogButtonStyle}" MinWidth="64" Padding="10,3" Margin="8,0,0,0" IsEnabled="{Binding IsEditable}" Click="OnUploadStaffLookClick"/>
                                 </StackPanel>
                                 <TextBlock Text="{Binding StaffLookError}" Style="{StaticResource CradleErrorTextStyle}"/>
                                 <TextBlock Text="{Binding StaffLookResolved}" Style="{StaticResource CradleNoteStyle}" Margin="1,6,0,0"/>
                                 <Image Source="{Binding StaffLookThumbnail}" Stretch="Uniform" MaxWidth="411" HorizontalAlignment="Left" Margin="1,6,0,0" RenderOptions.BitmapScalingMode="NearestNeighbor"
                                        Visibility="{Binding HasStaffLookThumbnail, Converter={StaticResource BoolToVis}}"/>
                                 <TextBlock Style="{StaticResource CradleNoteStyle}"
-                                           Text="Draw your staff over the template and keep its size (411×188). Each box is one view of the staff with the default staff in the middle; you can draw past it inside the box. The .guide.png next to the template names the views. Upload copies the picture into Res\Staffs and lists it in Staffs.cres. Empty keeps the default staff's look."/>
+                                           Text="在模板上画你的法杖，并保持它的尺寸（411×188）。每个框是法杖的一个视角，中间是默认法杖；可以在框里画到框外。模板旁边的 .guide.png 写明了各个视角。上传会把图片复制到 Res\Staffs，并列在 Staffs.cres 里。留空则保留默认法杖的外观。"/>
                             </StackPanel>
                         </StackPanel>
                     </Border>
@@ -434,14 +434,14 @@
 
                 <!-- 手雷：类型、伤害、MP 伤害、半径和颜色 -->
                 <StackPanel Visibility="{Binding IsGrenade, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="Grenade" Style="{StaticResource CradleSectionTitleStyle}"/>
+                    <TextBlock Text="手雷" Style="{StaticResource CradleSectionTitleStyle}"/>
                     <Border Style="{StaticResource CradleSectionCardStyle}">
                         <StackPanel>
                             <TextBlock Style="{StaticResource CradleNoteStyle}" Margin="1,0,0,14"
-                                       Text="Built on the game's grenade of this type: how it flies, its explosion and its extra effect (Stun stuns, Magic drains mana). The numbers start at that grenade's own."/>
+                                       Text="基于游戏里这种类型的手雷：飞行方式、爆炸和额外效果（Stun 眩晕，Magic 吸取魔力）。数值从那种手雷自己的数值开始。"/>
 
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                <TextBlock Text="Type" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="类型" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <ComboBox Style="{StaticResource CradleFormComboBoxStyle}" ItemsSource="{Binding GrenadeTypeOptions}" DisplayMemberPath="Label"
                                           SelectedItem="{Binding SelectedGrenadeType}"/>
                                 <TextBlock Text="{Binding GrenadeTypeError}" Style="{StaticResource CradleErrorTextStyle}"/>
@@ -453,21 +453,21 @@
                                     <ColumnDefinition Width="120"/>
                                     <ColumnDefinition Width="120"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="1" Text="Grade 0" Margin="0,0,10,0" Style="{StaticResource CradleCaptionStyle}"/>
-                                <TextBlock Grid.Column="2" Text="Grade 4" Style="{StaticResource CradleCaptionStyle}"/>
+                                <TextBlock Grid.Column="1" Text="0 级" Margin="0,0,10,0" Style="{StaticResource CradleCaptionStyle}"/>
+                                <TextBlock Grid.Column="2" Text="4 级" Style="{StaticResource CradleCaptionStyle}"/>
                             </Grid>
 
                             <ItemsControl ItemsSource="{Binding GrenadeStats}" ItemTemplate="{StaticResource StaffStatItem}" Focusable="False"/>
 
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                <TextBlock Text="Color" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="颜色" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBox x:Name="GrenadeColorBox" Style="{StaticResource CradleFormKeyTextBoxStyle}" Text="{Binding GrenadeColor, UpdateSourceTrigger=PropertyChanged}"/>
-                                    <TextBlock Text="Game color" Style="{StaticResource CradleWatermarkStyle}">
+                                    <TextBlock Text="游戏颜色" Style="{StaticResource CradleWatermarkStyle}">
                                         <TextBlock.Visibility>
                                             <Binding Path="Text.IsEmpty" ElementName="GrenadeColorBox" Converter="{StaticResource BoolToVis}"/>
                                         </TextBlock.Visibility>
@@ -477,7 +477,7 @@
                                             Background="{Binding GrenadeColorSwatch}"/>
                                 </Grid>
                                 <TextBlock Text="{Binding GrenadeColorError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Color of the aiming arc and the explosion ring. Empty keeps the game's colors for the type."/>
+                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="瞄准弧线和爆炸环的颜色。留空则使用游戏里这种类型的颜色。"/>
                             </StackPanel>
                         </StackPanel>
                     </Border>
@@ -485,14 +485,14 @@
 
                 <!-- 箱子：打开时随机给一行奖品 -->
                 <StackPanel Visibility="{Binding IsChest, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="Chest" Style="{StaticResource CradleSectionTitleStyle}"/>
+                    <TextBlock Text="宝箱" Style="{StaticResource CradleSectionTitleStyle}"/>
                     <Border Style="{StaticResource CradleSectionCardStyle}">
                         <StackPanel>
                             <TextBlock Style="{StaticResource CradleNoteStyle}" Margin="1,0,0,14"
-                                       Text="Opening the chest gives one row, picked at random. Weight repeats a row so it comes up more often."/>
+                                       Text="打开宝箱会随机给出一行奖励。权重让某一行重复出现，从而更常被抽到。"/>
 
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                <TextBlock Text="Prizes" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="奖励" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <Grid Margin="0,2,0,6">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -501,10 +501,10 @@
                                         <ColumnDefinition Width="72"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Item" Margin="1,0,8,0" Style="{StaticResource CradleCaptionStyle}"/>
-                                    <TextBlock Grid.Column="1" Text="Count" Margin="1,0,8,0" Style="{StaticResource CradleCaptionStyle}"/>
-                                    <TextBlock Grid.Column="2" Text="Grade" Margin="1,0,8,0" Style="{StaticResource CradleCaptionStyle}"/>
-                                    <TextBlock Grid.Column="3" Text="Weight" Margin="1,0,8,0" Style="{StaticResource CradleCaptionStyle}"/>
+                                    <TextBlock Text="物品" Margin="1,0,8,0" Style="{StaticResource CradleCaptionStyle}"/>
+                                    <TextBlock Grid.Column="1" Text="数量" Margin="1,0,8,0" Style="{StaticResource CradleCaptionStyle}"/>
+                                    <TextBlock Grid.Column="2" Text="等级" Margin="1,0,8,0" Style="{StaticResource CradleCaptionStyle}"/>
+                                    <TextBlock Grid.Column="3" Text="权重" Margin="1,0,8,0" Style="{StaticResource CradleCaptionStyle}"/>
                                 </Grid>
                                 <ItemsControl ItemsSource="{Binding ChestPrizes}" Focusable="False">
                                     <ItemsControl.ItemTemplate>
@@ -524,7 +524,7 @@
                                                               ItemsSource="{Binding DataContext.ChestGrades, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                               SelectedItem="{Binding Grade}"/>
                                                     <TextBox Grid.Column="3" Style="{StaticResource CradleFormTextBoxStyle}" Margin="0,0,8,0" Text="{Binding Weight, UpdateSourceTrigger=PropertyChanged}"/>
-                                                    <Button Grid.Column="4" Style="{StaticResource CradleIconButtonStyle}" Padding="6" Click="OnRemovePrizeClick" ToolTip="Remove this prize">
+                                                    <Button Grid.Column="4" Style="{StaticResource CradleIconButtonStyle}" Padding="6" Click="OnRemovePrizeClick" ToolTip="移除这个奖励">
                                                         <Path Data="M0,0 L8,8 M8,0 L0,8" Style="{StaticResource CradleSmallIconStyle}"/>
                                                     </Button>
                                                 </Grid>
@@ -533,19 +533,19 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <Button Content="Add prize" Style="{StaticResource CradleDialogButtonStyle}" HorizontalAlignment="Left"
+                                <Button Content="添加奖励" Style="{StaticResource CradleDialogButtonStyle}" HorizontalAlignment="Left"
                                         Margin="0,2,0,0" Click="OnAddPrizeClick"/>
                                 <TextBlock Text="{Binding ChestPrizesError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Game item key (like fruit_apple0) or an Addons item id."/>
+                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="游戏物品的键（如 fruit_apple0），或 Addons 物品的 id。"/>
                             </StackPanel>
 
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                <ToggleButton Style="{StaticResource Chip}" Content="Rare" IsChecked="{Binding ChestRare}" HorizontalAlignment="Left" Margin="0,0,0,6"/>
-                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Glittering box, like the game's rare chests."/>
+                                <ToggleButton Style="{StaticResource Chip}" Content="稀有" IsChecked="{Binding ChestRare}" HorizontalAlignment="Left" Margin="0,0,0,6"/>
+                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="闪闪发光的箱子，和游戏里的稀有宝箱一样。"/>
                             </StackPanel>
 
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                <TextBlock Text="Box color" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="箱子颜色" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -562,7 +562,7 @@
                                             Background="{Binding ChestColorSwatch}"/>
                                 </Grid>
                                 <TextBlock Text="{Binding ChestColorError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Color of the chest box."/>
+                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="宝箱的颜色。"/>
                             </StackPanel>
                         </StackPanel>
                     </Border>
@@ -570,7 +570,7 @@
 
                 <!-- 食物：饱腹、效果，以及喝、战斗中能吃、会变质和消化速度 -->
                 <StackPanel Visibility="{Binding IsFood, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="Food" Style="{StaticResource CradleSectionTitleStyle}"/>
+                    <TextBlock Text="食物" Style="{StaticResource CradleSectionTitleStyle}"/>
                     <Border Style="{StaticResource CradleSectionCardStyle}">
                         <StackPanel>
                             <Grid>
@@ -580,21 +580,21 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                    <TextBlock Text="Fullness" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                    <TextBlock Text="饱腹" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding FoodFullness, UpdateSourceTrigger=PropertyChanged}"/>
                                     <TextBlock Text="{Binding FoodFullnessError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                                    <TextBlock Style="{StaticResource CradleNoteStyle}" Text="How much of the stomach it fills; 28 is a full stomach."/>
+                                    <TextBlock Style="{StaticResource CradleNoteStyle}" Text="填满多少肚子；28 是吃饱。"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Style="{StaticResource CradleFieldStyle}">
-                                    <TextBlock Text="Digest rate" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                    <TextBlock Text="消化速度" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding FoodDigestRate, UpdateSourceTrigger=PropertyChanged}"/>
                                     <TextBlock Text="{Binding FoodDigestRateError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                                    <TextBlock Style="{StaticResource CradleNoteStyle}" Text="1 is normal; higher digests faster."/>
+                                    <TextBlock Style="{StaticResource CradleNoteStyle}" Text="1 是正常；越高消化越快。"/>
                                 </StackPanel>
                             </Grid>
 
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                <TextBlock Text="Effects" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="效果" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <ItemsControl ItemsSource="{Binding FoodEffectRows}" Focusable="False">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -609,34 +609,34 @@
                                                 <TextBox Grid.Column="1" Style="{StaticResource CradleFormTextBoxStyle}" Margin="8,0,0,0"
                                                          Text="{Binding Power, UpdateSourceTrigger=PropertyChanged}"/>
                                                 <Button Grid.Column="2" Style="{StaticResource CradleIconButtonStyle}" Margin="6,0,0,0" Padding="6"
-                                                        Click="OnRemoveFoodEffectClick" ToolTip="Remove this effect">
+                                                        Click="OnRemoveFoodEffectClick" ToolTip="移除这个效果">
                                                     <Path Data="M0,0 L8,8 M8,0 L0,8" Style="{StaticResource CradleSmallIconStyle}"/>
                                                 </Button>
                                             </Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <Button Content="Add effect" Style="{StaticResource CradleDialogButtonStyle}" HorizontalAlignment="Left"
+                                <Button Content="添加效果" Style="{StaticResource CradleDialogButtonStyle}" HorizontalAlignment="Left"
                                         Margin="0,2,0,0" Click="OnAddFoodEffectClick"/>
                                 <TextBlock Text="{Binding FoodEffectsError}" Style="{StaticResource CradleErrorTextStyle}"/>
                                 <TextBlock Style="{StaticResource CradleNoteStyle}"
-                                           Text="The dish's own effect levels, −100 to 100, while it digests (the game shows some converted, e.g. Physical Power ×0.75). The item's grade doesn't change them."/>
+                                           Text="食物消化时自己的效果数值，范围 −100 到 100（游戏里会换算显示，比如体力 ×0.75）。物品的等级不会改变它们。"/>
                             </StackPanel>
 
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                <ToggleButton Style="{StaticResource Chip}" Content="Drink" IsChecked="{Binding FoodDrink}" HorizontalAlignment="Left" Margin="0,0,0,6"/>
+                                <ToggleButton Style="{StaticResource Chip}" Content="饮料" IsChecked="{Binding FoodDrink}" HorizontalAlignment="Left" Margin="0,0,0,6"/>
                                 <TextBlock Style="{StaticResource CradleNoteStyle}"
-                                           Text="Drunk instead of eaten; like the game's drinks it needs an empty bottle in the inventory and can be drunk in battle."/>
+                                           Text="用喝的代替吃；和游戏里的饮料一样，需要背包里有一个空瓶子，并且可以在战斗中喝。"/>
                             </StackPanel>
 
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                <ToggleButton Style="{StaticResource Chip}" Content="Edible in battle" IsChecked="{Binding FoodEdibleInBattle}"
+                                <ToggleButton Style="{StaticResource Chip}" Content="战斗中可食用" IsChecked="{Binding FoodEdibleInBattle}"
                                               IsEnabled="{Binding EdibleInBattleEnabled}" HorizontalAlignment="Left" Margin="0,0,0,6"/>
                             </StackPanel>
 
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                <ToggleButton Style="{StaticResource Chip}" Content="Rots" IsChecked="{Binding FoodRots}" HorizontalAlignment="Left" Margin="0,0,0,6"/>
-                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Spoils after battles outside safe areas unless packed in a lunchbox."/>
+                                <ToggleButton Style="{StaticResource Chip}" Content="会腐坏" IsChecked="{Binding FoodRots}" HorizontalAlignment="Left" Margin="0,0,0,6"/>
+                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="在安全区域之外的战斗后会变质，除非装在便当盒里。"/>
                             </StackPanel>
                         </StackPanel>
                     </Border>
@@ -644,7 +644,7 @@
 
                 <!-- 物品：用途，走游戏自己的效果，不用写代码 -->
                 <StackPanel Visibility="{Binding IsPlainItem, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="Use effect" Style="{StaticResource CradleSectionTitleStyle}"/>
+                    <TextBlock Text="使用效果" Style="{StaticResource CradleSectionTitleStyle}"/>
                     <Border Style="{StaticResource CradleSectionCardStyle}">
                         <StackPanel>
                             <Grid>
@@ -662,37 +662,37 @@
                                     <TextBlock Text="HP" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding UseHp, UpdateSourceTrigger=PropertyChanged}"/>
                                     <TextBlock Text="{Binding UseHpError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                                    <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Positive restores HP, negative takes it away."/>
+                                    <TextBlock Style="{StaticResource CradleNoteStyle}" Text="正数恢复 HP，负数减少 HP。"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Style="{StaticResource CradleFieldStyle}">
-                                    <TextBlock Text="MP crack" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                    <TextBlock Text="MP 裂痕" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding UseMpCrack, UpdateSourceTrigger=PropertyChanged}"/>
                                     <TextBlock Text="{Binding UseMpCrackError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                                    <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Repairs cracks in the MP gauge."/>
+                                    <TextBlock Style="{StaticResource CradleNoteStyle}" Text="修复 MP 条上的裂痕。"/>
                                 </StackPanel>
                                 <StackPanel Grid.Row="1" Style="{StaticResource CradleFieldStyle}">
                                     <TextBlock Text="MP" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding UseMp, UpdateSourceTrigger=PropertyChanged}"/>
                                     <TextBlock Text="{Binding UseMpError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                                    <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Positive restores MP, negative drains it."/>
+                                    <TextBlock Style="{StaticResource CradleNoteStyle}" Text="正数恢复 MP，负数消耗 MP。"/>
                                 </StackPanel>
                                 <StackPanel Grid.Row="1" Grid.Column="2" Style="{StaticResource CradleFieldStyle}">
                                     <TextBlock Text="EP" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding UseEp, UpdateSourceTrigger=PropertyChanged}"/>
                                     <TextBlock Text="{Binding UseEpError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                                    <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Positive raises EP, negative lowers it."/>
+                                    <TextBlock Style="{StaticResource CradleNoteStyle}" Text="正数提高 EP，负数降低 EP。"/>
                                 </StackPanel>
                             </Grid>
 
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                <TextBlock Text="Cures" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="治疗" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <ItemsControl ItemsSource="{Binding CureOptions}" ItemsPanel="{StaticResource WrapItems}"
                                               ItemTemplate="{StaticResource ChipItem}" Margin="0,2,0,0" Focusable="False"/>
                                 <TextBlock Text="{Binding CureError}" Style="{StaticResource CradleErrorTextStyle}"/>
                             </StackPanel>
 
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                <TextBlock Text="Causes" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="引起" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -702,35 +702,35 @@
                                                   ItemTemplate="{StaticResource ChipItem}" Margin="0,2,0,0" Focusable="False"/>
                                     <StackPanel Grid.Column="1" Width="150" Margin="16,2,0,0" VerticalAlignment="Top"
                                                 Visibility="{Binding ShowUseStrength, Converter={StaticResource BoolToVis}}">
-                                        <TextBlock Text="Strength" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                        <TextBlock Text="强度" Style="{StaticResource CradleFieldLabelStyle}"/>
                                         <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding UseStrength, UpdateSourceTrigger=PropertyChanged}"/>
                                         <TextBlock Text="{Binding UseStrengthError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="How strong the caused statuses are."/>
+                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="引起的状态有多强。"/>
                                     </StackPanel>
                                 </Grid>
                                 <TextBlock Text="{Binding CauseError}" Style="{StaticResource CradleErrorTextStyle}"/>
                             </StackPanel>
 
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                <TextBlock Text="Best grade multiplier" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="最高等级倍率" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding UseGradeMultiplier, UpdateSourceTrigger=PropertyChanged}"/>
                                 <TextBlock Text="{Binding UseGradeMultiplierError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Every number above is multiplied by this at grade 4, scaling up from ×1 at grade 0. The game's default is 3."/>
+                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="上面的每个数字在 4 级时都会乘以这个倍率，从 0 级的 ×1 逐渐增长。游戏的默认值是 3。"/>
                             </StackPanel>
 
                             <TextBlock Style="{StaticResource CradleNoteStyle}" Margin="1,0,0,0"
-                                       Text="The game's own item effects, so no code is needed. With OnUse on, your code runs after them."/>
+                                       Text="游戏自带的物品效果，不需要写代码。打开 OnUse 后，你的代码会在它们之后运行。"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>
 
                 <!-- 物品：能用来做菜的食材 -->
                 <StackPanel Visibility="{Binding IsPlainItem, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="Cooking" Style="{StaticResource CradleSectionTitleStyle}"/>
+                    <TextBlock Text="料理" Style="{StaticResource CradleSectionTitleStyle}"/>
                     <Border Style="{StaticResource CradleSectionCardStyle}">
                         <StackPanel>
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                <TextBlock Text="Ingredient type" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="材料类型" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <ComboBox Style="{StaticResource CradleFormComboBoxStyle}" ItemsSource="{Binding CookingTypeOptions}" DisplayMemberPath="Label"
                                           SelectedItem="{Binding SelectedCookingType}"/>
                                 <TextBlock Text="{Binding CookingTypeError}" Style="{StaticResource CradleErrorTextStyle}"/>
@@ -738,15 +738,15 @@
 
                             <StackPanel Visibility="{Binding IsIngredient, Converter={StaticResource BoolToVis}}">
                                 <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                    <TextBlock Text="Fullness" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                    <TextBlock Text="饱腹" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding CookingFullness, UpdateSourceTrigger=PropertyChanged}"
                                              MaxWidth="160" MinWidth="160" HorizontalAlignment="Left"/>
                                     <TextBlock Text="{Binding CookingFullnessError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                                    <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Adds to how full dishes made with it make you."/>
+                                    <TextBlock Style="{StaticResource CradleNoteStyle}" Text="用它做的料理会增加多少饱腹。"/>
                                 </StackPanel>
 
                                 <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                    <TextBlock Text="Effects" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                    <TextBlock Text="效果" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <ItemsControl ItemsSource="{Binding EffectRows}" Focusable="False">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
@@ -761,28 +761,28 @@
                                                     <TextBox Grid.Column="1" Style="{StaticResource CradleFormTextBoxStyle}" Margin="8,0,0,0"
                                                              Text="{Binding Power, UpdateSourceTrigger=PropertyChanged}"/>
                                                     <Button Grid.Column="2" Style="{StaticResource CradleIconButtonStyle}" Margin="6,0,0,0" Padding="6"
-                                                            Click="OnRemoveEffectClick" ToolTip="Remove this effect">
+                                                            Click="OnRemoveEffectClick" ToolTip="移除这个效果">
                                                         <Path Data="M0,0 L8,8 M8,0 L0,8" Style="{StaticResource CradleSmallIconStyle}"/>
                                                     </Button>
                                                 </Grid>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <Button Content="Add effect" Style="{StaticResource CradleDialogButtonStyle}" HorizontalAlignment="Left"
+                                    <Button Content="添加效果" Style="{StaticResource CradleDialogButtonStyle}" HorizontalAlignment="Left"
                                             Margin="0,2,0,0" Click="OnAddEffectClick"/>
                                     <TextBlock Text="{Binding CookingEffectsError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                                    <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Dishes made with it get these effects. Power works like the game's, e.g. 45."/>
+                                    <TextBlock Style="{StaticResource CradleNoteStyle}" Text="用它做的料理会获得这些效果。Power 的用法和游戏一样，比如 45。"/>
                                 </StackPanel>
                             </StackPanel>
 
-                            <TextBlock Style="{StaticResource CradleNoteStyle}" Margin="1,0,0,0" Text="Lets the game's recipes use it as an ingredient of this type."/>
+                            <TextBlock Style="{StaticResource CradleNoteStyle}" Margin="1,0,0,0" Text="让游戏的配方可以把它当作这种类型的材料使用。"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>
 
                 <!-- 插件、技能：属于哪个物品 -->
                 <StackPanel Visibility="{Binding IsFacet, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="Item" Style="{StaticResource CradleSectionTitleStyle}"/>
+                    <TextBlock Text="物品" Style="{StaticResource CradleSectionTitleStyle}"/>
                     <Border Style="{StaticResource CradleSectionCardStyle}">
                         <StackPanel>
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
@@ -803,37 +803,37 @@
                                             </DataTemplate>
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
-                                    <Button Grid.Column="1" Content="Open" Margin="8,0,0,0" MinWidth="64" Padding="10,3"
+                                    <Button Grid.Column="1" Content="打开" Margin="8,0,0,0" MinWidth="64" Padding="10,3"
                                             Style="{StaticResource CradleDialogButtonStyle}" Click="OnOpenOwnerClick"
-                                            IsEnabled="{Binding CanOpenOwner}" ToolTip="Open the item's definition"/>
+                                            IsEnabled="{Binding CanOpenOwner}" ToolTip="打开这个物品的定义"/>
                                 </Grid>
                                 <TextBlock Text="{Binding OwnerError}" Style="{StaticResource CradleErrorTextStyle}"/>
                                 <TextBlock Text="{Binding OwnerNote}" Style="{StaticResource CradleNoteStyle}"/>
                             </StackPanel>
 
                             <StackPanel Style="{StaticResource CradleFieldStyle}" Visibility="{Binding IsPlugin, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="Slot cost" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="槽位占用" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding Cost, UpdateSourceTrigger=PropertyChanged}" MaxWidth="160" HorizontalAlignment="Left" MinWidth="160"/>
                                 <TextBlock Text="{Binding CostError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="How many enhancer slots the plugin takes when equipped."/>
+                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="装备时插件占用多少个增强槽位。"/>
                             </StackPanel>
 
                             <StackPanel Style="{StaticResource CradleFieldStyle}" Visibility="{Binding IsSkill, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="Unlocked" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="学会方式" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <ComboBox Style="{StaticResource CradleFormComboBoxStyle}" ItemsSource="{Binding UnlockOptions}" DisplayMemberPath="Label"
                                           SelectedItem="{Binding SelectedUnlock}"/>
                                 <TextBlock Text="{Binding UnlockHint}" Style="{StaticResource CradleNoteStyle}"/>
                             </StackPanel>
 
                             <StackPanel Style="{StaticResource CradleFieldStyle}" Visibility="{Binding IsSkill, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="Skills menu tab" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="技能菜单页签" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <ComboBox Style="{StaticResource CradleFormComboBoxStyle}" ItemsSource="{Binding TabOptions}" DisplayMemberPath="Label"
                                           SelectedItem="{Binding SelectedTab}"/>
-                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="The tab of the in-game Skills menu that lists this skill, where the player turns it on and off."/>
+                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="游戏里技能菜单中列出这个技能的页签，玩家可以在那里开启或关闭它。"/>
                             </StackPanel>
 
                             <StackPanel Style="{StaticResource CradleFieldStyle}" Visibility="{Binding IsSkill, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="Trigger keys" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="触发键" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -841,11 +841,11 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBox x:Name="TriggerRecorder" Style="{StaticResource CradleFormTextBoxStyle}" IsReadOnly="True" IsReadOnlyCaretVisible="False" Cursor="Hand"
                                              InputMethod.IsInputMethodEnabled="False"
-                                             Text="{Binding TriggerBoxText, Mode=OneWay}" ToolTip="Click, hold the keys together, then let go"
+                                             Text="{Binding TriggerBoxText, Mode=OneWay}" ToolTip="点击，然后同时按住按键，再松开"
                                              PreviewMouseLeftButtonDown="OnTriggerRecorderMouseDown" PreviewKeyDown="OnTriggerRecorderKeyDown"
                                              PreviewKeyUp="OnTriggerRecorderKeyUp" LostKeyboardFocus="OnTriggerRecorderLostFocus"/>
                                     <Button Grid.Column="1" Style="{StaticResource CradleIconButtonStyle}" Margin="6,0,0,0" Padding="6" Click="OnClearTriggerClick"
-                                            Visibility="{Binding HasTrigger, Converter={StaticResource BoolToVis}}" ToolTip="Clear the trigger keys (the skill becomes passive)">
+                                            Visibility="{Binding HasTrigger, Converter={StaticResource BoolToVis}}" ToolTip="清除触发键（技能会变成被动）">
                                         <Path Data="M0,0 L8,8 M8,0 L0,8" Style="{StaticResource CradleSmallIconStyle}"/>
                                     </Button>
                                 </Grid>
@@ -859,14 +859,14 @@
 
                 <!-- 代码 -->
                 <StackPanel Visibility="{Binding ShowCode, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="Code" Style="{StaticResource CradleSectionTitleStyle}"/>
+                    <TextBlock Text="代码" Style="{StaticResource CradleSectionTitleStyle}"/>
                     <Border Style="{StaticResource CradleSectionCardStyle}" Padding="18,14">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
                                 <Button Content="{Binding CallbackButtonLabel}" Style="{StaticResource CradleDialogButtonStyle}" Click="OnCallbackClick"/>
                                 <Button Style="{StaticResource CradleIconButtonStyle}" Margin="6,0,0,0" Padding="6" Click="OnRemoveCallbackClick"
                                         Visibility="{Binding HasCallback, Converter={StaticResource BoolToVis}}"
-                                        ToolTip="Stop calling this method. The code in the file is kept.">
+                                        ToolTip="不再调用这个方法。文件里的代码会保留。">
                                     <Path Data="M0,0 L8,8 M8,0 L0,8" Style="{StaticResource CradleSmallIconStyle}"/>
                                 </Button>
                                 <TextBlock Margin="10,0,0,0" Style="{StaticResource CradleCaptionStyle}" Text="{Binding CallbackFileName}"
@@ -878,7 +878,7 @@
                                     <Button Content="{Binding TriggerButtonLabel}" Style="{StaticResource CradleDialogButtonStyle}" Click="OnTriggerClick"/>
                                     <TextBlock Margin="10,0,0,0" Style="{StaticResource CradleCaptionStyle}" Text="{Binding CallbackFileName}" VerticalAlignment="Center"/>
                                 </StackPanel>
-                                <TextBlock Style="{StaticResource CradleNoteStyle}" Margin="1,8,0,0" Text="OnTrigger runs each time the player presses the trigger keys while the skill is on. Clear the trigger keys (×) to make the skill passive again."/>
+                                <TextBlock Style="{StaticResource CradleNoteStyle}" Margin="1,8,0,0" Text="技能开启时，玩家每次按下触发键，OnTrigger 就会运行。清除触发键（×）可以让技能再次变成被动。"/>
                             </StackPanel>
                         </StackPanel>
                     </Border>

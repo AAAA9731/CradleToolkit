@@ -47,7 +47,7 @@ public sealed class CctEditorFactory : IVsEditorFactory
         pane.LoadFile(documentPath);
         docView = Marshal.GetIUnknownForObject(pane);
         docData = Marshal.GetIUnknownForObject(pane);
-        editorCaption = " [Craft table]";
+        editorCaption = " [合成配方表]";
         return VSConstants.S_OK;
     }
 

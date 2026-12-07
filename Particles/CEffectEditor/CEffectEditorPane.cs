@@ -28,9 +28,9 @@ public sealed class CEffectEditorPane : CradleDocumentPane
 
     protected override string EditorFactoryGuid => CEffectEditorFactory.GuidString;
 
-    protected override string EditorName => "CEffect Editor";
+    protected override string EditorName => "CEffect 编辑器";
 
-    protected override string FormatList => "CEffect File (*.ceffect)\n*.ceffect\n";
+    protected override string FormatList => "CEffect 文件 (*.ceffect)\n*.ceffect\n";
 
     protected override bool IsDocumentDirty => _control.IsDirty;
 

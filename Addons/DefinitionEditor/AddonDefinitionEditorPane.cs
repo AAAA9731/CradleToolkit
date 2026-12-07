@@ -27,9 +27,9 @@ public sealed class AddonDefinitionEditorPane : CradleDocumentPane
 
     protected override string EditorFactoryGuid => AddonDefinitionEditorFactory.GuidString;
 
-    protected override string EditorName => "Addon Definition Editor";
+    protected override string EditorName => "物品/插件/技能编辑器";
 
-    protected override string FormatList => "CradleLoader Addons Definition (*.citem;*.cplugin;*.cskill)\n*.citem;*.cplugin;*.cskill\n";
+    protected override string FormatList => "CradleLoader 物品/插件/技能定义 (*.citem;*.cplugin;*.cskill)\n*.citem;*.cplugin;*.cskill\n";
 
     protected override bool IsDocumentDirty => control.ViewModel.IsDirty;
 
@@ -105,11 +105,11 @@ public sealed class AddonDefinitionEditorPane : CradleDocumentPane
     {
         if (control.ViewModel.IsReadOnly)
         {
-            return $"{Path.GetFileName(FilePath)} couldn't be read ({control.ViewModel.StatusMessage}), so it isn't saved over.";
+            return $"{Path.GetFileName(FilePath)} 无法读取（{control.ViewModel.StatusMessage}），因此不会保存覆盖它。";
         }
 
         return control.ViewModel.SaveProblem.Length > 0
-            ? $"{Path.GetFileName(FilePath)} isn't saved. {control.ViewModel.SaveProblem}"
+            ? $"{Path.GetFileName(FilePath)} 没有保存。 {control.ViewModel.SaveProblem}"
             : null;
     }
 }

@@ -51,10 +51,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             nameof(IsPaired), typeof(bool), typeof(CuiStringListEditor), new PropertyMetadata(false));
 
         public static readonly DependencyProperty PrimaryCaptionProperty = DependencyProperty.Register(
-            nameof(PrimaryCaption), typeof(string), typeof(CuiStringListEditor), new PropertyMetadata("Key"));
+            nameof(PrimaryCaption), typeof(string), typeof(CuiStringListEditor), new PropertyMetadata("键"));
 
         public static readonly DependencyProperty SecondaryCaptionProperty = DependencyProperty.Register(
-            nameof(SecondaryCaption), typeof(string), typeof(CuiStringListEditor), new PropertyMetadata("Desc"));
+            nameof(SecondaryCaption), typeof(string), typeof(CuiStringListEditor), new PropertyMetadata("说明"));
 
         public string ItemsText
         {

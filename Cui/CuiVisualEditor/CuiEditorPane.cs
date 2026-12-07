@@ -24,9 +24,9 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         protected override string EditorFactoryGuid => CuiEditorFactory.GuidString;
 
-        protected override string EditorName => "CUI Editor";
+        protected override string EditorName => "CUI 编辑器";
 
-        protected override string FormatList => "CUI File (*.cui)\n*.cui\n";
+        protected override string FormatList => "CUI 文件 (*.cui)\n*.cui\n";
 
         protected override bool IsDocumentDirty => _control.ViewModel.IsDirty;
 

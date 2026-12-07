@@ -98,7 +98,7 @@ public sealed class CaiProjectBehaviors
             try
             {
                 CaiDocument document = CaiJson.Parse(File.ReadAllText(path, Encoding.UTF8));
-                if (string.IsNullOrEmpty(document.Id)) entry.Error = "no id";
+                if (string.IsNullOrEmpty(document.Id)) entry.Error = "没有 id";
                 else entry.Document = document;
             }
             catch (Exception ex)

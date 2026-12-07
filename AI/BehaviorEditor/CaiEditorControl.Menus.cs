@@ -42,13 +42,13 @@ public partial class CaiEditorControl
         if (sender is not FrameworkElement owner || owner.ContextMenu is not ContextMenu menu) return;
         if (IsInsideNode(e.OriginalSource as DependencyObject)) return;
         menu.Items.Clear();
-        menu.Items.Add(Item("Fit to view", "Ctrl+0", true, FitToView));
-        menu.Items.Add(Item("Expand all", null, true, () => viewModel.SetCollapsedAll(false)));
-        menu.Items.Add(Item("Collapse all", null, true, () => viewModel.SetCollapsedAll(true)));
-        menu.Items.Add(Item("Auto arrange", null, true, AutoArrange));
+        menu.Items.Add(Item("适应窗口", "Ctrl+0", true, FitToView));
+        menu.Items.Add(Item("全部展开", null, true, () => viewModel.SetCollapsedAll(false)));
+        menu.Items.Add(Item("全部折叠", null, true, () => viewModel.SetCollapsedAll(true)));
+        menu.Items.Add(Item("自动排列", null, true, AutoArrange));
         menu.Items.Add(AddNodeHereItem());
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Paste as detached subtree", "Ctrl+V", GetClipboardText() != null,
+        menu.Items.Add(Item("粘贴为独立子树", "Ctrl+V", GetClipboardText() != null,
             () => PasteFromClipboard(null)));
     }
 
@@ -61,10 +61,10 @@ public partial class CaiEditorControl
         CaiDropPlan addPlan = viewModel.PlanDrop(null, id, CaiDropPosition.Child);
         string? addReason = addPlan.IsValid ? null : addPlan.Message;
 
-        var add = new MenuItem { Header = "Add child" };
+        var add = new MenuItem { Header = "添加子节点" };
         foreach (CaiNodeKind kind in MenuKindOrder)
         {
-            var group = new MenuItem { Header = kind.ToString() };
+            var group = new MenuItem { Header = CaiPaletteItem.KindGroupLabel(kind) };
             foreach (CaiNodeDescriptor descriptor in viewModel.Descriptors.Where(d => d.Kind == kind))
                 group.Items.Add(Item(descriptor.DisplayName, null, addPlan.IsValid,
                     () => AddChild(id, descriptor), addReason));
@@ -72,10 +72,10 @@ public partial class CaiEditorControl
         }
         items.Add(add);
 
-        var wrap = new MenuItem { Header = "Insert parent" };
+        var wrap = new MenuItem { Header = "插入父节点" };
         foreach (CaiNodeKind kind in new[] { CaiNodeKind.Composite, CaiNodeKind.Decorator })
         {
-            var group = new MenuItem { Header = kind.ToString() };
+            var group = new MenuItem { Header = CaiPaletteItem.KindGroupLabel(kind) };
             foreach (CaiNodeDescriptor descriptor in viewModel.Descriptors.Where(d => d.Kind == kind))
                 group.Items.Add(Item(descriptor.DisplayName, null, true, () => InsertParent(id, descriptor)));
             wrap.Items.Add(group);
@@ -83,31 +83,31 @@ public partial class CaiEditorControl
         items.Add(wrap);
         items.Add(new Separator());
 
-        items.Add(Item("Move left", null, hasParent && index > 0, () => MoveSibling(id, -1)));
-        items.Add(Item("Move right", null, hasParent && index < count - 1, () => MoveSibling(id, 1)));
+        items.Add(Item("左移", null, hasParent && index > 0, () => MoveSibling(id, -1)));
+        items.Add(Item("右移", null, hasParent && index < count - 1, () => MoveSibling(id, 1)));
         items.Add(new Separator());
 
         bool collapsed = node.IsCollapsed;
-        items.Add(Item(collapsed ? "Expand subtree" : "Collapse subtree", null, node.OutputFilled,
+        items.Add(Item(collapsed ? "展开子树" : "折叠子树", null, node.OutputFilled,
             () => viewModel.SetCollapsed(id, !collapsed)));
         items.Add(new Separator());
 
         if (viewModel.TryGetSubTreeTarget(id, out string? target))
         {
             string? path = target == null ? null : viewModel.PathOfBehavior(target);
-            items.Add(Item("Open behavior", null, path != null, () => OpenBehaviorRequested?.Invoke(path!),
-                target == null ? "Set the behavior id first." : "Built-in, or not in this project."));
+            items.Add(Item("打开行为", null, path != null, () => OpenBehaviorRequested?.Invoke(path!),
+                target == null ? "请先设置行为 id。" : "是内置的，或不在这个项目里。"));
             items.Add(new Separator());
         }
 
-        items.Add(Item("Copy", "Ctrl+C", true, () => CopyNode(id)));
-        items.Add(Item("Cut", "Ctrl+X", !isRoot, () => CutNode(id)));
-        items.Add(Item("Paste as child", "Ctrl+V", addPlan.IsValid && GetClipboardText() != null,
+        items.Add(Item("复制", "Ctrl+C", true, () => CopyNode(id)));
+        items.Add(Item("剪切", "Ctrl+X", !isRoot, () => CutNode(id)));
+        items.Add(Item("粘贴为子节点", "Ctrl+V", addPlan.IsValid && GetClipboardText() != null,
             () => PasteFromClipboard(id), addReason));
         items.Add(new Separator());
 
-        items.Add(Item("Detach from parent", null, hasParent && !isRoot, () => DetachNode(id)));
-        items.Add(Item("Delete", "Delete", !isRoot, () => DeleteNodes(new List<string> { id })));
+        items.Add(Item("从父节点分离", null, hasParent && !isRoot, () => DetachNode(id)));
+        items.Add(Item("删除", "Delete", !isRoot, () => DeleteNodes(new List<string> { id })));
     }
 
     void AddChild(string parentId, CaiNodeDescriptor descriptor)

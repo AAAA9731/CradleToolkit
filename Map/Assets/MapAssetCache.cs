@@ -46,7 +46,7 @@ internal static class MapAssetCache
         string chipTable = Path.Combine(GameFolder.Normalize(gameDirectory), "AliceInCradle_Data", "StreamingAssets", "m2d", "__m2d_chips.dat");
         if (!File.Exists(chipTable))
         {
-            throw new FileNotFoundException("Map chip table not found; not an AliceInCradle install: " + chipTable, chipTable);
+            throw new FileNotFoundException("找不到地图图块表；这不是 AliceInCradle 的安装目录：" + chipTable, chipTable);
         }
 
         using SHA1 sha1 = SHA1.Create();
@@ -216,19 +216,19 @@ internal static class MapAssetCache
             string exe = ExtractorPath;
             if (!File.Exists(exe))
             {
-                throw new MapAssetException("MapAssetExtractor.exe not found: " + exe, "");
+                throw new MapAssetException("找不到 MapAssetExtractor.exe：" + exe, "");
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(root)!);
             (int exitCode, string stderr) = await RunExtractorAsync(run, exe, gameDirectory, root);
             if (exitCode != 0 && exitCode != 2)
             {
-                throw new MapAssetException("MapAssetExtractor failed (exit code " + exitCode + ").", stderr);
+                throw new MapAssetException("MapAssetExtractor 运行失败（退出码 " + exitCode + "）。", stderr);
             }
 
             if (!File.Exists(catalog))
             {
-                throw new MapAssetException("MapAssetExtractor finished without catalog.json.", stderr);
+                throw new MapAssetException("MapAssetExtractor 结束了，但没有生成 catalog.json。", stderr);
             }
 
             run.Completion.TrySetResult(root);

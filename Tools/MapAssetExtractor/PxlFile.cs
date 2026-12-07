@@ -130,7 +130,7 @@ internal static class PxlFile
         var r = new BigEndianReader(raw);
         if (raw.Length < 8 || r.U32() != Magic || Encoding.ASCII.GetString(raw, 4, 4) != "PXLS")
         {
-            throw new InvalidDataException("not a PXLS file");
+            throw new InvalidDataException("不是 PXLS 文件");
         }
         r.Position = 8;
 
@@ -160,7 +160,7 @@ internal static class PxlFile
                     break;
                 case "%IMGS_SECTION%":
                 case "%IMGV_SECTION%":
-                    throw new NotSupportedException(section + " is not used by map chips");
+                    throw new NotSupportedException(section + " 不用于地图图块");
                 default:
                     return package;
             }

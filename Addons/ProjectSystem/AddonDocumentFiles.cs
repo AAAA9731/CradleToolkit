@@ -51,6 +51,6 @@ internal static class AddonDocumentFiles
         ItemDefinitionDocument item => item.ToXml(),
         PluginDefinitionDocument plugin => plugin.ToXml(),
         SkillDefinitionDocument skill => skill.ToXml(),
-        _ => throw new AddonFormatException("Unsupported Addons document type."),
+        _ => throw new AddonFormatException("不支持的 Addons 文档类型。"),
     };
 }

@@ -136,7 +136,7 @@ public sealed partial class CuiNavigationViewModel : ObservableObject
 
         if (to.Canvas != from.Node.Canvas)
         {
-            Message = "Links only connect controls in the same canvas.";
+            Message = "连线只能连接同一画布里的控件。";
             return;
         }
 
@@ -323,10 +323,10 @@ public sealed class CuiNavConnectorViewModel
         string to = target.To?.Label ?? "";
         ToolTip = target.Kind switch
         {
-            CuiNavigationGraph.TargetKind.Manual => $"{direction} → {to} (linked; {to} comes back with {CuiNavigationPlanner.Opposite(direction)}). Drag to link elsewhere, right-click to reset.",
-            CuiNavigationGraph.TargetKind.Auto => $"{direction} → {to} (automatic: nearest control in that direction). Drag to another control to link.",
-            CuiNavigationGraph.TargetKind.Blocked => $"{direction}: stops here (None). Right-click to make it automatic again.",
-            _ => $"{direction}: nothing in this canvas that way; the game links it to controls outside the canvas, if any.",
+            CuiNavigationGraph.TargetKind.Manual => $"{direction} → {to}（已连线；{to} 会通过 {CuiNavigationPlanner.Opposite(direction)} 指回来）。拖到别处可以重新连线，右键可以重置。",
+            CuiNavigationGraph.TargetKind.Auto => $"{direction} → {to}（自动：这个方向上最近的控件）。拖到另一个控件可以连线。",
+            CuiNavigationGraph.TargetKind.Blocked => $"{direction}：停在这里（无）。右键可以改回自动。",
+            _ => $"{direction}：这个方向上画布里没有控件；如果有画布外的控件，游戏会把它连过去。",
         };
         StopHereCommand = new RelayCommand(() => owner.SetDirection(this, CuiNavigationPlanner.None));
         AutomaticCommand = new RelayCommand(() => owner.SetDirection(this, ""));

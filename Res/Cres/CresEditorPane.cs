@@ -32,9 +32,9 @@ public sealed class CresEditorPane : CradleDocumentPane
 
     protected override string EditorFactoryGuid => CresEditorFactory.GuidString;
 
-    protected override string EditorName => "Resource Editor";
+    protected override string EditorName => "资源编辑器";
 
-    protected override string FormatList => "CradleLoader Resource List (*.cres)\n*.cres\n";
+    protected override string FormatList => "CradleLoader 资源清单 (*.cres)\n*.cres\n";
 
     protected override bool IsDocumentDirty => control.ViewModel.IsDirty;
 
@@ -56,7 +56,7 @@ public sealed class CresEditorPane : CradleDocumentPane
 
     // 读不出来（只读）时不保存，免得覆盖原文。
     protected override string? SaveBlockedReason() => control.ViewModel.IsReadOnly
-        ? $"{Path.GetFileName(FilePath)} couldn't be read ({control.ViewModel.StatusMessage}), so it isn't saved over."
+        ? $"{Path.GetFileName(FilePath)} 无法读取（{control.ViewModel.StatusMessage}），因此不会保存覆盖它。"
         : null;
 
     protected override void Dispose(bool disposing)

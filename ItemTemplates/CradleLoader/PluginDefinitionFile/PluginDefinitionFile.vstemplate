@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
-    <Name>Plugin (.cplugin)</Name>
-    <Description>An enhancer plugin attached to a .citem item.</Description>
+    <Name>插件（.cplugin）</Name>
+    <Description>附在 .citem 物品上的增强插件。</Description>
     <ProjectType>CSharp</ProjectType>
     <TemplateID>CradleToolkit.Item.Cplugin</TemplateID>
     <DefaultName>NewPlugin.cplugin</DefaultName>

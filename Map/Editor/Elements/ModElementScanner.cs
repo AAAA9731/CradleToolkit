@@ -22,7 +22,7 @@ public static class ModElementScanner
     private const string ParamAttribute = "CradleLoader.Map.Elements.CLElementParamAttribute";
 
     /// <summary>没有 DLL 时的提示。</summary>
-    public const string NoBuildNotice = "Build the project to list its custom elements.";
+    public const string NoBuildNotice = "编译项目后即可列出它的自定义元素。";
 
     private static readonly Dictionary<string, CacheEntry> Cache = new Dictionary<string, CacheEntry>(StringComparer.OrdinalIgnoreCase);
 
@@ -57,7 +57,7 @@ public static class ModElementScanner
         }
         catch (Exception ex)
         {
-            return new ModElementScanResult(Array.Empty<MapElementKind>(), "Could not read custom elements: " + ex.Message, null, null);
+            return new ModElementScanResult(Array.Empty<MapElementKind>(), "无法读取自定义元素：" + ex.Message, null, null);
         }
     }
 
@@ -119,7 +119,7 @@ public static class ModElementScanner
         string className = reader.GetString(type.Name);
         if (string.IsNullOrEmpty(prefix))
         {
-            notes.Add("Skipped " + className + ": CLMapElement needs a prefix.");
+            notes.Add("跳过 " + className + "：CLMapElement 需要前缀。");
             return null;
         }
 
@@ -146,19 +146,19 @@ public static class ModElementScanner
             string? key = paramArgs.FixedArguments.Length > 0 ? paramArgs.FixedArguments[0].Value as string : null;
             if (string.IsNullOrEmpty(key))
             {
-                notes.Add("Skipped " + className + "." + propertyName + ": CLElementParam needs a key.");
+                notes.Add("跳过 " + className + "." + propertyName + "：CLElementParam 需要键。");
                 continue;
             }
 
             (string? valueType, MapEnumValues? enumValues) = ParamType(reader, getter);
             if (valueType == null)
             {
-                notes.Add("Skipped " + className + "." + propertyName + ": unsupported type.");
+                notes.Add("跳过 " + className + "." + propertyName + "：不支持的类型。");
                 continue;
             }
 
             string meaning = Named(paramArgs, "Description") ?? "";
-            if (enumValues != null) meaning = (meaning.Length == 0 ? "" : meaning + " ") + "One of: " + string.Join(", ", enumValues.Members) + ".";
+            if (enumValues != null) meaning = (meaning.Length == 0 ? "" : meaning + " ") + "可选值之一：" + string.Join("、", enumValues.Members) + "。";
             metaKeys.Add(new MapElementMetaKey(key!, valueType, "-", meaning, enumValues));
         }
 

@@ -46,7 +46,7 @@ public sealed class CminfoEditorFactory : IVsEditorFactory
         pane.LoadFile(documentPath);
         docView = Marshal.GetIUnknownForObject(pane);
         docData = Marshal.GetIUnknownForObject(pane);
-        editorCaption = " [Mod Info]";
+        editorCaption = " [模组信息]";
         return VSConstants.S_OK;
     }
 

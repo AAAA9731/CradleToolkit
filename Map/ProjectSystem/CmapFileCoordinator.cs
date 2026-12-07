@@ -69,7 +69,7 @@ internal static class CmapFileCoordinator
         catch (Exception ex)
         {
             // 新建的文件已经加进项目了，这里只是善后，出错不能影响它。
-            ToolkitOutput.Warning("Could not add the mod Id prefix to the map key of " + path + ": " + ex.Message);
+            ToolkitOutput.Warning("无法给 " + path + " 的地图键加上模组 Id 前缀：" + ex.Message);
         }
     }
 

@@ -59,13 +59,13 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         if (!AddonIdentifier.IsValidName(className))
         {
             throw new AddonFormatException(
-                "'" + className + "' cannot be used as a generated C# type name (not an identifier, or a C# keyword); rename the file.");
+                "'" + className + "' 不能用作生成的 C# 类型名（不是标识符，或者是 C# 关键字）。请给文件改名。");
         }
 
         // 生成的类里有 Id 常量和转调方法，类名和它们同名编译不过（CS0542）。
         if (className is "Id" or "OnUse" or "OnExplode" or "OnEat" or "OnEquip" or "OnEnable" or "OnTrigger")
         {
-            throw new AddonFormatException("'" + className + "' is a member name of the generated class; rename the file.");
+            throw new AddonFormatException("'" + className + "' 是生成类的成员名。请给文件改名。");
         }
 
         // 同目录撞名（输出文件或类名相同，比如 Potion.citem 和 Potion.cplugin）在这里报错，覆盖了原来只查三种定义的检查。
@@ -76,7 +76,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
             : defaultNamespace.Trim();
         if (!AddonIdentifier.IsValidNamespace(namespaceName))
         {
-            throw new AddonFormatException("'" + namespaceName + "' is not a valid C# namespace.");
+            throw new AddonFormatException("'" + namespaceName + "' 不是合法的 C# 命名空间。");
         }
 
         AddonDefinitionDocument document = Parse(source);
@@ -125,7 +125,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
             return null;
         }
 
-        throw new AddonFormatException("Icon '" + icon + "' isn't a game icon number, and no Res image has this id (like Icons.Potion: an Image entry in a .cres file).");
+        throw new AddonFormatException("图标 '" + icon + "' 不是游戏图标编号，Res 里也没有这个 id 的图片（例如 Icons.Potion：.cres 文件里的一个 Image 条目）。");
     }
 
     /// <summary>id 对上一张 Res 图时返回这张图（含磁盘路径）；对不上返回 null；对上好几张（不同命名空间）时报错。</summary>
@@ -135,7 +135,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         var images = CradleToolkit.Addons.ProjectSystem.AddonIcons.Matches(CradleToolkit.Addons.ProjectSystem.AddonIcons.CatalogFor(path), id);
         if (images.Count > 1)
         {
-            throw new AddonFormatException("Several Res images are called " + id + " (" + string.Join(", ", images.Select(x => x.Reference)) + "). Write the full name.");
+            throw new AddonFormatException("Res 里有好几张图片叫 " + id + " (" + string.Join("、", images.Select(x => x.Reference)) + "）。请写完整的名字。");
         }
 
         return images.Count == 1 ? images[0] : null;
@@ -166,7 +166,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         CradleToolkit.Cui.CuiVisualEditor.CradleImageResource? image = FindImage(path, look);
         if (image == null)
         {
-            throw new AddonFormatException("Staff look '" + look + "' isn't the id of a Res image (like Icons.Staff: an Image entry in a .cres file).");
+            throw new AddonFormatException("法杖外观 '" + look + "' 不是 Res 图片的 id（例如 Icons.Staff：.cres 文件里的一个 Image 条目）。");
         }
 
         if (image.FilePath != null && File.Exists(image.FilePath))
@@ -174,7 +174,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
             string? problem = CradleToolkit.Addons.ProjectSystem.AddonStaffLooks.SizeProblem(image.FilePath);
             if (problem != null)
             {
-                throw new AddonFormatException("Staff look '" + look + "': " + problem);
+                throw new AddonFormatException("法杖外观 '" + look + "：" + problem);
             }
         }
 
@@ -216,14 +216,14 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         string? text = CradleToolkit.Addons.ProjectSystem.AddonCodeBehind.ReadText(codeBehindPath);
         if (text == null)
         {
-            throw new AddonFormatException(fileName + " doesn't exist. Open " + Path.GetFileName(path) + " and click Go to " + callbacks[0] + " to create it.");
+            throw new AddonFormatException(fileName + " 不存在。请打开 " + Path.GetFileName(path) + " 并点击“转到 " + callbacks[0] + " ”来创建它。");
         }
 
         foreach (string callback in callbacks)
         {
             if (CradleToolkit.Addons.ProjectSystem.AddonCodeBehind.FindMethodLine(text, className, callback) <= 0)
             {
-                throw new AddonFormatException(fileName + " has no " + callback + " method in class " + className + ". Click Go to " + callback + " in the editor to add it.");
+                throw new AddonFormatException(fileName + " 里没有 " + callback + " 方法（类 " + className + "）。请在编辑器里点击“转到 " + callback + " ”来添加它。");
             }
         }
 
@@ -233,8 +233,8 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         if (!string.Equals(actual, namespaceName, StringComparison.Ordinal))
         {
             throw new AddonFormatException(
-                fileName + " declares namespace " + actual + " but " + Path.GetFileName(path) + " generates into " + namespaceName
-                + ", so the two halves of class " + className + " don't meet. Change the namespace in " + fileName + " (or move the files back).");
+                fileName + " 声明的命名空间是 " + actual + "，但 " + Path.GetFileName(path) + " 生成到的是 " + namespaceName
+                + "，所以类 " + className + " 的两半对不上。请修改 " + fileName + "（或者把文件挪回去）。");
         }
     }
 
@@ -246,23 +246,23 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
             if (!AddonStaffStats.TryParseValue(stat.Value, out _))
             {
                 throw new AddonFormatException(
-                    "Staff stats '" + stat.Value + "' aren't valid: write one number, or the grade 0 and grade 4 numbers, like 1 1.4.");
+                    "法杖属性 '" + stat.Value + "' 不合法：请写一个数字，或写出 0 级和 4 级两个数字，例如 1 1.4。");
             }
         }
 
         if (!AddonColor.IsValidOptional(staff.Color))
         {
-            throw new AddonFormatException("Color '" + staff.Color + "' must look like #RRGGBB or #AARRGGBB.");
+            throw new AddonFormatException("颜色 '" + staff.Color + "' 应该是 #RRGGBB 或 #AARRGGBB 的格式。");
         }
 
         if (float.IsNaN(staff.HeadX) || float.IsInfinity(staff.HeadX) || float.IsNaN(staff.HeadY) || float.IsInfinity(staff.HeadY))
         {
-            throw new AddonFormatException("HeadX and HeadY must be numbers.");
+            throw new AddonFormatException("HeadX 和 HeadY 必须是数字。");
         }
 
         if (!AddonStaffStats.TryParseGlowPath(staff.GlowPath ?? string.Empty, out string glowError))
         {
-            throw new AddonFormatException("Glow shape: " + glowError);
+            throw new AddonFormatException("光晕形状：" + glowError);
         }
     }
 
@@ -272,16 +272,16 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         if (AddonGrenadeTypes.Find(grenade.Type.Trim()) == null)
         {
             throw new AddonFormatException(
-                "Grenade type '" + grenade.Type + "' isn't one of: " + string.Join(", ", AddonGrenadeTypes.All.Select(type => type.Name)) + ".");
+                "手雷类型 '" + grenade.Type + "' 不是以下之一：" + string.Join("、", AddonGrenadeTypes.All.Select(type => type.Name)) + "。");
         }
 
-        CheckGrenadeNumbers("Damage", grenade.Damage, radius: false);
-        CheckGrenadeNumbers("MP damage", grenade.MpDamage, radius: false);
-        CheckGrenadeNumbers("Radius", grenade.Radius, radius: true);
+        CheckGrenadeNumbers("伤害", grenade.Damage, radius: false);
+        CheckGrenadeNumbers("MP 伤害", grenade.MpDamage, radius: false);
+        CheckGrenadeNumbers("半径", grenade.Radius, radius: true);
 
         if (!AddonColor.IsValidOptional(grenade.Color))
         {
-            throw new AddonFormatException("Color '" + grenade.Color + "' must look like #RRGGBB or #AARRGGBB.");
+            throw new AddonFormatException("颜色 '" + grenade.Color + "' 应该是 #RRGGBB 或 #AARRGGBB 的格式。");
         }
     }
 
@@ -291,12 +291,12 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         if (!AddonGradeValues.TryParse((text ?? string.Empty).Trim(), out float[] values) || values.Length == 0)
         {
             throw new AddonFormatException(
-                field + " '" + text + "' isn't valid: write one number, or the grade 0 and grade 4 numbers, like 220 350.");
+                field + " '" + text + "' 不合法：请写一个数字，或写出 0 级和 4 级两个数字，例如 220 350。");
         }
 
         if (radius && values.Any(number => number == 0f))
         {
-            throw new AddonFormatException("The grenade radius can't be 0.");
+            throw new AddonFormatException("手雷半径不能为 0。");
         }
     }
 
@@ -310,12 +310,12 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
 
         if (prizes.Count == 0)
         {
-            throw new AddonFormatException("A chest needs at least one prize.");
+            throw new AddonFormatException("宝箱至少需要一个奖励。");
         }
 
         if (!AddonColor.IsValidOptional(chest.Color))
         {
-            throw new AddonFormatException("Color '" + chest.Color + "' must look like #RRGGBB or #AARRGGBB.");
+            throw new AddonFormatException("颜色 '" + chest.Color + "' 应该是 #RRGGBB 或 #AARRGGBB 的格式。");
         }
     }
 
@@ -324,7 +324,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
     {
         if (food.Fullness < 1 || food.Fullness > AddonFoodEffects.MaxFullness)
         {
-            throw new AddonFormatException("Fullness must be a whole number from 1 to " + AddonFoodEffects.MaxFullness + ".");
+            throw new AddonFormatException("饱腹必须是 1 到 " + AddonFoodEffects.MaxFullness + " 之间的整数。");
         }
 
         if (!string.IsNullOrWhiteSpace(food.Effects) && !AddonFoodEffects.TryParse(food.Effects, out _, out string effectError))
@@ -334,7 +334,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
 
         if (float.IsNaN(food.DigestRate) || float.IsInfinity(food.DigestRate) || food.DigestRate <= 0f)
         {
-            throw new AddonFormatException("Digest rate must be a number above 0.");
+            throw new AddonFormatException("消化速度必须是大于 0 的数字。");
         }
     }
 
@@ -349,12 +349,12 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
 
             if (float.IsNaN(use.GradeMultiplier) || float.IsInfinity(use.GradeMultiplier) || use.GradeMultiplier < 0f)
             {
-                throw new AddonFormatException("GradeMultiplier must be a number, 0 or more.");
+                throw new AddonFormatException("GradeMultiplier 必须是 0 或更大的数字。");
             }
 
             if (use.ApplyLevel < 0)
             {
-                throw new AddonFormatException("ApplyLevel can't be negative.");
+                throw new AddonFormatException("ApplyLevel 不能为负数。");
             }
         }
 
@@ -364,19 +364,19 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
             var types = AddonItemEffects.Names(AddonItemEffects.CookingTypes);
             if (!types.Contains(cooking.Type))
             {
-                throw new AddonFormatException("Ingredient type '" + cooking.Type + "' isn't one of: " + string.Join(", ", types) + ".");
+                throw new AddonFormatException("材料类型 '" + cooking.Type + "' 不是以下之一：" + string.Join("、", types) + "。");
             }
 
             if (cooking.Fullness < 0)
             {
-                throw new AddonFormatException("Fullness can't be negative.");
+                throw new AddonFormatException("饱腹不能为负数。");
             }
 
             if (!string.IsNullOrWhiteSpace(cooking.Effects) && !AddonItemEffects.TryParseCookingEffects(cooking.Effects, out _))
             {
                 throw new AddonFormatException(
-                    "Cooking effects '" + cooking.Effects + "' should look like MAXHP:45|ATK_MAGIC:40 (known effects: "
-                    + string.Join(", ", AddonItemEffects.Names(AddonItemEffects.CookingEffects)) + ").");
+                    "料理效果 '" + cooking.Effects + "' 应该像 MAXHP:45|ATK_MAGIC:40 这样写（已知效果： "
+                    + string.Join("、", AddonItemEffects.Names(AddonItemEffects.CookingEffects)) + "）。");
             }
         }
     }
@@ -386,7 +386,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         if (!string.IsNullOrWhiteSpace(value) && !AddonItemEffects.TryParseList(value, AddonItemEffects.Names(AddonItemEffects.Statuses), out _))
         {
             throw new AddonFormatException(
-                "Status '" + value + "' isn't one of: " + string.Join(", ", AddonItemEffects.Names(AddonItemEffects.Statuses)) + ".");
+                "状态 '" + value + "' 不是以下之一：" + string.Join("、", AddonItemEffects.Names(AddonItemEffects.Statuses)) + "。");
         }
     }
 
@@ -403,7 +403,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
             string flag = part.Trim();
             if (CradleToolkit.Addons.DefinitionEditor.AddonRemovedCategories.Reasons.TryGetValue(flag, out string? reason))
             {
-                yield return "Category flag '" + flag + "' isn't used any more (" + reason + "); it's ignored.";
+                yield return "分类标记 '" + flag + "' 已不再使用（" + reason + "）；已忽略。";
             }
         }
     }
@@ -411,9 +411,9 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
     private static string? MissingOwner(AddonDefinitionDocument document) => document switch
     {
         PluginDefinitionDocument plugin when string.IsNullOrWhiteSpace(plugin.ItemId) =>
-            "Pick the item this plugin belongs to. Until then it isn't added to the game.",
+            "请选择这个插件所属的物品。在那之前它不会加入游戏。",
         SkillDefinitionDocument skill when string.IsNullOrWhiteSpace(skill.ItemId) =>
-            "Pick the item this skill belongs to. Until then it isn't added to the game.",
+            "请选择这个技能所属的物品。在那之前它不会加入游戏。",
         _ => null,
     };
 
@@ -426,7 +426,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         if (!AddonIdentifier.IsValidId(document.Id))
         {
             throw new AddonFormatException(
-                "'" + document.Id + "' is not a valid id. Use lowercase letters and digits with a dot, for example mymod.potion.");
+                "'" + document.Id + "' 不是合法的 id。请用小写字母和数字，各部分之间用点分隔，例如 mymod.potion。");
         }
 
         switch (document)
@@ -434,12 +434,12 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
             case ItemDefinitionDocument item:
                 if (item.Price < 0 || item.StackLimit < 1)
                 {
-                    throw new AddonFormatException("Price can't be negative and the stack limit must be at least 1.");
+                    throw new AddonFormatException("价格不能为负数，堆叠上限至少为 1。");
                 }
 
                 if (!AddonColor.IsValidOptional(item.Color))
                 {
-                    throw new AddonFormatException("Color '" + item.Color + "' must look like #RRGGBB or #AARRGGBB.");
+                    throw new AddonFormatException("颜色 '" + item.Color + "' 应该是 #RRGGBB 或 #AARRGGBB 的格式。");
                 }
 
                 // 法杖、手雷、箱子、食物不写用途和食材，那两块数据不生成，也不查。
@@ -468,24 +468,24 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
             case PluginDefinitionDocument plugin:
                 if (!string.IsNullOrWhiteSpace(plugin.ItemId) && !AddonIdentifier.IsValidId(plugin.ItemId))
                 {
-                    throw new AddonFormatException("'" + plugin.ItemId + "' is not a valid item id.");
+                    throw new AddonFormatException("'" + plugin.ItemId + "' 不是合法的物品 id。");
                 }
 
                 if (plugin.Cost < 0)
                 {
-                    throw new AddonFormatException("The slot cost can't be negative.");
+                    throw new AddonFormatException("槽位占用不能为负数。");
                 }
 
                 break;
             case SkillDefinitionDocument skill:
                 if (!string.IsNullOrWhiteSpace(skill.ItemId) && !AddonIdentifier.IsValidId(skill.ItemId))
                 {
-                    throw new AddonFormatException("'" + skill.ItemId + "' is not a valid item id.");
+                    throw new AddonFormatException("'" + skill.ItemId + "' 不是合法的物品 id。");
                 }
 
                 if (!AddonSkillKeys.IsValidOptional(skill.TriggerKey))
                 {
-                    throw new AddonFormatException("Trigger key '" + skill.TriggerKey + "' isn't valid. Record it again in the editor (click the Trigger keys box and press the keys), or write game buttons like ba+z or keyboard keys like Ctrl+G.");
+                    throw new AddonFormatException("触发键 '" + skill.TriggerKey + "' 不合法。请在编辑器里重新录制（点击“触发键”框并按下按键），或写游戏按键（如 ba+z）或键盘按键（如 Ctrl+G）。");
                 }
 
                 break;

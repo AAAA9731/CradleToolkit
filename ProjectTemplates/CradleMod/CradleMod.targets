@@ -56,11 +56,11 @@
 
   <Target Name="CradleModCheckGame" BeforeTargets="ResolveAssemblyReferences" Condition="'$(DesignTimeBuild)' != 'true'">
     <Error Condition="'$(AicGameDir)' == ''"
-           Text="The AliceInCradle folder is not set. Open Main.cminfo and pick it under 'This computer', or put the folder path in an aic_path.txt next to the project." />
+           Text="没有设置 AliceInCradle 游戏目录。请打开 Main.cminfo，在“本机设置”里选择游戏目录；或者在项目旁边放一个 aic_path.txt，里面写游戏目录的路径。" />
     <Error Condition="'$(AicGameDir)' != '' And !Exists('$(AicGameDir)\AliceInCradle_Data\Managed\Assembly-CSharp.dll')"
-           Text="'$(AicGameDir)' is not an AliceInCradle folder (AliceInCradle_Data\Managed\Assembly-CSharp.dll not found). Pick the folder that contains AliceInCradle.exe in Main.cminfo, under 'This computer'." />
+           Text="'$(AicGameDir)' 不是 AliceInCradle 游戏目录（找不到 AliceInCradle_Data\Managed\Assembly-CSharp.dll）。请在 Main.cminfo 的“本机设置”里选择 AliceInCradle.exe 所在的文件夹。" />
     <Error Condition="'$(AicGameDir)' != '' And Exists('$(AicGameDir)\AliceInCradle_Data') And !Exists('$(AicGameDir)\BepInEx\plugins\CradleLoader\CradleLoader.dll')"
-           Text="CradleLoader is not installed in '$(AicGameDir)' (BepInEx\plugins\CradleLoader\CradleLoader.dll not found). Install CradleLoader into the game first." />
+           Text="'$(AicGameDir)' 里没有安装 CradleLoader（找不到 BepInEx\plugins\CradleLoader\CradleLoader.dll）。请先把 CradleLoader 装进游戏。" />
   </Target>
 
   <!--
@@ -72,11 +72,11 @@
       <_CradleModStrayInfo Include="**\*.cminfo" Exclude="Main.cminfo;bin\**;obj\**" />
     </ItemGroup>
     <Error Condition="!Exists('$(MSBuildProjectDirectory)\Main.cminfo')"
-           Text="Main.cminfo not found. Open the project in Visual Studio with CradleToolkit to create it." />
+           Text="找不到 Main.cminfo。请在装了 CradleToolkit 的 Visual Studio 里打开这个项目，让它生成 Main.cminfo。" />
     <Error Condition="'@(_CradleModStrayInfo)' != ''"
-           Text="Only Main.cminfo in the project root is used. Delete the other .cminfo file(s) (@(_CradleModStrayInfo, ', ')); the mod's Id, name and version live in Main.cminfo." />
+           Text="只使用项目根目录下的 Main.cminfo。请删除其他 .cminfo 文件（@(_CradleModStrayInfo, '、')）；模组的 Id、名字和版本都写在 Main.cminfo 里。" />
     <Error Condition="Exists('$(MSBuildProjectDirectory)\About\About.xml')"
-           Text="About\About.xml is no longer used; the mod info is Main.cminfo in the project root. Delete About\About.xml (the other files in About\ are still packed)." />
+           Text="About\About.xml 已不再使用，模组信息改为项目根目录下的 Main.cminfo。请删除 About\About.xml（About\ 里的其他文件仍会打包）。" />
   </Target>
 
   <!--
@@ -171,9 +171,9 @@ public class CradleCheckGeneratedFilesTask : Task
     <XmlPeek XmlInputPath="$(_CradleModInfo)" Query="/Mod/GameVersion/text()">
       <Output TaskParameter="Result" PropertyName="_CradleModGameVersion" />
     </XmlPeek>
-    <Error Condition="'$(CradleModId)' == ''" Text="Main.cminfo: the &lt;Mod&gt; element needs an Id attribute." />
+    <Error Condition="'$(CradleModId)' == ''" Text="Main.cminfo：&lt;Mod&gt; 元素缺少 Id 属性。" />
     <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(CradleModId)', '^[A-Za-z0-9._-]*[A-Za-z0-9_-]$'))"
-           Text="Main.cminfo: Id '$(CradleModId)' may only use letters, digits, '.', '_' and '-', and must not end with '.'." />
+           Text="Main.cminfo：Id '$(CradleModId)' 只能使用字母、数字、'.'、'_' 和 '-'，并且不能以 '.' 结尾。" />
 
     <!-- 包声明的游戏版本和引用的那份游戏对不上时，装进这份游戏也不会加载。 -->
     <PropertyGroup>
@@ -182,7 +182,7 @@ public class CradleCheckGeneratedFilesTask : Task
       <_CradleModInstalledVersion Condition="'$(AicGameDir)' != '' And Exists('$(_CradleModGameManagers)')">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(_CradleModGameManagers)')), '0\.\d{2}[a-z]?\d*').Value)</_CradleModInstalledVersion>
     </PropertyGroup>
     <Warning Condition="'$(_CradleModGameVersion)' != '' And '$(_CradleModInstalledVersion)' != '' And '$(_CradleModGameVersion)' != '$(_CradleModInstalledVersion)'"
-             Text="Main.cminfo targets AliceInCradle $(_CradleModGameVersion), but the game in '$(AicGameDir)' is $(_CradleModInstalledVersion). The package will be ignored by that game." />
+             Text="Main.cminfo 写的游戏版本是 AliceInCradle $(_CradleModGameVersion)，但 '$(AicGameDir)' 里的游戏是 $(_CradleModInstalledVersion)。那个游戏不会加载这个包。" />
 
     <PropertyGroup>
       <CradleModStageDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(OutDir)', 'cmod', '$(CradleModId)'))</CradleModStageDir>
@@ -214,14 +214,15 @@ public class CradleCheckGeneratedFilesTask : Task
   </Target>
 
   <Target Name="CradleModDeploy" AfterTargets="CradleModPack" Condition="'$(CradleModDeploy)' == 'true' And '$(DesignTimeBuild)' != 'true'">
-    <Error Condition="'$(AicGameDir)' == '' Or !Exists('$(AicGameDir)\AliceInCradle_Data')" Text="Cannot deploy: the AliceInCradle folder is not set or not found ('$(AicGameDir)')." />
+    <Error Condition="'$(AicGameDir)' == '' Or !Exists('$(AicGameDir)\AliceInCradle_Data')" Text="无法部署：没有设置 AliceInCradle 游戏目录，或者找不到它（'$(AicGameDir)'）。" />
     <MakeDir Directories="$(AicGameDir)\Mods" />
     <!-- 同一个模组的别的包（比如导出的 <Id>-<版本>.cmod，或它的 .disabled 副本）留在 Mods 里时，加载器可能先读到它，把刚部署的开发包盖掉。只警告，不删。 -->
     <ItemGroup>
       <_CradleModOtherPackage Include="$(AicGameDir)\Mods\$(CradleModId)-*.cmod" />
       <_CradleModOtherPackage Include="$(AicGameDir)\Mods\$(CradleModId)-*.cmod.disabled" />
     </ItemGroup>
-    <Warning Text="Mods\%(_CradleModOtherPackage.Filename)%(_CradleModOtherPackage.Extension) is another package of the same mod and may be loaded instead of this build. Remove it while developing." />
+    <Warning Condition="'@(_CradleModOtherPackage)' != ''"
+             Text="Mods\%(_CradleModOtherPackage.Filename)%(_CradleModOtherPackage.Extension) 是同一个模组的另一个包，游戏可能加载它而不是这次编译的结果。开发期间请把它移出 Mods。" />
     <Copy SourceFiles="$(CradleModFile)" DestinationFolder="$(AicGameDir)\Mods" />
     <Message Importance="high" Text="$(MSBuildProjectName) -> $(AicGameDir)\Mods\$(CradleModId).cmod" />
   </Target>

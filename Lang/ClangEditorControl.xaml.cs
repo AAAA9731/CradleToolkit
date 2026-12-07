@@ -80,7 +80,7 @@ namespace CradleToolkit.Lang
         {
             ViewModel.SaveToFile(path);
             filePath = path;
-            ViewModel.StatusMessage = $"Saved - {DateTime.Now:HH:mm:ss}";
+            ViewModel.StatusMessage = $"已保存 - {DateTime.Now:HH:mm:ss}";
         }
 
         /// <summary>
@@ -116,12 +116,12 @@ namespace CradleToolkit.Lang
             List<ClangRowViewModel> selected = KeyGrid.SelectedItems.OfType<ClangRowViewModel>().ToList();
             if (selected.Count == 0)
             {
-                ViewModel.StatusMessage = "Select the rows to delete in the grid first";
+                ViewModel.StatusMessage = "请先在表格里选中要删除的行";
                 return;
             }
 
-            string what = selected.Count == 1 ? $"\"{selected[0].Key}\"" : $"these {selected.Count} keys";
-            if (MessageBox.Show($"Delete {what}? The text already filled in for every language will be deleted too.", "CLang Editor",
+            string what = selected.Count == 1 ? $"\"{selected[0].Key}\"" : $"这 {selected.Count} 个键";
+            if (MessageBox.Show($"要删除 {what} 吗？每个语言里已经填好的文字也会一起删除。", "CLang 编辑器",
                                 MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
                 return;
 
@@ -167,7 +167,7 @@ namespace CradleToolkit.Lang
 
             if (KeyGrid.SelectedItem is not ClangRowViewModel row)
             {
-                ViewModel.StatusMessage = "Select a row in the grid first, then click \"Edit this row\"";
+                ViewModel.StatusMessage = "请先在表格里选中一行，然后点“编辑此行”";
                 return;
             }
 
@@ -194,8 +194,8 @@ namespace CradleToolkit.Lang
 
             if (!keyKept)
             {
-                MessageBox.Show($"The key could not be changed to \"{dialog.Key}\" (duplicate or empty); keeping the original \"{row.Key}\". Other changes were saved.",
-                                "CLang Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show($"无法把键改成 \"{dialog.Key}\"（重复或为空），仍保留原来的 \"{row.Key}\"。其他改动已保存。",
+                                "CLang 编辑器", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
 
             KeyGrid.SelectedItem = row;
@@ -218,9 +218,9 @@ namespace CradleToolkit.Lang
 
             ViewModel.StatusMessage = added switch
             {
-                0 => "No languages added",
-                1 => "Added 1 language",
-                _ => $"Added {added} languages",
+                0 => "没有添加语言",
+                1 => "已添加 1 个语言",
+                _ => $"已添加 {added} 个语言",
             };
         }
 
@@ -229,9 +229,9 @@ namespace CradleToolkit.Lang
             if (sender is not FrameworkElement fe || fe.Tag is not ClangLanguageViewModel lang) return;
 
             if (MessageBox.Show(
-                    $"Remove language \"{lang.Label}\" ({lang.Code})? This column disappears from the grid and no longer takes part in code generation, " +
-                    "but the text already filled in on each row stays in the file -- adding it back with the same code will bring it back.",
-                    "CLang Editor", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
+                    $"要移除语言 \"{lang.Label}\"（{lang.Code}）吗？这一列会从表格里消失，也不再参与代码生成，" +
+                    "但每一行里已经填好的文字仍保留在文件中，用同样的代码再添加回来就能恢复。",
+                    "CLang 编辑器", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
                 return;
 
             ViewModel.RemoveLanguage(lang);
@@ -243,8 +243,8 @@ namespace CradleToolkit.Lang
 
             var dialog = new SaveFileDialog
             {
-                Title = "Export as CSV",
-                Filter = "CSV file (*.csv)|*.csv|All files (*.*)|*.*",
+                Title = "导出为 CSV",
+                Filter = "CSV 文件 (*.csv)|*.csv|所有文件 (*.*)|*.*",
                 DefaultExt = ".csv",
                 FileName = string.IsNullOrEmpty(filePath) ? "clang.csv" : Path.GetFileNameWithoutExtension(filePath) + ".csv",
                 OverwritePrompt = true,
@@ -255,11 +255,11 @@ namespace CradleToolkit.Lang
             try
             {
                 ClangCsvIo.Export(ViewModel, dialog.FileName);
-                ViewModel.StatusMessage = $"Exported to {Path.GetFileName(dialog.FileName)}";
+                ViewModel.StatusMessage = $"已导出到 {Path.GetFileName(dialog.FileName)}";
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Export failed: {ex.Message}", "CLang Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"导出失败：{ex.Message}", "CLang 编辑器", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -267,8 +267,8 @@ namespace CradleToolkit.Lang
         {
             var dialog = new OpenFileDialog
             {
-                Title = "Import from CSV",
-                Filter = "CSV file (*.csv)|*.csv|All files (*.*)|*.*",
+                Title = "从 CSV 导入",
+                Filter = "CSV 文件 (*.csv)|*.csv|所有文件 (*.*)|*.*",
                 DefaultExt = ".csv",
                 CheckFileExists = true,
                 Multiselect = false,
@@ -284,11 +284,11 @@ namespace CradleToolkit.Lang
                 {
                     (added, updated, newLanguages) = ClangCsvIo.Import(ViewModel, dialog.FileName);
                 }
-                ViewModel.StatusMessage = $"Import finished: {added} rows added, {updated} rows updated, {newLanguages} languages added";
+                ViewModel.StatusMessage = $"导入完成：新增 {added} 行，更新 {updated} 行，新增 {newLanguages} 个语言";
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Import failed: {ex.Message}", "CLang Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"导入失败：{ex.Message}", "CLang 编辑器", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -309,10 +309,10 @@ namespace CradleToolkit.Lang
             if (problem == null) return;
 
             box.Text = row.Key;
-            string message = problem + " The change was cancelled.";
+            string message = problem + " 已取消这次改动。";
 #pragma warning disable VSTHRD001, VSTHRD110 // 要的就是"排到编辑结束之后、低优先级"，不等结果
             Dispatcher.BeginInvoke(new Action(() =>
-                MessageBox.Show(message, "CLang Editor", MessageBoxButton.OK, MessageBoxImage.Warning)), DispatcherPriority.Background);
+                MessageBox.Show(message, "CLang 编辑器", MessageBoxButton.OK, MessageBoxImage.Warning)), DispatcherPriority.Background);
 #pragma warning restore VSTHRD001, VSTHRD110
         }
 

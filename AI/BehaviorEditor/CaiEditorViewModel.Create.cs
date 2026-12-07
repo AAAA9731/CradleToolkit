@@ -54,7 +54,7 @@ public partial class CaiEditorViewModel
             FindIn(tree, sourceId)!.Children.Add(nodeId);
         }, pos => SortChildrenByX(FindIn(tree, sourceId)!, pos));
         SelectOnly(nodeId);
-        message = $"Attached {NodeLabel(nodeId)} under {NodeLabel(sourceId)}.";
+        message = $"已把 {NodeLabel(nodeId)} 接到 {NodeLabel(sourceId)} 下面。";
         return true;
     }
 
@@ -67,7 +67,7 @@ public partial class CaiEditorViewModel
         CaiTree? tree = MainTree;
         if (tree == null)
         {
-            message = "The document has no main tree.";
+            message = "文档里没有主树。";
             return false;
         }
         if (parentId != null)
@@ -95,8 +95,8 @@ public partial class CaiEditorViewModel
         });
         SelectOnly(nodeId);
         message = parentId == null
-            ? $"Added {descriptor.DisplayName} at the pointer. It is detached until you drag a parent's output point onto it."
-            : $"Added {descriptor.DisplayName} as a child of {NodeLabel(parentId)}.";
+            ? $"已在鼠标位置添加 {descriptor.DisplayName}。它是独立的，直到你把父节点的输出点拖到它上面。"
+            : $"已把 {descriptor.DisplayName} 添加为 {NodeLabel(parentId)} 的子节点。";
         return true;
     }
 

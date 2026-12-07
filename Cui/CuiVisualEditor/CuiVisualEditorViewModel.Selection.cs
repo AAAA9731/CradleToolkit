@@ -13,7 +13,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
     // 选择：_selection 按选中先后排，最后一个是 SelectedElement（属性面板显示它）。
     public partial class CuiVisualEditorViewModel
     {
-        private const string NotCuiClipboard = "The clipboard doesn't hold CUI elements.";
+        private const string NotCuiClipboard = "剪贴板里没有 CUI 元素。";
 
         // 选中的元素，按选中先后。
         private readonly List<CuiElement> _selection = new List<CuiElement>();
@@ -41,7 +41,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 string label = (SelectedElement?.Name ?? "").Trim();
                 if (label.Length == 0 && SelectedElement != null)
                     label = SelectedElement.ElementType.ToString();
-                return $"{count} elements selected. Properties below are for {label}.";
+                return $"已选中 {count} 个元素。下面的属性是针对 {label} 的。";
             }
         }
 
@@ -187,7 +187,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         public string? PasteXml(string text)
         {
             if (RootElement == null)
-                return "Nothing to paste into.";
+                return "没有可以粘贴进去的地方。";
 
             var items = new List<CuiElement>();
             try
@@ -232,7 +232,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             {
                 items = FitIntoCanvas(items);
                 if (items.Count == 0)
-                    return "Line breaks and line styles don't apply in a canvas, so there is nothing to paste here.";
+                    return "画布里不能使用换行和行样式，所以这里没有可以粘贴的内容。";
             }
 
             SaveUndoState();

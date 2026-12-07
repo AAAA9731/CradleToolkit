@@ -167,7 +167,7 @@ namespace CradleToolkit.Lang
 
                 // 没有 Key 的行不能悄悄丢掉（那样它的全部文案都没了）：整次保存失败，文件保持原样，让用户补上 Key 或者删掉这一行。
                 if (strict && string.IsNullOrWhiteSpace(row.Key))
-                    throw new InvalidOperationException($"Row {i + 1} has no key. Fill in its key or delete the row, then save again.");
+                    throw new InvalidOperationException($"第 {i + 1} 行没有键。请填上它的键或删除这一行，然后重新保存。");
 
                 var entry = new ClangEntry(row.Key, row.NeutralValue, row.Comment);
                 foreach (var kv in row.LanguageValues)
@@ -210,8 +210,8 @@ namespace CradleToolkit.Lang
         /// <summary>检查 <paramref name="newKey"/> 能不能当这一行的 Key：不能空，也不能和别的行重名。能用返回 null，否则返回原因（英文，直接给用户看）。</summary>
         public string? KeyProblem(ClangRowViewModel row, string newKey)
         {
-            if (string.IsNullOrWhiteSpace(newKey)) return "Key cannot be empty.";
-            if (Rows.Any(r => r != row && r.Key == newKey)) return $"\"{newKey}\" is already the key of another row.";
+            if (string.IsNullOrWhiteSpace(newKey)) return "键不能为空。";
+            if (Rows.Any(r => r != row && r.Key == newKey)) return $"\"{newKey}\" 已经是另一行的键了。";
             return null;
         }
 

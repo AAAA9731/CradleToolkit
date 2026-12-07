@@ -12,26 +12,26 @@ internal static class AddonGameKeys
     /// <summary>游戏按键在游玩中的作用。方向键只列上：XX.KEY 里跳（JUMP）默认也绑在 upArrow。</summary>
     private static readonly (string Button, string Action)[] ButtonActions =
     {
-        ("ta", "Jump"),
-        ("z", "Attack"),
-        ("x", "Magic"),
-        ("c", "Change target, Check/Talk"),
-        ("a", "Map"),
-        ("s", "Other"),
-        ("d", "Item"),
-        ("lsh", "Dodge"),
+        ("ta", "跳跃"),
+        ("z", "攻击"),
+        ("x", "魔法"),
+        ("c", "切换目标、检查/对话"),
+        ("a", "地图"),
+        ("s", "其他"),
+        ("d", "物品"),
+        ("lsh", "闪避"),
     };
 
     /// <summary>键盘键在游玩中的作用；默认对应游戏按键的键（Z、方向键等）不在这里，见 <see cref="ButtonActions"/>。</summary>
     private static readonly (string Key, string Action)[] KeyActions =
     {
-        ("Space", "Run"),
-        ("F1", "Basic Spell"),
-        ("F2", "Spell ←"),
-        ("F3", "Spell ↓"),
-        ("F4", "Spell ↑"),
-        ("F5", "Spell →"),
-        ("Backquote", "the CradleLoader console (its default key)"),
+        ("Space", "跑步"),
+        ("F1", "基础魔法"),
+        ("F2", "魔法 ←"),
+        ("F3", "魔法 ↓"),
+        ("F4", "魔法 ↑"),
+        ("F5", "魔法 →"),
+        ("Backquote", "CradleLoader 控制台（它的默认键）"),
     };
 
     /// <summary>
@@ -43,9 +43,9 @@ internal static class AddonGameKeys
         ("Dodge", "", new[] { "lsh", "la|ra" }),
         ("Shield Bash", "", new[] { "lsh", "z" }),
         ("Orbital Shield", "", new[] { "lsh", "la|ra", "z" }),
-        ("Burst", "hold", new[] { "x", "z" }),
-        ("Cyclone Slash", "in mid-air", new[] { "z", "la|ra" }),
-        ("Comet Dive", "in mid-air", new[] { "z", "ba" }),
+        ("Burst", "按住", new[] { "x", "z" }),
+        ("Cyclone Slash", "空中", new[] { "z", "la|ra" }),
+        ("Comet Dive", "空中", new[] { "z", "ba" }),
         ("Feline Reflexes", "", new[] { "lsh", "la|ra" }),
         ("Dancing Slash", "", new[] { "la|ra", "z" }),
     };
@@ -129,6 +129,6 @@ internal static class AddonGameKeys
             return string.Empty;
         }
 
-        return "⚠ Same keys as the game's " + string.Join(", ", items) + ". The game still does those too.";
+        return "⚠ 与游戏的 " + string.Join("、", items) + " 按键相同。游戏仍然会执行那些动作。";
     }
 }

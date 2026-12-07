@@ -68,8 +68,8 @@ public partial class CminfoEditorControl : UserControl
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Select AliceInCradle.exe",
-            Filter = "AliceInCradle|AliceInCradle.exe|Programs (*.exe)|*.exe",
+            Title = "选择 AliceInCradle.exe",
+            Filter = "AliceInCradle|AliceInCradle.exe|程序 (*.exe)|*.exe",
             CheckFileExists = true,
         };
         string? current = ViewModel.EffectiveGameDir;

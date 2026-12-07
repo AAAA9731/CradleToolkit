@@ -33,9 +33,9 @@ public sealed class CctEditorPane : CradleDocumentPane
 
     protected override string EditorFactoryGuid => CctEditorFactory.GuidString;
 
-    protected override string EditorName => "Craft Table Editor";
+    protected override string EditorName => "合成配方表编辑器";
 
-    protected override string FormatList => "CradleLoader Craft Table (*.cct)\n*.cct\n";
+    protected override string FormatList => "CradleLoader 合成配方表 (*.cct)\n*.cct\n";
 
     protected override bool IsDocumentDirty => control.ViewModel.IsDirty;
 
@@ -47,7 +47,7 @@ public sealed class CctEditorPane : CradleDocumentPane
 
     // 打开时读不懂的文件只读，不存，免得覆盖原文。
     protected override string? SaveBlockedReason() => control.ViewModel.IsReadOnly
-        ? $"{Path.GetFileName(FilePath)} couldn't be read ({control.ViewModel.StatusMessage}), so it isn't saved over."
+        ? $"{Path.GetFileName(FilePath)} 无法读取（{control.ViewModel.StatusMessage}），因此不会保存覆盖它。"
         : null;
 
     protected override bool CanUndo => control.ViewModel.CanUndo;

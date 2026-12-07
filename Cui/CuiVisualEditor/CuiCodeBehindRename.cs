@@ -41,7 +41,7 @@ internal static class CuiCodeBehindRename
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error($"couldn't carry the code-behind and view model of {oldName} along with the rename: {ex.Message}. Rename their files and classes by hand.");
+            ToolkitOutput.Error($"无法把 {oldName} 的代码文件和视图模型一起改名：{ex.Message}。请手动改它们的文件和类名。");
         }
     }
 
@@ -114,7 +114,7 @@ internal static class CuiCodeBehindRename
             // 保留命名空间前缀（TestMod.ShopViewModel → TestMod.StoreViewModel），只换最后的类名。没写 ViewModel 的不加。
             string type = typed.Substring(0, typed.Length - oldClass.Length) + newClass;
             ProjectFileText.Write(newCui, cuiText.Substring(0, value.Index) + type + cuiText.Substring(value.Index + value.Length));
-            ToolkitOutput.Info($"Changed the ViewModel of {Path.GetFileName(newCui)} from {typed} to {type}.");
+            ToolkitOutput.Info($"已把 {Path.GetFileName(newCui)} 的 ViewModel 从 {typed} 改为 {type}。");
         }
     }
 
@@ -153,12 +153,12 @@ internal static class CuiCodeBehindRename
 
         if (newHere)
         {
-            ToolkitOutput.Warning($"{Path.GetFileName(oldPath)} and {Path.GetFileName(newPath)} both exist, so neither was renamed. Merge them by hand.");
+            ToolkitOutput.Warning($"{Path.GetFileName(oldPath)} 和 {Path.GetFileName(newPath)} 都已存在，因此两个都没有改名。请手动合并它们。");
             return false;
         }
 
         MoveFile(item, oldPath, newPath);
-        ToolkitOutput.Info($"Renamed {Path.GetFileName(oldPath)} to {Path.GetFileName(newPath)}.");
+        ToolkitOutput.Info($"已把 {Path.GetFileName(oldPath)} 改名为 {Path.GetFileName(newPath)}。");
         return true;
     }
 
@@ -201,6 +201,6 @@ internal static class CuiCodeBehindRename
         }
 
         ProjectFileText.Write(path, updated.ToString());
-        ToolkitOutput.Info($"Renamed class {oldClass} to {newClass} in {Path.GetFileName(path)}.");
+        ToolkitOutput.Info($"已在 {Path.GetFileName(path)} 里把类 {oldClass} 改名为 {newClass}。");
     }
 }

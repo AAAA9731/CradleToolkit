@@ -33,7 +33,7 @@ internal sealed class BgraImage
     {
         if (Width <= 0 || Height <= 0)
         {
-            throw new InvalidOperationException("empty image cannot be saved: " + path);
+            throw new InvalidOperationException("空图片无法保存：" + path);
         }
         using (var bitmap = new Bitmap(Width, Height, PixelFormat.Format32bppArgb))
         {

@@ -11,13 +11,13 @@ internal sealed class CEffectSectionRow
         Kind = section.Kind;
         KindLabel = section.Kind switch
         {
-            CEffectSectionKind.Timeline => "Timeline",
-            CEffectSectionKind.AttackGhost => "Attack ghost",
-            _ => "Particle",
+            CEffectSectionKind.Timeline => "时间线",
+            CEffectSectionKind.AttackGhost => "攻击残影",
+            _ => "粒子",
         };
         Name = section.Key;
         Line = section.Line;
-        LineLabel = "line " + section.Line.ToString(CultureInfo.InvariantCulture);
+        LineLabel = "第 " + section.Line.ToString(CultureInfo.InvariantCulture) + " 行";
     }
 
     internal CEffectSectionKind Kind { get; }

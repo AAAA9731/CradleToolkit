@@ -65,12 +65,12 @@ public partial class AddonIconPicker : UserControl
     private readonly ObservableCollection<GameIconTile> _gameResults = new ObservableCollection<GameIconTile>();
 
     // 弹出框和状态行的文字；提示里的动作名（Main.cminfo、Game icon…）和界面上的按钮文字一致。
-    private const string NoGameFolderText = "Set the game folder in Main.cminfo to browse the game's icons.";
-    private const string NoGameIconsText = "No game icons of this kind were found.";
-    private const string NoMatchText = "No icon matches the search.";
-    private const string ExtractingText = "Extracting icons from the game…";
-    private const string LoadingText = "Loading the game's icons…";
-    private const string LoadFailedText = "Couldn't read the game's icons: ";
+    private const string NoGameFolderText = "请在 Main.cminfo 里设置游戏目录，以浏览游戏图标。";
+    private const string NoGameIconsText = "没有找到这一类的游戏图标。";
+    private const string NoMatchText = "没有符合搜索的图标。";
+    private const string ExtractingText = "正在从游戏里提取图标…";
+    private const string LoadingText = "正在加载游戏图标…";
+    private const string LoadFailedText = "无法读取游戏图标：";
     private const int MaxUsersInToolTip = 6;
 
     public AddonIconPicker()
@@ -199,8 +199,8 @@ public partial class AddonIconPicker : UserControl
 
         EmptyHint.Visibility = Visibility.Visible;
         EmptyHint.Text = all.Count == 0
-            ? "No Res images yet. Use Import PNG… to add one, or list pictures in a .cres file."
-            : "No Res image matches the search.";
+            ? "Res 里还没有图片。用“导入 PNG…”添加一张，或在 .cres 文件里列出图片。"
+            : "没有符合搜索的 Res 图片。";
     }
 
     // 每个词都要在显示名或字段引用里出现（忽略大小写）；没有词时全部都算。
@@ -332,7 +332,7 @@ public partial class AddonIconPicker : UserControl
             return;
         }
 
-        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "PNG picture (*.png)|*.png" };
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "PNG 图片 (*.png)|*.png" };
         if (dialog.ShowDialog() != true)
         {
             return;
@@ -346,8 +346,8 @@ public partial class AddonIconPicker : UserControl
                 Path.GetFullPath(target), Path.GetFullPath(picturePath), StringComparison.OrdinalIgnoreCase);
             if (File.Exists(target) && !samePicture)
             {
-                MessageBoxResult answer = MessageBox.Show("Replace Res\\Icons\\" + Path.GetFileName(target) + "?",
-                    "Addon Definition Editor", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                MessageBoxResult answer = MessageBox.Show("替换 Res\\Icons\\" + Path.GetFileName(target) + "？",
+                    "物品/插件/技能编辑器", MessageBoxButton.YesNo, MessageBoxImage.Question);
                 if (answer != MessageBoxResult.Yes)
                 {
                     return;
@@ -358,8 +358,8 @@ public partial class AddonIconPicker : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Couldn't add the picture: " + ex.Message,
-                "Addon Definition Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show("无法添加图片：" + ex.Message,
+                "物品/插件/技能编辑器", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -500,7 +500,7 @@ public partial class AddonIconPicker : UserControl
                 // 预览的后台加载失败就算了（预览保持折叠）；网格这次的失败要告诉用户。
                 if (ReferenceEquals(task, _gameLoad) && GamePopup.IsOpen)
                 {
-                    string message = task.IsFaulted ? task.Exception!.GetBaseException().Message : "The load was canceled.";
+                    string message = task.IsFaulted ? task.Exception!.GetBaseException().Message : "加载已取消。";
                     ShowGameStatus(LoadFailedText + message, progress: false, retry: true);
                 }
 
@@ -558,7 +558,7 @@ public partial class AddonIconPicker : UserControl
 
                 bool isCurrent = string.Equals(current, icon.Name, StringComparison.Ordinal);
                 tiles.Add(new GameIconTile(icon.Name, icon.Image, icon.Width, icon.Height,
-                    "Enhancer icon " + icon.Name, icon.Name, isCurrent));
+                    "增强插件图标 " + icon.Name, icon.Name, isCurrent));
             }
 
             return tiles;
@@ -593,20 +593,20 @@ public partial class AddonIconPicker : UserControl
     // 提示：编号，然后是用它的物品（最多列 MaxUsersInToolTip 个，多了写个数）。
     private static string ItemToolTip(GameItemIcon icon)
     {
-        string header = "Item icon " + icon.Index.ToString(CultureInfo.InvariantCulture);
+        string header = "物品图标 " + icon.Index.ToString(CultureInfo.InvariantCulture);
         if (icon.UsedBy.Count == 0)
         {
-            return header + Environment.NewLine + "Not used by any item";
+            return header + Environment.NewLine + "没有物品使用它";
         }
 
         string users = string.Join(", ", icon.UsedBy.Take(MaxUsersInToolTip)
             .Select(usage => GameIconSet.DisplayName(usage) + " (" + usage.Key + ")"));
         if (icon.UsedBy.Count > MaxUsersInToolTip)
         {
-            users += ", and " + (icon.UsedBy.Count - MaxUsersInToolTip).ToString(CultureInfo.InvariantCulture) + " more";
+            users += "，还有 " + (icon.UsedBy.Count - MaxUsersInToolTip).ToString(CultureInfo.InvariantCulture) + " 个";
         }
 
-        return header + Environment.NewLine + "Used by: " + users;
+        return header + Environment.NewLine + "使用者：" + users;
     }
 
     private void ApplyGameFilter()

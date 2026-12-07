@@ -58,7 +58,7 @@ public sealed class CradleCmapcGenerator : IVsSingleFileGenerator
             if (others.Count > 0)
             {
                 throw new InvalidOperationException(
-                    "A project can have only one .cmapc file. Other .cmapc files in this project: "
+                    "一个项目只能有一个 .cmapc 文件。项目里其他的 .cmapc 文件："
                     + string.Join(", ", others.Select(f => Path.GetFileName(f))) + ".");
             }
         }

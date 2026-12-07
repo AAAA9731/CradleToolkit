@@ -117,9 +117,9 @@ namespace CradleToolkit.Lang
             if (custom.Length > 0)
             {
                 if (languageExists?.Invoke(custom) == true)
-                    error = $"Language code \"{custom}\" is already in this file.";
+                    error = $"语言代码 \"{custom}\" 已经在这个文件里了。";
                 else if (options.Any(o => !o.AlreadyAdded && o.IsSelected && string.Equals(o.Code, custom, StringComparison.OrdinalIgnoreCase)))
-                    error = $"Language code \"{custom}\" is already selected above; no need to type it again.";
+                    error = $"语言代码 \"{custom}\" 已经在上面选中了，不用再输入。";
             }
 
             ErrorText.Text = error ?? "";

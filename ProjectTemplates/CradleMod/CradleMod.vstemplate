@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <VSTemplate Version="3.0.0" Type="Project" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
-    <Name>CradleLoader Mod</Name>
-    <Description>An AliceInCradle mod for CradleLoader: Main.cminfo (the mod info), an entry class and a Res folder. Every build packs the mod into a .cmod; open Main.cminfo to edit the info, pick the game folder and export the .cmod.</Description>
+    <Name>CradleLoader 模组</Name>
+    <Description>面向 CradleLoader 的 AliceInCradle 模组：Main.cminfo（模组信息）、入口类和 Res 文件夹。每次编译都会把模组打包成 .cmod；打开 Main.cminfo 可以编辑信息、选择游戏目录并导出 .cmod。</Description>
     <ProjectType>CSharp</ProjectType>
     <LanguageTag>csharp</LanguageTag>
     <PlatformTag>windows</PlatformTag>

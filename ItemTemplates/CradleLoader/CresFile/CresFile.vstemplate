@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
-    <Name>Resource List (.cres)</Name>
-    <Description>Lists the images, sounds and other files in its folder under Res. Saving generates a class with one field per file, filled in when the game starts.</Description>
+    <Name>资源清单（.cres）</Name>
+    <Description>列出所在 Res 文件夹下的图片、声音和其他文件。保存时生成每个文件对应一个字段的类，游戏启动时自动填好。</Description>
     <ProjectType>CSharp</ProjectType>
     <TemplateID>CradleToolkit.Item.Cres</TemplateID>
     <DefaultName>Resources.cres</DefaultName>

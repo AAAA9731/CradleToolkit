@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
-    <Name>Map connections (.cmapc)</Name>
-    <Description>Exit-to-landing links between the custom maps of this project; CradleLoader wires the transfers at runtime.</Description>
+    <Name>地图连接图（.cmapc）</Name>
+    <Description>本项目自定义地图之间的出口与落点连接，CradleLoader 在运行时接好跳转。</Description>
     <ProjectType>CSharp</ProjectType>
     <TemplateID>CradleToolkit.Item.Cmapc</TemplateID>
     <DefaultName>MapConnections.cmapc</DefaultName>

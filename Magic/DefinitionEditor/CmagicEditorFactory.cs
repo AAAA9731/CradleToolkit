@@ -61,7 +61,7 @@ public sealed class CmagicEditorFactory : IVsEditorFactory
 
         ppunkDocView = Marshal.GetIUnknownForObject(pane);
         ppunkDocData = Marshal.GetIUnknownForObject(pane);
-        pbstrEditorCaption = " [CradleLoader Magic Definition]";
+        pbstrEditorCaption = " [CradleLoader 魔法定义]";
 
         return VSConstants.S_OK;
     }

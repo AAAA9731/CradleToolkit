@@ -56,7 +56,7 @@ public partial class CresEditorControl : UserControl
     {
         ResourceGrid.CommitEdit(DataGridEditingUnit.Row, true);
         ViewModel.SaveToFile(path);
-        ViewModel.StatusMessage = $"Saved {ViewModel.ClassName} - {DateTime.Now:HH:mm:ss}";
+        ViewModel.StatusMessage = $"已保存 {ViewModel.ClassName} - {DateTime.Now:HH:mm:ss}";
     }
 
     public void UpdateFilePath(string path)
@@ -129,7 +129,7 @@ public partial class CresEditorControl : UserControl
     }
 
     private MessageBoxResult AskReplace(string fileName) => MessageBox.Show(
-        $"{ViewModel.FolderDisplay} already has a different {fileName}.\n\nYes: replace it with the new file.\nNo: keep the file that's already there.\nCancel: stop adding.",
+        $"{ViewModel.FolderDisplay} 里已经有一个不同的 {fileName}。\n\n是：用新文件替换它。\n否：保留已有的文件。\n取消：停止添加。",
         Caption, MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
 
     private void AddFiles(IEnumerable<string> paths)
@@ -142,9 +142,9 @@ public partial class CresEditorControl : UserControl
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Add files to " + ViewModel.FolderDisplay,
+            Title = "添加文件到 " + ViewModel.FolderDisplay,
             Multiselect = true,
-            Filter = "Resources (*.png;*.jpg;*.jpeg;*.ogg;*.wav;*.pxls;*.pxl;*.mp4)|*.png;*.jpg;*.jpeg;*.ogg;*.wav;*.pxls;*.pxl;*.mp4|All files (*.*)|*.*",
+            Filter = "资源 (*.png;*.jpg;*.jpeg;*.ogg;*.wav;*.pxls;*.pxl;*.mp4)|*.png;*.jpg;*.jpeg;*.ogg;*.wav;*.pxls;*.pxl;*.mp4|所有文件 (*.*)|*.*",
             InitialDirectory = ViewModel.FolderDir ?? "",
         };
 
@@ -187,7 +187,7 @@ public partial class CresEditorControl : UserControl
         List<CresRowViewModel> selected = SelectedRows();
         if (selected.Count == 0)
         {
-            ViewModel.StatusMessage = "Select the entries to remove first.";
+            ViewModel.StatusMessage = "请先选中要移除的条目。";
             return;
         }
 
@@ -222,11 +222,11 @@ public partial class CresEditorControl : UserControl
         try
         {
             Clipboard.SetText(text);
-            ViewModel.StatusMessage = "Copied " + (selected.Count == 1 ? text : selected.Count + " references");
+            ViewModel.StatusMessage = "已复制 " + (selected.Count == 1 ? text : selected.Count + " 个引用");
         }
         catch (Exception ex)
         {
-            ViewModel.StatusMessage = "Couldn't copy: " + ex.Message;
+            ViewModel.StatusMessage = "复制失败：" + ex.Message;
         }
     }
 
@@ -241,7 +241,7 @@ public partial class CresEditorControl : UserControl
             }
             catch (Exception ex)
             {
-                ViewModel.StatusMessage = "Couldn't open the file: " + ex.Message;
+                ViewModel.StatusMessage = "无法打开文件：" + ex.Message;
             }
         }
     }

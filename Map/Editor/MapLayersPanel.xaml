@@ -73,13 +73,13 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="46"/>
                         </Grid.ColumnDefinitions>
-                        <CheckBox Grid.Column="0" ToolTip="Visible in the editor (not saved to the file)"
+                        <CheckBox Grid.Column="0" ToolTip="在编辑器里可见（不保存到文件）"
                                   IsChecked="{Binding Visible, Mode=OneWay}" Click="OnVisibleClick"
                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        <CheckBox Grid.Column="1" ToolTip="Locked: elements cannot be edited"
+                        <CheckBox Grid.Column="1" ToolTip="锁定：元素不能编辑"
                                   IsChecked="{Binding Locked, Mode=OneWay}" Click="OnLockedClick"
                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        <RadioButton Grid.Column="2" ToolTip="Key layer" GroupName="MapLayersKey"
+                        <RadioButton Grid.Column="2" ToolTip="关键图层" GroupName="MapLayersKey"
                                      IsChecked="{Binding IsKey, Mode=OneWay}" Click="OnKeyClick"
                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         <Grid Grid.Column="3" Background="Transparent" VerticalAlignment="Center"
@@ -87,12 +87,12 @@
                             <!-- 名字和数量不套 CradleTextStyle/CradleCaptionStyle：它们写死了文字色，
                                  选中行（亮色主题是蓝底白字）上会变成深字。文字色跟着行走。 -->
                             <TextBlock Text="{Binding Name}" VerticalAlignment="Center"
-                                       TextTrimming="CharacterEllipsis" ToolTip="Double-click to rename"/>
+                                       TextTrimming="CharacterEllipsis" ToolTip="双击重命名"/>
                             <TextBox Visibility="Collapsed" Style="{StaticResource CradleTextBoxStyle}"
                                      KeyDown="OnNameEditKeyDown" LostFocus="OnNameEditLostFocus"/>
                         </Grid>
                         <TextBlock Grid.Column="4" Text="{Binding ElementCount}" FontSize="11" Opacity="0.7"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip="Elements in this layer"/>
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip="这个图层里的元素"/>
                     </Grid>
                     <TextBlock Text="{Binding Error}" Style="{StaticResource LayerErrorStyle}"/>
                 </StackPanel>
@@ -115,11 +115,11 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="46"/>
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" Text="Show" Style="{StaticResource CradleCaptionStyle}" HorizontalAlignment="Center"/>
-            <TextBlock Grid.Column="1" Text="Lock" Style="{StaticResource CradleCaptionStyle}" HorizontalAlignment="Center"/>
-            <TextBlock Grid.Column="2" Text="Key" Style="{StaticResource CradleCaptionStyle}" HorizontalAlignment="Center"/>
-            <TextBlock Grid.Column="3" Text="Layer (top first)" Style="{StaticResource CradleCaptionStyle}"/>
-            <TextBlock Grid.Column="4" Text="Items" Style="{StaticResource CradleCaptionStyle}" HorizontalAlignment="Center"/>
+            <TextBlock Grid.Column="0" Text="显示" Style="{StaticResource CradleCaptionStyle}" HorizontalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Text="锁定" Style="{StaticResource CradleCaptionStyle}" HorizontalAlignment="Center"/>
+            <TextBlock Grid.Column="2" Text="键" Style="{StaticResource CradleCaptionStyle}" HorizontalAlignment="Center"/>
+            <TextBlock Grid.Column="3" Text="图层（上面的在前）" Style="{StaticResource CradleCaptionStyle}"/>
+            <TextBlock Grid.Column="4" Text="元素" Style="{StaticResource CradleCaptionStyle}" HorizontalAlignment="Center"/>
         </Grid>
 
         <ListBox x:Name="LayerList" Grid.Row="1" Style="{StaticResource LayerListStyle}"
@@ -130,32 +130,32 @@
             <!-- 右键时先选中该行（见 OnLayerListRightButtonDown），菜单操作的都是当前层。Tag 用来找菜单项。 -->
             <ListBox.ContextMenu>
                 <ContextMenu>
-                    <MenuItem Tag="above" Header="Add layer above" Click="OnMenuAddAbove"/>
-                    <MenuItem Tag="below" Header="Add layer below" Click="OnMenuAddBelow"/>
-                    <MenuItem Tag="duplicate" Header="Duplicate" Click="OnMenuDuplicate"/>
-                    <MenuItem Tag="rename" Header="Rename" Click="OnMenuRename"/>
+                    <MenuItem Tag="above" Header="在上方添加图层" Click="OnMenuAddAbove"/>
+                    <MenuItem Tag="below" Header="在下方添加图层" Click="OnMenuAddBelow"/>
+                    <MenuItem Tag="duplicate" Header="创建副本" Click="OnMenuDuplicate"/>
+                    <MenuItem Tag="rename" Header="重命名" Click="OnMenuRename"/>
                     <Separator/>
-                    <MenuItem Tag="up" Header="Move up" Click="OnUpLayer"/>
-                    <MenuItem Tag="down" Header="Move down" Click="OnDownLayer"/>
+                    <MenuItem Tag="up" Header="上移" Click="OnUpLayer"/>
+                    <MenuItem Tag="down" Header="下移" Click="OnDownLayer"/>
                     <Separator/>
-                    <MenuItem Tag="key" Header="Set as key layer" Click="OnMenuSetKey"/>
-                    <MenuItem Tag="only" Header="Show only this layer" Click="OnMenuShowOnly"/>
-                    <MenuItem Tag="lock" Header="Lock layer" Click="OnMenuToggleLock"/>
+                    <MenuItem Tag="key" Header="设为关键图层" Click="OnMenuSetKey"/>
+                    <MenuItem Tag="only" Header="只显示这个图层" Click="OnMenuShowOnly"/>
+                    <MenuItem Tag="lock" Header="锁定图层" Click="OnMenuToggleLock"/>
                     <Separator/>
-                    <MenuItem Tag="delete" Header="Delete" Click="OnDeleteLayer"/>
+                    <MenuItem Tag="delete" Header="删除" Click="OnDeleteLayer"/>
                 </ContextMenu>
             </ListBox.ContextMenu>
         </ListBox>
 
         <WrapPanel Grid.Row="2" Margin="0,6,0,0">
-            <Button x:Name="NewLayerButton" Content="New" Style="{StaticResource ToolbarTextButtonStyle}" Click="OnNewLayer"
-                    ToolTip="Insert a layer above the current one"/>
-            <Button x:Name="DeleteLayerButton" Content="Delete" Style="{StaticResource ToolbarTextButtonStyle}" Click="OnDeleteLayer"
-                    ToolTip="Delete the current layer and its elements"/>
-            <Button x:Name="UpLayerButton" Content="Up" Style="{StaticResource ToolbarTextButtonStyle}" Click="OnUpLayer"
-                    ToolTip="Move the current layer toward the top"/>
-            <Button x:Name="DownLayerButton" Content="Down" Style="{StaticResource ToolbarTextButtonStyle}" Click="OnDownLayer"
-                    ToolTip="Move the current layer toward the bottom"/>
+            <Button x:Name="NewLayerButton" Content="新建" Style="{StaticResource ToolbarTextButtonStyle}" Click="OnNewLayer"
+                    ToolTip="在当前图层上方插入一个图层"/>
+            <Button x:Name="DeleteLayerButton" Content="删除" Style="{StaticResource ToolbarTextButtonStyle}" Click="OnDeleteLayer"
+                    ToolTip="删除当前图层及其中的元素"/>
+            <Button x:Name="UpLayerButton" Content="上移" Style="{StaticResource ToolbarTextButtonStyle}" Click="OnUpLayer"
+                    ToolTip="把当前图层往上移"/>
+            <Button x:Name="DownLayerButton" Content="下移" Style="{StaticResource ToolbarTextButtonStyle}" Click="OnDownLayer"
+                    ToolTip="把当前图层往下移"/>
         </WrapPanel>
     </Grid>
 </UserControl>

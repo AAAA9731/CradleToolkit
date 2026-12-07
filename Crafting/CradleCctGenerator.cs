@@ -103,14 +103,14 @@ public sealed class CradleCctGenerator : IVsSingleFileGenerator
             foreach (CctRecipe recipe in document.Recipes)
             {
                 if (recipe.Id.Length > 0 && otherDocument.Recipes.Any(r => r.Id == recipe.Id))
-                    clashes.Add("'" + recipe.Id + "' is also in " + Path.GetFileName(other));
+                    clashes.Add("'" + recipe.Id + "' 也在 " + Path.GetFileName(other));
             }
         }
 
         if (clashes.Count > 0)
         {
             throw new InvalidOperationException(
-                fileName + ": recipe Ids must be unique in a project. " + string.Join("; ", clashes) + ".");
+                fileName + "：配方 Id 在一个项目里必须唯一。 " + string.Join("；", clashes) + "。");
         }
     }
 }

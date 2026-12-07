@@ -64,7 +64,7 @@ internal static class Program
         {
             if (!Directory.Exists(Path.Combine(gameDir, "AliceInCradle_Data")))
             {
-                throw new DirectoryNotFoundException("AliceInCradle_Data not found under " + gameDir);
+                throw new DirectoryNotFoundException("在 " + gameDir + " 下找不到 AliceInCradle_Data");
             }
             string parent = Path.GetDirectoryName(outputRoot);
             if (!string.IsNullOrEmpty(parent))
@@ -99,12 +99,12 @@ internal static class Program
 
             Console.Out.Write(done + "\n");
             Console.Out.Flush();
-            Console.Error.WriteLine("elapsed " + stopwatch.Elapsed);
+            Console.Error.WriteLine("耗时 " + stopwatch.Elapsed);
             return code;
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine("error: " + ex.GetType().Name + ": " + ex.Message);
+            Console.Error.WriteLine("错误：" + ex.GetType().Name + ": " + ex.Message);
             try
             {
                 if (Directory.Exists(partial))

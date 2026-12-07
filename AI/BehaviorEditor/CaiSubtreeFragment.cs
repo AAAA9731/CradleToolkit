@@ -47,7 +47,7 @@ public sealed class CaiSubtreeFragment
         fragment = null;
         if (string.IsNullOrWhiteSpace(json))
         {
-            error = "The clipboard has no .cai subtree.";
+            error = "剪贴板里没有 .cai 子树。";
             return false;
         }
 
@@ -57,14 +57,14 @@ public sealed class CaiSubtreeFragment
         }
         catch (JsonException ex)
         {
-            error = "The clipboard has no .cai subtree (" + ex.Message + ").";
+            error = "剪贴板里没有 .cai 子树（" + ex.Message + "）。";
             return false;
         }
 
         if (fragment == null || fragment.Format != FormatName || fragment.Version != CurrentVersion)
         {
             fragment = null;
-            error = "The clipboard has no .cai subtree.";
+            error = "剪贴板里没有 .cai 子树。";
             return false;
         }
 
@@ -77,7 +77,7 @@ public sealed class CaiSubtreeFragment
             if (string.IsNullOrEmpty(node.Id) || !ids.Add(node.Id))
             {
                 fragment = null;
-                error = "The copied subtree has a missing or duplicate node id.";
+                error = "复制的子树里有缺失或重复的节点 id。";
                 return false;
             }
         }
@@ -85,7 +85,7 @@ public sealed class CaiSubtreeFragment
         if (!ids.Contains(fragment.Root))
         {
             fragment = null;
-            error = "The copied subtree has no root node.";
+            error = "复制的子树没有根节点。";
             return false;
         }
 

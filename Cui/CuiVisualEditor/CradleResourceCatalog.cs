@@ -56,7 +56,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             string mountPath = string.IsNullOrEmpty(Folder)
                 ? displayPath
                 : Folder.Replace('\\', '/').TrimEnd('/') + "/" + displayPath;
-            Detail = filePath == null ? mountPath + "  (file not found)" : mountPath;
+            Detail = filePath == null ? mountPath + "  （找不到文件）" : mountPath;
             _searchText = (reference + " " + mountPath).ToLowerInvariant();
         }
 

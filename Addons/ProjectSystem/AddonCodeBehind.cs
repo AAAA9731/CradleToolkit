@@ -79,7 +79,7 @@ internal static class AddonCodeBehind
         if (!ProjectFileText.Exists(codeBehindPath))
         {
             ProjectFileText.Write(codeBehindPath, Skeleton(namespaceName, className, callback, signature), new UTF8Encoding(true));
-            ToolkitOutput.Info("Created " + Path.GetFileName(codeBehindPath) + " with " + callback + ".");
+            ToolkitOutput.Info("已创建 " + Path.GetFileName(codeBehindPath) + " 并包含 " + callback + "。");
         }
 
         string text = ProjectFileText.Read(codeBehindPath);
@@ -90,7 +90,7 @@ internal static class AddonCodeBehind
             if (CuiViewModelSync.ClassBodyOf(code, className, out int closeBrace) == null)
             {
                 throw new InvalidOperationException(
-                    Path.GetFileName(codeBehindPath) + " has no \"partial class " + className + "\" to add " + callback + " to.");
+                    Path.GetFileName(codeBehindPath) + " 里没有可以添加 " + callback + " 的 \"partial class " + className + "\"。");
             }
 
             // 插在类的右花括号那一行前面，缩进按那一行再加一级；右花括号前面还有代码时插在花括号前面。
@@ -113,7 +113,7 @@ internal static class AddonCodeBehind
 
             string updated = text.Substring(0, insertAt) + stub + text.Substring(insertAt);
             ProjectFileText.Write(codeBehindPath, updated, new UTF8Encoding(true));
-            ToolkitOutput.Info("Added " + callback + " to " + Path.GetFileName(codeBehindPath) + ".");
+            ToolkitOutput.Info("已添加 " + callback + " 到 " + Path.GetFileName(codeBehindPath) + "。");
             line = FindMethodLine(updated, className, callback);
         }
 
@@ -280,7 +280,7 @@ internal static class AddonCodeBehind
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Warning("couldn't nest " + Path.GetFileName(codeBehindPath) + " under " + Path.GetFileName(definitionPath) + ": " + ex.Message);
+            ToolkitOutput.Warning("无法把 " + Path.GetFileName(codeBehindPath) + " 归到 " + Path.GetFileName(definitionPath) + " 下面：" + ex.Message);
         }
     }
 
@@ -288,19 +288,19 @@ internal static class AddonCodeBehind
         "void",
         "ISkillContext context",
         "",
-        "Runs when the player presses the skill's trigger keys while the skill is on (or code calls CLAddonsAPI.TriggerSkill).");
+        "技能开启时，玩家按下技能的触发键就会运行（或者代码调用 CLAddonsAPI.TriggerSkill 时运行）。");
 
     private static readonly Signature GrenadeSignature = new Signature(
         "void",
         "IGrenadeExplosion explosion",
         "",
-        "Runs once when this grenade explodes: explosion.X/Y is where, explosion.Grade its grade.");
+        "手雷爆炸时运行一次：explosion.X/Y 是位置，explosion.Grade 是等级。");
 
     private static readonly Signature FoodSignature = new Signature(
         "void",
         "IFoodEaten food",
         "",
-        "Runs when the player eats or drinks this food: food.Amount is how much of it fitted in the stomach.");
+        "玩家吃或喝这种食物时运行：food.Amount 是放进胃里的量。");
 
     private static Signature SignatureOf(AddonDocumentKind kind) => kind switch
     {
@@ -308,17 +308,17 @@ internal static class AddonCodeBehind
             "ItemUseResult",
             "IItemUseContext context",
             "return ItemUseResult.Succeeded;",
-            "Runs when the player uses this item. Return Succeeded when the use worked; that also unlocks skills set to unlock when this item is used."),
+            "玩家使用这个物品时运行。使用成功时返回 Succeeded；这也会学会设为“使用物品时学会”的技能。"),
         AddonDocumentKind.Plugin => new Signature(
             "void",
             "IPluginContext context, IBehaviorLifetime lifetime",
             "",
-            "Runs when the plugin is equipped, and again after a save is loaded. Pass anything that must stop when the plugin is removed to lifetime.Track(...)."),
+            "插件装备时运行，读档后也会再运行一次。需要在插件被移除时停止的东西，请传给 lifetime.Track(...)。"),
         _ => new Signature(
             "void",
             "ISkillContext context, IBehaviorLifetime lifetime",
             "",
-            "Runs when the skill is turned on, and again after a save is loaded. Pass anything that must stop when the skill is turned off to lifetime.Track(...)."),
+            "技能开启时运行，读档后也会再运行一次。需要在技能关闭时停止的东西，请传给 lifetime.Track(...)。"),
     };
 
     private static string Skeleton(string namespaceName, string className, string callback, Signature signature)

@@ -130,55 +130,55 @@
     <DockPanel>
         <!-- 菜单栏和工具条：外观是 CradleTheme 的隐式样式和工具条样式，这里只列命令。 -->
         <Menu DockPanel.Dock="Top">
-            <MenuItem Header="Edit">
-                <MenuItem Header="Undo" Command="{Binding UndoCommand}" InputGestureText="Ctrl+Z"/>
-                <MenuItem Header="Redo" Command="{Binding RedoCommand}" InputGestureText="Ctrl+Y"/>
+            <MenuItem Header="编辑">
+                <MenuItem Header="撤消" Command="{Binding UndoCommand}" InputGestureText="Ctrl+Z"/>
+                <MenuItem Header="重做" Command="{Binding RedoCommand}" InputGestureText="Ctrl+Y"/>
                 <Separator/>
-                <MenuItem Header="Cut" Click="CutMenu_Click" InputGestureText="Ctrl+X" IsEnabled="{Binding HasSelection}"/>
-                <MenuItem Header="Copy" Click="CopyMenu_Click" InputGestureText="Ctrl+C" IsEnabled="{Binding HasSelection}"/>
-                <MenuItem Header="Paste" Click="PasteMenu_Click" InputGestureText="Ctrl+V"/>
-                <MenuItem Header="Duplicate" Click="DuplicateMenu_Click" InputGestureText="Ctrl+D" IsEnabled="{Binding HasSelection}"/>
-                <MenuItem Header="Delete" Click="DeleteMenu_Click" InputGestureText="Del" IsEnabled="{Binding HasSelection}"/>
+                <MenuItem Header="剪切" Click="CutMenu_Click" InputGestureText="Ctrl+X" IsEnabled="{Binding HasSelection}"/>
+                <MenuItem Header="复制" Click="CopyMenu_Click" InputGestureText="Ctrl+C" IsEnabled="{Binding HasSelection}"/>
+                <MenuItem Header="粘贴" Click="PasteMenu_Click" InputGestureText="Ctrl+V"/>
+                <MenuItem Header="创建副本" Click="DuplicateMenu_Click" InputGestureText="Ctrl+D" IsEnabled="{Binding HasSelection}"/>
+                <MenuItem Header="删除" Click="DeleteMenu_Click" InputGestureText="Del" IsEnabled="{Binding HasSelection}"/>
                 <Separator/>
-                <MenuItem Header="Select All" Click="SelectAllMenu_Click" InputGestureText="Ctrl+A"/>
+                <MenuItem Header="全选" Click="SelectAllMenu_Click" InputGestureText="Ctrl+A"/>
             </MenuItem>
-            <MenuItem Header="Run">
-                <MenuItem Header="Apply source changes" Click="ApplySource_Click"/>
+            <MenuItem Header="运行">
+                <MenuItem Header="应用源代码改动" Click="ApplySource_Click"/>
             </MenuItem>
         </Menu>
 
         <Border DockPanel.Dock="Top" Style="{StaticResource CradleToolbarStyle}">
             <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Command="{Binding UndoCommand}" ToolTip="Undo (Ctrl+Z)">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Command="{Binding UndoCommand}" ToolTip="撤消（Ctrl+Z）">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Undo}"/>
-                        <TextBlock Text="Undo"/>
+                        <TextBlock Text="撤消"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Command="{Binding RedoCommand}" ToolTip="Redo (Ctrl+Y)">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Command="{Binding RedoCommand}" ToolTip="重做（Ctrl+Y）">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Redo}"/>
-                        <TextBlock Text="Redo"/>
+                        <TextBlock Text="重做"/>
                     </StackPanel>
                 </Button>
                 <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="DuplicateMenu_Click" IsEnabled="{Binding HasSelection}" ToolTip="Duplicate the selected elements (Ctrl+D)">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="DuplicateMenu_Click" IsEnabled="{Binding HasSelection}" ToolTip="创建选中元素的副本（Ctrl+D）">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Copy}"/>
-                        <TextBlock Text="Duplicate"/>
+                        <TextBlock Text="创建副本"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="DeleteMenu_Click" IsEnabled="{Binding HasSelection}" ToolTip="Delete the selected elements (Del)">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="DeleteMenu_Click" IsEnabled="{Binding HasSelection}" ToolTip="删除选中的元素（Del）">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Trash}"/>
-                        <TextBlock Text="Delete"/>
+                        <TextBlock Text="删除"/>
                     </StackPanel>
                 </Button>
                 <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="ApplySource_Click" ToolTip="Apply the XML typed in the Source panel to the design (Run &gt; Apply source changes)">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="ApplySource_Click" ToolTip="把源代码面板里输入的 XML 应用到设计上（运行 &gt; 应用源代码改动）">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Refresh}"/>
-                        <TextBlock Text="Apply source"/>
+                        <TextBlock Text="应用源代码"/>
                     </StackPanel>
                 </Button>
             </StackPanel>
@@ -187,7 +187,7 @@
         <!-- 状态栏：选中几个，右边是文件路径。 -->
         <Border DockPanel.Dock="Bottom" Style="{StaticResource CradleStatusBarStyle}">
             <DockPanel LastChildFill="False">
-                <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding SelectionCount, StringFormat='{}{0} selected'}"/>
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding SelectionCount, StringFormat='已选 {0} 个'}"/>
                 <TextBlock DockPanel.Dock="Right" Style="{StaticResource CradleStatusTextStyle}" Margin="0" Text="{Binding FilePath}"/>
             </DockPanel>
         </Border>
@@ -210,7 +210,7 @@
         <Border Grid.Column="0" Grid.RowSpan="3" BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}" BorderThickness="0,0,1,0">
             <DockPanel>
                 <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
-                    <TextBlock Text="Toolbox" Style="{StaticResource CradlePanelTitleStyle}"/>
+                    <TextBlock Text="工具箱" Style="{StaticResource CradlePanelTitleStyle}"/>
                 </Border>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <ItemsControl ItemsSource="{Binding ToolboxGroups}" Margin="4">
@@ -248,17 +248,17 @@
             <DockPanel>
                 <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
                     <DockPanel LastChildFill="False">
-                        <TextBlock DockPanel.Dock="Left" Text="Preview" Style="{StaticResource CradlePanelTitleStyle}"/>
+                        <TextBlock DockPanel.Dock="Left" Text="预览" Style="{StaticResource CradlePanelTitleStyle}"/>
                         <!-- 窗口的布局方式：流式（原版从左往右排）或按位置（整个窗口是一块画布）。切换时现有内容按看到的样子转换，可以撤销。 -->
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
-                                    ToolTip="Flow: elements line up left to right like the game's own windows.&#x0a;Position: the whole window is a canvas; drag elements anywhere (X, Y, anchor).&#x0a;Switching converts the current content so it keeps its look (Ctrl+Z undoes it).">
-                            <TextBlock Text="Layout" Style="{StaticResource FieldLabelInline}" Width="Auto" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <RadioButton GroupName="WindowLayout" Content="Flow" IsChecked="{Binding IsFlowLayout, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                            <RadioButton GroupName="WindowLayout" Content="Position" IsChecked="{Binding IsCanvasLayout, Mode=TwoWay}" VerticalAlignment="Center"/>
+                                    ToolTip="流式：元素从左到右排列，和游戏自己的窗口一样。&#x0a;定位：整个窗口是一块画布，元素可以拖到任意位置（X、Y、锚点）。&#x0a;切换时会转换现有内容，使它保持原来的样子（Ctrl+Z 可以撤消）。">
+                            <TextBlock Text="布局" Style="{StaticResource FieldLabelInline}" Width="Auto" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <RadioButton GroupName="WindowLayout" Content="流式" IsChecked="{Binding IsFlowLayout, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                            <RadioButton GroupName="WindowLayout" Content="定位" IsChecked="{Binding IsCanvasLayout, Mode=TwoWay}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <!-- 导航视图：画布里拖线连方向键导航（流式布局的导航是原版自动连的，不用编辑）。 -->
-                        <CheckBox DockPanel.Dock="Right" Content="Navigation" IsChecked="{Binding IsNavigationMode, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,18,0"
-                                  ToolTip="Show arrow-key navigation inside canvases instead of the layout: drag from a control's edge dot to another control to link them both ways."/>
+                        <CheckBox DockPanel.Dock="Right" Content="导航" IsChecked="{Binding IsNavigationMode, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,18,0"
+                                  ToolTip="在画布里用方向键导航，而不是按布局：从一个控件边缘的圆点拖到另一个控件，即可双向连接两者。"/>
                     </DockPanel>
                 </Border>
                 <Grid>
@@ -358,39 +358,39 @@
         <Border Grid.Column="4" Grid.RowSpan="3" BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}" BorderThickness="0,0,0,0">
             <DockPanel>
                 <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
-                    <TextBlock Text="Properties / Callbacks" Style="{StaticResource CradlePanelTitleStyle}"/>
+                    <TextBlock Text="属性 / 回调" Style="{StaticResource CradlePanelTitleStyle}"/>
                 </Border>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10,8,10,12">
                         <TextBlock Text="{Binding SelectionSummary}" Style="{StaticResource EmptyStateHint}" TextWrapping="Wrap" Margin="0,0,0,8"
                                    Visibility="{Binding HasMultipleSelection, Converter={StaticResource boolToVisConverter}}"/>
                         <StackPanel Visibility="{Binding SelectedLine, Converter={StaticResource typeColorConverter}, ConverterParameter=NotNullVisible}">
-                            <TextBlock Text="Row style" Style="{StaticResource SectionHeading}"/>
+                            <TextBlock Text="行样式" Style="{StaticResource SectionHeading}"/>
                             <DockPanel Margin="0,0,0,6">
-                                <TextBlock Text="Alignment" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                <TextBlock Text="对齐" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                 <ComboBox SelectedValue="{Binding SelectedLineAlign, UpdateSourceTrigger=PropertyChanged}"
-                                          SelectedValuePath="Content">
-                                    <ComboBoxItem Content="Left"/>
-                                    <ComboBoxItem Content="Center"/>
-                                    <ComboBoxItem Content="Right"/>
+                                          SelectedValuePath="Tag">
+                                    <ComboBoxItem Content="左" Tag="Left"/>
+                                    <ComboBoxItem Content="居中" Tag="Center"/>
+                                    <ComboBoxItem Content="右" Tag="Right"/>
                                 </ComboBox>
                             </DockPanel>
                         </StackPanel>
                         <StackPanel Visibility="{Binding SelectedLine, Converter={StaticResource typeColorConverter}, ConverterParameter=NullVisible}">
                         <StackPanel DataContext="{Binding SelectedElement}">
-                        <TextBlock Text="No element selected" Style="{StaticResource EmptyStateHint}" Visibility="{Binding Converter={StaticResource typeColorConverter}, ConverterParameter=NullVisible}"/>
+                        <TextBlock Text="没有选中元素" Style="{StaticResource EmptyStateHint}" Visibility="{Binding Converter={StaticResource typeColorConverter}, ConverterParameter=NullVisible}"/>
                         <TabControl Visibility="{Binding Converter={StaticResource typeColorConverter}, ConverterParameter=NotNullVisible}">
-                        <TabItem Header="Properties">
+                        <TabItem Header="属性">
                         <StackPanel Margin="0,10,0,0">
                             <DockPanel Margin="0,0,0,6">
-                                <TextBlock Text="Type" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                <TextBlock Text="类型" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                 <TextBlock Text="{Binding ElementType}" VerticalAlignment="Center"
                                            Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
                             </DockPanel>
 
                             <DockPanel Margin="0,0,0,6"
                                        Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowName}">
-                                <TextBlock Text="Name" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                <TextBlock Text="名字" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                 <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
                                          TextChanged="Property_Changed"
                                          GotFocus="NameTextBox_GotFocus"
@@ -399,18 +399,18 @@
 
                             <DockPanel Margin="0,0,0,6"
                                        Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowSize}">
-                                <TextBlock Text="Width" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                <TextBlock Text="宽度" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                 <controls:CuiNumberBox Value="{Binding Width, Mode=TwoWay}" Min="0" ValueChanged="Property_Changed"/>
                             </DockPanel>
                             <DockPanel Margin="0,0,0,6"
                                        Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowHeight}">
-                                <TextBlock Text="Height" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                <TextBlock Text="高度" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                 <controls:CuiNumberBox Value="{Binding Height, Mode=TwoWay}" Min="0" ValueChanged="Property_Changed"/>
                             </DockPanel>
 
                             <DockPanel Margin="0,0,0,6"
                                        Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowText}">
-                                <TextBlock Text="Text" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                <TextBlock Text="文字" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                 <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
                             </DockPanel>
 
@@ -419,7 +419,7 @@
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Data="{x:Static editors:CradleIcons.DragHandle}" Style="{StaticResource IconPathStyle}"/>
-                                        <TextBlock Text="Canvas position" Style="{StaticResource SectionChipText}"/>
+                                        <TextBlock Text="画布位置" Style="{StaticResource SectionChipText}"/>
                                     </StackPanel>
                                 </Border>
                                 <DockPanel Margin="0,0,0,6">
@@ -431,27 +431,27 @@
                                     <controls:CuiNumberBox Value="{Binding Y, Mode=TwoWay}" ValueChanged="Property_Changed"/>
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Anchor" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="锚点" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <!-- 选中项只跟着元素的锚点走（单向）；用户改了才由 Anchor_SelectionChanged 调 SetAnchor。 -->
                                     <ComboBox SelectedValue="{Binding Anchor, Mode=OneWay}" SelectedValuePath="Tag" SelectionChanged="Anchor_SelectionChanged">
-                                        <ComboBoxItem Content="TopLeft" Tag="{x:Static wire:CuiAnchor.TopLeft}"/>
-                                        <ComboBoxItem Content="Top" Tag="{x:Static wire:CuiAnchor.Top}"/>
-                                        <ComboBoxItem Content="TopRight" Tag="{x:Static wire:CuiAnchor.TopRight}"/>
-                                        <ComboBoxItem Content="Left" Tag="{x:Static wire:CuiAnchor.Left}"/>
-                                        <ComboBoxItem Content="Center" Tag="{x:Static wire:CuiAnchor.Center}"/>
-                                        <ComboBoxItem Content="Right" Tag="{x:Static wire:CuiAnchor.Right}"/>
-                                        <ComboBoxItem Content="BottomLeft" Tag="{x:Static wire:CuiAnchor.BottomLeft}"/>
-                                        <ComboBoxItem Content="Bottom" Tag="{x:Static wire:CuiAnchor.Bottom}"/>
-                                        <ComboBoxItem Content="BottomRight" Tag="{x:Static wire:CuiAnchor.BottomRight}"/>
+                                        <ComboBoxItem Content="左上" Tag="{x:Static wire:CuiAnchor.TopLeft}"/>
+                                        <ComboBoxItem Content="顶部" Tag="{x:Static wire:CuiAnchor.Top}"/>
+                                        <ComboBoxItem Content="右上" Tag="{x:Static wire:CuiAnchor.TopRight}"/>
+                                        <ComboBoxItem Content="左" Tag="{x:Static wire:CuiAnchor.Left}"/>
+                                        <ComboBoxItem Content="居中" Tag="{x:Static wire:CuiAnchor.Center}"/>
+                                        <ComboBoxItem Content="右" Tag="{x:Static wire:CuiAnchor.Right}"/>
+                                        <ComboBoxItem Content="左下" Tag="{x:Static wire:CuiAnchor.BottomLeft}"/>
+                                        <ComboBoxItem Content="底部" Tag="{x:Static wire:CuiAnchor.Bottom}"/>
+                                        <ComboBoxItem Content="右下" Tag="{x:Static wire:CuiAnchor.BottomRight}"/>
                                     </ComboBox>
                                 </DockPanel>
-                                <TextBlock Text="X and Y are distances from the anchor; changing the anchor keeps the element where it is." Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                <TextBlock Text="X 和 Y 是距锚点的距离；改变锚点时，元素的位置保持不变。" Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                    <Button Content="Bring to front" Style="{StaticResource PanelButton}" Click="BringToFront_Click" Margin="0,0,6,0"/>
-                                    <Button Content="Send to back" Style="{StaticResource PanelButton}" Click="SendToBack_Click"/>
+                                    <Button Content="置于最前" Style="{StaticResource PanelButton}" Click="BringToFront_Click" Margin="0,0,6,0"/>
+                                    <Button Content="置于最后" Style="{StaticResource PanelButton}" Click="SendToBack_Click"/>
                                 </StackPanel>
-                                <TextBlock Text="Drag to move, drag the handles to resize. Snaps to an 8 px grid and to other elements' edges; hold Alt to place freely. Arrow keys nudge by 1 px (Shift: 8 px)." Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
-                                <TextBlock Text="Tabs, check boxes and radio dots that touch in a row or column (gaps up to 20 px) move as one group, shown with a dashed box. Hold Ctrl while dragging or nudging to move just this one." Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                <TextBlock Text="拖动可以移动，拖动控制点可以调整大小。会吸附到 8 像素的网格和其他元素的边缘；按住 Alt 可以自由放置。方向键每次移动 1 像素（按住 Shift 为 8 像素）。" Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                <TextBlock Text="在同一行或同一列里相互贴近（间距不超过 20 像素）的标签页、勾选框和单选点会作为一组移动，并用虚线框显示。拖动或微调时按住 Ctrl，只移动这一个。" Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                             </StackPanel>
 
                             <!-- 画布里能导航的元素：四个方向按键以后去哪（导航视图里拖线改的也是这四项）。 -->
@@ -459,34 +459,34 @@
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Data="{x:Static controls:CuiIconCatalog.StateFlow}" Style="{StaticResource IconPathStyle}"/>
-                                        <TextBlock Text="Navigation" Style="{StaticResource SectionChipText}"/>
+                                        <TextBlock Text="导航" Style="{StaticResource SectionChipText}"/>
                                     </StackPanel>
                                 </Border>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Up" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="上" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <ComboBox Tag="Up" ItemsSource="{Binding DataContext.NavigationChoices, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                               DisplayMemberPath="Label" SelectedValuePath="Value"
                                               SelectedValue="{Binding NaviUp, Mode=OneWay}" SelectionChanged="Navigation_SelectionChanged"/>
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Down" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="下" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <ComboBox Tag="Down" ItemsSource="{Binding DataContext.NavigationChoices, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                               DisplayMemberPath="Label" SelectedValuePath="Value"
                                               SelectedValue="{Binding NaviDown, Mode=OneWay}" SelectionChanged="Navigation_SelectionChanged"/>
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Left" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="左" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <ComboBox Tag="Left" ItemsSource="{Binding DataContext.NavigationChoices, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                               DisplayMemberPath="Label" SelectedValuePath="Value"
                                               SelectedValue="{Binding NaviLeft, Mode=OneWay}" SelectionChanged="Navigation_SelectionChanged"/>
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Right" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="右" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <ComboBox Tag="Right" ItemsSource="{Binding DataContext.NavigationChoices, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                               DisplayMemberPath="Label" SelectedValuePath="Value"
                                               SelectedValue="{Binding NaviRight, Mode=OneWay}" SelectionChanged="Navigation_SelectionChanged"/>
                                 </DockPanel>
-                                <TextBlock Text="Where each arrow key goes. A link works both ways: Right to B also makes B's Left come back here. Automatic picks the nearest control that way. Turn on Navigation above the preview to see all links and drag new ones." Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                <TextBlock Text="每个方向键的去向。连线是双向的：A 的“右”连到 B，B 的“左”也会指回 A。“自动”会选这个方向上最近的控件。在预览上方打开“导航”可以看到所有连线，并拖出新的连线。" Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                             </StackPanel>
 
                             <!-- 画布、流式面板的开头：内容超出区域时是否滚动。 -->
@@ -494,10 +494,10 @@
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Data="{x:Static controls:CuiIconCatalog.ButtonMulti}" Style="{StaticResource IconPathStyle}"/>
-                                        <TextBlock Text="Canvas / Panel" Style="{StaticResource SectionChipText}"/>
+                                        <TextBlock Text="画布 / 面板" Style="{StaticResource SectionChipText}"/>
                                     </StackPanel>
                                 </Border>
-                                <CheckBox Content="Scroll when the content is taller than the area" IsChecked="{Binding Scroll}" Margin="0,0,0,6" Click="Property_Changed"/>
+                                <CheckBox Content="内容超出区域时滚动" IsChecked="{Binding Scroll}" Margin="0,0,0,6" Click="Property_Changed"/>
                             </StackPanel>
 
                             <!-- Window 扩展字段：视图模型（绑定的数据源）、滚动 -->
@@ -505,38 +505,38 @@
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Data="{x:Static editors:CradleIcons.Code}" Style="{StaticResource IconPathStyle}"/>
-                                        <TextBlock Text="Window" Style="{StaticResource SectionChipText}"/>
+                                        <TextBlock Text="窗口" Style="{StaticResource SectionChipText}"/>
                                     </StackPanel>
                                 </Border>
                                 <DockPanel Margin="0,0,0,2">
                                     <TextBlock Text="ViewModel" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <Button DockPanel.Dock="Right" Width="26" Margin="4,0,0,0" Padding="0" Style="{StaticResource CradleIconButtonStyle}" Click="OpenViewModel_Click"
-                                            ToolTip="Open the view model class (creates it next to the .cui when it doesn't exist yet)">
+                                            ToolTip="打开视图模型类（还不存在时，会在 .cui 旁边创建）">
                                         <Path Data="{x:Static editors:CradleIcons.Code}" Style="{StaticResource IconPathStyle}" Width="11" Height="11"/>
                                     </Button>
                                     <TextBox Text="{Binding ViewModel, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"
-                                             ToolTip="Full name of the view model class the Bindings tab refers to, e.g. MyMod.SettingsViewModel. It needs a public parameterless constructor."/>
+                                             ToolTip="“绑定”页引用的视图模型类的完整名字，例如 MyMod.SettingsViewModel。它需要一个公开的无参构造函数。"/>
                                 </DockPanel>
-                                <TextBlock Text="Bindings refer to this class; new .cui files get one automatically." Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
-                                <CheckBox Content="Scroll when the content is taller than the window" IsChecked="{Binding Scroll}" Margin="0,0,0,6" Click="Property_Changed"/>
+                                <TextBlock Text="“绑定”页引用的就是这个类；新建的 .cui 会自动生成一个。" Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                <CheckBox Content="内容超出窗口时滚动" IsChecked="{Binding Scroll}" Margin="0,0,0,6" Click="Property_Changed"/>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Frame" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="边框" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <!-- 选中项只跟着窗口走（单向）；用户改了才由 FrameType_SelectionChanged 写回，切换选中元素时不算修改。 -->
                                     <ComboBox SelectedValue="{Binding FrameType, Mode=OneWay}" SelectedValuePath="Tag" SelectionChanged="FrameType_SelectionChanged"
-                                              ToolTip="The window's frame style (the game's UiBox frame types).">
-                                        <ComboBoxItem Content="Main" Tag="{x:Static wire:CuiFrameType.Main}"/>
-                                        <ComboBoxItem Content="None" Tag="{x:Static wire:CuiFrameType.None}"/>
-                                        <ComboBoxItem Content="OneLine" Tag="{x:Static wire:CuiFrameType.OneLine}"/>
-                                        <ComboBoxItem Content="Dark" Tag="{x:Static wire:CuiFrameType.Dark}"/>
-                                        <ComboBoxItem Content="DarkSimple" Tag="{x:Static wire:CuiFrameType.DarkSimple}"/>
-                                        <ComboBoxItem Content="NoOverride" Tag="{x:Static wire:CuiFrameType.NoOverride}"/>
+                                              ToolTip="窗口的边框样式（游戏的 UiBox 边框类型）。">
+                                        <ComboBoxItem Content="主窗口" Tag="{x:Static wire:CuiFrameType.Main}"/>
+                                        <ComboBoxItem Content="无" Tag="{x:Static wire:CuiFrameType.None}"/>
+                                        <ComboBoxItem Content="单行" Tag="{x:Static wire:CuiFrameType.OneLine}"/>
+                                        <ComboBoxItem Content="深色" Tag="{x:Static wire:CuiFrameType.Dark}"/>
+                                        <ComboBoxItem Content="深色简约" Tag="{x:Static wire:CuiFrameType.DarkSimple}"/>
+                                        <ComboBoxItem Content="不覆盖" Tag="{x:Static wire:CuiFrameType.NoOverride}"/>
                                     </ComboBox>
                                 </DockPanel>
-                                <CheckBox Content="Take focus when clicked" IsChecked="{Binding Focusable}" Margin="0,0,0,6" Click="Property_Changed"
-                                          ToolTip="Clicking the window gives it keyboard focus; useful when it's shown next to other windows."/>
-                                <CheckBox Content="Internal class (needed when the view model is internal)" IsChecked="{Binding Internal}" Margin="0,0,0,6" Click="Property_Changed"/>
-                                <CheckBox Content="Register by name at startup" IsChecked="{Binding AutoRegister}" Margin="0,0,0,6" Click="Property_Changed"
-                                          ToolTip="Off when your own code creates the CUIRuntime for this window"/>
+                                <CheckBox Content="点击时获得焦点" IsChecked="{Binding Focusable}" Margin="0,0,0,6" Click="Property_Changed"
+                                          ToolTip="点击窗口会让它获得键盘焦点，窗口与其他窗口并排显示时很有用。"/>
+                                <CheckBox Content="内部类（视图模型是内部类时需要）" IsChecked="{Binding Internal}" Margin="0,0,0,6" Click="Property_Changed"/>
+                                <CheckBox Content="启动时按名字注册" IsChecked="{Binding AutoRegister}" Margin="0,0,0,6" Click="Property_Changed"
+                                          ToolTip="如果你自己的代码为这个窗口创建 CUIRuntime，就关掉"/>
                             </StackPanel>
 
                             <!-- Text 扩展字段：对应 DsnDataP -->
@@ -544,21 +544,21 @@
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Data="{x:Static controls:CuiIconCatalog.Text}" Style="{StaticResource IconPathStyle}"/>
-                                        <TextBlock Text="Text" Style="{StaticResource SectionChipText}"/>
+                                        <TextBlock Text="文字" Style="{StaticResource SectionChipText}"/>
                                     </StackPanel>
                                 </Border>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Align" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
-                                    <ComboBox SelectedValue="{Binding Align, UpdateSourceTrigger=PropertyChanged}" SelectedValuePath="Content" SelectionChanged="Combo_Changed">
-                                        <ComboBoxItem Content="Left"/>
-                                        <ComboBoxItem Content="Center"/>
-                                        <ComboBoxItem Content="Right"/>
-                                        <ComboBoxItem Content="Auto"/>
+                                    <TextBlock Text="对齐" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <ComboBox SelectedValue="{Binding Align, UpdateSourceTrigger=PropertyChanged}" SelectedValuePath="Tag" SelectionChanged="Combo_Changed">
+                                        <ComboBoxItem Content="左" Tag="Left"/>
+                                        <ComboBoxItem Content="居中" Tag="Center"/>
+                                        <ComboBoxItem Content="右" Tag="Right"/>
+                                        <ComboBoxItem Content="自动" Tag="Auto"/>
                                     </ComboBox>
                                 </DockPanel>
-                                <CheckBox Content="Html" IsChecked="{Binding Html}" Margin="0,0,0,6" Click="Property_Changed"/>
+                                <CheckBox Content="富文本（Html）" IsChecked="{Binding Html}" Margin="0,0,0,6" Click="Property_Changed"/>
                                 <DockPanel Margin="0,0,0,4">
-                                    <TextBlock Text="Color" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="颜色" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <controls:CuiColorPicker HexRgba="{Binding Color, Mode=TwoWay}" HexRgbaChanged="Property_Changed"/>
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,4">
@@ -571,7 +571,7 @@
                                 </DockPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                     <StackPanel Margin="0,0,10,0">
-                                        <TextBlock Text="Size" Style="{StaticResource SubFieldCaption}"/>
+                                        <TextBlock Text="大小" Style="{StaticResource SubFieldCaption}"/>
                                         <controls:CuiNumberBox Value="{Binding Size, Mode=TwoWay}" Min="0" ValueChanged="Property_Changed"/>
                                     </StackPanel>
                                     <StackPanel Margin="0,0,10,0">
@@ -585,7 +585,7 @@
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                     <StackPanel Margin="0,0,10,0">
-                                        <TextBlock Text="Radius" Style="{StaticResource SubFieldCaption}"/>
+                                        <TextBlock Text="圆角" Style="{StaticResource SubFieldCaption}"/>
                                         <controls:CuiNumberBox Value="{Binding Radius, Mode=TwoWay}" Min="0" ValueChanged="Property_Changed"/>
                                     </StackPanel>
                                     <StackPanel>
@@ -593,7 +593,7 @@
                                         <controls:CuiNumberBox Value="{Binding MarginX, Mode=TwoWay}" Min="0" ValueChanged="Property_Changed"/>
                                     </StackPanel>
                                 </StackPanel>
-                                <CheckBox Content="Fill the rest of the row (Width ignored)" IsChecked="{Binding FullWidth}" Margin="0,0,0,6" Click="Property_Changed"/>
+                                <CheckBox Content="占满本行剩余宽度（忽略宽度）" IsChecked="{Binding FullWidth}" Margin="0,0,0,6" Click="Property_Changed"/>
                             </StackPanel>
 
                             <!-- Separator 扩展字段：对应 DsnDataHr -->
@@ -601,13 +601,13 @@
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Data="{x:Static controls:CuiIconCatalog.Separator}" Style="{StaticResource IconPathStyle}"/>
-                                        <TextBlock Text="Separator" Style="{StaticResource SectionChipText}"/>
+                                        <TextBlock Text="分隔线" Style="{StaticResource SectionChipText}"/>
                                     </StackPanel>
                                 </Border>
-                                <CheckBox Content="Vertical" IsChecked="{Binding Vertical}" Margin="0,0,0,6" Click="Property_Changed"/>
+                                <CheckBox Content="竖向" IsChecked="{Binding Vertical}" Margin="0,0,0,6" Click="Property_Changed"/>
                                 <!-- 竖线的长度存在 Height 里（横线占满一行，不用宽高）。 -->
                                 <DockPanel Margin="0,0,0,6" Visibility="{Binding Vertical, Converter={StaticResource boolToVisConverter}}">
-                                    <TextBlock Text="Length" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="长度" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <controls:CuiNumberBox Value="{Binding Height, Mode=TwoWay}" Min="0" ValueChanged="Property_Changed"/>
                                 </DockPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
@@ -625,7 +625,7 @@
                                     </StackPanel>
                                 </StackPanel>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Color" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="颜色" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <controls:CuiColorPicker HexRgba="{Binding Color, Mode=TwoWay}" HexRgbaChanged="Property_Changed"/>
                                 </DockPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
@@ -645,18 +645,18 @@
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Data="{x:Static controls:CuiIconCatalog.Button}" Style="{StaticResource IconPathStyle}"/>
-                                        <TextBlock Text="Button" Style="{StaticResource SectionChipText}"/>
+                                        <TextBlock Text="按钮" Style="{StaticResource SectionChipText}"/>
                                     </StackPanel>
                                 </Border>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Skin" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="皮肤" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <Button DockPanel.Dock="Right" Width="26" Margin="4,0,0,0" Padding="0" Style="{StaticResource CradleIconButtonStyle}" Click="PickSkin_Click"
-                                            ToolTip="Pick one of the game's button skins (rows, tabs, check boxes, mini buttons, links...)">
+                                            ToolTip="从游戏的按钮皮肤里选一个（行、标签页、勾选框、小按钮、链接……）">
                                         <Path Data="{x:Static editors:CradleIcons.Search}" Style="{StaticResource IconPathStyle}" Width="11" Height="11"/>
                                     </Button>
                                     <TextBox Text="{Binding Skin, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
                                 </DockPanel>
-                                <CheckBox Content="Fill the rest of the row (Width ignored)" IsChecked="{Binding FullWidth}" Margin="0,0,0,6" Click="Property_Changed"/>
+                                <CheckBox Content="占满本行剩余宽度（忽略宽度）" IsChecked="{Binding FullWidth}" Margin="0,0,0,6" Click="Property_Changed"/>
                             </StackPanel>
 
                             <!-- SearchBar：运行时 CuiSearchBar -->
@@ -664,14 +664,14 @@
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Data="{x:Static editors:CradleIcons.Search}" Style="{StaticResource IconPathStyle}"/>
-                                        <TextBlock Text="Search bar" Style="{StaticResource SectionChipText}"/>
+                                        <TextBlock Text="搜索栏" Style="{StaticResource SectionChipText}"/>
                                     </StackPanel>
                                 </Border>
                                 <DockPanel Margin="0,0,0,2">
-                                    <TextBlock Text="Hint" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="提示" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <TextBox Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
                                 </DockPanel>
-                                <TextBlock Text="Shown on the right until a Status binding replaces it. Width is the input box width (0 fills the row). Bind the query in the Bindings tab." Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                <TextBlock Text="在右侧显示，直到被“状态”绑定替换。宽度是输入框的宽度（0 表示占满一行）。查询内容请在“绑定”页里绑定。" Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                             </StackPanel>
 
                             <!-- ButtonMulti：对应 DsnDataButtonMulti -->
@@ -682,16 +682,16 @@
                                         <TextBlock Text="ButtonMulti" Style="{StaticResource SectionChipText}"/>
                                     </StackPanel>
                                 </Border>
-                                <TextBlock Text="Titles" Style="{StaticResource FieldLabel}" Margin="0,0,0,2"/>
+                                <TextBlock Text="标题" Style="{StaticResource FieldLabel}" Margin="0,0,0,2"/>
                                 <controls:CuiStringListEditor ItemsText="{Binding Titles, Mode=TwoWay}" PrimaryCaption="Option"
                                                                ListChanged="Property_Changed" Margin="0,0,0,6"/>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Skin" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="皮肤" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <TextBox Text="{Binding Skin, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
                                 </DockPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                     <StackPanel Margin="0,0,10,0">
-                                        <TextBlock Text="Columns" Style="{StaticResource SubFieldCaption}"/>
+                                        <TextBlock Text="列数" Style="{StaticResource SubFieldCaption}"/>
                                         <controls:CuiNumberBox Value="{Binding Columns, Mode=TwoWay}" IsInteger="True" Min="0" ValueChanged="Property_Changed"/>
                                     </StackPanel>
                                     <StackPanel>
@@ -726,23 +726,23 @@
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Data="{x:Static controls:CuiIconCatalog.Checks}" Style="{StaticResource IconPathStyle}"/>
-                                        <TextBlock Text="Checks" Style="{StaticResource SectionChipText}"/>
+                                        <TextBlock Text="勾选框" Style="{StaticResource SectionChipText}"/>
                                     </StackPanel>
                                 </Border>
                                 <controls:CuiStringListEditor ItemsText="{Binding Keys, Mode=TwoWay}" SecondaryItemsText="{Binding Descs, Mode=TwoWay}"
                                                                IsPaired="True" PrimaryCaption="Key" SecondaryCaption="Desc"
                                                                ListChanged="Property_Changed" Margin="0,0,0,6"/>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Skin" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="皮肤" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <TextBox Text="{Binding Skin, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
                                 </DockPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                     <StackPanel Margin="0,0,10,0">
-                                        <TextBlock Text="Scale" Style="{StaticResource SubFieldCaption}"/>
+                                        <TextBlock Text="缩放" Style="{StaticResource SubFieldCaption}"/>
                                         <controls:CuiNumberBox Value="{Binding Scale, Mode=TwoWay}" Min="0" ValueChanged="Property_Changed"/>
                                     </StackPanel>
                                     <StackPanel Margin="0,0,10,0">
-                                        <TextBlock Text="Columns" Style="{StaticResource SubFieldCaption}"/>
+                                        <TextBlock Text="列数" Style="{StaticResource SubFieldCaption}"/>
                                         <controls:CuiNumberBox Value="{Binding Columns, Mode=TwoWay}" IsInteger="True" Min="0" ValueChanged="Property_Changed"/>
                                     </StackPanel>
                                     <StackPanel>
@@ -761,7 +761,7 @@
                                     </StackPanel>
                                 </StackPanel>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="DefMask (bit mask)" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="DefMask（位掩码）" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <controls:CuiNumberBox Value="{Binding DefMask, Mode=TwoWay}" IsInteger="True" ValueChanged="Property_Changed"/>
                                 </DockPanel>
                             </StackPanel>
@@ -771,23 +771,23 @@
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Data="{x:Static controls:CuiIconCatalog.Radio}" Style="{StaticResource IconPathStyle}"/>
-                                        <TextBlock Text="Radio" Style="{StaticResource SectionChipText}"/>
+                                        <TextBlock Text="单选" Style="{StaticResource SectionChipText}"/>
                                     </StackPanel>
                                 </Border>
                                 <controls:CuiStringListEditor ItemsText="{Binding Keys, Mode=TwoWay}" SecondaryItemsText="{Binding Descs, Mode=TwoWay}"
                                                                IsPaired="True" PrimaryCaption="Key" SecondaryCaption="Desc"
                                                                ListChanged="Property_Changed" Margin="0,0,0,6"/>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Skin" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="皮肤" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <TextBox Text="{Binding Skin, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
                                 </DockPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                     <StackPanel Margin="0,0,10,0">
-                                        <TextBlock Text="Columns" Style="{StaticResource SubFieldCaption}"/>
+                                        <TextBlock Text="列数" Style="{StaticResource SubFieldCaption}"/>
                                         <controls:CuiNumberBox Value="{Binding Columns, Mode=TwoWay}" IsInteger="True" Min="0" ValueChanged="Property_Changed"/>
                                     </StackPanel>
                                     <StackPanel>
-                                        <TextBlock Text="Scale" Style="{StaticResource SubFieldCaption}"/>
+                                        <TextBlock Text="缩放" Style="{StaticResource SubFieldCaption}"/>
                                         <controls:CuiNumberBox Value="{Binding Scale, Mode=TwoWay}" Min="0" ValueChanged="Property_Changed"/>
                                     </StackPanel>
                                 </StackPanel>
@@ -803,7 +803,7 @@
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                     <StackPanel Margin="0,0,10,0">
-                                        <TextBlock Text="Def (default index)" Style="{StaticResource SubFieldCaption}"/>
+                                        <TextBlock Text="默认项（索引）" Style="{StaticResource SubFieldCaption}"/>
                                         <controls:CuiNumberBox Value="{Binding Def, Mode=TwoWay}" IsInteger="True" Min="0" ValueChanged="Property_Changed"/>
                                     </StackPanel>
                                     <StackPanel>
@@ -813,7 +813,7 @@
                                 </StackPanel>
                                 <CheckBox Content="ValueReturnName" IsChecked="{Binding ValueReturnName}" Margin="0,4,0,0" Click="Property_Changed"/>
                                 <CheckBox Content="AllFunctionSame" IsChecked="{Binding AllFunctionSame}" Margin="0,4,0,0" Click="Property_Changed"/>
-                                <CheckBox Content="RowMode (single-column scrolling row)" IsChecked="{Binding RowMode}" Margin="0,4,0,0" Click="Property_Changed"/>
+                                <CheckBox Content="RowMode（单列滚动行）" IsChecked="{Binding RowMode}" Margin="0,4,0,0" Click="Property_Changed"/>
                             </StackPanel>
 
                             <!-- Slider：对应 DsnDataSlider -->
@@ -821,11 +821,11 @@
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Data="{x:Static controls:CuiIconCatalog.Slider}" Style="{StaticResource IconPathStyle}"/>
-                                        <TextBlock Text="Slider" Style="{StaticResource SectionChipText}"/>
+                                        <TextBlock Text="滑条" Style="{StaticResource SectionChipText}"/>
                                     </StackPanel>
                                 </Border>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Skin" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="皮肤" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <TextBox Text="{Binding Skin, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,6">
@@ -834,21 +834,21 @@
                                 </DockPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                     <StackPanel Margin="0,0,10,0">
-                                        <TextBlock Text="Min" Style="{StaticResource SubFieldCaption}"/>
+                                        <TextBlock Text="最小值" Style="{StaticResource SubFieldCaption}"/>
                                         <controls:CuiNumberBox Value="{Binding Min, Mode=TwoWay}" ValueChanged="Property_Changed"/>
                                     </StackPanel>
                                     <StackPanel>
-                                        <TextBlock Text="Max" Style="{StaticResource SubFieldCaption}"/>
+                                        <TextBlock Text="最大值" Style="{StaticResource SubFieldCaption}"/>
                                         <controls:CuiNumberBox Value="{Binding Max, Mode=TwoWay}" ValueChanged="Property_Changed"/>
                                     </StackPanel>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                     <StackPanel Margin="0,0,10,0">
-                                        <TextBlock Text="Step" Style="{StaticResource SubFieldCaption}"/>
+                                        <TextBlock Text="步长" Style="{StaticResource SubFieldCaption}"/>
                                         <controls:CuiNumberBox Value="{Binding Step, Mode=TwoWay}" Min="0" ValueChanged="Property_Changed"/>
                                     </StackPanel>
                                     <StackPanel>
-                                        <TextBlock Text="Def" Style="{StaticResource SubFieldCaption}"/>
+                                        <TextBlock Text="默认值" Style="{StaticResource SubFieldCaption}"/>
                                         <controls:CuiNumberBox Value="{Binding Def, Mode=TwoWay}" ValueChanged="Property_Changed"/>
                                     </StackPanel>
                                 </StackPanel>
@@ -871,19 +871,19 @@
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Data="{x:Static controls:CuiIconCatalog.Input}" Style="{StaticResource IconPathStyle}"/>
-                                        <TextBlock Text="Input" Style="{StaticResource SectionChipText}"/>
+                                        <TextBlock Text="输入框" Style="{StaticResource SectionChipText}"/>
                                     </StackPanel>
                                 </Border>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Label" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="标签" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <TextBox Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Initial value (Text)" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="初始值（Text）" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Skin" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="皮肤" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <TextBox Text="{Binding Skin, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
                                 </DockPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
@@ -902,20 +902,20 @@
                                         <controls:CuiNumberBox Value="{Binding MaxLen, Mode=TwoWay}" IsInteger="True" ValueChanged="Property_Changed"/>
                                     </StackPanel>
                                     <StackPanel Margin="0,0,10,0">
-                                        <TextBlock Text="Min" Style="{StaticResource SubFieldCaption}"/>
+                                        <TextBlock Text="最小值" Style="{StaticResource SubFieldCaption}"/>
                                         <controls:CuiNumberBox Value="{Binding Min, Mode=TwoWay}" ValueChanged="Property_Changed"/>
                                     </StackPanel>
                                     <StackPanel>
-                                        <TextBlock Text="Max" Style="{StaticResource SubFieldCaption}"/>
+                                        <TextBlock Text="最大值" Style="{StaticResource SubFieldCaption}"/>
                                         <controls:CuiNumberBox Value="{Binding Max, Mode=TwoWay}" ValueChanged="Property_Changed"/>
                                     </StackPanel>
                                 </StackPanel>
-                                <CheckBox Content="Integer" IsChecked="{Binding Integer}" Margin="0,4,0,0" Click="Property_Changed"/>
-                                <CheckBox Content="HexInteger" IsChecked="{Binding HexInteger}" Margin="0,4,0,0" Click="Property_Changed"/>
-                                <CheckBox Content="Number" IsChecked="{Binding Number}" Margin="0,4,0,0" Click="Property_Changed"/>
-                                <CheckBox Content="LabelTop" IsChecked="{Binding LabelTop}" Margin="0,4,0,0" Click="Property_Changed"/>
+                                <CheckBox Content="整数" IsChecked="{Binding Integer}" Margin="0,4,0,0" Click="Property_Changed"/>
+                                <CheckBox Content="十六进制整数" IsChecked="{Binding HexInteger}" Margin="0,4,0,0" Click="Property_Changed"/>
+                                <CheckBox Content="数字" IsChecked="{Binding Number}" Margin="0,4,0,0" Click="Property_Changed"/>
+                                <CheckBox Content="标签在上" IsChecked="{Binding LabelTop}" Margin="0,4,0,0" Click="Property_Changed"/>
                                 <CheckBox Content="ReturnBlur" IsChecked="{Binding ReturnBlur}" Margin="0,4,0,0" Click="Property_Changed"/>
-                                <CheckBox Content="Editable" IsChecked="{Binding Editable}" Margin="0,4,0,0" Click="Property_Changed"/>
+                                <CheckBox Content="可编辑" IsChecked="{Binding Editable}" Margin="0,4,0,0" Click="Property_Changed"/>
                                 <CheckBox Content="AllocEmpty" IsChecked="{Binding AllocEmpty}" Margin="0,4,0,6" Click="Property_Changed"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                     <StackPanel Margin="0,0,10,0">
@@ -938,15 +938,15 @@
                                     </StackPanel>
                                 </Border>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Skin" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="皮肤" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <TextBox Text="{Binding Skin, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Def" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="默认值" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <controls:CuiNumberBox Value="{Binding Def, Mode=TwoWay}" IsInteger="True" ValueChanged="Property_Changed"/>
                                 </DockPanel>
-                                <CheckBox Content="Locked" IsChecked="{Binding Locked}" Margin="0,4,0,0" Click="Property_Changed"/>
-                                <CheckBox Content="SlideCurDigitOnly" IsChecked="{Binding SlideCurDigitOnly}" Margin="0,4,0,6" Click="Property_Changed"/>
+                                <CheckBox Content="锁定" IsChecked="{Binding Locked}" Margin="0,4,0,0" Click="Property_Changed"/>
+                                <CheckBox Content="只滑动当前位" IsChecked="{Binding SlideCurDigitOnly}" Margin="0,4,0,6" Click="Property_Changed"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                     <StackPanel Margin="0,0,10,0">
                                         <TextBlock Text="MinVal" Style="{StaticResource SubFieldCaption}"/>
@@ -959,7 +959,7 @@
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                     <StackPanel Margin="0,0,10,0">
-                                        <TextBlock Text="Digit" Style="{StaticResource SubFieldCaption}"/>
+                                        <TextBlock Text="位数" Style="{StaticResource SubFieldCaption}"/>
                                         <controls:CuiNumberBox Value="{Binding Digit, Mode=TwoWay}" IsInteger="True" Min="0" ValueChanged="Property_Changed"/>
                                     </StackPanel>
                                     <StackPanel>
@@ -982,7 +982,7 @@
                                     <controls:CuiColorPicker HexRgba="{Binding DefColor, Mode=TwoWay}" HexRgbaChanged="Property_Changed"/>
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Skin" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="皮肤" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <TextBox Text="{Binding Skin, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,6">
@@ -990,11 +990,11 @@
                                     <TextBox Text="{Binding SkinTitle, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Title (Text)" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="标题（Text）" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
                                 </DockPanel>
-                                <CheckBox Content="OpenPrompt" IsChecked="{Binding OpenPrompt}" Margin="0,4,0,0" Click="Property_Changed"/>
-                                <CheckBox Content="UseText" IsChecked="{Binding UseText}" Margin="0,4,0,0" Click="Property_Changed"/>
+                                <CheckBox Content="打开输入框" IsChecked="{Binding OpenPrompt}" Margin="0,4,0,0" Click="Property_Changed"/>
+                                <CheckBox Content="使用文字" IsChecked="{Binding UseText}" Margin="0,4,0,0" Click="Property_Changed"/>
                                 <CheckBox Content="UseAlpha" IsChecked="{Binding UseAlpha}" Margin="0,4,0,0" Click="Property_Changed"/>
                             </StackPanel>
 
@@ -1005,11 +1005,11 @@
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Data="{x:Static editors:CradleIcons.Image}" Style="{StaticResource IconPathStyle}"/>
-                                        <TextBlock Text="Image" Style="{StaticResource SectionChipText}"/>
+                                        <TextBlock Text="图片" Style="{StaticResource SectionChipText}"/>
                                     </StackPanel>
                                 </Border>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Resource" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="资源" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <!-- SourceFilePath 绑的是 ViewModel.FilePath（这一段的 DataContext 是
                                          SelectedElement，所以要顺着 UserControl 往上取）：选择器靠它定位
                                          .cui 所属项目，才知道该扫哪个项目的资源字段。 -->
@@ -1018,7 +1018,7 @@
                                                                 SelectedReferenceChanged="Property_Changed"/>
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Scale" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="缩放" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <controls:CuiNumberBox Value="{Binding Scale, Mode=TwoWay}" Min="0" ValueChanged="Property_Changed"/>
                                 </DockPanel>
                                 <CheckBox Content="StencilLessEqual" IsChecked="{Binding StencilLessEqual}" Margin="0,4,0,6" Click="Property_Changed"/>
@@ -1042,7 +1042,7 @@
                                         <controls:CuiNumberBox Value="{Binding UvH, Mode=TwoWay}" ValueChanged="Property_Changed"/>
                                     </StackPanel>
                                 </StackPanel>
-                                <TextBlock Text="The image is scaled uniformly to fit Width x Height (Scale is a multiplier on top of that, and above 1 it overflows). Uv is normalized 0-1 with its origin at the bottom left. Only CradleLoader.Res images (MImage) can be set here; PixelLiner character frames (PF) are not supported."
+                                <TextBlock Text="图片会等比例拉伸到 Width x Height 区域里（Scale 在此基础上再乘以倍数，大于 1 会溢出）。Uv 归一化到 0–1，原点在左下角。这里只能设置 CradleLoader.Res 的图片（MImage）；PixelLiner 角色帧（PF）不支持。"
                                            Style="{StaticResource EmptyStateHint}" FontSize="10" Margin="0,8,0,0"/>
                             </StackPanel>
 
@@ -1053,35 +1053,35 @@
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Data="{x:Static controls:CuiIconCatalog.Custom}" Style="{StaticResource IconPathStyle}"/>
-                                        <TextBlock Text="Custom control" Style="{StaticResource SectionChipText}"/>
+                                        <TextBlock Text="自定义控件" Style="{StaticResource SectionChipText}"/>
                                     </StackPanel>
                                 </Border>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="Backend type" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
+                                    <TextBlock Text="后端类型" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <controls:CuiCustomControlPicker SelectedType="{Binding BackendType, Mode=TwoWay}"
                                                                       SourceFilePath="{Binding DataContext.FilePath, RelativeSource={RelativeSource AncestorType=local:CuiVisualEditorControl}}"
                                                                       SelectedTypeChanged="Property_Changed"/>
                                 </DockPanel>
-                                <TextBlock Text="Pick a class in this project implementing CradleLoader.UI.ICuiCustomControl (public, non-abstract, non-generic, with a public parameterless constructor). It draws into the Width x Height area with CradleLoader.Drawing; there is no XML-expressible content, so the canvas above only shows a placeholder."
+                                <TextBlock Text="选择本项目里实现了 CradleLoader.UI.ICuiCustomControl 的类（公开、非抽象、非泛型，并有公开的无参构造函数）。它用 CradleLoader.Drawing 画在 Width x Height 区域里；它没有可以用 XML 表达的内容，所以上面的画布只显示占位符。"
                                            Style="{StaticResource EmptyStateHint}" FontSize="10" Margin="0,8,0,0"/>
                             </StackPanel>
 
-                            <Button HorizontalAlignment="Left" Margin="0,18,0,0" Click="Delete_Click" ToolTip="Delete the selected elements (Del, with the preview focused)"
+                            <Button HorizontalAlignment="Left" Margin="0,18,0,0" Click="Delete_Click" ToolTip="删除选中的元素（Del，预览获得焦点时）"
                                     Style="{StaticResource DestructiveButton}"
                                     Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=CanDelete}">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="{x:Static editors:CradleIcons.Trash}" Style="{StaticResource IconPathStyle}" Stroke="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}" Width="12" Height="12" Margin="0,0,5,0"/>
-                                    <TextBlock Text="Delete"/>
+                                    <TextBlock Text="删除"/>
                                 </StackPanel>
                             </Button>
                         </StackPanel>
                         </TabItem>
-                        <TabItem Header="Bindings">
+                        <TabItem Header="绑定">
                         <StackPanel Margin="0,10,0,0">
-                            <TextBlock Text="This type has nothing to bind." Style="{StaticResource EmptyStateHint}"
+                            <TextBlock Text="这个类型没有可以绑定的内容。" Style="{StaticResource EmptyStateHint}"
                                        Visibility="{Binding BindingSlots, Converter={StaticResource typeColorConverter}, ConverterParameter=EmptyListVisible}"/>
                             <TextBlock Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,10"
-                                       Text="Property path on the window's ViewModel (inside a list: on the item). Options: Mode=OneWay, Source=ViewModel. Use . for the item itself."/>
+                                       Text="窗口的视图模型上的属性路径（列表里则指向每一项）。可选项：Mode=OneWay、Source=ViewModel。用 . 表示项本身。"/>
                             <ItemsControl ItemsSource="{Binding BindingSlots}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -1096,11 +1096,11 @@
                                                 <TextBox Grid.Column="0" Text="{Binding Expression, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"
                                                          FontFamily="Consolas"/>
                                                 <Button Grid.Column="1" Width="26" Margin="4,0,0,0" Padding="0" Style="{StaticResource CradleIconButtonStyle}" Click="PickBindingProperty_Click"
-                                                        ToolTip="Pick a property of the view model">
+                                                        ToolTip="选择视图模型的一个属性">
                                                     <Path Data="{x:Static editors:CradleIcons.Search}" Style="{StaticResource IconPathStyle}" Width="11" Height="11"/>
                                                 </Button>
                                                 <Button Grid.Column="2" Width="26" Margin="4,0,0,0" Padding="0" Style="{StaticResource CradleIconButtonStyle}" Click="CreateBindingProperty_Click"
-                                                        ToolTip="Add a property for this binding to the view model and bind to it (binds to it if it already exists)">
+                                                        ToolTip="为这个绑定在视图模型里添加一个属性并绑定到它（已存在则直接绑定）">
                                                     <Path Data="{x:Static editors:CradleIcons.Plus}" Style="{StaticResource IconPathStyle}" Width="11" Height="11"/>
                                                 </Button>
                                             </Grid>
@@ -1110,9 +1110,9 @@
                             </ItemsControl>
                         </StackPanel>
                         </TabItem>
-                        <TabItem Header="Callbacks">
+                        <TabItem Header="回调">
                         <StackPanel Margin="0,10,0,0">
-                            <TextBlock Text="This type has no registrable callbacks." Style="{StaticResource EmptyStateHint}"
+                            <TextBlock Text="这个类型没有可以注册的回调。" Style="{StaticResource EmptyStateHint}"
                                        Visibility="{Binding CallbackHooks, Converter={StaticResource typeColorConverter}, ConverterParameter=EmptyListVisible}"/>
                             <ItemsControl ItemsSource="{Binding CallbackHooks}">
                                 <ItemsControl.ItemTemplate>
@@ -1127,13 +1127,13 @@
                                                 </Grid.ColumnDefinitions>
                                                 <TextBox Grid.Column="0" Text="{Binding MethodName, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
                                                 <Button Grid.Column="1" Width="26" Margin="4,0,0,0" Padding="0" Style="{StaticResource CradleIconButtonStyle}"
-                                                        ToolTip="Add a callback (when unbound, generates a method name and creates the code) / go to the existing callback method"
+                                                        ToolTip="添加回调（未绑定时会生成方法名并创建代码）/ 跳到已有的回调方法"
                                                         Click="CreateHandler_Click" Tag="{Binding HookKind}">
                                                     <Path Data="{x:Static editors:CradleIcons.Plus}" Style="{StaticResource IconPathStyle}" Width="11" Height="11"/>
                                                 </Button>
                                                 <Button Grid.Column="2" Width="26" Margin="4,0,0,0" Padding="0"
                                                         Style="{StaticResource CradleIconButtonStyle}"
-                                                        ToolTip="Unbind only: clears the binding here without deleting the method in the code-behind"
+                                                        ToolTip="只解除绑定：清除这里的绑定，不删除代码文件里的方法"
                                                         Click="Unbind_Click" Tag="{Binding HookKind}"
                                                         Visibility="{Binding IsBound, Converter={StaticResource boolToVisConverter}}">
                                                     <Path Data="{x:Static editors:CradleIcons.Unlink}" Style="{StaticResource IconPathStyle}" Stroke="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}" Width="11" Height="11"/>
@@ -1160,7 +1160,7 @@
         <Border Grid.Column="2" Grid.Row="2" BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}" BorderThickness="0,0,0,0">
             <DockPanel>
                 <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
-                    <TextBlock Text="Source" Style="{StaticResource CradlePanelTitleStyle}"/>
+                    <TextBlock Text="源代码" Style="{StaticResource CradlePanelTitleStyle}"/>
                 </Border>
                 <TextBox x:Name="SourceEditor"
                          Text="{Binding XmlSource, Mode=TwoWay}"

@@ -91,9 +91,9 @@ internal static class ModCommands
             {
                 VsShellUtilities.ShowMessageBox(package,
                     all.Count == 0
-                        ? "This solution has no CradleLoader mod project (a project with Main.cminfo in its root).\n\nCreate one with File > New > Project > CradleLoader Mod."
-                        : "This solution has several mod projects. Select one in Solution Explorer first.",
-                    settings ? "CradleLoader Mod Info" : "Export .cmod",
+                        ? "这个解决方案里没有 CradleLoader 模组项目（根目录有 Main.cminfo 的项目）。\n\n请用 文件 → 新建 → 项目 → CradleLoader 模组 新建一个。"
+                        : "这个解决方案里有好几个模组项目。请先在解决方案资源管理器里选一个。",
+                    settings ? "CradleLoader 模组信息" : "导出 .cmod",
                     OLEMSGICON.OLEMSGICON_INFO, OLEMSGBUTTON.OLEMSGBUTTON_OK, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
                 return;
             }

@@ -30,7 +30,7 @@ public sealed class CmapcEditorFactory : IVsEditorFactory
         pane.LoadFile(document);
         view = Marshal.GetIUnknownForObject(pane);
         docData = Marshal.GetIUnknownForObject(pane);
-        caption = " [CMap Connections]";
+        caption = " [CMap 连接图]";
         return VSConstants.S_OK;
     }
 

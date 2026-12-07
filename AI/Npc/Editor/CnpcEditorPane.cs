@@ -27,9 +27,9 @@ public sealed class CnpcEditorPane : CradleDocumentPane
 
     protected override string EditorFactoryGuid => CnpcEditorFactory.GuidString;
 
-    protected override string EditorName => "NPC Editor";
+    protected override string EditorName => "NPC 编辑器";
 
-    protected override string FormatList => "CradleLoader NPC Definition (*.cnpc)\n*.cnpc\n";
+    protected override string FormatList => "CradleLoader NPC 定义 (*.cnpc)\n*.cnpc\n";
 
     protected override bool IsDocumentDirty => control.ViewModel.IsDirty;
 
@@ -72,11 +72,11 @@ public sealed class CnpcEditorPane : CradleDocumentPane
     {
         if (control.ViewModel.IsReadOnly)
         {
-            return $"{Path.GetFileName(FilePath)} couldn't be read ({control.ViewModel.StatusMessage}), so it isn't saved over.";
+            return $"{Path.GetFileName(FilePath)} 无法读取（{control.ViewModel.StatusMessage}），因此不会保存覆盖它。";
         }
 
         return control.ViewModel.SaveProblem.Length > 0
-            ? $"{Path.GetFileName(FilePath)} isn't saved. {control.ViewModel.SaveProblem}"
+            ? $"{Path.GetFileName(FilePath)} 没有保存。 {control.ViewModel.SaveProblem}"
             : null;
     }
 }

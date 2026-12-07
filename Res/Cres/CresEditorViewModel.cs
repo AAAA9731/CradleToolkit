@@ -23,7 +23,7 @@ public sealed class CresKindOption
 
     public CresKind Kind { get; }
 
-    public string Label => Kind == CresKind.Pxls ? "PXLS" : Kind.ToString();
+    public string Label => CresKinds.Label(Kind);
 
     public string TypeLabel => CresKinds.TypeLabel(Kind);
 
@@ -205,7 +205,7 @@ public sealed class CresRowViewModel : ObservableObject
         catch
         {
             Thumbnail = null;
-            Info = "Can't read this image · " + size;
+            Info = "无法读取这张图片 · " + size;
         }
     }
 
@@ -300,16 +300,16 @@ public sealed class CresEditorViewModel : ObservableObject
     public bool HasUnlisted => unlisted.Count > 0 && CanAdd;
 
     public string UnlistedText => unlisted.Count == 1
-        ? $"{unlisted[0]} is in this folder but not in the list."
-        : $"{unlisted.Count} files in this folder aren't in the list: {string.Join(", ", unlisted.Take(4))}{(unlisted.Count > 4 ? ", …" : "")}";
+        ? $"{unlisted[0]} 在这个文件夹里，但不在列表中。"
+        : $"这个文件夹里有 {unlisted.Count} 个文件不在列表中：{string.Join("、", unlisted.Take(4))}{(unlisted.Count > 4 ? "等" : "")}";
 
     public string Summary
     {
         get
         {
-            string text = Rows.Count == 1 ? "1 resource" : Rows.Count + " resources";
-            if (errorCount > 0) text += errorCount == 1 ? " · 1 error" : $" · {errorCount} errors";
-            if (warningCount > 0) text += warningCount == 1 ? " · 1 missing file" : $" · {warningCount} missing files";
+            string text = Rows.Count + " 个资源";
+            if (errorCount > 0) text += $" · {errorCount} 个错误";
+            if (warningCount > 0) text += warningCount == 1 ? " · 1 个文件缺失" : $" · {warningCount} 个文件缺失";
             return text;
         }
     }
@@ -455,7 +455,7 @@ public sealed class CresEditorViewModel : ObservableObject
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
                 {
-                    failure = $"Couldn't copy {fileName}: {ex.Message}";
+                    failure = $"复制 {fileName} 失败：{ex.Message}";
                     continue;
                 }
 
@@ -472,7 +472,7 @@ public sealed class CresEditorViewModel : ObservableObject
         }
         else if (skipped > 0)
         {
-            StatusMessage += skipped == 1 ? " (1 item skipped: folders and code files can't be added)" : $" ({skipped} items skipped: folders and code files can't be added)";
+            StatusMessage += skipped == 1 ? "（跳过了 1 项：不能添加文件夹和代码文件）" : $"（跳过了 {skipped} 项：不能添加文件夹和代码文件）";
         }
 
         return result;
@@ -517,8 +517,8 @@ public sealed class CresEditorViewModel : ObservableObject
         Revalidate();
         OnCollectionShapeChanged();
         StatusMessage = rows.Count == 1
-            ? $"Removed {rows.First().Name} from the list. The file is still in the folder."
-            : $"Removed {rows.Count} entries from the list. The files are still in the folder.";
+            ? $"已从列表移除 {rows.First().Name}。文件仍在文件夹里。"
+            : $"已从列表移除 {rows.Count} 项。文件仍在文件夹里。";
     }
 
     /// <summary>文件夹里的文件变了之后：重读缩略图、找不到的文件、没列进来的文件。</summary>
@@ -609,9 +609,9 @@ public sealed class CresEditorViewModel : ObservableObject
         OnCollectionShapeChanged();
         StatusMessage = added switch
         {
-            0 => "Nothing new to add.",
-            1 => "Added 1 file.",
-            _ => $"Added {added} files.",
+            0 => "没有可以添加的新文件。",
+            1 => "已添加 1 个文件。",
+            _ => $"已添加 {added} 个文件。",
         };
     }
 

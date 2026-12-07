@@ -22,11 +22,11 @@ CradleToolkit 是 **CradleLoader** 的配套开发工具：一个 Visual Studio 
 
 ### 做一个模组
 
-1. **新建项目**：文件 → 新建 → 项目 → **CradleLoader Mod**。生成 `Main.cminfo`（模组清单）、入口类 `ModEntry`（继承 `CLMod`）、`Res\`（素材）和 `CradleMod.targets`（引用游戏、打包、部署的构建规则）。
-2. **模组信息（Main.cminfo）**：项目根目录唯一的 `Main.cminfo`，双击打开编辑页（新项目还不知道游戏装在哪时会自动打开；也可以右键项目 → **CradleLoader Mod Info (Main.cminfo)**）。上半部分是清单：Id、版本、名字、作者、链接、游戏版本、简介、依赖，存进 `Main.cminfo`（打包时写成包里的 `About\About.xml`）；下半部分是本机设置（只对这台电脑有效）：游戏目录（含 `AliceInCradle.exe` 的那一层，游戏里要先装好 CradleLoader）和"编译后把 `.cmod` 复制到游戏的 `Mods\`"，存进 `<项目>.csproj.user`。选过的游戏目录会记成本机默认，以后新建的项目直接能编译。
+1. **新建项目**：文件 → 新建 → 项目 → **CradleLoader 模组**。生成 `Main.cminfo`（模组清单）、入口类 `ModEntry`（继承 `CLMod`）、`Res\`（素材）和 `CradleMod.targets`（引用游戏、打包、部署的构建规则）。
+2. **模组信息（Main.cminfo）**：项目根目录唯一的 `Main.cminfo`，双击打开编辑页（新项目还不知道游戏装在哪时会自动打开；也可以右键项目 → **CradleLoader 模组信息（Main.cminfo）**）。上半部分是清单：Id、版本、名字、作者、链接、游戏版本、简介、依赖，存进 `Main.cminfo`（打包时写成包里的 `About\About.xml`）；下半部分是本机设置（只对这台电脑有效）：游戏目录（含 `AliceInCradle.exe` 的那一层，游戏里要先装好 CradleLoader）和"编译后把 `.cmod` 复制到游戏的 `Mods\`"，存进 `<项目>.csproj.user`。选过的游戏目录会记成本机默认，以后新建的项目直接能编译。
 3. **添加内容**：添加 → 新建项 → Visual C# → **CradleLoader** 分类，里面是 CradleLoader 的全部文件类型：`.cui`、`.clang`、`.cres`（资源清单）、`.ceffect`、`.cmap`、`.cmapc`、`.cnpc`、`.cai`、`.cmagic`、`.citem`、`.cplugin`、`.cskill`、`.cct`（合成配方表）。
 4. **编译即打包**：每次编译都在输出目录的 `cmod\` 下整理出包的文件夹并压成 `<Id>.cmod`（命令行 `dotnet build` 也一样）；Debug 配置会带上 pdb。勾了部署就顺手复制到游戏的 `Mods\`。
-5. **导出**：右键项目 → **Export .cmod...**（Main.cminfo 编辑页里也有）。有 Release 配置就用 Release 编译，然后把包存到你选的位置，默认文件名 `<Id>-<版本>.cmod`。
+5. **导出**：右键项目 → **导出 .cmod…**（Main.cminfo 编辑页里也有）。有 Release 配置就用 Release 编译，然后把包存到你选的位置，默认文件名 `<Id>-<版本>.cmod`。
 
 `Main.cminfo` 在解决方案里不能删、改名、移走；缺了的模组项目打开时会提示生成。项目里只认根目录这一份，再有别的 `.cminfo` 或旧的 `About\About.xml`，编译时报错说明要删哪个。
 
@@ -45,9 +45,9 @@ CradleToolkit 是 **CradleLoader** 的配套开发工具：一个 Visual Studio 
 | `.cnpc` | 自定义 NPC 表单编辑器（双击即开）：PXLS 角色（带姿势预览）、尺寸、血量、命中类型、阵营、默认行为 | `.cnpc.g.cs` NPC 注册代码 |
 | `.cai` | AI 行为树节点图编辑器 | `.cai.g.cs` 行为 Id 常量（`Guard.cai` 生成 `GuardAI.Id`）；保存时校验，错误和警告带行号进错误列表，SubTree 指向的行为不在项目里、同 id 的其它文件也会提醒；`.cai` 本身仍是 EmbeddedResource，由 CradleLoader 载入 |
 | `.cmagic` | 魔法参数编辑器，配一个手写 `RunAsync` 的 `.cmagic.cs` | `.cmagic.g.cs` 魔法定义 |
-| `.citem` | 物品编辑器：id、名字和说明（直接写字或写 `&&key`）、分类、价格、堆叠、图标（原版图标编号，或 Res 里图片的 id，如 `Icons.Potion`，可以从项目图片里选，或导入 PNG）和颜色，顶部预览游戏里的样子；**Add OnUse** 在 `X.citem.cs` 里写使用效果 | `.citem.g.cs` 物品定义和 `X.Id` 常量；开了 OnUse 时转调 `X.citem.cs` 里的方法 |
-| `.cplugin` | 插件编辑器：从项目的 `.citem` 里选所属物品，填占用格数；**Add OnEquip** 在 `X.cplugin.cs` 里写装上时做什么 | `.cplugin.g.cs` 插件定义和 `X.Id` 常量 |
-| `.cskill` | 技能编辑器：所属物品、什么时候学会、列在技能菜单哪一页、触发键（点一下框、按下要用的键就录好，不录就是被动技能）；**Add OnEnable** 写开着时做什么，有触发键时 **Go to OnTrigger** 写按键时做什么，都在 `X.cskill.cs` | `.cskill.g.cs` 技能定义和 `X.Id` 常量 |
+| `.citem` | 物品编辑器：id、名字和说明（直接写字或写 `&&key`）、分类、价格、堆叠、图标（原版图标编号，或 Res 里图片的 id，如 `Icons.Potion`，可以从项目图片里选，或导入 PNG）和颜色，顶部预览游戏里的样子；**添加 OnUse** 在 `X.citem.cs` 里写使用效果 | `.citem.g.cs` 物品定义和 `X.Id` 常量；开了 OnUse 时转调 `X.citem.cs` 里的方法 |
+| `.cplugin` | 插件编辑器：从项目的 `.citem` 里选所属物品，填占用格数；**添加 OnEquip** 在 `X.cplugin.cs` 里写装上时做什么 | `.cplugin.g.cs` 插件定义和 `X.Id` 常量 |
+| `.cskill` | 技能编辑器：所属物品、什么时候学会、列在技能菜单哪一页、触发键（点一下框、按下要用的键就录好，不录就是被动技能）；**添加 OnEnable** 写开着时做什么，有触发键时 **转到 OnTrigger** 写按键时做什么，都在 `X.cskill.cs` | `.cskill.g.cs` 技能定义和 `X.Id` 常量 |
 | `.cct` | 合成配方表编辑器：左边配方列表，右边详情——种类（料理、炼金釜、香氛、Actihol）、学会方式（开局就会 / 要配方书）、名字和说明（直接写字或 `&&key`）、炼金的产出物品、材料和任选组（物品带原版图标可选，类别多选，也可以引用别的配方）；底部列出问题；显示配方在游戏里的 key（`CL_RECIPE_UNLOCK`、`CLAPI.Crafting` 用） | `.cct.g.cs` 配方表类，CradleLoader 启动时装进原版配方表 |
 
 - **`.cres` 不进包** —— 打包时 `Res\` 下的 `.cres` 和它生成的 `.cres.g.cs` 都会排除，包里只有素材本身

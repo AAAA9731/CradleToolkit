@@ -42,7 +42,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (sender is Button btn && btn.Tag is ToolboxItem item)
             {
                 if (ViewModel.AddElement(item.Type, item.Preset) is string refused)
-                    MessageBox.Show(refused, "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show(refused, "CUI 编辑器", MessageBoxButton.OK, MessageBoxImage.Information);
                 else
                     PreviewRenderer.Focus();
             }
@@ -105,7 +105,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
             if (string.IsNullOrEmpty(ViewModel.FilePath))
             {
-                MessageBox.Show("Save the .cui file before creating callback methods.", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show("保存 .cui 文件后才能创建回调方法。", "CUI 编辑器", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -125,7 +125,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             // 名字不是合法的 C# 方法名就不写桩：写进 .cui.cs 会编译不过，生成器也会报错。自动起的名字已经净化过，只会是手填的名字走到这里。
             if (!CSharpLiteral.IsIdentifier(methodName))
             {
-                MessageBox.Show($"\"{methodName}\" isn't a valid C# method name. Change the callback name in the property panel, then create the method again.", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show($"\"{methodName}\" 不是合法的 C# 方法名。请在属性面板里修改回调名字，然后重新创建方法。", "CUI 编辑器", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             signature.MethodName = methodName;
@@ -148,7 +148,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to create the callback method: {ex.Message}", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"创建回调方法失败：{ex.Message}", "CUI 编辑器", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -189,7 +189,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to create the view model: {ex.Message}", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"创建视图模型失败：{ex.Message}", "CUI 编辑器", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -202,7 +202,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             ThreadHelper.ThrowIfNotOnUIThread();
             if (string.IsNullOrEmpty(ViewModel.FilePath))
             {
-                MessageBox.Show("Save the .cui file first.", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show("请先保存 .cui 文件。", "CUI 编辑器", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return null;
             }
 
@@ -237,9 +237,9 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             ViewModel.RefreshViewModelProperties();
             var menu = new ContextMenu { PlacementTarget = button, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
             if (ViewModel.IsInsideList(ViewModel.SelectedElement) && slot.Target != "Items")
-                menu.Items.Add(new MenuItem { Header = "Inside a list these are view model properties: add \", Source=ViewModel\" to use one", IsEnabled = false });
+                menu.Items.Add(new MenuItem { Header = "在列表里，这些是视图模型的属性：加上 \", Source=ViewModel\" 才能使用", IsEnabled = false });
             if (ViewModel.ViewModelProperties.Count == 0)
-                menu.Items.Add(new MenuItem { Header = "(no properties found in the view model)", IsEnabled = false });
+                menu.Items.Add(new MenuItem { Header = "（视图模型里没有找到属性）", IsEnabled = false });
             foreach ((string name, string type) in ViewModel.ViewModelProperties)
             {
                 var item = new MenuItem { Header = name + "   : " + type };
@@ -269,13 +269,13 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
             if (slot.Target == "CommandParameter")
             {
-                MessageBox.Show("A command parameter is usually the list item: type . (the item itself) or a property path.", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show("命令参数通常是列表项：填 .（项本身）或属性路径。", "CUI 编辑器", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
             if (ViewModel.IsInsideList(element) && slot.Target != "Items")
             {
-                MessageBox.Show("Inside a list, bindings refer to the item. Add the property to the item class yourself, or bind with Source=ViewModel.", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show("在列表里，绑定指向的是每一项。请自己在项的类里添加这个属性，或者用 Source=ViewModel 绑定。", "CUI 编辑器", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
@@ -286,7 +286,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     return;
 
                 string source = CuiViewModelSync.FindSource(ViewModel.FilePath, type)
-                    ?? throw new InvalidOperationException($"The source of {type} was not found.");
+                    ?? throw new InvalidOperationException($"找不到 {type} 的来源。");
 
                 // 已经填了一个简单的属性名就用它，否则按元素名和绑定项起名。
                 string current = slot.Expression?.Split(',')[0].Trim() ?? "";
@@ -315,7 +315,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to add the property: {ex.Message}", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"添加属性失败：{ex.Message}", "CUI 编辑器", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -545,7 +545,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
             catch (System.Runtime.InteropServices.ExternalException)
             {
-                MessageBox.Show("The clipboard is busy (another program is using it). Try again.", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show("剪贴板正忙（其他程序正在使用），请再试一次。", "CUI 编辑器", MessageBoxButton.OK, MessageBoxImage.Information);
                 return false;
             }
         }
@@ -567,9 +567,9 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private void PasteFromClipboard()
         {
             string? text = ClipboardText();
-            string? error = text is null ? "The clipboard has no CUI elements to paste." : ViewModel.PasteXml(text);
+            string? error = text is null ? "剪贴板里没有可以粘贴的 CUI 元素。" : ViewModel.PasteXml(text);
             if (error != null)
-                MessageBox.Show(error, "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(error, "CUI 编辑器", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         private void ApplySource_Click(object sender, RoutedEventArgs e)
@@ -579,7 +579,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             _propertyChangePending = false;
             if (!ViewModel.ApplyXmlSource())
             {
-                MessageBox.Show("XML parsing failed; please check the format.", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show("XML 解析失败，请检查格式。", "CUI 编辑器", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -640,8 +640,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (ViewModel.LoadError != null)
             {
                 MessageBox.Show(
-                    $"{Path.GetFileName(path)} couldn't be read:\n{ViewModel.LoadError}\n\nThe editor won't save over it. Fix the XML in the Source panel and use Run > Apply source changes, or open the file with the XML editor.",
-                    "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    $"{Path.GetFileName(path)} 无法读取：\n{ViewModel.LoadError}\n\n编辑器不会保存覆盖它。请在源代码面板里修正 XML，并使用“运行 > 应用源代码改动”，或用 XML 编辑器打开这个文件。",
+                    "CUI 编辑器", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 

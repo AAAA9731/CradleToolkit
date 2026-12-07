@@ -142,7 +142,7 @@ public partial class MapPalettePanel : UserControl
         var rows = new List<DirectoryRow>();
         // 模组图片放在最前面；catalog 为 null（没提取原版芯片）时也要有这一行。
         if (_modImages != null)
-            rows.Add(new DirectoryRow(ModDirectory, _modImages.List().Count, "Mod images (Res folder)"));
+            rows.Add(new DirectoryRow(ModDirectory, _modImages.List().Count, "模组图片（Res 文件夹）"));
         if (catalog != null)
         {
             foreach (string dir in catalog.Directories)
@@ -207,9 +207,9 @@ public partial class MapPalettePanel : UserControl
 
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Filter = "Images (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg",
+            Filter = "图片 (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg",
             Multiselect = true,
-            Title = "Import images into the mod project",
+            Title = "把图片导入模组项目",
         };
         if (dialog.ShowDialog() != true) return;
 
@@ -244,7 +244,7 @@ public partial class MapPalettePanel : UserControl
         if (lastImage != null && images.Resolve(lastImage) is MapChipInfo chip) Pick(chip);
 
         if (errors.Count > 0)
-            MessageBox.Show(string.Join(Environment.NewLine, errors), "Import image", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(string.Join(Environment.NewLine, errors), "导入图片", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private void ShowTab(bool elements)
@@ -284,7 +284,7 @@ public partial class MapPalettePanel : UserControl
         var view = new ListCollectionView(rows);
         view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ElementRow.Group)));
         ElementList.ItemsSource = view;
-        ElementCaption.Text = rows.Count + " of " + keyed.Count + " kinds. Counts are LP totals in vanilla maps.";
+        ElementCaption.Text = rows.Count + " / " + keyed.Count + " 种。数量是原版地图里的 LP 总数。";
     }
 
     private static bool MatchesQuery(MapElementKind kind, string query)
@@ -327,11 +327,11 @@ public partial class MapPalettePanel : UserControl
     {
         MapElementKind? template = _session?.LabelTemplate;
         if (_session == null)
-            ElementStatus.Text = "No map loaded.";
+            ElementStatus.Text = "没有加载地图。";
         else if (template == null)
-            ElementStatus.Text = "Label template: none. The label point tool (L) names new points Ev_new.";
+            ElementStatus.Text = "标记点模板：无。标记点工具（L）会把新点命名为 Ev_new。";
         else
-            ElementStatus.Text = "Label template: " + template.Name + " (" + template.PrefixText + "). The label point tool (L) places this kind. Click a row to change it.";
+            ElementStatus.Text = "标记点模板：" + template.Name + "（" + template.PrefixText + "）。标记点工具（L）会放置这种标记点。点一行可以更改。";
     }
 
     private void OnChipListSizeChanged(object sender, SizeChangedEventArgs e)
@@ -365,21 +365,21 @@ public partial class MapPalettePanel : UserControl
             }
             items = matches;
             caption = total > matches.Count
-                ? "Showing first " + matches.Count + " of " + total + " matches; refine the search"
-                : total + " matches for \"" + query + "\"";
+                ? "只显示前 " + matches.Count + " 个（共 " + total + " 个匹配），请缩小搜索范围"
+                : "共 " + total + " 个匹配，搜索 \"" + query + "\"";
         }
         else if (_directory == ModDirectory)
         {
             // Res 下的全部图，不依赖原版目录（没提取时也能列）。
             items = _modImages?.List() ?? Array.Empty<MapChipInfo>();
             caption = items.Count > 0
-                ? items.Count + " images in the project's Res folder"
-                : "No images yet. Click Import image... to add one.";
+                ? items.Count + " 张图片位于项目的 Res 文件夹"
+                : "还没有图片。点“导入图片…”可以添加。";
         }
         else if (catalog != null)
         {
             if (_directory != null) items = catalog.InDirectory(_directory);
-            caption = items.Count + " chips in " + (string.IsNullOrEmpty(_directory) ? "(root)" : _directory);
+            caption = items.Count + " 个图块在 " + (string.IsNullOrEmpty(_directory) ? "（根目录）" : _directory);
         }
         else
         {
@@ -412,8 +412,8 @@ public partial class MapPalettePanel : UserControl
         MapEditSession? session = _session;
         MapChipInfo? brush = session?.BrushChip;
         BrushStatus.Text = session == null || brush == null
-            ? "Brush: none"
-            : "Brush: " + brush.Path + "   (" + session.Tool + ")";
+            ? "画笔：无"
+            : "画笔：" + brush.Path + "   (" + session.Tool + ")";
     }
 
     private void OnCellClick(object sender, RoutedEventArgs e)
@@ -570,16 +570,16 @@ public partial class MapPalettePanel : UserControl
             var sb = new StringBuilder(kind.Description);
             if (kind.Requirements.Count > 0)
             {
-                sb.Append("\n\nRequires:");
+                sb.Append("\n\n需要：");
                 foreach (string requirement in kind.Requirements) sb.Append("\n- ").Append(requirement);
             }
             if (kind.IsMod)
             {
-                sb.Append("\n\nCustom element from the project (").Append(kind.Group).Append(")");
+                sb.Append("\n\n项目里的自定义元素（").Append(kind.Group).Append("）");
                 return sb.ToString();
             }
-            sb.Append("\n\nVanilla: ").Append(kind.LpCount.ToString(CultureInfo.InvariantCulture))
-                .Append(" LP in ").Append(kind.MapCount.ToString(CultureInfo.InvariantCulture)).Append(" maps");
+            sb.Append("\n\n原版：").Append(kind.LpCount.ToString(CultureInfo.InvariantCulture))
+                .Append(" 个 LP，在 ").Append(kind.MapCount.ToString(CultureInfo.InvariantCulture)).Append(" 张地图");
             return sb.ToString();
         }
     }

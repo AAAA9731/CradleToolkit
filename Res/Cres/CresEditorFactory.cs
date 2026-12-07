@@ -46,7 +46,7 @@ public sealed class CresEditorFactory : IVsEditorFactory
         pane.LoadFile(documentPath);
         docView = Marshal.GetIUnknownForObject(pane);
         docData = Marshal.GetIUnknownForObject(pane);
-        editorCaption = " [Resources]";
+        editorCaption = " [资源清单]";
         return VSConstants.S_OK;
     }
 

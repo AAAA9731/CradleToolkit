@@ -28,7 +28,7 @@ internal static class CuiTreeWalker
         {
             string viewModel = root.ViewModel.Trim();
             if (!CSharpLiteral.IsQualifiedName(viewModel))
-                throw new InvalidOperationException($"Window: ViewModel \"{viewModel}\" isn't a C# class name (write the full name, e.g. MyMod.SettingsViewModel).");
+                throw new InvalidOperationException($"窗口：视图模型 \"{viewModel}\" 不是合法的 C# 类名（请写完整名字，例如 MyMod.SettingsViewModel）。");
             emitter.SetViewModel(viewModel);
         }
         if (root.Scroll)
@@ -65,10 +65,10 @@ internal static class CuiTreeWalker
             if (type == CuiElementType.ListBegin)
             {
                 if (inCanvas)
-                    throw new InvalidOperationException("A list area can't sit directly in a canvas (elements there are placed by X and Y); put it in a Panel inside the canvas.");
+                    throw new InvalidOperationException("列表区不能直接放在画布里（画布里的元素按 X 和 Y 放置），请把它放进画布里的面板。");
 
                 CuiBindingSpec itemsSpec = ParseBindings(child)?.Find(b => b.Target == "Items")
-                    ?? throw new InvalidOperationException("A list area (ListBegin) needs Items=\"{Binding ...}\" pointing at a collection.");
+                    ?? throw new InvalidOperationException("列表区（ListBegin）需要 Items=\"{Binding ...}\" 指向一个集合。");
                 emitter.BeginList(new CuiListParams { Items = itemsSpec });
                 regions.Push(new Region { Kind = type, Begin = child });
                 listDepth++;
@@ -88,7 +88,7 @@ internal static class CuiTreeWalker
                     }
                     else if (HasNavigation(child))
                     {
-                        throw new InvalidOperationException($"{Describe(child)}: NaviUp/NaviDown/NaviLeft/NaviRight need a button, slider, input or color cell placed directly in this {type}; buttons inside groups or inner panels don't count.");
+                        throw new InvalidOperationException($"{Describe(child)}：NaviUp/NaviDown/NaviLeft/NaviRight 需要直接放在这个 {type} 里的按钮、滑条、输入框或颜色格；组里或内部面板里的按钮不算。");
                     }
                 }
                 else
@@ -129,8 +129,8 @@ internal static class CuiTreeWalker
                     : CuiElementType.PanelBegin;
                 if (innermost == null || innermost.IsWindow || innermost.Kind != expected)
                 {
-                    string open = innermost == null || innermost.IsWindow ? "nothing is open" : innermost.Kind + " is still open";
-                    throw new InvalidOperationException($"{type} has no matching {expected} ({open}).");
+                    string open = innermost == null || innermost.IsWindow ? "没有打开的区域" : innermost.Kind + " 仍未关闭";
+                    throw new InvalidOperationException($"{type} 没有与之匹配的 {expected}（{open}）。");
                 }
 
                 regions.Pop();
@@ -155,7 +155,7 @@ internal static class CuiTreeWalker
             if (inCanvas)
             {
                 if (type == CuiElementType.LineBreak || CuiElement.IsMarker(type))
-                    throw new InvalidOperationException($"{type} can't sit directly in a canvas (elements there are placed by X and Y); put rows in a Panel inside the canvas.");
+                    throw new InvalidOperationException($"{type} 不能直接放在画布里（画布里的元素按 X 和 Y 放置），请把行放进画布里的面板。");
 
                 System.Windows.Size size = CuiCanvasGeometry.SizeIn(child, new System.Windows.Size(innermost!.Width, innermost.Height));
                 double w = size.Width, h = size.Height;
@@ -185,7 +185,7 @@ internal static class CuiTreeWalker
         }
 
         if (regions.Count > (windowCanvas ? 1 : 0))
-            throw new InvalidOperationException($"{regions.Peek().Kind} has no matching {CuiElement.EndOf(regions.Peek().Kind)}.");
+            throw new InvalidOperationException($"{regions.Peek().Kind} 没有与之匹配的 {CuiElement.EndOf(regions.Peek().Kind)}。");
 
         if (windowCanvas)
         {
@@ -236,7 +236,7 @@ internal static class CuiTreeWalker
         if (HasNavigation(e))
         {
             string who = Describe(e);
-            throw new InvalidOperationException($"{who}: NaviUp/NaviDown/NaviLeft/NaviRight only work for elements placed directly in a canvas.");
+            throw new InvalidOperationException($"{who}：NaviUp/NaviDown/NaviLeft/NaviRight 只对直接放在画布里的元素有效。");
         }
     }
 
@@ -275,7 +275,7 @@ internal static class CuiTreeWalker
         if (inList || name == null || name.Length == 0)
             return null;
         if (!names.Used.Add(name))
-            throw new InvalidOperationException($"Two elements are named \"{name}\"; names must be unique in a window.");
+            throw new InvalidOperationException($"有两个元素都叫 \"{name}\"；同一个窗口里的名字必须唯一。");
         if (!CSharpLiteral.IsIdentifier(name) || names.Reserved.Contains(name) || name.StartsWith("__", StringComparison.Ordinal))
             return null;
         return name;
@@ -288,7 +288,7 @@ internal static class CuiTreeWalker
         if (name == null || name.Length == 0)
             return null;
         if (!CSharpLiteral.IsIdentifier(name))
-            throw new InvalidOperationException($"{Describe(e)}: {property} \"{name}\" isn't a C# method name.");
+            throw new InvalidOperationException($"{Describe(e)}：{property} \"{name}\" 不是合法的 C# 方法名。");
         return name;
     }
 
@@ -592,7 +592,7 @@ internal static class CuiTreeWalker
                     Height = e.Height,
                     BackendType = string.IsNullOrWhiteSpace(e.BackendType) || CSharpLiteral.IsQualifiedName(e.BackendType.Trim())
                         ? e.BackendType?.Trim()
-                        : throw new InvalidOperationException($"{Describe(e)}: BackendType \"{e.BackendType.Trim()}\" isn't a C# class name."),
+                        : throw new InvalidOperationException($"{Describe(e)}：BackendType \"{e.BackendType.Trim()}\" 不是合法的 C# 类名。"),
                 });
                 break;
         }

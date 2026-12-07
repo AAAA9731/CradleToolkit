@@ -40,19 +40,19 @@ namespace CradleToolkit;
 
 [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
 [ProvideAutoLoad(VSConstants.UICONTEXT.SolutionExists_string, PackageAutoLoadFlags.BackgroundLoad)]
-[ProvideCodeGenerator(typeof(CradleCuiGenerator), CradleCuiGenerator.GeneratorName, "CradleToolkit .cui Source Generator", true)]
-[ProvideCodeGenerator(typeof(CradleLangGenerator), CradleLangGenerator.GeneratorName, "CradleToolkit .clang Source Generator", true)]
-[ProvideCodeGenerator(typeof(CradleMagicGenerator), CradleMagicGenerator.GeneratorName, "CradleToolkit Magic Source Generator", true)]
-[ProvideCodeGenerator(typeof(CradleItemGenerator), CradleItemGenerator.GeneratorName, "CradleToolkit .citem Source Generator", true)]
-[ProvideCodeGenerator(typeof(CradlePluginGenerator), CradlePluginGenerator.GeneratorName, "CradleToolkit .cplugin Source Generator", true)]
-[ProvideCodeGenerator(typeof(CradleSkillGenerator), CradleSkillGenerator.GeneratorName, "CradleToolkit .cskill Source Generator", true)]
-[ProvideCodeGenerator(typeof(CradleCEffectGenerator), CradleCEffectGenerator.GeneratorName, "CradleToolkit .ceffect Source Generator", true)]
-[ProvideCodeGenerator(typeof(CradleCmapGenerator), CradleCmapGenerator.GeneratorName, "CradleToolkit .cmap Source Generator", true)]
-[ProvideCodeGenerator(typeof(CradleCmapcGenerator), CradleCmapcGenerator.GeneratorName, "CradleToolkit .cmapc Source Generator", true)]
-[ProvideCodeGenerator(typeof(CradleCnpcGenerator), CradleCnpcGenerator.GeneratorName, "CradleToolkit .cnpc Source Generator", true)]
-[ProvideCodeGenerator(typeof(CradleCaiGenerator), CradleCaiGenerator.GeneratorName, "CradleToolkit .cai Source Generator", true)]
-[ProvideCodeGenerator(typeof(CradleCresGenerator), CradleCresGenerator.GeneratorName, "CradleToolkit .cres Source Generator", true)]
-[ProvideCodeGenerator(typeof(CradleCctGenerator), CradleCctGenerator.GeneratorName, "CradleToolkit .cct Source Generator", true)]
+[ProvideCodeGenerator(typeof(CradleCuiGenerator), CradleCuiGenerator.GeneratorName, "CradleToolkit .cui 生成器", true)]
+[ProvideCodeGenerator(typeof(CradleLangGenerator), CradleLangGenerator.GeneratorName, "CradleToolkit .clang 生成器", true)]
+[ProvideCodeGenerator(typeof(CradleMagicGenerator), CradleMagicGenerator.GeneratorName, "CradleToolkit 魔法生成器", true)]
+[ProvideCodeGenerator(typeof(CradleItemGenerator), CradleItemGenerator.GeneratorName, "CradleToolkit .citem 生成器", true)]
+[ProvideCodeGenerator(typeof(CradlePluginGenerator), CradlePluginGenerator.GeneratorName, "CradleToolkit .cplugin 生成器", true)]
+[ProvideCodeGenerator(typeof(CradleSkillGenerator), CradleSkillGenerator.GeneratorName, "CradleToolkit .cskill 生成器", true)]
+[ProvideCodeGenerator(typeof(CradleCEffectGenerator), CradleCEffectGenerator.GeneratorName, "CradleToolkit .ceffect 生成器", true)]
+[ProvideCodeGenerator(typeof(CradleCmapGenerator), CradleCmapGenerator.GeneratorName, "CradleToolkit .cmap 生成器", true)]
+[ProvideCodeGenerator(typeof(CradleCmapcGenerator), CradleCmapcGenerator.GeneratorName, "CradleToolkit .cmapc 生成器", true)]
+[ProvideCodeGenerator(typeof(CradleCnpcGenerator), CradleCnpcGenerator.GeneratorName, "CradleToolkit .cnpc 生成器", true)]
+[ProvideCodeGenerator(typeof(CradleCaiGenerator), CradleCaiGenerator.GeneratorName, "CradleToolkit .cai 生成器", true)]
+[ProvideCodeGenerator(typeof(CradleCresGenerator), CradleCresGenerator.GeneratorName, "CradleToolkit .cres 生成器", true)]
+[ProvideCodeGenerator(typeof(CradleCctGenerator), CradleCctGenerator.GeneratorName, "CradleToolkit .cct 生成器", true)]
 [Guid(PackageGuidString)]
 [ProvideMenuResource("Menus.ctmenu", 1)]
 [ProvideBindingPath]
@@ -156,7 +156,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error("CradleToolkit couldn't start, so its generators and project tidying are off: " + ex.Message);
+            ToolkitOutput.Error("CradleToolkit 启动失败，生成器和项目整理功能均已关闭：" + ex.Message);
         }
     }
 
@@ -262,7 +262,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
             if (File.Exists(sourcePath) || !File.Exists(outputPath) || !ProjectItemNesting.LooksGenerated(outputPath))
                 return;
             if (ProjectItemNesting.Delete(solution, outputPath))
-                ToolkitOutput.Info($"Deleted {Path.GetFileName(outputPath)}: it was generated from {Path.GetFileName(sourcePath)}, which is gone.");
+                ToolkitOutput.Info($"已删除 {Path.GetFileName(outputPath)}：它由 {Path.GetFileName(sourcePath)} 生成，而源文件已不存在。");
         });
     }
 
@@ -284,7 +284,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
             }
             catch (Exception ex)
             {
-                ToolkitOutput.Warning("a delayed project update failed: " + ex.Message);
+                ToolkitOutput.Warning("延迟的项目更新失败：" + ex.Message);
             }
         });
     }
@@ -412,7 +412,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
             return;
 
         if (ProjectItemNesting.Delete(solution, generatedPath))
-            ToolkitOutput.Info($"Deleted {Path.GetFileName(generatedPath)}: it was generated from {parent}, which no longer exists.");
+            ToolkitOutput.Info($"已删除 {Path.GetFileName(generatedPath)}：它由 {parent} 生成，而 {parent} 已不存在。");
     }
 
     private void OnDocumentSaved(Document document)
@@ -519,7 +519,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
                 if (!string.Equals(customToolProperty.Value as string, binding.GeneratorName, StringComparison.Ordinal))
                 {
                     customToolProperty.Value = binding.GeneratorName;
-                    ToolkitOutput.Info($"Set the Custom Tool of {Path.GetFileName(path)} to {binding.GeneratorName}.");
+                    ToolkitOutput.Info($"已把 {Path.GetFileName(path)} 的自定义工具设为 {binding.GeneratorName}。");
                 }
 
                 binding.BeforeGenerate?.Invoke(projectItem);
@@ -530,7 +530,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
             }
             catch (Exception ex)
             {
-                ToolkitOutput.Error($"{Path.GetFileName(path)}: {binding.SourceExtension} code generation failed: {ex.Message}");
+                ToolkitOutput.Error($"{Path.GetFileName(path)}：{binding.SourceExtension} 代码生成失败：{ex.Message}");
             }
 
             if (!NestOutputs(solution, path))
@@ -578,7 +578,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
                 if (string.Equals(itemType, "EmbeddedResource", StringComparison.Ordinal))
                     return false;
                 projectItem.Properties.Item("ItemType").Value = "EmbeddedResource";
-                ToolkitOutput.Info($"Set {Path.GetFileName(filePath)} to Embedded Resource.");
+                ToolkitOutput.Info($"已把 {Path.GetFileName(filePath)} 设为嵌入的资源。");
                 return true;
             }
 
@@ -586,12 +586,12 @@ public sealed class CradleToolkitPackage : AsyncPackage
             if (buildAction is null || Convert.ToInt32(buildAction.Value, CultureInfo.InvariantCulture) == (int)prjBuildAction.prjBuildActionEmbeddedResource)
                 return false;
             buildAction.Value = prjBuildAction.prjBuildActionEmbeddedResource;
-            ToolkitOutput.Info($"Set {Path.GetFileName(filePath)} to Embedded Resource.");
+            ToolkitOutput.Info($"已把 {Path.GetFileName(filePath)} 设为嵌入的资源。");
             return true;
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error($"{Path.GetFileName(filePath)} is not an Embedded Resource, so the game won't read it. Set its Build Action to Embedded Resource by hand ({ex.Message}).");
+            ToolkitOutput.Error($"{Path.GetFileName(filePath)} 不是嵌入的资源，游戏不会读取它。请手动把它的生成操作设为“嵌入的资源”（{ex.Message}）。");
             return false;
         }
     }
@@ -688,7 +688,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error($"couldn't set up {projectItem.Name}.cs, its code-behind file: {ex.Message}");
+            ToolkitOutput.Error($"无法设置 {projectItem.Name}.cs（它的代码文件）：{ex.Message}");
         }
     }
 
@@ -702,11 +702,11 @@ public sealed class CradleToolkitPackage : AsyncPackage
                 vsProjectItem.RunCustomTool();
                 return;
             }
-            ToolkitOutput.Error($"{projectItem.Name}: Custom Tool can't run (the project item isn't a VSProjectItem), so its generated file wasn't updated.");
+            ToolkitOutput.Error($"{projectItem.Name}：自定义工具无法运行（该项目项不是 VSProjectItem），因此它生成的文件没有更新。");
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error($"{projectItem.Name}: Run Custom Tool failed, so its generated file wasn't updated: {ex.Message}");
+            ToolkitOutput.Error($"{projectItem.Name}：运行自定义工具失败，因此它生成的文件没有更新：{ex.Message}");
         }
     }
 }

@@ -39,7 +39,7 @@ internal static class MagicCodeBehindSync
                 codeBehindPath,
                 MagicCodeBehindContract.BuildSkeleton(namespaceName, className),
                 new UTF8Encoding(false));
-            ToolkitOutput.Info("Created " + Path.GetFileName(codeBehindPath) + ".");
+            ToolkitOutput.Info("已创建 " + Path.GetFileName(codeBehindPath) + "。");
         }
     }
 
@@ -138,6 +138,6 @@ internal static class MagicCodeBehindSync
 
         // 原文件带 BOM 就继续带，不带就不加：这个文件在源码控制里，编码抖动会制造无意义的 diff。ProjectFileText.Write 的默认写法就是这样。
         ProjectFileText.Write(codeBehindPath, updated);
-        ToolkitOutput.Info("Added " + MagicCodeBehindContract.RunMethodName + " to " + Path.GetFileName(codeBehindPath) + ".");
+        ToolkitOutput.Info("已添加 " + MagicCodeBehindContract.RunMethodName + " 到 " + Path.GetFileName(codeBehindPath) + "。");
     }
 }

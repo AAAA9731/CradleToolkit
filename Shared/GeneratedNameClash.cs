@@ -102,7 +102,7 @@ internal static class GeneratedNameClash
             // 类型名区分大小写（C# 也是），所以这里用 Ordinal。
             string? siblingType = TypeNameOf(sibling);
             if (ownType is not null && siblingType is not null && string.Equals(ownType, siblingType, StringComparison.Ordinal))
-                throw new InvalidOperationException($"{self} and {siblingName} are in the same folder and would both generate class {ownType}; rename one of them.");
+                throw new InvalidOperationException($"{self} 和 {siblingName} 在同一个文件夹里，会同时生成类 {ownType}；请重命名其中一个。");
         }
     }
 

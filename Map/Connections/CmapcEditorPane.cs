@@ -33,9 +33,9 @@ public sealed class CmapcEditorPane : CradleDocumentPane
 
     protected override string EditorFactoryGuid => CmapcEditorFactory.GuidString;
 
-    protected override string EditorName => "CMap Connections";
+    protected override string EditorName => "CMap 连接图";
 
-    protected override string FormatList => "CradleLoader Map Connections (*.cmapc)\n*.cmapc\n";
+    protected override string FormatList => "CradleLoader 地图连接图 (*.cmapc)\n*.cmapc\n";
 
     protected override bool IsDocumentDirty => control.IsDirty;
 

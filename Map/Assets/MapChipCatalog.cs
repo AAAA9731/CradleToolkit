@@ -36,13 +36,13 @@ public sealed class MapChipCatalog
     /// <summary>读取 root 下的 catalog.json。文件缺失或 format 不是 1 时抛出 <see cref="InvalidDataException"/>。</summary>
     public static MapChipCatalog Load(string root)
     {
-        if (string.IsNullOrEmpty(root)) throw new ArgumentException("Catalog root is required.", nameof(root));
+        if (string.IsNullOrEmpty(root)) throw new ArgumentException("需要目录根。", nameof(root));
 
         string file = Path.Combine(root, "catalog.json");
         JObject json = JObject.Parse(File.ReadAllText(file, Encoding.UTF8));
         int format = ReadInt(json, "format", 0);
         if (format != 1)
-            throw new InvalidDataException("Unsupported catalog.json format " + format + ": " + file);
+            throw new InvalidDataException("不支持的 catalog.json 格式 " + format + "：" + file);
 
         var catalog = new MapChipCatalog(root, ReadInt(json, "chipTableVersion", 0));
         if (json["chips"] is JArray chips)
@@ -186,7 +186,7 @@ public sealed class MapChipCatalog
     {
         if (Field(o, name) is JToken t) return (string?)t ?? "";
         if (fallback != null) return fallback;
-        throw new InvalidDataException("catalog.json entry is missing '" + name + "'.");
+        throw new InvalidDataException("catalog.json 里缺少条目 '" + name + "'。");
     }
 }
 

@@ -205,28 +205,28 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     public bool IsEditable => !IsReadOnly;
 
-    public string KindLabel => IsStaff ? "Staff" : IsGrenade ? "Grenade" : IsChest ? "Chest" : IsFood ? (FoodDrink ? "Drink" : "Food") : Kind switch
+    public string KindLabel => IsStaff ? "法杖" : IsGrenade ? "手雷" : IsChest ? "宝箱" : IsFood ? (FoodDrink ? "饮料" : "食物") : Kind switch
     {
-        AddonDocumentKind.Item => "Item",
-        AddonDocumentKind.Plugin => "Plugin",
-        _ => "Skill",
+        AddonDocumentKind.Item => "物品",
+        AddonDocumentKind.Plugin => "插件",
+        _ => "技能",
     };
 
-    public string NameLabel => IsItem ? "Name" : "Title";
+    public string NameLabel => IsItem ? "名字" : "标题";
 
-    public string OwnerLabel => IsPlugin ? "Comes with item" : "Learned from item";
+    public string OwnerLabel => IsPlugin ? "随物品附带" : "从物品学会";
 
     // 运行时：物品和技能书按 MTR.AItemIcon 的编号取图（技能的图标画在技能书上），插件按 enhancer_icon 的帧名取；写 Res 图片 id 时，运行时另把图放进图标图集（见 AddonIcons）。
     public string IconHint => Kind switch
     {
-        AddonDocumentKind.Item when IsStaff => "Choose a Res image or import a PNG (it is copied to Res\\Icons), or pick one of the game's icons with Game icon… (or type its number). Leave empty to use the game's staff icon.",
-        AddonDocumentKind.Item => "Choose a Res image or import a PNG (it is copied to Res\\Icons), or pick one of the game's icons with Game icon… (or type its number). Leave empty to use the icon of the first category.",
-        AddonDocumentKind.Plugin => "Choose a Res image or import a PNG (it is copied to Res\\Icons), or pick one of the game's icons with Game icon… (or type its frame name). Leave empty for the default.",
-        _ => "Choose a Res image or import a PNG (it is copied to Res\\Icons), or pick one of the game's icons with Game icon… (or type its number). Shown on the skill book and as the skill's picture in the Skills menu. Leave empty for the default book icon.",
+        AddonDocumentKind.Item when IsStaff => "选择 Res 里的图片或导入 PNG（会复制到 Res\\Icons），或用“游戏图标…”选一个游戏图标（也可以直接输入编号）。留空则使用游戏的法杖图标。",
+        AddonDocumentKind.Item => "选择 Res 里的图片或导入 PNG（会复制到 Res\\Icons），或用“游戏图标…”选一个游戏图标（也可以直接输入编号）。留空则使用第一个分类的图标。",
+        AddonDocumentKind.Plugin => "选择 Res 里的图片或导入 PNG（会复制到 Res\\Icons），或用“游戏图标…”选一个游戏图标（也可以直接输入框架名）。留空则使用默认。",
+        _ => "选择 Res 里的图片或导入 PNG（会复制到 Res\\Icons），或用“游戏图标…”选一个游戏图标（也可以直接输入编号）。会显示在技能书上，以及技能菜单里的技能图片。留空则使用默认的技能书图标。",
     };
 
     /// <summary>图标选择器里"原版图标"用的种类：插件是 enhancer 帧名（Enhancer），物品和技能是物品图标编号（Item）。</summary>
-    public string GameIconKind => IsPlugin ? "Enhancer" : "Item";
+    public string GameIconKind => IsPlugin ? "增强插件" : "物品";
 
     private CradleImageResource? IconResource => images == null ? null : AddonIcons.Find(images, Icon);
 
@@ -236,7 +236,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         get
         {
             CradleImageResource? image = IconResource;
-            return image == null ? string.Empty : "→ Res image " + image.DisplayName + ": " + image.Detail;
+            return image == null ? string.Empty : "→ Res 图片 " + image.DisplayName + "：" + image.Detail;
         }
     }
 
@@ -308,7 +308,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     public IReadOnlyList<AddonFlagOption> CauseOptions { get; } = AddonFlagOption.CreateAll(AddonItemEffects.Statuses);
 
     public IReadOnlyList<AddonFlagOption> CookingTypeOptions { get; } = AddonFlagOption.CreateAll(
-        new[] { new KeyValuePair<string, string>(string.Empty, "Not an ingredient") }.Concat(AddonItemEffects.CookingTypes));
+        new[] { new KeyValuePair<string, string>(string.Empty, "不是材料") }.Concat(AddonItemEffects.CookingTypes));
 
     public IReadOnlyList<AddonFlagOption> CookingEffectOptions { get; } = AddonFlagOption.CreateAll(AddonItemEffects.CookingEffects);
 
@@ -340,11 +340,11 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     public IReadOnlyList<AddonStaffStatRow> AdvancedStaffStats { get; }
 
     /// <summary>手雷的三行数值：伤害、MP 伤害、半径（不能是 0）。</summary>
-    public AddonGrenadeStatRow GrenadeDamage { get; } = new AddonGrenadeStatRow("Damage", notZero: false);
+    public AddonGrenadeStatRow GrenadeDamage { get; } = new AddonGrenadeStatRow("伤害", notZero: false);
 
-    public AddonGrenadeStatRow GrenadeMpDamage { get; } = new AddonGrenadeStatRow("MP damage", notZero: false);
+    public AddonGrenadeStatRow GrenadeMpDamage { get; } = new AddonGrenadeStatRow("MP 伤害", notZero: false);
 
-    public AddonGrenadeStatRow GrenadeRadius { get; } = new AddonGrenadeStatRow("Radius (tiles)", notZero: true);
+    public AddonGrenadeStatRow GrenadeRadius { get; } = new AddonGrenadeStatRow("半径（格）", notZero: true);
 
     // 构造函数里赋值：字段初始值里不能引用上面三个实例属性；列表要保持同一个对象，否则每次改值界面都会重建这三行。
     public IReadOnlyList<AddonGrenadeStatRow> GrenadeStats { get; }
@@ -356,13 +356,13 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     /// <summary>触发键框里的文字：录制中显示已按下的键，否则显示当前的触发键。</summary>
     public string TriggerBoxText => IsRecordingTrigger
-        ? (pressedKeys.Count == 0 ? "Press the keys…" : string.Join(" + ", pressedKeys.Select(AddonKeyRecorder.Label)) + " …")
-        : (HasTrigger ? TriggerText : "None (click to record keys)");
+        ? (pressedKeys.Count == 0 ? "请按下按键…" : string.Join(" + ", pressedKeys.Select(AddonKeyRecorder.Label)) + " …")
+        : (HasTrigger ? TriggerText : "无（点击后录制按键）");
 
     /// <summary>录出的键组合不能用，或文件里的写法不对时的提示；没有问题时为空串。</summary>
     public string TriggerError => recordProblem.Length > 0 ? recordProblem
         : HasTrigger && !AddonSkillKeys.IsValidOptional(Trim(TriggerKey))
-            ? "\"" + Trim(TriggerKey) + "\" isn't a valid trigger. Click the box and press the keys again."
+            ? "\"" + Trim(TriggerKey) + "\" 不是有效的触发键。请点击框并重新按下按键。"
         : string.Empty;
 
     /// <summary>和游戏重复的按键提示（有触发键且写法没错时）。</summary>
@@ -375,16 +375,16 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         {
             if (IsRecordingTrigger)
             {
-                return "Hold the keys together, then let go; Esc cancels. Z X C A S D, Left Shift and the arrow keys are recorded as game buttons, which follow the player's key config and gamepad. "
-                    + "With Ctrl, Alt or any other key, the whole combination is recorded as keyboard keys.";
+                return "同时按住按键，然后松开；Esc 取消。Z X C A S D、左 Shift 和方向键会录成游戏按键，它们跟随玩家的按键设置和手柄。 "
+                    + "按 Ctrl、Alt 或其他键时，整个组合会录成键盘按键。";
             }
 
             if (!HasTrigger)
             {
-                return "Passive: the skill only has OnEnable. Click the box and press keys to also run OnTrigger when the player presses them.";
+                return "被动：技能只有 OnEnable。点击框并按下按键，玩家按下这些键时也会运行 OnTrigger。";
             }
 
-            const string first = "While the skill is on, pressing these keys together runs OnTrigger once.";
+            const string first = "技能开启时，同时按下这些键会运行一次 OnTrigger。";
             if (!AddonSkillKeys.TryParse(Trim(TriggerKey), out string[] gameButtons, out AddonKeyModifiers modifiers, out string[] keys))
             {
                 return first;
@@ -393,15 +393,15 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             bool hasButtons = gameButtons.Length > 0;
             bool hasKeys = keys.Length > 0 || modifiers != AddonKeyModifiers.None;
             string kind = hasButtons && hasKeys
-                ? "Game buttons follow the player's key config and gamepad; Ctrl, Shift and Alt must match exactly."
+                ? "游戏按键跟随玩家的按键设置和手柄；Ctrl、Shift 和 Alt 必须完全一致。"
                 : hasButtons
-                    ? "They're game buttons: they follow the player's key config and gamepad, and the game still does its own action for them."
-                    : "They're keyboard keys: Ctrl, Shift and Alt must match exactly.";
-            return first + " " + kind + " The Skills menu shows the keys.";
+                    ? "它们是游戏按键：跟随玩家的按键设置和手柄，游戏仍然会执行它们自己的动作。"
+                    : "它们是键盘按键：Ctrl、Shift 和 Alt 必须完全一致。";
+            return first + " " + kind + " 技能菜单会显示这些键。";
         }
     }
 
-    public string TriggerButtonLabel => "Go to " + SkillDefinitionDocument.TriggerCallbackName;
+    public string TriggerButtonLabel => "转到 " + SkillDefinitionDocument.TriggerCallbackName;
 
     /// <summary>点触发键框开始录；按住的键全部松开时定下（见 <see cref="RecordKey"/>）。</summary>
     public void BeginRecording()
@@ -504,16 +504,16 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         {
             if (string.IsNullOrWhiteSpace(Id))
             {
-                return "Required. Other files and your code refer to this " + KindLabel.ToLowerInvariant() + " by its id.";
+                return "必填。其他文件和你的代码通过 id 引用这个 " + KindLabel.ToLowerInvariant() + " 。";
             }
 
             return AddonIdentifier.IsValidId(Id)
                 ? string.Empty
-                : "Use lowercase letters and digits, with a dot between parts, for example mymod.potion.";
+                : "请用小写字母和数字，各部分之间用点分隔，例如 mymod.potion。";
         }
     }
 
-    public string IdHint => "Keep it stable once players have saves: saves refer to this id.";
+    public string IdHint => "玩家有存档后请保持它不变：存档会引用这个 id。";
 
     public string NameResolved => AddonText.Resolution(Name, texts, out _);
 
@@ -537,7 +537,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    public string TextHint => "Type the text, or &&key to use a key from a .clang file.";
+    public string TextHint => "直接输入文字，或者写 &&key 使用 .clang 文件里的键。";
 
     /// <summary>Icon 写的名字在 Res 里对上的所有图（不同命名空间可能同名）。</summary>
     private IReadOnlyList<CradleImageResource> IconMatches => images == null ? Array.Empty<CradleImageResource>() : AddonIcons.Matches(images, Icon);
@@ -549,11 +549,11 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             IReadOnlyList<CradleImageResource> matches = IconMatches;
             if (matches.Count > 1)
             {
-                return "Several Res images are called " + Trim(Icon) + " (" + string.Join(", ", matches.Select(image => image.Reference)) + "). Write the full name.";
+                return "Res 里有好几张图片叫 " + Trim(Icon) + " (" + string.Join("、", matches.Select(image => image.Reference)) + "). 请写完整的名字。";
             }
 
             return !IsPlugin && !string.IsNullOrWhiteSpace(Icon) && !AddonIcons.IsGameIconNumber(Icon) && IconResource == null
-                ? "No Res image has this id, and it isn't a game icon number."
+                ? "Res 里没有这个 id 的图片，它也不是游戏图标编号。"
                 : string.Empty;
         }
     }
@@ -572,7 +572,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     public Brush? StaffGlowFill => SwatchOf(Trim(StaffColor).Length == 0 ? AddonStaffStats.DefaultColor : StaffColor);
 
     /// <summary>头的位置：两个框都要是数（可以为负）。</summary>
-    public string HeadError => TryFloat(StaffHeadX, out _) && TryFloat(StaffHeadY, out _) ? string.Empty : "Write a number.";
+    public string HeadError => TryFloat(StaffHeadX, out _) && TryFloat(StaffHeadY, out _) ? string.Empty : "请写一个数字。";
 
     /// <summary>光球路径写错时的提示；空路径合法，表示游戏默认的圆光。</summary>
     public string GlowError => AddonStaffStats.TryParseGlowPath(Trim(StaffGlowPath), out string error) ? string.Empty : error;
@@ -619,11 +619,11 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    public string PriceError => TryInt(Price, out int value) && value >= 0 ? string.Empty : "Must be 0 or more.";
+    public string PriceError => TryInt(Price, out int value) && value >= 0 ? string.Empty : "必须是 0 或更大。";
 
-    public string StackLimitError => TryInt(StackLimit, out int value) && value >= 1 ? string.Empty : "Must be 1 or more.";
+    public string StackLimitError => TryInt(StackLimit, out int value) && value >= 1 ? string.Empty : "必须是 1 或更大。";
 
-    public string CostError => TryInt(Cost, out int value) && value >= 0 ? string.Empty : "Must be 0 or more.";
+    public string CostError => TryInt(Cost, out int value) && value >= 0 ? string.Empty : "必须是 0 或更大。";
 
     public string UseHpError => SignedNumberError(UseHp);
 
@@ -638,7 +638,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     public string UseStrengthError => ShowUseStrength ? WholeNumberError(UseStrength) : string.Empty;
 
-    public string UseGradeMultiplierError => TryMultiplier(UseGradeMultiplier, out _) ? string.Empty : "Write a number, 0 or more.";
+    public string UseGradeMultiplierError => TryMultiplier(UseGradeMultiplier, out _) ? string.Empty : "请写一个 0 或更大的数字。";
 
     public string CureError => UnknownError(unknownCures, "status");
 
@@ -648,7 +648,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     public bool IsIngredient => CookingTypeName.Length > 0;
 
     public string CookingTypeError => SelectedCookingType == null && unknownCookingType.Length > 0
-        ? "'" + unknownCookingType + "' isn't a known ingredient type; pick again."
+        ? "'" + unknownCookingType + "' 不是已知的材料类型，请重新选择。"
         : string.Empty;
 
     public string CookingFullnessError => IsIngredient ? WholeNumberError(CookingFullness) : string.Empty;
@@ -663,14 +663,14 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             }
 
             AddonEffectRow? unknown = EffectRows.FirstOrDefault(row => row.Effect == null);
-            return unknown != null ? "'" + unknown.UnknownName + "' isn't a known effect; pick again." : EffectsProblem;
+            return unknown != null ? "'" + unknown.UnknownName + "' 不是已知的效果，请重新选择。" : EffectsProblem;
         }
     }
 
     /// <summary>效果行里挡住存盘的问题：同一效果重复，或威力不是整数；没有时为空串。</summary>
     private string EffectsProblem => EffectRows.Select(row => row.EffectName).Distinct(StringComparer.Ordinal).Count() != EffectRows.Count
-        ? "Each effect only once."
-        : EffectRows.Any(row => !IsWhole(row.Power)) ? "Write a whole number, 0 or more." : string.Empty;
+        ? "每个效果只能选一次。"
+        : EffectRows.Any(row => !IsWhole(row.Power)) ? "请写一个 0 或更大的整数。" : string.Empty;
 
     private CradleImageResource? StaffLookResource => images == null ? null : AddonIcons.Find(images, StaffLook);
 
@@ -690,18 +690,18 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             IReadOnlyList<CradleImageResource> matches = StaffLookMatches;
             if (matches.Count > 1)
             {
-                return "Several Res images are called " + Trim(StaffLook) + " (" + string.Join(", ", matches.Select(match => match.Reference)) + "). Write the full name.";
+                return "Res 里有好几张图片叫 " + Trim(StaffLook) + " (" + string.Join("、", matches.Select(match => match.Reference)) + "). 请写完整的名字。";
             }
 
             CradleImageResource? image = StaffLookResource;
             if (image == null)
             {
-                return "No Res image has this id. Upload a picture, or add one with a .cres file.";
+                return "Res 里没有这个 id 的图片。请上传图片，或用 .cres 文件添加一个。";
             }
 
             if (image.FullImage is { } bitmap && (bitmap.PixelWidth != AddonStaffTemplate.Width || bitmap.PixelHeight != AddonStaffTemplate.Height))
             {
-                return $"The picture is {bitmap.PixelWidth}x{bitmap.PixelHeight}; it must be {AddonStaffTemplate.Width}x{AddonStaffTemplate.Height}, the size of the staff template.";
+                return $"图片尺寸是 {bitmap.PixelWidth}x{bitmap.PixelHeight}；必须是 {AddonStaffTemplate.Width}x{AddonStaffTemplate.Height}，即法杖模板的尺寸。";
             }
 
             return string.Empty;
@@ -714,7 +714,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         get
         {
             CradleImageResource? image = StaffLookResource;
-            return image == null ? string.Empty : "→ Res image " + image.DisplayName + ": " + image.Detail;
+            return image == null ? string.Empty : "→ Res 图片 " + image.DisplayName + "：" + image.Detail;
         }
     }
 
@@ -730,7 +730,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     /// <summary>手雷的类型认不出（读进来的手写值）时的提示，重选一个就好。</summary>
     public string GrenadeTypeError => SelectedGrenadeType == null && unknownGrenadeType.Length > 0
-        ? "'" + unknownGrenadeType + "' isn't a known grenade type; pick again."
+        ? "'" + unknownGrenadeType + "' 不是已知的手雷类型，请重新选择。"
         : string.Empty;
 
     public string GrenadeColorError => ColorProblem(GrenadeColor);
@@ -744,15 +744,15 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     public Brush? ChestColorSwatch => SwatchOf(Trim(ChestColor).Length == 0 ? AddonChestPrizes.DefaultColor : ChestColor);
 
     /// <summary>箱子没有奖品时的提示；有奖品时为空串。</summary>
-    public string ChestPrizesError => ChestPrizes.Count == 0 ? "A chest needs at least one prize." : string.Empty;
+    public string ChestPrizesError => ChestPrizes.Count == 0 ? "宝箱至少需要一个奖励。" : string.Empty;
 
     /// <summary>饱腹是 1 到 <see cref="AddonFoodEffects.MaxFullness"/> 的整数。</summary>
     public string FoodFullnessError => TryInt(FoodFullness, out int value) && value >= 1 && value <= AddonFoodEffects.MaxFullness
         ? string.Empty
-        : $"Write a whole number from 1 to {AddonFoodEffects.MaxFullness}.";
+        : $"请写一个 1 到 {AddonFoodEffects.MaxFullness} 之间的整数。";
 
     /// <summary>消化速度是大于 0 的数。</summary>
-    public string FoodDigestRateError => TryFloat(FoodDigestRate, out float rate) && rate > 0f ? string.Empty : "Write a number above 0.";
+    public string FoodDigestRateError => TryFloat(FoodDigestRate, out float rate) && rate > 0f ? string.Empty : "请写一个大于 0 的数字。";
 
     /// <summary>效果行挡住存盘的问题：认不出的名字、同一效果重复、强度不是 -100 到 100 的整数；没有时为空串。</summary>
     public string FoodEffectsError
@@ -762,15 +762,15 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             AddonEffectRow? unknown = FoodEffectRows.FirstOrDefault(row => row.Effect == null);
             if (unknown != null)
             {
-                return "'" + unknown.UnknownName + "' isn't a known effect; pick again.";
+                return "'" + unknown.UnknownName + "' 不是已知的效果，请重新选择。";
             }
 
             if (FoodEffectRows.Select(row => row.EffectName).Distinct(StringComparer.Ordinal).Count() != FoodEffectRows.Count)
             {
-                return "Each effect only once.";
+                return "每个效果只能选一次。";
             }
 
-            return FoodEffectRows.Any(row => !IsLevel(row.Power)) ? "Write a whole number from -100 to 100." : string.Empty;
+            return FoodEffectRows.Any(row => !IsLevel(row.Power)) ? "请写一个 -100 到 100 之间的整数。" : string.Empty;
         }
     }
 
@@ -783,12 +783,12 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             {
                 if (PriceError.Length > 0)
                 {
-                    return "Price: " + PriceError;
+                    return "价格：" + PriceError;
                 }
 
                 if (ShowStackLimit && StackLimitError.Length > 0)
                 {
-                    return "Stack limit: " + StackLimitError;
+                    return "堆叠上限：" + StackLimitError;
                 }
 
                 // 法杖、手雷、箱子、食物不显示用途和食材，那两块的数字不挡存盘。
@@ -819,7 +819,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
                 if (UseMpCrackError.Length > 0)
                 {
-                    return "MP crack: " + UseMpCrackError;
+                    return "MP 裂痕：" + UseMpCrackError;
                 }
 
                 if (UseMpError.Length > 0)
@@ -834,12 +834,12 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
                 if (UseStrengthError.Length > 0)
                 {
-                    return "Strength: " + UseStrengthError;
+                    return "强度：" + UseStrengthError;
                 }
 
                 if (UseGradeMultiplierError.Length > 0)
                 {
-                    return "Best grade multiplier: " + UseGradeMultiplierError;
+                    return "最高等级倍率：" + UseGradeMultiplierError;
                 }
 
                 // 食材的数字和效果没填对也挡住存盘；认不出的手写值不挡，原样存。
@@ -847,18 +847,18 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
                 {
                     if (CookingFullnessError.Length > 0)
                     {
-                        return "Fullness: " + CookingFullnessError;
+                        return "饱腹：" + CookingFullnessError;
                     }
 
                     if (EffectsProblem.Length > 0)
                     {
-                        return "Effects: " + EffectsProblem;
+                        return "效果：" + EffectsProblem;
                     }
                 }
             }
             else if (IsPlugin && CostError.Length > 0)
             {
-                return "Slot cost: " + CostError;
+                return "槽位占用：" + CostError;
             }
 
             return string.Empty;
@@ -878,15 +878,15 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
             if (HeadError.Length > 0)
             {
-                return "Head position: " + HeadError;
+                return "顶端位置：" + HeadError;
             }
 
             if (GlowError.Length > 0)
             {
-                return "Glow shape: " + GlowError;
+                return "光晕形状：" + GlowError;
             }
 
-            return StaffLookError.Length > 0 ? "Look: " + StaffLookError : string.Empty;
+            return StaffLookError.Length > 0 ? "外观：" + StaffLookError : string.Empty;
         }
     }
 
@@ -897,7 +897,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         {
             if (GrenadeTypeError.Length > 0)
             {
-                return "Type: " + GrenadeTypeError;
+                return "类型：" + GrenadeTypeError;
             }
 
             AddonGrenadeStatRow? bad = GrenadeStats.FirstOrDefault(row => row.Error.Length > 0);
@@ -906,7 +906,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
                 return bad.Label + ": " + bad.Error;
             }
 
-            return GrenadeColorError.Length > 0 ? "Color: " + GrenadeColorError : string.Empty;
+            return GrenadeColorError.Length > 0 ? "颜色：" + GrenadeColorError : string.Empty;
         }
     }
 
@@ -924,11 +924,11 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             {
                 if (ChestPrizes[i].Error.Length > 0)
                 {
-                    return "Prize " + (i + 1).ToString(CultureInfo.InvariantCulture) + ": " + ChestPrizes[i].Error;
+                    return "奖励 " + (i + 1).ToString(CultureInfo.InvariantCulture) + "：" + ChestPrizes[i].Error;
                 }
             }
 
-            return ChestColorError.Length > 0 ? "Color: " + ChestColorError : string.Empty;
+            return ChestColorError.Length > 0 ? "颜色：" + ChestColorError : string.Empty;
         }
     }
 
@@ -939,15 +939,15 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         {
             if (FoodFullnessError.Length > 0)
             {
-                return "Fullness: " + FoodFullnessError;
+                return "饱腹：" + FoodFullnessError;
             }
 
             if (FoodEffectsError.Length > 0)
             {
-                return "Effects: " + FoodEffectsError;
+                return "效果：" + FoodEffectsError;
             }
 
-            return FoodDigestRateError.Length > 0 ? "Digest rate: " + FoodDigestRateError : string.Empty;
+            return FoodDigestRateError.Length > 0 ? "消化速度：" + FoodDigestRateError : string.Empty;
         }
     }
 
@@ -957,7 +957,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         {
             var labels = Categories.Where(c => c.IsSelected).Select(c => c.Label).ToList();
             labels.AddRange(unknownCategories.Select(c => c + " (unknown)"));
-            return labels.Count == 0 ? "Other" : string.Join(", ", labels);
+            return labels.Count == 0 ? "其他" : string.Join(", ", labels);
         }
     }
 
@@ -968,13 +968,13 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             if (string.IsNullOrWhiteSpace(ItemId))
             {
                 return OwnerItems.Count == 0
-                    ? "Pick the item this " + KindLabel.ToLowerInvariant() + " belongs to. This project has no .citem files yet: add an Item Definition first."
-                    : "Pick the item this " + KindLabel.ToLowerInvariant() + " belongs to.";
+                    ? "请选择这个" + KindLabel.ToLowerInvariant() + "所属的物品。这个项目还没有 .citem 文件：请先添加一个物品定义。"
+                    : "请选择这个" + KindLabel.ToLowerInvariant() + "所属的物品。";
             }
 
             if (!AddonIdentifier.IsValidId(ItemId))
             {
-                return "\"" + ItemId + "\" isn't a valid item id.";
+                return "\"" + ItemId + "\" 不是合法的物品 id。";
             }
 
             return string.Empty;
@@ -983,7 +983,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     /// <summary>引用的物品在项目里找不到：可能是别的模组定义的，只是提示，不算错。</summary>
     public string OwnerNote => OwnerError.Length == 0 && !OwnerInProject
-        ? "No .citem in this project has the id \"" + ItemId + "\". That's fine if another mod defines it."
+        ? "这个项目里没有 id 为 \"" + ItemId + "\"。如果是别的模组定义的，可以不用管。"
         : string.Empty;
 
     private bool OwnerInProject => OwnerItems.Any(o => o.Path.Length > 0 && string.Equals(o.Id, ItemId, StringComparison.Ordinal));
@@ -992,27 +992,27 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     public string UnlockHint => SelectedUnlock?.Hint ?? string.Empty;
 
-    public string CallbackButtonLabel => (HasCallback ? "Go to " : "Add ") + CallbackName;
+    public string CallbackButtonLabel => (HasCallback ? "转到 " : "添加 ") + CallbackName;
 
     public string CallbackHint => Kind switch
     {
         AddonDocumentKind.Item when IsGrenade => HasCallback
-            ? "OnExplode runs when this grenade explodes."
-            : "Without OnExplode the grenade just explodes. Add it to run your code when it explodes (where, which grade).",
+            ? "手雷爆炸时运行 OnExplode。"
+            : "没有 OnExplode 时，手雷只会爆炸。添加它可以在爆炸时运行你的代码（在哪里、哪个等级）。",
         AddonDocumentKind.Item when IsFood => HasCallback
-            ? "OnEat runs when the player eats or drinks this food."
-            : "Without OnEat the food just goes into the stomach. Add it to run your code when it's eaten or drunk.",
+            ? "玩家吃或喝这种食物时运行 OnEat。"
+            : "没有 OnEat 时，食物只会进入胃里。添加它可以在被吃或喝时运行你的代码。",
         AddonDocumentKind.Item => HasCallback
-            ? "OnUse runs when the player uses this item."
-            : "Without OnUse the item does nothing when used. Add it to write what happens.",
+            ? "玩家使用这个物品时运行 OnUse。"
+            : "没有 OnUse 时，使用物品不会有任何效果。添加它来编写使用时发生的事。",
         AddonDocumentKind.Plugin => HasCallback
-            ? "OnEquip runs while the plugin is equipped."
-            : "Without OnEquip the plugin only takes up a slot. Add it to write what it does.",
+            ? "插件装备期间运行 OnEquip。"
+            : "没有 OnEquip 时，插件只占用一个槽位。添加它来编写它的效果。",
         _ => HasCallback
-            ? "OnEnable runs while the skill is turned on."
+            ? "技能开启期间运行 OnEnable。"
             : HasTrigger
-                ? "Without OnEnable nothing runs when the skill is turned on; OnTrigger below still runs on its key."
-                : "Without OnEnable the skill does nothing. Add it to write what it does.",
+                ? "没有 OnEnable 时，技能开启不会运行任何代码；下面的 OnTrigger 仍会在它的按键上运行。"
+                : "没有 OnEnable 时，技能什么也不做。添加它来编写它的效果。",
     };
 
     public string PreviewTitle
@@ -1047,7 +1047,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
                         parts.Add(ChestPrizes.Count == 1 ? "1 prize" : ChestPrizes.Count.ToString(CultureInfo.InvariantCulture) + " prizes");
                         if (ChestRare)
                         {
-                            parts.Add("Rare");
+                            parts.Add("稀有");
                         }
 
                         break;
@@ -1075,12 +1075,12 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
                     parts.Add(CategorySummary);
                     if (TryInt(Price, out int priceValue))
                     {
-                        parts.Add("Price " + priceValue.ToString(CultureInfo.InvariantCulture));
+                        parts.Add("价格 " + priceValue.ToString(CultureInfo.InvariantCulture));
                     }
 
                     if (TryInt(StackLimit, out int stackValue))
                     {
-                        parts.Add("Stacks to " + stackValue.ToString(CultureInfo.InvariantCulture));
+                        parts.Add("可堆叠到 " + stackValue.ToString(CultureInfo.InvariantCulture));
                     }
 
                     parts.Add(UseSummary);
@@ -1090,7 +1090,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
                     parts.Add(OwnerSummary);
                     if (TryInt(Cost, out int costValue))
                     {
-                        parts.Add(costValue == 1 ? "1 slot" : costValue.ToString(CultureInfo.InvariantCulture) + " slots");
+                        parts.Add("占 " + costValue.ToString(CultureInfo.InvariantCulture) + " 个槽位");
                     }
 
                     break;
@@ -1098,15 +1098,15 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
                     parts.Add(OwnerSummary);
                     if (SelectedUnlock != null)
                     {
-                        parts.Add("Learned " + SelectedUnlock.Label.ToLowerInvariant());
+                        parts.Add(SelectedUnlock.Label + "学会");
                     }
 
                     if (SelectedTab != null)
                     {
-                        parts.Add(SelectedTab.Label + " tab");
+                        parts.Add(SelectedTab.Label + "页签");
                     }
 
-                    parts.Add(HasTrigger ? "Key " + TriggerText : "Passive");
+                    parts.Add(HasTrigger ? "按键 " + TriggerText : "被动");
 
                     break;
             }
@@ -1121,11 +1121,11 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         {
             if (string.IsNullOrWhiteSpace(ItemId))
             {
-                return "No item";
+                return "没有物品";
             }
 
             AddonProjectItem? owner = OwnerItems.FirstOrDefault(o => o.Path.Length > 0 && string.Equals(o.Id, ItemId, StringComparison.Ordinal));
-            return "From " + (owner?.Name ?? ItemId);
+            return "来自 " + (owner?.Name ?? ItemId);
         }
     }
 
@@ -1139,7 +1139,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         ThreadHelper.ThrowIfNotOnUIThread();
         AddonDocumentKind kind = AddonDocumentFiles.TryKindOf(path, out AddonDocumentKind k)
             ? k
-            : throw new AddonFormatException("Unsupported Addons file extension '" + Path.GetExtension(path) + "'.");
+            : throw new AddonFormatException("不支持的 Addons 文件扩展名 '" + Path.GetExtension(path) + "'。");
 
         // 先解析到局部变量，成功了再动编辑器的状态（Reset* 也在这之后）。
         AddonDefinitionDocument? document = null;
@@ -1289,7 +1289,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         string current = ItemId ?? string.Empty;
         if (current.Length > 0 && !items.Any(o => string.Equals(o.Id, current, StringComparison.Ordinal)))
         {
-            items.Insert(0, new AddonProjectItem(current, current, "Not in this project", string.Empty));
+            items.Insert(0, new AddonProjectItem(current, current, "不在这个项目里", string.Empty));
         }
 
         suspend++;
@@ -1650,11 +1650,11 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     /// <summary>食物效果的强度：-100 到 100 的整数。</summary>
     private static bool IsLevel(string? text) => TryInt(text, out int value) && value >= -100 && value <= 100;
 
-    private static string WholeNumberError(string? text) => IsWhole(text) ? string.Empty : "Write a whole number, 0 or more.";
+    private static string WholeNumberError(string? text) => IsWhole(text) ? string.Empty : "请写一个 0 或更大的整数。";
 
     /// <summary>空串（没用）或整数（可负）都不算错。</summary>
     private static string SignedNumberError(string? text) =>
-        Trim(text).Length == 0 || TryInt(text, out _) ? string.Empty : "Write a whole number (it can be negative).";
+        Trim(text).Length == 0 || TryInt(text, out _) ? string.Empty : "请写一个整数（可以是负数）。";
 
     /// <summary>非负的有限小数，如 3、2.5。</summary>
     private static bool TryMultiplier(string? text, out float value) =>
@@ -1662,7 +1662,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         && value >= 0 && !float.IsInfinity(value);
 
     private static string UnknownError(IReadOnlyList<string> unknown, string noun) =>
-        unknown.Count == 0 ? string.Empty : "'" + unknown[0] + "' isn't a known " + noun + "; pick again.";
+        unknown.Count == 0 ? string.Empty : "'" + unknown[0] + "' 不是已知的" + noun + "，请重新选择。";
 
     private static IEnumerable<string> SelectedNames(IEnumerable<AddonFlagOption> options) => options.Where(o => o.IsSelected).Select(o => o.Name);
 
@@ -1959,7 +1959,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     /// <summary>两个档位写成 "55–130"；Grade 4 留空时只写 Grade 0。</summary>
     private static string GradeRange(string grade0, string grade4) => grade4.Length == 0 ? grade0 : grade0 + "–" + grade4;
 
-    private static string ColorProblem(string text) => AddonColor.IsValidOptional(text) ? string.Empty : "Use #RRGGBB or #AARRGGBB.";
+    private static string ColorProblem(string text) => AddonColor.IsValidOptional(text) ? string.Empty : "请用 #RRGGBB 或 #AARRGGBB。";
 
     /// <summary>颜色写对时的色块；写错或空时为 null。</summary>
     private static Brush? SwatchOf(string text) => AddonColor.TryParse(text, out uint argb)
@@ -2136,28 +2136,28 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         var parts = new List<string>();
         if (TryInt(UseHp, out int hp))
         {
-            parts.Add(hp < 0 ? "Takes " + Magnitude(hp) + " HP" : "Restores " + Magnitude(hp) + " HP");
+            parts.Add(hp < 0 ? "减少 " + Magnitude(hp) + " HP" : "恢复 " + Magnitude(hp) + " HP");
         }
 
         if (TryInt(UseMpCrack, out _))
         {
-            parts.Add("Repairs MP cracks");
+            parts.Add("修复 MP 裂痕");
         }
 
         if (TryInt(UseMp, out int mp))
         {
-            parts.Add(mp < 0 ? "Drains " + Magnitude(mp) + " MP" : "Restores " + Magnitude(mp) + " MP");
+            parts.Add(mp < 0 ? "消耗 " + Magnitude(mp) + " MP" : "恢复 " + Magnitude(mp) + " MP");
         }
 
         if (TryInt(UseEp, out int ep))
         {
-            parts.Add(ep < 0 ? "Lowers EP by " + Magnitude(ep) : "Raises EP by " + Magnitude(ep));
+            parts.Add(ep < 0 ? "降低 EP " + Magnitude(ep) : "提高 EP " + Magnitude(ep));
         }
 
-        parts.AddRange(CureOptions.Where(o => o.IsSelected).Select(o => "Cures " + o.Label));
-        parts.AddRange(unknownCures.Select(name => "Cures " + name));
-        parts.AddRange(CauseOptions.Where(o => o.IsSelected).Select(o => "Causes " + o.Label));
-        parts.AddRange(unknownCauses.Select(name => "Causes " + name));
+        parts.AddRange(CureOptions.Where(o => o.IsSelected).Select(o => "治疗 " + o.Label));
+        parts.AddRange(unknownCures.Select(name => "治疗 " + name));
+        parts.AddRange(CauseOptions.Where(o => o.IsSelected).Select(o => "引起 " + o.Label));
+        parts.AddRange(unknownCauses.Select(name => "引起 " + name));
         return parts;
     }
 

@@ -348,7 +348,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
     {
         if (string.IsNullOrEmpty(p.BackendType))
         {
-            throw new InvalidOperationException($"Custom element \"{p.Name}\" has no BackendType set; pick a type implementing CradleLoader.UI.ICuiCustomControl in the property panel.");
+            throw new InvalidOperationException($"Custom element \"{p.Name}\" 没有设置 BackendType；请在属性面板里选一个实现了 CradleLoader.UI.ICuiCustomControl 的类型。");
         }
 
         string varName = NextVar();
@@ -609,7 +609,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         else
         {
             if (viewModelType == null)
-                throw new InvalidOperationException($"{what} is bound to \"{b.Path}\", but the Window has no ViewModel. Set the Window's ViewModel to the view model class first.");
+                throw new InvalidOperationException($"{what}  绑定到了 \"{b.Path}\"，但窗口没有视图模型。请先把窗口的视图模型设为视图模型类。");
             context = "__vm";
         }
 

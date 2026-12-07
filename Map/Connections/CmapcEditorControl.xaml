@@ -147,43 +147,43 @@
         <!-- 工具条 -->
         <Border Grid.Row="0" Style="{StaticResource CradleToolbarStyle}">
             <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Undo_Click" ToolTip="Undo (Ctrl+Z)">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Undo_Click" ToolTip="撤消（Ctrl+Z）">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Undo}"/>
-                        <TextBlock Text="Undo"/>
+                        <TextBlock Text="撤消"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Redo_Click" ToolTip="Redo (Ctrl+Y)">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Redo_Click" ToolTip="重做（Ctrl+Y）">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Redo}"/>
-                        <TextBlock Text="Redo"/>
+                        <TextBlock Text="重做"/>
                     </StackPanel>
                 </Button>
                 <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="AutoArrange_Click" ToolTip="Lay out every map node again">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="AutoArrange_Click" ToolTip="重新排布每个地图节点">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Arrange}"/>
-                        <TextBlock Text="Auto arrange"/>
+                        <TextBlock Text="自动排列"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Fit_Click" ToolTip="Fit to view (Ctrl+0)">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Fit_Click" ToolTip="适应窗口（Ctrl+0）">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.FitView}"/>
-                        <TextBlock Text="Fit to view"/>
+                        <TextBlock Text="适应窗口"/>
                     </StackPanel>
                 </Button>
                 <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Reload_Click" ToolTip="Read the .cmap files again (labels, exits and landing points)">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Reload_Click" ToolTip="重新读取 .cmap 文件（标记点、出口和落点）">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Refresh}"/>
-                        <TextBlock Text="Reload maps"/>
+                        <TextBlock Text="重新加载地图"/>
                     </StackPanel>
                 </Button>
                 <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Save_Click" ToolTip="Save (Ctrl+S)">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Save_Click" ToolTip="保存（Ctrl+S）">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Save}"/>
-                        <TextBlock Text="Save"/>
+                        <TextBlock Text="保存"/>
                     </StackPanel>
                 </Button>
             </StackPanel>
@@ -234,7 +234,7 @@
         <!-- 诊断：双击一行选中对应的连线。 -->
         <DockPanel Grid.Row="4" LastChildFill="True">
             <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
-                <TextBlock Text="Diagnostics" Style="{StaticResource CradlePanelTitleStyle}"/>
+                <TextBlock Text="诊断" Style="{StaticResource CradlePanelTitleStyle}"/>
             </Border>
             <ListBox ItemsSource="{Binding Diagnostics}" MouseDoubleClick="Diagnostics_MouseDoubleClick" BorderThickness="0">
                 <ListBox.ItemTemplate>
@@ -258,10 +258,10 @@
         <!-- 状态栏：上一步的结果、错误数，右边是操作提示。 -->
         <Border Grid.Row="5" Style="{StaticResource CradleStatusBarStyle}">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding ErrorCount, StringFormat='{}{0} error(s)'}"/>
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding ErrorCount, StringFormat='{}{0} 个错误'}"/>
                 <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding Status}" MaxWidth="520"/>
                 <TextBlock Style="{StaticResource CradleStatusTextStyle}" Margin="0" TextAlignment="Right"
-                           Text="Right-drag: menu. Middle-drag: pan. Ctrl+wheel: zoom. Del: delete link. Ctrl+0: fit."/>
+                           Text="右键拖动：菜单。中键拖动：平移。Ctrl+滚轮：缩放。Del：删除连线。Ctrl+0：适应窗口。"/>
             </DockPanel>
         </Border>
     </Grid>

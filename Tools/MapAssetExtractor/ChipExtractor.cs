@@ -69,8 +69,8 @@ internal static class ChipExtractor
             }
             string title = r.Dir.TrimEnd('/');
             string reason = index.PoseOwners.TryGetValue(title, out List<string>? owners)
-                ? "pose '" + title + "' (pkg " + owners[0] + ") has no layer '" + r.LayerName + "'"
-                : "no pose '" + title + "' in any package";
+                ? "姿势 '" + title + "' （包 " + owners[0] + "）没有图层 '" + r.LayerName + "'"
+                : "没有姿势 '" + title + "'，任何包里都没有";
             missing.Add(r.RelativePath + "\t" + reason);
         }
 
@@ -101,8 +101,8 @@ internal static class ChipExtractor
                     if (image.Width != r.Width || image.Height != r.Height)
                     {
                         summary.SizeMismatches++;
-                        log.WriteLine("warning: size mismatch " + r.RelativePath + " table " + r.Width + "x" + r.Height
-                            + " image " + image.Width + "x" + image.Height);
+                        log.WriteLine("警告：尺寸不一致 " + r.RelativePath + " 表 " + r.Width + "x" + r.Height
+                            + " 图片 " + image.Width + "x" + image.Height);
                     }
                     SavePng(outputRoot, "chips/" + r.RelativePath, image, createdDirs);
                     outputs[i] = new ChipOutput(package.Title, r);
@@ -158,8 +158,8 @@ internal static class ChipExtractor
             File.WriteAllLines(Path.Combine(outputRoot, "missing.txt"), missing.ToArray(), new UTF8Encoding(false));
         }
         log.WriteLine("packages " + packages.Count + " | chips " + summary.Chips + " | missing " + summary.Missing
-            + " | size mismatches " + summary.SizeMismatches);
-        log.WriteLine("extras written " + summary.Extras + " | skipped (no target chip) " + summary.ExtrasSkipped);
+            + " | 尺寸不一致 " + summary.SizeMismatches);
+        log.WriteLine("已写入额外文件 " + summary.Extras + " | 跳过（没有目标图块） " + summary.ExtrasSkipped);
         return summary;
     }
 
@@ -177,7 +177,7 @@ internal static class ChipExtractor
         }
         if (missing.Count > 0)
         {
-            throw new InvalidDataException(missing.Count + " catalog png entries missing on disk, first: " + missing[0]);
+            throw new InvalidDataException(missing.Count + " 个 catalog 图片条目在磁盘上缺失，第一个：" + missing[0]);
         }
     }
 

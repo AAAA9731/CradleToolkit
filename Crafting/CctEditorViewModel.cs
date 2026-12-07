@@ -129,17 +129,17 @@ public sealed class CctIngredientEditor : CctEditable
 
     internal CctIngredient ToModel(List<string> readErrors, string recipeId)
     {
-        string what = "ingredient " + TargetKind + " '" + Target + "'";
+        string what = "材料（" + CctLabels.TargetKindLabel(TargetKind) + "）'" + Target + "'";
         return new CctIngredient
         {
             TargetKind = TargetKind,
             Target = Target,
-            Need = ReadInt(Need, 1, "Need", readErrors, recipeId, what),
-            Extra = ReadInt(Extra, 0, "Extra", readErrors, recipeId, what),
+            Need = ReadInt(Need, 1, "需要", readErrors, recipeId, what),
+            Extra = ReadInt(Extra, 0, "额外", readErrors, recipeId, what),
             NoOverfillPenalty = NoOverfillPenalty,
-            Influence = ReadFloat(Influence, "Influence", readErrors, recipeId, what),
-            Grade = ReadInt(Grade, 0, "Grade", readErrors, recipeId, what),
-            NameRule = ReadOptionalInt(NameRule, "NameRule", readErrors, recipeId, what),
+            Influence = ReadFloat(Influence, "影响力", readErrors, recipeId, what),
+            Grade = ReadInt(Grade, 0, "等级", readErrors, recipeId, what),
+            NameRule = ReadOptionalInt(NameRule, "名字规则", readErrors, recipeId, what),
         };
     }
 
@@ -148,7 +148,7 @@ public sealed class CctIngredientEditor : CctEditable
         string t = (text ?? "").Trim();
         if (t.Length == 0) return fallback;
         if (int.TryParse(t, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value)) return value;
-        errors.Add(RecipeLabel(recipeId) + WhatLabel(what) + field + " must be a whole number, not '" + t + "'.");
+        errors.Add(RecipeLabel(recipeId) + WhatLabel(what) + field + " 必须是整数，不能是 '" + t + "'。");
         return fallback;
     }
 
@@ -157,7 +157,7 @@ public sealed class CctIngredientEditor : CctEditable
         string t = (text ?? "").Trim();
         if (t.Length == 0) return null;
         if (int.TryParse(t, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value)) return value;
-        errors.Add(RecipeLabel(recipeId) + WhatLabel(what) + field + " must be a whole number, not '" + t + "'.");
+        errors.Add(RecipeLabel(recipeId) + WhatLabel(what) + field + " 必须是整数，不能是 '" + t + "'。");
         return null;
     }
 
@@ -166,13 +166,13 @@ public sealed class CctIngredientEditor : CctEditable
         string t = (text ?? "").Trim();
         if (t.Length == 0) return null;
         if (float.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out float value)) return value;
-        errors.Add(RecipeLabel(recipeId) + WhatLabel(what) + field + " must be a number, not '" + t + "'.");
+        errors.Add(RecipeLabel(recipeId) + WhatLabel(what) + field + " 必须是数字，不能是 '" + t + "'。");
         return null;
     }
 
     internal static string RecipeLabel(string recipeId) => string.IsNullOrEmpty(recipeId) ? "" : recipeId + ": ";
 
-    /// <summary>材料的写法（"ingredient Item 'x'"）后面接冒号；配方级的数字（Cost 之类）没有前缀。</summary>
+    /// <summary>材料的写法（"材料（物品）'x'"）后面接冒号；配方级的数字（Cost 之类）没有前缀。</summary>
     internal static string WhatLabel(string what) => string.IsNullOrEmpty(what) || what == "recipe" ? "" : what + ": ";
 }
 
@@ -334,8 +334,8 @@ public sealed class CctRecipeEditor : CctEditable
     public string KindLabel => CctLabels.KindLabel(Kind);
 
     public string UnlockNote => Unlock == CctUnlock.Start
-        ? "Known from the start of a game: the recipe book is put in the player's inventory when the save is first loaded."
-        : "The player must get the recipe book first (an event command, a chest prize or the C# API).";
+        ? "开局就会：存档第一次加载时，配方书会放进玩家的背包。"
+        : "玩家得先拿到配方书（用事件命令、宝箱奖励或 C# API 获得）。";
 
     /// <summary>游戏里的配方 key，由视图模型按模组 Id 算。没有模组 Id 时为 null。</summary>
     public string GameKey { get; internal set; } = "";
@@ -396,17 +396,17 @@ public sealed class CctRecipeEditor : CctEditable
             Kind = Kind,
             Unlock = Unlock,
             BookPrice = ReadOpt(BookPrice, "BookPrice"),
-            Cost = ReadOpt(Cost, "Cost"),
+            Cost = ReadOpt(Cost, "成本"),
             AfterPrice = ReadOpt(AfterPrice, "AfterPrice"),
             CostReduceRatio = ReadOptFloat(CostReduceRatio, "CostReduceRatio"),
-            Stockable = ReadOpt(Stockable, "Stockable"),
+            Stockable = ReadOpt(Stockable, "可堆叠数量"),
             DoNotRot = DoNotRot,
             IsWater = IsWater,
             EdibleInBattle = EdibleInBattle,
             Title = IsAlchemy || string.IsNullOrWhiteSpace(Title) ? null : Title.Trim(),
             Description = string.IsNullOrWhiteSpace(Description) ? null : Description.Trim(),
             ResultItem = IsAlchemy && ResultItem.Length > 0 ? ResultItem : null,
-            ResultCount = CctIngredientEditor.ReadInt(ResultCount, 1, "Result count", readErrors, Id, ""),
+            ResultCount = CctIngredientEditor.ReadInt(ResultCount, 1, "产出数量", readErrors, Id, ""),
         };
         foreach (CctIngredientEditor ingredient in Ingredients) recipe.Ingredients.Add(ingredient.ToModel(readErrors, Id));
         foreach (CctChoiceEditor group in Choices)
@@ -553,16 +553,16 @@ public sealed class CctEditorViewModel : ObservableObject
     }
 
     public string ModHint => modId == null
-        ? "No Main.cminfo was found in the project folder, so the mod Id isn't known yet; the key shows a placeholder."
-        : "Use this key for CL_RECIPE_UNLOCK and CLAPI.Crafting.";
+        ? "项目文件夹里没有 Main.cminfo，所以还不知道模组 Id；键里显示的是占位符。"
+        : "这个键用于 CL_RECIPE_UNLOCK 和 CLAPI.Crafting。";
 
     public string Summary
     {
         get
         {
-            string text = Recipes.Count == 1 ? "1 recipe" : Recipes.Count + " recipes";
-            if (errorCount > 0) text += errorCount == 1 ? " · 1 error" : " · " + errorCount + " errors";
-            if (warningCount > 0) text += warningCount == 1 ? " · 1 warning" : " · " + warningCount + " warnings";
+            string text = Recipes.Count + " 个配方";
+            if (errorCount > 0) text += " · " + errorCount + " 个错误";
+            if (warningCount > 0) text += " · " + warningCount + " 个警告";
             return text;
         }
     }
@@ -621,7 +621,7 @@ public sealed class CctEditorViewModel : ObservableObject
     {
         filePath = path;
         IsDirty = false;
-        StatusMessage = "Saved " + Path.GetFileName(path) + " - " + DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+        StatusMessage = "已保存 " + Path.GetFileName(path) + " - " + DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
     }
 
     public bool HasReadErrors

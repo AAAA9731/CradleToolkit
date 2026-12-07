@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
-    <Name>NPC (.cnpc)</Name>
-    <Description>A custom NPC backed by a PXLS character from the mod's resources. Creates a placeholder resource class (Resources.cs) for its CharacterResource.</Description>
+    <Name>NPC（.cnpc）</Name>
+    <Description>自定义 NPC，由模组资源里的 PXLS 角色支撑。会为它的 CharacterResource 生成一个占位的资源类（Resources.cs）。</Description>
     <ProjectType>CSharp</ProjectType>
     <TemplateID>CradleToolkit.Item.Cnpc</TemplateID>
     <DefaultName>NewNpc.cnpc</DefaultName>

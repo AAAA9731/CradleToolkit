@@ -30,16 +30,16 @@ public sealed partial class AddonCategoryOption : ObservableObject
     /// </summary>
     public static IReadOnlyList<AddonCategoryOption> CreateAll() => new[]
     {
-        new AddonCategoryOption("MTR", "Material"),
-        new AddonCategoryOption("TOOL", "Tool"),
-        new AddonCategoryOption("FRUIT", "Fruit"),
-        new AddonCategoryOption("WATER", "Water"),
-        new AddonCategoryOption("DUST", "Dust"),
-        new AddonCategoryOption("SPECIAL", "Special"),
-        new AddonCategoryOption("SPECIAL_USE", "Special use"),
+        new AddonCategoryOption("MTR", "材料"),
+        new AddonCategoryOption("TOOL", "工具"),
+        new AddonCategoryOption("FRUIT", "水果"),
+        new AddonCategoryOption("WATER", "水"),
+        new AddonCategoryOption("DUST", "粉尘"),
+        new AddonCategoryOption("SPECIAL", "特殊"),
+        new AddonCategoryOption("SPECIAL_USE", "特殊用途"),
         new AddonCategoryOption("ANC", "ANC"),
-        new AddonCategoryOption("FOR_FISHING", "Fishing"),
-        new AddonCategoryOption("INDIVIDUAL_GRADE", "Grades kept apart"),
+        new AddonCategoryOption("FOR_FISHING", "钓鱼"),
+        new AddonCategoryOption("INDIVIDUAL_GRADE", "各等级分开"),
     };
 }
 
@@ -49,15 +49,15 @@ internal static class AddonRemovedCategories
     /// <summary>标志名（不分大小写）到生成器警告里的原因。</summary>
     public static IReadOnlyDictionary<string, string> Reasons { get; } = new Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase)
     {
-        ["CURE_HP"] = "the Use effect sets it",
-        ["CURE_MP"] = "the Use effect sets it",
-        ["CURE_EP"] = "the Use effect sets it",
-        ["CURE_MP_CRACK"] = "the Use effect sets it",
-        ["SER_APPLY"] = "the Use effect sets it",
-        ["SER_CURE"] = "the Use effect sets it",
-        ["BOMB"] = "use Kind Grenade",
-        ["BOTTLE"] = "bottles aren't supported",
-        ["FOOD"] = "use Kind Food",
+        ["CURE_HP"] = "由使用效果设定",
+        ["CURE_MP"] = "由使用效果设定",
+        ["CURE_EP"] = "由使用效果设定",
+        ["CURE_MP_CRACK"] = "由使用效果设定",
+        ["SER_APPLY"] = "由使用效果设定",
+        ["SER_CURE"] = "由使用效果设定",
+        ["BOMB"] = "请用物品种类 Grenade（手雷）",
+        ["BOTTLE"] = "不支持瓶子",
+        ["FOOD"] = "请用物品种类 Food（食物）",
     };
 }
 
@@ -131,9 +131,9 @@ public sealed class AddonUnlockOption
 
     public static IReadOnlyList<AddonUnlockOption> All { get; } = new[]
     {
-        new AddonUnlockOption(AddonSkillUnlockPolicy.OwnItem, "When the item is obtained", "The skill is learned as soon as the player gets the item."),
-        new AddonUnlockOption(AddonSkillUnlockPolicy.ConsumeOwnerItem, "When the item is used", "The skill is learned when the player uses the item and the use succeeds."),
-        new AddonUnlockOption(AddonSkillUnlockPolicy.External, "Only from code", "The skill is learned only when your code calls CLAddonsAPI.SetSkillObtained."),
+        new AddonUnlockOption(AddonSkillUnlockPolicy.OwnItem, "获得物品时", "玩家一拿到物品，就学会这个技能。"),
+        new AddonUnlockOption(AddonSkillUnlockPolicy.ConsumeOwnerItem, "使用物品时", "玩家使用物品并且使用成功时，学会这个技能。"),
+        new AddonUnlockOption(AddonSkillUnlockPolicy.External, "仅由代码", "只有当你的代码调用 CLAddonsAPI.SetSkillObtained 时，才会学会这个技能。"),
     };
 }
 
@@ -152,9 +152,9 @@ public sealed class AddonTabOption
 
     public static IReadOnlyList<AddonTabOption> All { get; } = new[]
     {
-        new AddonTabOption(AddonSkillTab.Attack, "Attack"),
-        new AddonTabOption(AddonSkillTab.Magic, "Magic"),
-        new AddonTabOption(AddonSkillTab.Defense, "Defense"),
+        new AddonTabOption(AddonSkillTab.Attack, "攻击"),
+        new AddonTabOption(AddonSkillTab.Magic, "魔法"),
+        new AddonTabOption(AddonSkillTab.Defense, "防御"),
         new AddonTabOption(AddonSkillTab.HP, "HP"),
         new AddonTabOption(AddonSkillTab.MP, "MP"),
     };
@@ -175,11 +175,11 @@ public sealed class AddonItemKindOption
 
     public static IReadOnlyList<AddonItemKindOption> All { get; } = new[]
     {
-        new AddonItemKindOption(AddonItemKind.Item, "Item"),
-        new AddonItemKindOption(AddonItemKind.Staff, "Staff"),
-        new AddonItemKindOption(AddonItemKind.Grenade, "Grenade"),
-        new AddonItemKindOption(AddonItemKind.Chest, "Chest"),
-        new AddonItemKindOption(AddonItemKind.Food, "Food"),
+        new AddonItemKindOption(AddonItemKind.Item, "物品"),
+        new AddonItemKindOption(AddonItemKind.Staff, "法杖"),
+        new AddonItemKindOption(AddonItemKind.Grenade, "手雷"),
+        new AddonItemKindOption(AddonItemKind.Chest, "宝箱"),
+        new AddonItemKindOption(AddonItemKind.Food, "食物"),
     };
 }
 
@@ -193,6 +193,7 @@ public sealed partial class AddonStaffStatRow : ObservableObject
 
     public AddonStaffStat Stat { get; }
 
+    // 界面上显示中文名：按 Name 查表（Name 是 CradleLoader 的英文标识），查不到才退回 CradleLoader 给的英文名。
     public string Label => Stat.Label;
 
     public bool Advanced => Stat.Advanced;
@@ -208,7 +209,7 @@ public sealed partial class AddonStaffStatRow : ObservableObject
     /// <summary>Grade 0 必须是数；Grade 4 写了也必须是数。没问题时为空串。</summary>
     public string Error => IsAmount(Grade0) && (Grade4.Trim().Length == 0 || IsAmount(Grade4))
         ? string.Empty
-        : "Write a number, 0 or more.";
+        : "请写一个 0 或更大的数字。";
 
     public static IReadOnlyList<AddonStaffStatRow> CreateAll() => AddonStaffStats.All.Select(stat => new AddonStaffStatRow(stat)).ToList();
 
@@ -237,8 +238,8 @@ public sealed class AddonGrenadeTypeOption
 /// <summary>手雷数值表里的一行（伤害、MP 伤害、半径）：Grade 0 和 Grade 4 两个数，Grade 4 留空时等于 Grade 0。</summary>
 public sealed partial class AddonGrenadeStatRow : ObservableObject
 {
-    private const string NumberProblem = "Write a number, 0 or more.";
-    private const string RadiusProblem = "The radius can't be 0.";
+    private const string NumberProblem = "请写一个 0 或更大的数字。";
+    private const string RadiusProblem = "半径不能为 0。";
 
     public AddonGrenadeStatRow(string label, bool notZero)
     {
@@ -331,15 +332,15 @@ public sealed partial class AddonChestPrizeRow : ObservableObject
             string name = Item.Trim();
             if (name.Length == 0 || name.Any(c => char.IsWhiteSpace(c) || c == ':' || c == '|'))
             {
-                return "Item can't be empty and can't contain spaces or ':' / '|'.";
+                return "物品名不能为空，也不能包含空格或 ':' / '|'。";
             }
 
             if (!IsInRange(Count))
             {
-                return "Count must be 1 to 99.";
+                return "数量必须是 1 到 99。";
             }
 
-            return IsInRange(Weight) ? string.Empty : "Weight must be 1 to 99.";
+            return IsInRange(Weight) ? string.Empty : "权重必须是 1 到 99。";
         }
     }
 
@@ -440,6 +441,6 @@ internal static class AddonText
         }
 
         missing = true;
-        return "\"" + key + "\" isn't in this project's .clang files. If it's a game key, the game's text is used.";
+        return "\"" + key + "\" 不在这个项目的 .clang 文件里。如果它是游戏的键，就使用游戏自带的文字。";
     }
 }

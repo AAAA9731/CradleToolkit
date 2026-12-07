@@ -19,7 +19,7 @@ namespace CradleToolkit.Editors;
 /// </summary>
 internal static class ExternalChangePrompt
 {
-    private const string Title = "File Modification Detected";
+    private const string Title = "检测到文件被修改";
 
     // 读文件出 IO 错误时每次等 300 毫秒再试，最多 10 次（约 3 秒），之后按"改了"处理。
     private const int MaxBusyRetries = 10;
@@ -113,7 +113,7 @@ internal static class ExternalChangePrompt
 
         foreach (CradleDocumentPane pane in deleted)
         {
-            string message = pane.FilePath + "\n\nThis file has been deleted or moved outside of the editor.\nDo you want to keep it open in the editor?";
+            string message = pane.FilePath + "\n\n此文件已在编辑器外被删除或移动。\n要在编辑器里继续保持打开吗？";
             // 文件已经不在盘上，编辑器里的内容是唯一的一份。Esc 和 × 也要当成"留着"，
             // 否则误按一下 Esc 就会丢掉全部没存的修改。
             if (Ask(message, offerAll: false, escapeAnswer: Answer.Yes) == Answer.Yes)
@@ -141,8 +141,8 @@ internal static class ExternalChangePrompt
             else
             {
                 string message = pane.HasUnsavedChanges
-                    ? pane.FilePath + "\n\nThis file has unsaved changes inside this editor and has been changed externally.\nDo you want to reload it and lose the changes made in this editor?"
-                    : pane.FilePath + "\n\nThis file has been modified outside of the editor.\nDo you want to reload it?";
+                    ? pane.FilePath + "\n\n此文件在编辑器里有未保存的改动，并且已在外部被修改。\n要重新加载并丢弃编辑器里的这些改动吗？"
+                    : pane.FilePath + "\n\n此文件已在编辑器外被修改。\n要重新加载吗？";
                 Answer answer = Ask(message, offerAll: asking.Count - i > 1);
                 reload = answer == Answer.Yes || answer == Answer.YesToAll;
                 if (answer == Answer.YesToAll || answer == Answer.NoToAll)
@@ -249,12 +249,12 @@ internal static class ExternalChangePrompt
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             // Esc 要触发的是 escapeAnswer 对应的按钮，不能固定让"No"当取消键，否则 Esc 又会变成 No。
-            buttons.Children.Add(CreateButton("_Yes", Answer.Yes, isDefault: true, isCancel: escapeAnswer == Answer.Yes));
+            buttons.Children.Add(CreateButton("是(_Y)", Answer.Yes, isDefault: true, isCancel: escapeAnswer == Answer.Yes));
             if (offerAll)
-                buttons.Children.Add(CreateButton("Yes to _All", Answer.YesToAll));
-            buttons.Children.Add(CreateButton("_No", Answer.No, isCancel: escapeAnswer == Answer.No));
+                buttons.Children.Add(CreateButton("全是(_A)", Answer.YesToAll));
+            buttons.Children.Add(CreateButton("否(_N)", Answer.No, isCancel: escapeAnswer == Answer.No));
             if (offerAll)
-                buttons.Children.Add(CreateButton("N_o to All", Answer.NoToAll));
+                buttons.Children.Add(CreateButton("全否(_O)", Answer.NoToAll));
 
             var root = new StackPanel { Margin = new Thickness(20, 16, 20, 16) };
             root.Children.Add(text);

@@ -186,7 +186,7 @@ public static class MapCollision
         }
     }
 
-    /// <summary>值的名称和数值，如 "block (128)"，供画布读数用。</summary>
+    /// <summary>值的名称和数值，如 "实心（128）"，供画布读数用。</summary>
     public static string Describe(byte value)
     {
         int v = value;
@@ -196,42 +196,43 @@ public static class MapCollision
             (float l, float r) = SlopeHeights(v);
             string span = Math.Round(l * 100).ToString(CultureInfo.InvariantCulture) + "-"
                 + Math.Round(r * 100).ToString(CultureInfo.InvariantCulture);
-            name = (IsLiftSlope(v) ? "lift slope " : "slope ") + span;
+            name = (IsLiftSlope(v) ? "单向斜坡 " : "斜坡 ") + span;
         }
         else
         {
             name = v switch
             {
-                Empty => "empty",
-                Through => "through",
-                Ground => "ground",
-                ImitateBox => "imitate box",
-                Thunder => "thunder",
-                BoxUnder => "box under",
-                MistfillStopper => "mistfill stopper",
-                Front => "front",
-                Water => "water",
-                GasStopper => "gas stopper",
-                WaterOnGasStopper => "water + gas stopper",
-                ImitateLiftBox => "imitate lift box",
-                Lift => "lift",
-                LiftBox => "lift box",
-                LiftOnThunder => "lift on thunder",
-                WaterCutLift => "water cut lift",
-                Fence => "fence",
-                Spike => "spike",
-                LiftOnWater => "lift on water",
-                Block => "block",
-                Hole => "hole",
-                SpikeTop => "spike top",
-                Ceil => "ceiling",
-                BlazingImitateBox => "blazing imitate box",
-                Blazing => "blazing",
-                BlazingLift => "blazing lift",
-                _ => "unknown",
+                // 名字按原版 CCON 里的判定写作用（canStand、isLift、isUntouchable、mistPassable、绘制层），见 .work/progress-zh-toolkit.md。
+                Empty => "空",
+                Through => "无碰撞",
+                Ground => "无碰撞（画在后层）",
+                ImitateBox => "假箱子（可穿过）",
+                Thunder => "带电（可穿过）",
+                BoxUnder => "箱子（可穿过）",
+                MistfillStopper => "阻挡雾气",
+                Front => "无碰撞（画在前层）",
+                Water => "水",
+                GasStopper => "阻挡气体",
+                WaterOnGasStopper => "水（阻挡气体）",
+                ImitateLiftBox => "单向平台（假箱子）",
+                Lift => "单向平台",
+                LiftBox => "单向平台（箱子）",
+                LiftOnThunder => "带电单向平台",
+                WaterCutLift => "单向平台（阻挡雾气）",
+                Fence => "栅栏（挡人不挡雾）",
+                Spike => "尖刺",
+                LiftOnWater => "水中单向平台",
+                Block => "实心",
+                Hole => "实心（画在后层）",
+                SpikeTop => "尖刺（画在前层）",
+                Ceil => "天花板",
+                BlazingImitateBox => "灼热（可穿过）",
+                Blazing => "灼热实心",
+                BlazingLift => "灼热单向平台",
+                _ => "未知",
             };
         }
-        return name + " (" + v.ToString(CultureInfo.InvariantCulture) + ")";
+        return name + "（" + v.ToString(CultureInfo.InvariantCulture) + "）";
     }
 
     /// <summary>

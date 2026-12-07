@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
-    <Name>Skill (.cskill)</Name>
-    <Description>A skill learned from a .citem item. It can be passive or triggered by a key.</Description>
+    <Name>技能（.cskill）</Name>
+    <Description>从 .citem 物品学会的技能，可以是被动的，也可以由按键触发。</Description>
     <ProjectType>CSharp</ProjectType>
     <TemplateID>CradleToolkit.Item.Cskill</TemplateID>
     <DefaultName>NewSkill.cskill</DefaultName>

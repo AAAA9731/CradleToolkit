@@ -67,19 +67,19 @@ internal sealed class CresDocument
         }
         catch (XmlException ex)
         {
-            throw new InvalidDataException("Not valid XML: " + ex.Message, ex);
+            throw new InvalidDataException("不是有效的 XML：" + ex.Message, ex);
         }
 
         XElement? root = xml.Root;
         if (root == null || root.Name.LocalName != RootName)
         {
-            throw new InvalidDataException($"The root element must be <{RootName}>.");
+            throw new InvalidDataException($"根元素必须是 <{RootName}>。");
         }
 
         string? versionText = (string?)root.Attribute("Version");
         if (versionText != null && (!int.TryParse(versionText, out int version) || version > CurrentVersion))
         {
-            throw new InvalidDataException($"Version {versionText} was written by a newer CradleToolkit.");
+            throw new InvalidDataException($"版本 {versionText} 由更新的 CradleToolkit 写入。");
         }
 
         foreach (XElement element in root.Elements())
@@ -87,7 +87,7 @@ internal sealed class CresDocument
             int line = ((IXmlLineInfo)element).LineNumber;
             if (!Enum.TryParse(element.Name.LocalName, false, out CresKind kind) || !Enum.IsDefined(typeof(CresKind), kind))
             {
-                throw new InvalidDataException($"Unknown entry <{element.Name.LocalName}> on line {line}.");
+                throw new InvalidDataException($"第 {line} 行有未知的条目 <{element.Name.LocalName}>。");
             }
 
             doc.Entries.Add(new CresEntry
@@ -170,14 +170,25 @@ internal static class CresKinds
         _ => "byte[]",
     };
 
+    /// <summary>界面上显示的种类名。</summary>
+    public static string Label(CresKind kind) => kind switch
+    {
+        CresKind.Image => "图片",
+        CresKind.Texture => "贴图",
+        CresKind.Audio => "声音",
+        CresKind.Pxls => "PXLS",
+        CresKind.Video => "视频",
+        _ => "原始字节",
+    };
+
     public static string Description(CresKind kind) => kind switch
     {
-        CresKind.Image => "A game mesh image. Use it for CUI Image and the game's own drawing.",
-        CresKind.Texture => "A plain Unity texture.",
-        CresKind.Audio => "A Unity audio clip.",
-        CresKind.Pxls => "A PixelLiner character with its poses. Loaded once the game is ready.",
-        CresKind.Video => "A video handle.",
-        _ => "The raw bytes of the file.",
+        CresKind.Image => "游戏的 MImage 图片。用于 CUI 的 Image 和游戏自己的绘制。",
+        CresKind.Texture => "普通的 Unity 贴图。",
+        CresKind.Audio => "Unity 声音片段。",
+        CresKind.Pxls => "带姿势的 PixelLiner 角色，游戏就绪后加载。",
+        CresKind.Video => "视频句柄。",
+        _ => "文件的原始字节。",
     };
 
     private static bool Has(string[] extensions, string? file)
@@ -291,7 +302,7 @@ internal sealed class CresLocation
         string? projectDir = FindProjectDir(location.FolderDir);
         if (projectDir == null)
         {
-            location.Error = "This file isn't inside a project folder, so there's no Res folder to load it from.";
+            location.Error = "这个文件不在项目文件夹里，因此没有可以加载它的 Res 文件夹。";
             return location;
         }
 
@@ -304,7 +315,7 @@ internal sealed class CresLocation
         string? folder = CresPaths.RelativeTo(location.ResDir, location.FolderDir);
         if (folder == null)
         {
-            location.Error = "Move this file into the project's Res folder or a folder inside it. Only files under Res go into the mod package.";
+            location.Error = "请把这个文件移到项目的 Res 文件夹或其中的子文件夹里。只有 Res 下的文件才会进入模组包。";
             return location;
         }
 
@@ -369,43 +380,43 @@ internal static class CresValidation
     {
         if (string.IsNullOrEmpty(entry.Name))
         {
-            return new CresProblem("Give it a name.", true);
+            return new CresProblem("请给它起个名字。", true);
         }
 
         if (!CSharpLiteral.IsIdentifier(entry.Name))
         {
-            return new CresProblem("The name must be a valid C# name: letters, digits and _, not starting with a digit.", true);
+            return new CresProblem("名字必须是合法的 C# 名字：只能包含字母、数字和下划线，且不能以数字开头。", true);
         }
 
         if (entry.Name == className)
         {
-            return new CresProblem($"The name can't be the same as the class name ({className}).", true);
+            return new CresProblem($"名字不能和类名（{className}）相同。", true);
         }
 
         if (!seen.Add(entry.Name))
         {
-            return new CresProblem("An entry above already uses this name.", true);
+            return new CresProblem("上面已有条目用了这个名字。", true);
         }
 
         if (string.IsNullOrEmpty(entry.File))
         {
-            return new CresProblem("No file.", true);
+            return new CresProblem("没有文件。", true);
         }
 
         if (!CresPaths.StaysInside(entry.File))
         {
-            return new CresProblem("The file must be inside this folder.", true);
+            return new CresProblem("文件必须在这个文件夹里。", true);
         }
 
         if (!CresKinds.AllowedFor(entry.File).Contains(entry.Kind))
         {
             string ext = Path.GetExtension(entry.File);
-            return new CresProblem($"A {(ext.Length == 0 ? "file without an extension" : ext + " file")} can't be loaded as {entry.Kind}.", true);
+            return new CresProblem($"{(ext.Length == 0 ? "没有扩展名的文件" : ext + " 文件")}不能作为 {CresKinds.Label(entry.Kind)} 加载。", true);
         }
 
         if (location.Error == null && !File.Exists(CresPaths.ToFullPath(location.FolderDir, entry.File)))
         {
-            return new CresProblem("File not found.", false);
+            return new CresProblem("找不到文件。", false);
         }
 
         return null;

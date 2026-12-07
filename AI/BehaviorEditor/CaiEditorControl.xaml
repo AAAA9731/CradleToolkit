@@ -237,7 +237,7 @@
                             </TextBlock.Style>
                         </TextBlock>
                         <TextBlock FontSize="11.5" Opacity="0.7" Text="{Binding TypeName, StringFormat=' ({0})'}"/>
-                        <TextBlock FontSize="11.5" Text="not in catalog" Foreground="{StaticResource CaiWarnBrush}" Margin="6,0,0,0">
+                        <TextBlock FontSize="11.5" Text="不在目录里" Foreground="{StaticResource CaiWarnBrush}" Margin="6,0,0,0">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -286,7 +286,7 @@
                         </TextBox.Style>
                     </TextBox>
 
-                    <CheckBox Content="true / false" IsChecked="{Binding BoolValue}">
+                    <CheckBox Content="真 / 假" IsChecked="{Binding BoolValue}">
                         <CheckBox.Style>
                             <Style TargetType="CheckBox">
                                 <Style.Triggers>
@@ -299,7 +299,7 @@
                     </CheckBox>
 
                     <ComboBox ItemsSource="{Binding BehaviorOptions}" SelectionChanged="BehaviorPick_SelectionChanged"
-                              ToolTip="Pick a behavior from this project or the built-in ones. Type an id above for a behavior from another mod.">
+                              ToolTip="从这个项目或内置行为里选一个行为。要用其他模组的行为，请在上面直接输入 id。">
                         <ComboBox.ItemTemplate>
                             <DataTemplate>
                                 <DockPanel LastChildFill="False">
@@ -332,7 +332,7 @@
                     </ComboBox>
 
                     <DockPanel Margin="0,4,0,0" LastChildFill="True">
-                        <Button DockPanel.Dock="Right" Content="Remove" Margin="6,0,0,0" Click="PortRemove_Click"
+                        <Button DockPanel.Dock="Right" Content="移除" Margin="6,0,0,0" Click="PortRemove_Click"
                                 >
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource CradleToolbarButtonStyle}">
@@ -345,7 +345,7 @@
                             </Button.Style>
                         </Button>
                         <ComboBox ItemsSource="{Binding BindOptions}" SelectedItem="{Binding BindChoice}"
-                                  ToolTip="Bind this port to a behavior parameter">
+                                  ToolTip="把这个接口绑定到行为参数">
                             <ComboBox.Style>
                                 <Style TargetType="ComboBox" BasedOn="{StaticResource CradleComboBoxStyle}">
                                     <Style.Triggers>
@@ -388,20 +388,20 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <TextBox Grid.Column="0" Text="{Binding Key, UpdateSourceTrigger=Explicit}" LostFocus="ParameterText_LostFocus"
-                             Style="{StaticResource CradleTextBoxStyle}" ToolTip="Key"/>
+                             Style="{StaticResource CradleTextBoxStyle}" ToolTip="键"/>
                     <ComboBox Grid.Column="1" ItemsSource="{x:Static local:CaiParameterRowViewModel.TypeNames}"
                               SelectedItem="{Binding TypeName, Mode=OneWay}" DropDownClosed="ParameterType_DropDownClosed"
                               Style="{StaticResource CradleComboBoxStyle}"/>
                     <Button Grid.Column="2" Margin="4,0,0,0" Padding="6" Click="ParameterRemove_Click"
-                            Style="{StaticResource CradleIconButtonStyle}" ToolTip="Remove parameter">
+                            Style="{StaticResource CradleIconButtonStyle}" ToolTip="移除参数">
                         <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static editors:CradleIcons.Close}"/>
                     </Button>
                     <TextBox Grid.Row="1" Grid.ColumnSpan="2" Margin="0,4,0,0" FontFamily="Consolas"
                              Text="{Binding DefaultText, UpdateSourceTrigger=Explicit}" LostFocus="ParameterText_LostFocus"
-                             Style="{StaticResource CradleTextBoxStyle}" ToolTip="Default value"/>
+                             Style="{StaticResource CradleTextBoxStyle}" ToolTip="默认值"/>
                     <TextBox Grid.Row="2" Grid.ColumnSpan="3" Margin="0,4,0,0"
                              Text="{Binding Description, UpdateSourceTrigger=Explicit}" LostFocus="ParameterText_LostFocus"
-                             Style="{StaticResource CradleTextBoxStyle}" ToolTip="Description"/>
+                             Style="{StaticResource CradleTextBoxStyle}" ToolTip="说明"/>
                 </Grid>
             </DataTemplate>
 
@@ -423,35 +423,35 @@
         <!-- 工具条 -->
         <Border Grid.Row="0" Style="{StaticResource CradleToolbarStyle}">
             <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Undo_Click" ToolTip="Undo (Ctrl+Z)">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Undo_Click" ToolTip="撤消（Ctrl+Z）">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Undo}"/>
-                        <TextBlock Text="Undo"/>
+                        <TextBlock Text="撤消"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Redo_Click" ToolTip="Redo (Ctrl+Y)">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Redo_Click" ToolTip="重做（Ctrl+Y）">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Redo}"/>
-                        <TextBlock Text="Redo"/>
+                        <TextBlock Text="重做"/>
                     </StackPanel>
                 </Button>
                 <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Fit_Click" ToolTip="Fit to view (Ctrl+0)">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Fit_Click" ToolTip="适应窗口（Ctrl+0）">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.FitView}"/>
-                        <TextBlock Text="Fit to view"/>
+                        <TextBlock Text="适应窗口"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="ExpandAll_Click" ToolTip="Expand every collapsed subtree">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="ExpandAll_Click" ToolTip="展开每一个折叠的子树">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.ExpandAll}"/>
-                        <TextBlock Text="Expand all"/>
+                        <TextBlock Text="全部展开"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="CollapseAll_Click" ToolTip="Collapse every subtree under the root">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="CollapseAll_Click" ToolTip="折叠根节点下的每一个子树">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.CollapseAll}"/>
-                        <TextBlock Text="Collapse all"/>
+                        <TextBlock Text="全部折叠"/>
                     </StackPanel>
                 </Button>
                 <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
@@ -460,7 +460,7 @@
                         IsEnabled="{Binding CanSave}" ToolTip="{Binding SaveBlockedReason}" ToolTipService.ShowOnDisabled="True">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Save}"/>
-                        <TextBlock Text="Save"/>
+                        <TextBlock Text="保存"/>
                     </StackPanel>
                 </Button>
             </StackPanel>
@@ -478,14 +478,14 @@
             <!-- 节点目录，按种类分组 -->
             <DockPanel Grid.Column="0">
                 <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
-                    <TextBlock Text="Node palette" Style="{StaticResource CradlePanelTitleStyle}"/>
+                    <TextBlock Text="节点面板" Style="{StaticResource CradlePanelTitleStyle}"/>
                 </Border>
                 <Grid DockPanel.Dock="Top" Margin="6,6,6,4">
                     <TextBox x:Name="PaletteSearch" Style="{StaticResource CradleTextBoxStyle}" Padding="26,4,6,4"
-                             TextChanged="PaletteSearch_TextChanged" ToolTip="Search by name or type"/>
+                             TextChanged="PaletteSearch_TextChanged" ToolTip="按名字或类型搜索"/>
                     <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static editors:CradleIcons.Search}"
                           HorizontalAlignment="Left" Margin="9,0,0,0" Opacity="0.6" IsHitTestVisible="False"/>
-                    <TextBlock Text="Search nodes" Margin="27,0,0,0">
+                    <TextBlock Text="搜索节点" Margin="27,0,0,0">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource CradleWatermarkStyle}">
                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -594,13 +594,13 @@
             <!-- 检查器：选中节点的名称、说明、端口；下面是行为参数表。 -->
             <DockPanel Grid.Column="4">
                 <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
-                    <TextBlock Text="Properties" Style="{StaticResource CradlePanelTitleStyle}"/>
+                    <TextBlock Text="属性" Style="{StaticResource CradlePanelTitleStyle}"/>
                 </Border>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10,0,10,10">
-                        <TextBlock Style="{StaticResource CaiCardHeader}" Text="Node"/>
+                        <TextBlock Style="{StaticResource CaiCardHeader}" Text="节点"/>
 
-                        <TextBlock Text="Select a node to edit its properties.">
+                        <TextBlock Text="选中一个节点来编辑它的属性。">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource CradleCaptionStyle}">
                                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -626,26 +626,26 @@
                             </StackPanel.Style>
                             <TextBlock Style="{StaticResource CradleTextStyle}" Opacity="0.75" Text="{Binding TypeLabel}"/>
                             <TextBlock Text="{Binding TypeDescription}" Style="{StaticResource CradleNoteStyle}" Margin="0,3,0,0"/>
-                            <TextBlock Style="{StaticResource CradleFieldLabelStyle}" Text="Name" Margin="0,8,0,2"/>
+                            <TextBlock Style="{StaticResource CradleFieldLabelStyle}" Text="名字" Margin="0,8,0,2"/>
                             <TextBox x:Name="NameBox" Style="{StaticResource CradleTextBoxStyle}" Text="{Binding Name, Mode=OneWay}"
                                      LostFocus="NodeText_LostFocus" KeyDown="NodeText_KeyDown"/>
-                            <TextBlock Style="{StaticResource CradleFieldLabelStyle}" Text="Description" Margin="0,8,0,2"/>
+                            <TextBlock Style="{StaticResource CradleFieldLabelStyle}" Text="说明" Margin="0,8,0,2"/>
                             <TextBox x:Name="DescriptionBox" Style="{StaticResource CradleTextBoxStyle}" Text="{Binding Description, Mode=OneWay}"
                                      AcceptsReturn="True" TextWrapping="Wrap" Height="54" VerticalScrollBarVisibility="Auto"
                                      LostFocus="NodeText_LostFocus"/>
-                            <TextBlock Style="{StaticResource CaiCardHeader}" Text="Parameters"/>
+                            <TextBlock Style="{StaticResource CaiCardHeader}" Text="参数"/>
                             <ItemsControl ItemsSource="{Binding DataContext.PortRows, ElementName=Root}"
                                           ItemTemplate="{StaticResource CaiPortRowTemplate}"/>
                         </StackPanel>
 
-                        <TextBlock Style="{StaticResource CaiCardHeader}" Text="Behavior parameters"/>
+                        <TextBlock Style="{StaticResource CaiCardHeader}" Text="行为参数"/>
                         <ItemsControl ItemsSource="{Binding DataContext.ParameterRows, ElementName=Root}"
                                       ItemTemplate="{StaticResource CaiParameterRowTemplate}"/>
                         <Button Style="{StaticResource CradleToolbarButtonStyle}" HorizontalAlignment="Left" Margin="-6,0,0,0"
                                 Click="ParameterAdd_Click">
                             <StackPanel Orientation="Horizontal">
                                 <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Plus}"/>
-                                <TextBlock Text="Add parameter"/>
+                                <TextBlock Text="添加参数"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -656,7 +656,7 @@
         <!-- 诊断：点一行选中对应节点 -->
         <DockPanel Grid.Row="2" Height="140">
             <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}" BorderThickness="0,1,0,1">
-                <TextBlock Style="{StaticResource CradlePanelTitleStyle}" Text="{Binding ErrorCount, StringFormat='Diagnostics: {0} error(s)'}"/>
+                <TextBlock Style="{StaticResource CradlePanelTitleStyle}" Text="{Binding ErrorCount, StringFormat='诊断：{0} 个错误'}"/>
             </Border>
             <ListBox x:Name="DiagnosticsList" ItemsSource="{Binding Diagnostics}" FontFamily="Consolas" BorderThickness="0"
                      SelectionChanged="Diagnostics_SelectionChanged"/>
@@ -667,9 +667,9 @@
             <DockPanel>
                 <TextBlock x:Name="StatusBlock" DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding Status}" MaxWidth="520"/>
                 <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}"
-                           Text="{Binding WarningCount, StringFormat='{}{0} warning(s)'}"/>
+                           Text="{Binding WarningCount, StringFormat='{}{0} 个警告'}"/>
                 <TextBlock Style="{StaticResource CradleStatusTextStyle}" Margin="0" TextAlignment="Right"
-                           Text="Drag a node to move it. Shift+drag a node or drop from the palette: centre adds a last child, edge inserts beside. Drag from a node's bottom output point to add or attach a child; double-click empty canvas to add a node."/>
+                           Text="拖动节点可以移动它。按住 Shift 拖动节点，或从面板拖放：放在中间会添加为最后一个子节点，放在边上则插入到旁边。从节点底部的输出点拖出，可以添加或连接子节点；双击空白画布可以添加节点。"/>
             </DockPanel>
         </Border>
     </Grid>

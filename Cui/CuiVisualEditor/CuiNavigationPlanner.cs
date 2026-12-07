@@ -123,8 +123,8 @@ internal static class CuiNavigationPlanner
 
                 Node? target = Find(nodes, targetName);
                 string? problem = target == null
-                    ? $"{Describe(node)}: Navi{direction} points at \"{targetName}\", which isn't a button-like element in the same canvas."
-                    : target == node ? $"{Describe(node)}: Navi{direction} points at itself; use \"{None}\" to stop there." : null;
+                    ? $"{Describe(node)}：Navi{direction} 指向的 \"{targetName}\" 不是同一画布里的按钮类元素。"
+                    : target == node ? $"{Describe(node)}：Navi{direction} 指向它自己；要停在这里请用 \"{None}\"。" : null;
                 if (problem != null)
                 {
                     if (problems == null)
@@ -240,7 +240,7 @@ internal static class CuiNavigationPlanner
         return null;
     }
 
-    private static string Describe(Node node) => string.IsNullOrEmpty(node.Name) ? "An element in a canvas" : node.Name;
+    private static string Describe(Node node) => string.IsNullOrEmpty(node.Name) ? "画布里的元素" : node.Name;
 
 
     /// <summary>

@@ -11,11 +11,11 @@
         <DockPanel>
             <Grid DockPanel.Dock="Top" Margin="4,4,4,6">
                 <TextBox x:Name="SearchBox" Style="{DynamicResource CradleTextBoxStyle}" Padding="26,4,6,4"
-                         ToolTip="Type to filter. Up/Down to pick, Enter to add, Esc to cancel."
+                         ToolTip="输入即可筛选。用上下键选择，Enter 添加，Esc 取消。"
                          TextChanged="SearchBox_TextChanged" PreviewKeyDown="SearchBox_PreviewKeyDown"/>
                 <Path Style="{DynamicResource CradleSmallIconStyle}" Data="{x:Static editors:CradleIcons.Search}"
                       HorizontalAlignment="Left" Margin="9,0,0,0" Opacity="0.6" IsHitTestVisible="False"/>
-                <TextBlock Text="Search nodes" Margin="27,0,0,0" IsHitTestVisible="False" VerticalAlignment="Center" FontSize="11"
+                <TextBlock Text="搜索节点" Margin="27,0,0,0" IsHitTestVisible="False" VerticalAlignment="Center" FontSize="11"
                            Foreground="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxWatermarkBrushKey}}">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
@@ -30,7 +30,7 @@
                 </TextBlock>
             </Grid>
             <TextBlock x:Name="EmptyText" DockPanel.Dock="Bottom" Margin="8,4" Style="{DynamicResource CradleCaptionStyle}" Visibility="Collapsed"
-                       Text="No node matches."/>
+                       Text="没有符合的节点。"/>
             <ListBox x:Name="List" BorderThickness="0" Focusable="False" Background="Transparent"
                      ItemContainerStyle="{DynamicResource CradleMenuListItemStyle}"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"

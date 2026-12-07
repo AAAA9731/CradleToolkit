@@ -9,60 +9,60 @@ internal static class CctLabels
 {
     public static readonly IReadOnlyList<CctOption> KindOptions = new[]
     {
-        new CctOption(CctRecipeKind.Cook, "Cooking"),
-        new CctOption(CctRecipeKind.Alchemy, "Alchemy pot"),
-        new CctOption(CctRecipeKind.Aroma, "Aroma"),
+        new CctOption(CctRecipeKind.Cook, "料理"),
+        new CctOption(CctRecipeKind.Alchemy, "炼金釜"),
+        new CctOption(CctRecipeKind.Aroma, "香氛"),
         new CctOption(CctRecipeKind.Actihol, "Actihol"),
     };
 
     public static readonly IReadOnlyList<CctOption> UnlockOptions = new[]
     {
-        new CctOption(CctUnlock.Start, "Start (known from the start of a game)"),
-        new CctOption(CctUnlock.Book, "Book (needs the recipe book)"),
+        new CctOption(CctUnlock.Start, "开局就会（游戏开始时已学会）"),
+        new CctOption(CctUnlock.Book, "要配方书（需要先有配方书）"),
     };
 
     public static readonly IReadOnlyList<CctOption> TargetKindOptions = new[]
     {
-        new CctOption(CctTargetKind.Item, "Item"),
-        new CctOption(CctTargetKind.Category, "Category"),
-        new CctOption(CctTargetKind.ItemCategory, "Item category"),
-        new CctOption(CctTargetKind.Recipe, "Recipe"),
+        new CctOption(CctTargetKind.Item, "物品"),
+        new CctOption(CctTargetKind.Category, "分类"),
+        new CctOption(CctTargetKind.ItemCategory, "物品分类"),
+        new CctOption(CctTargetKind.Recipe, "配方"),
     };
 
     /// <summary>食材类别的英文名，和 <see cref="CctCategories.RecipeCategories"/> 一一对应。</summary>
     private static readonly Dictionary<string, string> RecipeCategoryNames = new Dictionary<string, string>
     {
-        ["WHEAT"] = "Wheat", ["VEGI"] = "Vegetable", ["MEAT"] = "Meat", ["FISH"] = "Fish", ["FRUIT"] = "Fruit",
-        ["MUSH"] = "Mushroom", ["EGG"] = "Egg", ["WATER"] = "Water", ["FROMNOEL"] = "From Noel", ["FLOWER"] = "Flower",
-        ["SEASONING"] = "Seasoning", ["HERB"] = "Herb", ["OTHER"] = "Other", ["CRAFTMATERIAL"] = "Craft material",
-        ["JEWEL"] = "Jewel", ["ENEMY"] = "Enemy", ["CUSHION"] = "Cushion", ["BEAN"] = "Bean", ["MILK"] = "Milk",
+        ["WHEAT"] = "小麦", ["VEGI"] = "蔬菜", ["MEAT"] = "肉", ["FISH"] = "鱼", ["FRUIT"] = "水果",
+        ["MUSH"] = "蘑菇", ["EGG"] = "蛋", ["WATER"] = "水", ["FROMNOEL"] = "来自 Noel", ["FLOWER"] = "花",
+        ["SEASONING"] = "调味料", ["HERB"] = "草药", ["OTHER"] = "其他", ["CRAFTMATERIAL"] = "制作材料",
+        ["JEWEL"] = "宝石", ["ENEMY"] = "敌人", ["CUSHION"] = "坐垫", ["BEAN"] = "豆", ["MILK"] = "奶",
     };
 
     /// <summary>物品分类的英文名，和 <see cref="CctCategories.ItemCategories"/> 一一对应。</summary>
     private static readonly Dictionary<string, string> ItemCategoryNames = new Dictionary<string, string>
     {
-        ["INDIVIDUAL_GRADE"] = "Individual grade", ["CURE_HP"] = "Cures HP", ["CURE_MP"] = "Cures MP", ["CURE_EP"] = "Cures EP",
-        ["MTR"] = "Material", ["FOR_FISHING"] = "For fishing", ["WATER"] = "Water", ["CURE_MP_CRACK"] = "Cures MP (crack)",
-        ["SER_APPLY"] = "Serum apply", ["SER_CURE"] = "Serum cure", ["FRUIT"] = "Fruit", ["FOOD"] = "Food", ["DUST"] = "Dust",
-        ["ANC"] = "Ancient", ["TOOL"] = "Tool", ["SPECIAL"] = "Special", ["SPECIAL_USE"] = "Special use",
-        ["ENHANCER"] = "Enhancer", ["BOMB"] = "Bomb", ["BOTTLE"] = "Bottle",
+        ["INDIVIDUAL_GRADE"] = "各等级分开", ["CURE_HP"] = "治疗 HP", ["CURE_MP"] = "治疗 MP", ["CURE_EP"] = "治疗 EP",
+        ["MTR"] = "材料", ["FOR_FISHING"] = "用于钓鱼", ["WATER"] = "水", ["CURE_MP_CRACK"] = "治疗 MP（裂痕）",
+        ["SER_APPLY"] = "血清涂抹", ["SER_CURE"] = "血清治疗", ["FRUIT"] = "水果", ["FOOD"] = "食物", ["DUST"] = "粉尘",
+        ["ANC"] = "古代", ["TOOL"] = "工具", ["SPECIAL"] = "特殊", ["SPECIAL_USE"] = "特殊用途",
+        ["ENHANCER"] = "增强插件", ["BOMB"] = "炸弹", ["BOTTLE"] = "瓶子",
     };
 
     public static string KindLabel(CctRecipeKind kind) => kind switch
     {
-        CctRecipeKind.Cook => "Cooking",
-        CctRecipeKind.Alchemy => "Alchemy pot",
-        CctRecipeKind.Aroma => "Aroma",
+        CctRecipeKind.Cook => "料理",
+        CctRecipeKind.Alchemy => "炼金釜",
+        CctRecipeKind.Aroma => "香氛",
         CctRecipeKind.Actihol => "Actihol",
         _ => kind.ToString(),
     };
 
     public static string TargetKindLabel(CctTargetKind kind) => kind switch
     {
-        CctTargetKind.Item => "Item",
-        CctTargetKind.Category => "Category",
-        CctTargetKind.ItemCategory => "Item category",
-        CctTargetKind.Recipe => "Recipe",
+        CctTargetKind.Item => "物品",
+        CctTargetKind.Category => "分类",
+        CctTargetKind.ItemCategory => "物品分类",
+        CctTargetKind.Recipe => "配方",
         _ => kind.ToString(),
     };
 
@@ -89,7 +89,7 @@ internal static class CctLabels
         switch (kind)
         {
             case CctTargetKind.Category:
-                return parts.Length == 0 ? "" : string.Join(" or ", parts.Select(RecipeCategoryName));
+                return parts.Length == 0 ? "" : string.Join("或", parts.Select(RecipeCategoryName));
             case CctTargetKind.ItemCategory:
                 return parts.Length == 0 ? "" : string.Join(" and ", parts.Select(ItemCategoryName));
             default:

@@ -30,13 +30,13 @@
 			<Button guid="guidCradleToolkitPackageCmdSet" id="ModSettingsMenuCommandId" priority="0x0100" type="Button">
 				<Parent guid="guidCradleToolkitPackageCmdSet" id="ModMenuGroupId"/>
 				<Strings>
-					<ButtonText>Mod Info (Main.cminfo)</ButtonText>
+					<ButtonText>模组信息（Main.cminfo）</ButtonText>
 				</Strings>
 			</Button>
 			<Button guid="guidCradleToolkitPackageCmdSet" id="ExportCmodMenuCommandId" priority="0x0200" type="Button">
 				<Parent guid="guidCradleToolkitPackageCmdSet" id="ModMenuGroupId"/>
 				<Strings>
-					<ButtonText>Export .cmod...</ButtonText>
+					<ButtonText>导出 .cmod…</ButtonText>
 				</Strings>
 			</Button>
 			<Button guid="guidCradleToolkitPackageCmdSet" id="ModSettingsContextCommandId" priority="0x0100" type="Button">
@@ -44,7 +44,7 @@
 				<CommandFlag>DynamicVisibility</CommandFlag>
 				<CommandFlag>DefaultInvisible</CommandFlag>
 				<Strings>
-					<ButtonText>CradleLoader Mod Info (Main.cminfo)</ButtonText>
+					<ButtonText>CradleLoader 模组信息（Main.cminfo）</ButtonText>
 				</Strings>
 			</Button>
 			<Button guid="guidCradleToolkitPackageCmdSet" id="ExportCmodContextCommandId" priority="0x0200" type="Button">
@@ -52,7 +52,7 @@
 				<CommandFlag>DynamicVisibility</CommandFlag>
 				<CommandFlag>DefaultInvisible</CommandFlag>
 				<Strings>
-					<ButtonText>Export .cmod...</ButtonText>
+					<ButtonText>导出 .cmod…</ButtonText>
 				</Strings>
 			</Button>
 		</Buttons>

@@ -60,7 +60,7 @@ internal static class ProjectItemNesting
         bool nestedBefore = string.Equals(GetString(child, "DependentUpon"), parentName, StringComparison.OrdinalIgnoreCase);
         bool ok = SetIfDifferent(child, "DependentUpon", parentName);
         if (ok && !nestedBefore)
-            ToolkitOutput.Info($"Nested {Path.GetFileName(childPath)} under {parentName}.");
+            ToolkitOutput.Info($"已把 {Path.GetFileName(childPath)} 归到 {parentName} 下面。");
         if (generated)
         {
             // 生成物是样板代码：作者只看自己写的文件。AutoGen、DesignTime 有的项目系统没有，改不了不算失败。
@@ -135,7 +135,7 @@ internal static class ProjectItemNesting
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Warning("couldn't delete " + path + ": " + ex.Message + ". Delete it by hand.");
+            ToolkitOutput.Warning("无法删除 " + path + "：" + ex.Message + "。请手动删除。");
             return false;
         }
     }

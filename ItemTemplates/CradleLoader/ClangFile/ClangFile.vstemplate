@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
-    <Name>Localization Table (.clang)</Name>
-    <Description>Localized strings. Saving generates strongly typed keys that register themselves when the game starts.</Description>
+    <Name>本地化表（.clang）</Name>
+    <Description>本地化文案。保存时生成强类型的键，游戏启动时自动注册。</Description>
     <ProjectType>CSharp</ProjectType>
     <TemplateID>CradleToolkit.Item.Clang</TemplateID>
     <DefaultName>Strings.clang</DefaultName>

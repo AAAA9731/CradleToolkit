@@ -51,10 +51,10 @@ internal static class VanillaMaps
     /// <summary>不合法时返回原因（英文，显示在对话框里）；合法返回 null。</summary>
     internal static string? CheckKey(string key, IReadOnlyCollection<string> vanillaKeys)
     {
-        if (string.IsNullOrEmpty(key)) return "The map key can't be empty.";
-        if (Encoding.UTF8.GetByteCount(key) > 255) return "The map key is longer than 255 bytes.";
-        if (!KeyPattern.IsMatch(key)) return "Use letters, digits, '_', '-' and '.' only; don't start with '.'.";
-        if (vanillaKeys.Contains(key, StringComparer.OrdinalIgnoreCase)) return "A vanilla map already uses this key.";
+        if (string.IsNullOrEmpty(key)) return "地图键不能为空。";
+        if (Encoding.UTF8.GetByteCount(key) > 255) return "地图键超过 255 字节。";
+        if (!KeyPattern.IsMatch(key)) return "只能使用字母、数字、'_'、'-' 和 '.'，且不能以 '.' 开头。";
+        if (vanillaKeys.Contains(key, StringComparer.OrdinalIgnoreCase)) return "已有原版地图使用这个键。";
         return null;
     }
 
@@ -76,7 +76,7 @@ internal static class VanillaMaps
         foreach (ConversionDiagnostic item in diagnostics.Items)
             warnings.Add(item.ToString());
         if (diagnostics.HasErrors)
-            throw new InvalidDataException("The vanilla map could not be converted: " + string.Join("; ", warnings));
+            throw new InvalidDataException("无法转换原版地图：" + string.Join("; ", warnings));
         document.Key = newKey;
         document.Validate();
         return document;

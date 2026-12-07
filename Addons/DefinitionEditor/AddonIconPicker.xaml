@@ -57,15 +57,15 @@
         <TextBox x:Name="ValueBox" Grid.Column="1" Style="{StaticResource CradleFormTextBoxStyle}"
                  Text="{Binding Value, RelativeSource={RelativeSource AncestorType={x:Type local:AddonIconPicker}}, UpdateSourceTrigger=PropertyChanged}"/>
 
-        <Button x:Name="ChooseButton" Grid.Column="2" Content="Choose…" Style="{StaticResource CradleDialogButtonStyle}"
+        <Button x:Name="ChooseButton" Grid.Column="2" Content="选择…" Style="{StaticResource CradleDialogButtonStyle}"
                 MinWidth="64" Padding="10,3" Margin="8,0,0,0" Click="ChooseButton_Click"
-                ToolTip="Pick a picture from the project's Res images"/>
-        <Button x:Name="GameIconButton" Grid.Column="3" Content="Game icon…" Style="{StaticResource CradleDialogButtonStyle}"
+                ToolTip="从项目的 Res 图片里选一张"/>
+        <Button x:Name="GameIconButton" Grid.Column="3" Content="游戏图标…" Style="{StaticResource CradleDialogButtonStyle}"
                 MinWidth="64" Padding="10,3" Margin="8,0,0,0" Click="GameIconButton_Click"
-                ToolTip="Pick one of the game's own icons (extracted from your game folder)"/>
-        <Button x:Name="ImportButton" Grid.Column="4" Content="Import PNG…" Style="{StaticResource CradleDialogButtonStyle}"
+                ToolTip="从游戏自带的图标里选一个（从游戏目录提取）"/>
+        <Button x:Name="ImportButton" Grid.Column="4" Content="导入 PNG…" Style="{StaticResource CradleDialogButtonStyle}"
                 MinWidth="64" Padding="10,3" Margin="8,0,0,0" Click="ImportButton_Click"
-                ToolTip="Copy a PNG into Res\Icons and use it as the icon"/>
+                ToolTip="把 PNG 复制到 Res\Icons 并用作图标"/>
 
         <!-- 选图的弹出框：搜索框加列表，样式照 CuiResourcePicker。 -->
         <Popup x:Name="DropDown" PlacementTarget="{Binding ElementName=ValueBox}" Placement="Bottom"
@@ -120,7 +120,7 @@
                     <StackPanel x:Name="GameStatusPanel" Margin="8,0,8,8" Visibility="Collapsed">
                         <TextBlock x:Name="GameStatusText" Style="{StaticResource CradleCaptionStyle}" TextWrapping="Wrap"/>
                         <ProgressBar x:Name="GameProgress" IsIndeterminate="True" Margin="0,6,0,0" Visibility="Collapsed"/>
-                        <Button x:Name="GameRetryButton" Content="Retry" Style="{StaticResource CradleDialogButtonStyle}"
+                        <Button x:Name="GameRetryButton" Content="重试" Style="{StaticResource CradleDialogButtonStyle}"
                                 HorizontalAlignment="Left" MinWidth="64" Padding="10,3" Margin="0,6,0,0"
                                 Visibility="Collapsed" Click="GameRetryButton_Click"/>
                     </StackPanel>

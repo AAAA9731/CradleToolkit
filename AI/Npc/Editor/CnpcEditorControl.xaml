@@ -50,7 +50,7 @@
                     BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorBorderBrushKey}}">
                 <TextBlock TextWrapping="Wrap" Style="{StaticResource CradleTextStyle}"
                            Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}">
-                    <Run Text="This file couldn't be read, so it's shown read-only:"/>
+                    <Run Text="此文件无法读取，因此以只读方式显示："/>
                     <Run Text="{Binding StatusMessage, Mode=OneWay}"/>
                 </TextBlock>
             </Border>
@@ -89,32 +89,32 @@
             <StackPanel IsEnabled="{Binding IsEditable}">
 
                 <!-- 基本信息 -->
-                <TextBlock Text="Basics" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <TextBlock Text="基础" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel Style="{StaticResource CradleFieldStyle}">
                         <TextBlock Text="Id" Style="{StaticResource CradleFieldLabelStyle}"/>
                         <TextBox Style="{StaticResource CradleFormKeyTextBoxStyle}" Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}"/>
                         <TextBlock Text="{Binding IdError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Saves and scripts refer to this id; keep it stable."/>
+                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="存档和脚本都会引用这个 id，请保持不变。"/>
                     </StackPanel>
                 </Border>
 
                 <!-- 角色和初始姿势 -->
-                <TextBlock Text="Character" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <TextBlock Text="角色" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
                         <StackPanel Style="{StaticResource CradleFieldStyle}">
-                            <TextBlock Text="Character" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBlock Text="角色" Style="{StaticResource CradleFieldLabelStyle}"/>
                             <ComboBox Style="{StaticResource CradleFormComboBoxStyle}" IsEditable="True" IsTextSearchEnabled="True"
                                       ItemsSource="{Binding CharacterOptions}" ItemTemplate="{StaticResource CharacterItemTemplate}"
                                       Text="{Binding CharacterResource, UpdateSourceTrigger=PropertyChanged}"/>
                             <TextBlock Text="{Binding CharacterError}" Style="{StaticResource CradleErrorTextStyle}"/>
                             <TextBlock Style="{StaticResource CradleNoteStyle}"
-                                       Text="A PxlsCharacterHandle field in a [CLResourceFolder] class. Add .pxls files with a .cres file (kind Pxls)."/>
+                                       Text="[CLResourceFolder] 类里的一个 PxlsCharacterHandle 字段。用 .cres 文件添加 .pxls 文件（种类为 Pxls）。"/>
                         </StackPanel>
 
                         <StackPanel Style="{StaticResource CradleFieldStyle}">
-                            <TextBlock Text="Initial pose" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBlock Text="初始姿势" Style="{StaticResource CradleFieldLabelStyle}"/>
                             <ComboBox Style="{StaticResource CradleFormComboBoxStyle}" IsEditable="True" IsTextSearchEnabled="True"
                                       ItemsSource="{Binding PoseOptions}"
                                       Text="{Binding InitialPose, UpdateSourceTrigger=PropertyChanged}"/>
@@ -126,7 +126,7 @@
                 </Border>
 
                 <!-- 身体：尺寸、血、蓝、命中类型 -->
-                <TextBlock Text="Body" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <TextBlock Text="身体" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
                         <Grid>
@@ -136,16 +136,16 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                <TextBlock Text="Width" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="宽度" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding WidthText, UpdateSourceTrigger=PropertyChanged}"/>
                                 <TextBlock Text="{Binding WidthError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Size of the body in tiles."/>
+                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="身体的大小（格）。"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2" Style="{StaticResource CradleFieldStyle}">
-                                <TextBlock Text="Height" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="高度" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding HeightText, UpdateSourceTrigger=PropertyChanged}"/>
                                 <TextBlock Text="{Binding HeightError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Size of the body in tiles."/>
+                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="身体的大小（格）。"/>
                             </StackPanel>
                         </Grid>
 
@@ -176,24 +176,24 @@
                 </Border>
 
                 <!-- 阵营和默认行为 -->
-                <TextBlock Text="Behavior" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <TextBlock Text="行为" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
                         <StackPanel Style="{StaticResource CradleFieldStyle}">
-                            <TextBlock Text="Faction" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBlock Text="阵营" Style="{StaticResource CradleFieldLabelStyle}"/>
                             <ComboBox Style="{StaticResource CradleFormComboBoxStyle}" IsEditable="True"
                                       ItemsSource="{Binding FactionOptions}"
                                       Text="{Binding Faction, UpdateSourceTrigger=PropertyChanged}"/>
-                            <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Leave empty to write no Faction."/>
+                            <TextBlock Style="{StaticResource CradleNoteStyle}" Text="留空则不写 Faction。"/>
                         </StackPanel>
 
                         <StackPanel Style="{StaticResource CradleFieldStyle}">
-                            <TextBlock Text="Default behavior" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBlock Text="默认行为" Style="{StaticResource CradleFieldLabelStyle}"/>
                             <ComboBox Style="{StaticResource CradleFormComboBoxStyle}" IsEditable="True" IsTextSearchEnabled="True"
                                       ItemsSource="{Binding BehaviorOptions}" ItemTemplate="{StaticResource BehaviorItemTemplate}"
                                       Text="{Binding DefaultBehavior, UpdateSourceTrigger=PropertyChanged}"/>
                             <TextBlock Text="{Binding BehaviorWarning}" Style="{StaticResource CradleNoteStyle}"/>
-                            <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Attached automatically when the NPC is set up. Leave empty to write none."/>
+                            <TextBlock Style="{StaticResource CradleNoteStyle}" Text="NPC 设置时会自动附上。留空则不写。"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>

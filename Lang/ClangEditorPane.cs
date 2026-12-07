@@ -30,9 +30,9 @@ namespace CradleToolkit.Lang
 
         protected override string EditorFactoryGuid => ClangEditorFactory.GuidString;
 
-        protected override string EditorName => "CLang Editor";
+        protected override string EditorName => "CLang 编辑器";
 
-        protected override string FormatList => "CradleLoader Localization File (*.clang)\n*.clang\n";
+        protected override string FormatList => "CradleLoader 本地化文件 (*.clang)\n*.clang\n";
 
         protected override bool IsDocumentDirty => _control.ViewModel.IsDirty;
 
@@ -53,7 +53,7 @@ namespace CradleToolkit.Lang
 
         // 读不出来（只读）时不保存，免得覆盖原文。
         protected override string? SaveBlockedReason() => _control.ViewModel.IsReadOnly
-            ? $"{Path.GetFileName(FilePath)} couldn't be read ({_control.ViewModel.StatusMessage}), so it isn't saved over."
+            ? $"{Path.GetFileName(FilePath)} 无法读取（{_control.ViewModel.StatusMessage}），因此不会保存覆盖它。"
             : null;
     }
 }

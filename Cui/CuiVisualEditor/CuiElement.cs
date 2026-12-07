@@ -512,23 +512,23 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         /// <summary>各元素类型可以绑定的项（XML 属性名、面板里显示的说明）。和 CuiTreeWalker/CSharpTextEmitter 生成绑定代码的范围一致。</summary>
         public static IReadOnlyList<(string Target, string Label)> BindingTargetsOf(CuiElementType type) => type switch
         {
-            CuiElementType.Text => new[] { ("Text", "Text"), ("Visible", "Visible") },
+            CuiElementType.Text => new[] { ("Text", "文字"), ("Visible", "可见") },
             CuiElementType.Button => new[]
             {
-                ("Text", "Title"), ("Checked", "Checked (two-way)"), ("Enabled", "Enabled"),
-                ("Command", "Command (click)"), ("CommandParameter", "Command parameter"),
-                ("Description", "Description (shown beside the window on hover)"),
-                ("DescriptionColor", "Description text color (RRGGBBAA, or a Color32)"), ("Visible", "Visible"),
+                ("Text", "标题"), ("Checked", "勾选（双向）"), ("Enabled", "可用"),
+                ("Command", "命令（点击）"), ("CommandParameter", "命令参数"),
+                ("Description", "说明（鼠标悬停时显示在窗口旁边）"),
+                ("DescriptionColor", "说明文字颜色（RRGGBBAA，或 Color32）"), ("Visible", "可见"),
             },
-            CuiElementType.SearchBar => new[] { ("Text", "Query (two-way)"), ("Status", "Status text (right side)"), ("Visible", "Visible") },
-            CuiElementType.Slider => new[] { ("Value", "Value (two-way)"), ("Text", "Title"), ("Enabled", "Enabled"), ("Visible", "Visible") },
-            CuiElementType.Input => new[] { ("Text", "Text (two-way)"), ("Enabled", "Enabled"), ("Visible", "Visible") },
-            CuiElementType.Radio => new[] { ("Selected", "Selected index (two-way)") },
-            CuiElementType.Image => new[] { ("Visible", "Visible") },
-            CuiElementType.Custom => new[] { ("Visible", "Visible") },
-            CuiElementType.ListBegin => new[] { ("Items", "Items (one copy of the list area per item)") },
-            CuiElementType.CanvasBegin => new[] { ("Visible", "Visible (the whole canvas)") },
-            CuiElementType.PanelBegin => new[] { ("Visible", "Visible (the whole panel)") },
+            CuiElementType.SearchBar => new[] { ("Text", "查询内容（双向）"), ("Status", "状态文字（右侧）"), ("Visible", "可见") },
+            CuiElementType.Slider => new[] { ("Value", "数值（双向）"), ("Text", "标题"), ("Enabled", "可用"), ("Visible", "可见") },
+            CuiElementType.Input => new[] { ("Text", "文字（双向）"), ("Enabled", "可用"), ("Visible", "可见") },
+            CuiElementType.Radio => new[] { ("Selected", "选中的索引（双向）") },
+            CuiElementType.Image => new[] { ("Visible", "可见") },
+            CuiElementType.Custom => new[] { ("Visible", "可见") },
+            CuiElementType.ListBegin => new[] { ("Items", "项目（每项复制一份列表区域）") },
+            CuiElementType.CanvasBegin => new[] { ("Visible", "可见（整个画布）") },
+            CuiElementType.PanelBegin => new[] { ("Visible", "可见（整个面板）") },
             _ => Array.Empty<(string, string)>(),
         };
 
@@ -734,7 +734,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             switch (ElementType)
             {
                 case CuiElementType.Window:
-                    Add("OnBuildCompleted", "OnBuildCompleted (build finished)", nameof(OnBuildCompleted),
+                    Add("OnBuildCompleted", "OnBuildCompleted（编译完成）", nameof(OnBuildCompleted),
                         e => e.OnBuildCompleted, (e, v) => e.OnBuildCompleted = v);
                     break;
 
@@ -742,22 +742,22 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 case CuiElementType.ButtonMulti:
                 case CuiElementType.Checks:
                 case CuiElementType.NumCounter:
-                    Add("OnClick", "OnClick (click)", nameof(OnClick), e => e.OnClick, (e, v) => e.OnClick = v);
+                    Add("OnClick", "OnClick（点击）", nameof(OnClick), e => e.OnClick, (e, v) => e.OnClick = v);
                     break;
 
                 case CuiElementType.Radio:
                 case CuiElementType.Slider:
-                    Add("OnClick", "OnClick (click)", nameof(OnClick), e => e.OnClick, (e, v) => e.OnClick = v);
-                    Add("OnChanged", "OnChanged (changed)", nameof(OnChanged), e => e.OnChanged, (e, v) => e.OnChanged = v);
+                    Add("OnClick", "OnClick（点击）", nameof(OnClick), e => e.OnClick, (e, v) => e.OnClick = v);
+                    Add("OnChanged", "OnChanged（改变）", nameof(OnChanged), e => e.OnChanged, (e, v) => e.OnChanged = v);
                     break;
 
                 case CuiElementType.Input:
-                    Add("OnChanged", "OnChanged (content changed)", nameof(OnChanged), e => e.OnChanged, (e, v) => e.OnChanged = v);
-                    Add("OnChangedDelay", "OnChangedDelay (delayed change)", nameof(OnChangedDelay), e => e.OnChangedDelay, (e, v) => e.OnChangedDelay = v);
+                    Add("OnChanged", "OnChanged（内容改变）", nameof(OnChanged), e => e.OnChanged, (e, v) => e.OnChanged = v);
+                    Add("OnChangedDelay", "OnChangedDelay（延迟改变）", nameof(OnChangedDelay), e => e.OnChangedDelay, (e, v) => e.OnChangedDelay = v);
                     break;
 
                 case CuiElementType.ColorCell:
-                    Add("OnColorChanged", "OnColorChanged (color changed)", nameof(OnColorPromptDone), e => e.OnColorPromptDone, (e, v) => e.OnColorPromptDone = v);
+                    Add("OnColorChanged", "OnColorChanged（颜色改变）", nameof(OnColorPromptDone), e => e.OnColorPromptDone, (e, v) => e.OnColorPromptDone = v);
                     break;
             }
 
@@ -1199,7 +1199,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             {
                 // 不认识的元素（拼错、大小写不对）报错：悄悄跳过的话，存盘时它就没了。
                 var child = FromXml(childElem, e)
-                    ?? throw new System.IO.InvalidDataException($"Unknown element <{childElem.Name.LocalName}> (line {((System.Xml.IXmlLineInfo)childElem).LineNumber}).");
+                    ?? throw new System.IO.InvalidDataException($"未知的元素 <{childElem.Name.LocalName}>（第 {((System.Xml.IXmlLineInfo)childElem).LineNumber} 行）。");
                 e.Children.Add(child);
             }
             return e;

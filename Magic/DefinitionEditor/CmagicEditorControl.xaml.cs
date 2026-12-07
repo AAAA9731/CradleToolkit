@@ -15,7 +15,7 @@ namespace CradleToolkit.Magic.DefinitionEditor;
 /// </summary>
 public partial class CmagicEditorControl : UserControl
 {
-    private const string Caption = "Magic Definition Editor";
+    private const string Caption = "魔法定义编辑器";
 
     public CmagicEditorControl()
     {
@@ -103,7 +103,7 @@ public partial class CmagicEditorControl : UserControl
         if (!MagicFileGroup.HasUsableClassName(path))
         {
             MessageBox.Show(
-                "\"" + MagicFileGroup.ClassNameOf(path) + "\" can't be used as a C# class name. Rename the file first.",
+                "\"" + MagicFileGroup.ClassNameOf(path) + "\" 不能用作 C# 类名。请先给文件改名。",
                 Caption, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -139,7 +139,7 @@ public partial class CmagicEditorControl : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Couldn't open RunAsync: " + ex.Message, Caption, MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show("无法打开 RunAsync：" + ex.Message, Caption, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 }

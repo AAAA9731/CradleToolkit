@@ -50,11 +50,11 @@ internal static class AddonFileCoordinator
         try
         {
             ProjectFileText.Write(path, AddonDocumentFiles.ToXml(document), new UTF8Encoding(false));
-            ToolkitOutput.Info("Set the Id of " + Path.GetFileName(path) + " to " + id + ".");
+            ToolkitOutput.Info("已把 " + Path.GetFileName(path) + " 的 Id 设为 " + id + "。");
         }
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
         {
-            ToolkitOutput.Error("couldn't set the Id of " + Path.GetFileName(path) + " to " + id + ": " + ex.Message + ". Set it by hand.");
+            ToolkitOutput.Error("无法把 " + Path.GetFileName(path) + " 的 Id 设为 " + id + "：" + ex.Message + "。请手动设置。");
         }
     }
 
@@ -108,12 +108,12 @@ internal static class AddonFileCoordinator
                 {
                     // 交给 DTE 改名：磁盘文件和项目里的项一起改。
                     child.Name = Path.GetFileName(newCodeBehind);
-                    ToolkitOutput.Info("Renamed " + Path.GetFileName(oldCodeBehind) + " to " + Path.GetFileName(newCodeBehind) + ".");
+                    ToolkitOutput.Info("已把 " + Path.GetFileName(oldCodeBehind) + " 改名为 " + Path.GetFileName(newCodeBehind) + "。");
                 }
                 else
                 {
                     File.Move(oldCodeBehind, newCodeBehind);
-                    ToolkitOutput.Info("Renamed " + Path.GetFileName(oldCodeBehind) + " to " + Path.GetFileName(newCodeBehind) + ".");
+                    ToolkitOutput.Info("已把 " + Path.GetFileName(oldCodeBehind) + " 改名为 " + Path.GetFileName(newCodeBehind) + "。");
                 }
             }
 
@@ -139,7 +139,7 @@ internal static class AddonFileCoordinator
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error("couldn't carry " + Path.GetFileName(oldCodeBehind) + " along with the rename to " + Path.GetFileName(newCodeBehind) + ": " + ex.Message + ". Rename both by hand.");
+            ToolkitOutput.Error("无法把 " + Path.GetFileName(oldCodeBehind) + " 随改名一起改为 " + Path.GetFileName(newCodeBehind) + "：" + ex.Message + "。请手动给两个文件改名。");
         }
     }
 
@@ -176,7 +176,7 @@ internal static class AddonFileCoordinator
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error("couldn't set up " + Path.GetFileName(AddonCodeBehind.PathOf(path)) + ": " + ex.Message);
+            ToolkitOutput.Error("无法设置 " + Path.GetFileName(AddonCodeBehind.PathOf(path)) + "：" + ex.Message);
         }
     }
 

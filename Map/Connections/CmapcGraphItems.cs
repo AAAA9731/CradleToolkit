@@ -49,7 +49,7 @@ public sealed class CmapcNodeViewModel : CmapcObservable
 
     public bool IsMissing => FileName == null;
 
-    public string Subtitle => FileName ?? "not in this project";
+    public string Subtitle => FileName ?? "不在这个项目里";
 
     /// <summary>接口列表：出口在前（边缘、门），落点在后。</summary>
     public List<CmapcPortViewModel> Ports { get; } = new List<CmapcPortViewModel>();
@@ -98,8 +98,8 @@ public sealed class CmapcPortViewModel : CmapcObservable
             string text = Kind switch
             {
                 CmapcEndpointKind.Edge => "→ " + Lp,
-                CmapcEndpointKind.Door => "Door " + Lp,
-                _ => "Landing " + Lp,
+                CmapcEndpointKind.Door => "门 " + Lp,
+                _ => "落点 " + Lp,
             };
             return IsMissing ? text + " (missing)" : text;
         }
@@ -111,11 +111,11 @@ public sealed class CmapcPortViewModel : CmapcObservable
         {
             string kind = Kind switch
             {
-                CmapcEndpointKind.Edge => "Edge exit: lands on the opposite edge exit of the other map.",
-                CmapcEndpointKind.Door => "Door: lands on the chosen landing point (goto / jump_at).",
-                _ => "Landing point: can only be the end of a one-way link.",
+                CmapcEndpointKind.Edge => "边缘出口：落到另一张地图相对的边缘出口。",
+                CmapcEndpointKind.Door => "门：落到选定的落点（goto / jump_at）。",
+                _ => "落点：只能作为单向连线的终点。",
             };
-            return IsMissing ? kind + " The map has no label point with this key." : kind;
+            return IsMissing ? kind + " 这张地图里没有这个键的标记点。" : kind;
         }
     }
 

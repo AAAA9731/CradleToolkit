@@ -104,7 +104,7 @@ namespace CradleToolkit.Cui.Wire
             Match match = Markup.Match(markup ?? "");
             if (!match.Success)
             {
-                error = $"{target}=\"{markup}\" is not a {{Binding ...}} expression.";
+                error = $"{target}=\"{markup}\" 不是 {{Binding ...}} 表达式。";
                 return null;
             }
 
@@ -119,7 +119,7 @@ namespace CradleToolkit.Cui.Wire
                 {
                     if (i != 0)
                     {
-                        error = $"{target}: the path must come first in \"{markup}\".";
+                        error = $"{target}：路径必须写在 \"{markup}\" 的最前面。";
                         return null;
                     }
 
@@ -143,14 +143,14 @@ namespace CradleToolkit.Cui.Wire
                 }
                 else
                 {
-                    error = $"{target}: unknown option \"{part}\" in \"{markup}\" (supported: Mode=OneWay|TwoWay, Source=ViewModel|Item).";
+                    error = $"{target}：\"{markup}\" 里有未知选项 \"{part}\"（支持：Mode=OneWay|TwoWay、Source=ViewModel|Item）。";
                     return null;
                 }
             }
 
             if (spec.Path.Length != 0 && !PathPattern.IsMatch(spec.Path))
             {
-                error = $"{target}: \"{spec.Path}\" is not a property path (names separated by dots).";
+                error = $"{target}：\"{spec.Path}\" 不是属性路径（名字之间用点分隔）。";
                 return null;
             }
 

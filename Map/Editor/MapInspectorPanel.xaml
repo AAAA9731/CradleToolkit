@@ -53,7 +53,7 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="6,4,8,8">
-            <TextBlock x:Name="HeaderText" Style="{StaticResource SectionTitleStyle}" Text="Nothing selected"/>
+            <TextBlock x:Name="HeaderText" Style="{StaticResource SectionTitleStyle}" Text="未选中任何内容"/>
 
             <!-- ============ 单个芯片 / 图片 ============ -->
             <StackPanel x:Name="ElementSection" Visibility="Collapsed">
@@ -68,7 +68,7 @@
                                RenderOptions.BitmapScalingMode="NearestNeighbor"/>
                     </Border>
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="Image" Style="{StaticResource CradleFieldLabelStyle}"/>
+                        <TextBlock Text="图片" Style="{StaticResource CradleFieldLabelStyle}"/>
                         <TextBlock x:Name="ElementImageText" Style="{StaticResource ValueStyle}" FontFamily="Consolas" FontSize="11"/>
                         <TextBlock x:Name="ElementImageError" Style="{StaticResource FieldErrorStyle}"/>
                     </StackPanel>
@@ -81,12 +81,12 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="X (cells)" Style="{StaticResource CradleFieldLabelStyle}"/>
+                        <TextBlock Text="X（格）" Style="{StaticResource CradleFieldLabelStyle}"/>
                         <TextBox x:Name="ElementXBox" Style="{StaticResource CradleTextBoxStyle}"/>
                         <TextBlock x:Name="ElementXError" Style="{StaticResource FieldErrorStyle}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="Y (cells)" Style="{StaticResource CradleFieldLabelStyle}"/>
+                        <TextBlock Text="Y（格）" Style="{StaticResource CradleFieldLabelStyle}"/>
                         <TextBox x:Name="ElementYBox" Style="{StaticResource CradleTextBoxStyle}"/>
                         <TextBlock x:Name="ElementYError" Style="{StaticResource FieldErrorStyle}"/>
                     </StackPanel>
@@ -94,7 +94,7 @@
 
                 <!-- chip：0/90/180/270；picture：任意整数度 -->
                 <StackPanel>
-                    <TextBlock x:Name="RotationLabel" Text="Rotation" Style="{StaticResource CradleFieldLabelStyle}"/>
+                    <TextBlock x:Name="RotationLabel" Text="旋转" Style="{StaticResource CradleFieldLabelStyle}"/>
                     <ComboBox x:Name="ChipRotationBox" Style="{StaticResource CradleComboBoxStyle}" SelectionChanged="OnChipRotationChanged">
                         <ComboBoxItem Content="0"/>
                         <ComboBoxItem Content="90"/>
@@ -112,32 +112,32 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="Opacity (1..100)" Style="{StaticResource CradleFieldLabelStyle}"/>
+                        <TextBlock Text="不透明度（1..100）" Style="{StaticResource CradleFieldLabelStyle}"/>
                         <TextBox x:Name="ElementOpacityBox" Style="{StaticResource CradleTextBoxStyle}"/>
                         <TextBlock x:Name="ElementOpacityError" Style="{StaticResource FieldErrorStyle}"/>
                     </StackPanel>
-                    <CheckBox x:Name="ElementFlipBox" Grid.Column="2" Content="Flip" VerticalAlignment="Bottom" Margin="0,0,0,8"
+                    <CheckBox x:Name="ElementFlipBox" Grid.Column="2" Content="翻转" VerticalAlignment="Bottom" Margin="0,0,0,8"
                               Style="{StaticResource CheckLabelStyle}" Click="OnElementFlipClick"
-                              ToolTip="Mirror the image before rotation"/>
+                              ToolTip="旋转前先镜像图片"/>
                 </Grid>
 
-                <TextBlock Text="Pattern" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,6,0,4"/>
+                <TextBlock Text="图案" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,6,0,4"/>
                 <TextBlock x:Name="ElementPatternText" Style="{StaticResource ValueStyle}"/>
             </StackPanel>
 
             <!-- ============ 标记点（LabelPoint） ============ -->
             <StackPanel x:Name="LabelSection" Visibility="Collapsed">
-                <TextBlock Text="Type" Style="{StaticResource CradleFieldLabelStyle}"/>
+                <TextBlock Text="类型" Style="{StaticResource CradleFieldLabelStyle}"/>
                 <ComboBox x:Name="LabelTypeBox" Style="{StaticResource CradleComboBoxStyle}" SelectionChanged="OnLabelTypeChanged">
-                    <ComboBoxItem Content="Spawn point (start)"/>
-                    <ComboBoxItem Content="Door (ExitD_)"/>
-                    <ComboBoxItem Content="Event area (Ev_)"/>
-                    <ComboBoxItem Content="Walk decline (WalkDecline_)"/>
-                    <ComboBoxItem Content="Other (raw key)"/>
+                    <ComboBoxItem Content="出生点（起点）"/>
+                    <ComboBoxItem Content="门（ExitD_）"/>
+                    <ComboBoxItem Content="事件区域（Ev_）"/>
+                    <ComboBoxItem Content="行走衰减（WalkDecline_）"/>
+                    <ComboBoxItem Content="其他（原始键）"/>
                 </ComboBox>
 
                 <StackPanel Margin="0,6,0,0">
-                    <TextBlock x:Name="LabelKeyLabel" Text="Key" Style="{StaticResource CradleFieldLabelStyle}"/>
+                    <TextBlock x:Name="LabelKeyLabel" Text="键" Style="{StaticResource CradleFieldLabelStyle}"/>
                     <TextBlock x:Name="LabelKeyFixedText" Style="{StaticResource ValueStyle}" FontFamily="Consolas" Visibility="Collapsed"/>
                     <Grid x:Name="LabelKeyRow">
                         <Grid.ColumnDefinitions>
@@ -158,12 +158,12 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="X (cells)" Style="{StaticResource CradleFieldLabelStyle}"/>
+                        <TextBlock Text="X（格）" Style="{StaticResource CradleFieldLabelStyle}"/>
                         <TextBox x:Name="LpXBox" Style="{StaticResource CradleTextBoxStyle}"/>
                         <TextBlock x:Name="LpXError" Style="{StaticResource FieldErrorStyle}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="Y (cells)" Style="{StaticResource CradleFieldLabelStyle}"/>
+                        <TextBlock Text="Y（格）" Style="{StaticResource CradleFieldLabelStyle}"/>
                         <TextBox x:Name="LpYBox" Style="{StaticResource CradleTextBoxStyle}"/>
                         <TextBlock x:Name="LpYError" Style="{StaticResource FieldErrorStyle}"/>
                     </StackPanel>
@@ -175,12 +175,12 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="Width (cells)" Style="{StaticResource CradleFieldLabelStyle}"/>
+                        <TextBlock Text="宽度（格）" Style="{StaticResource CradleFieldLabelStyle}"/>
                         <TextBox x:Name="LpWBox" Style="{StaticResource CradleTextBoxStyle}"/>
                         <TextBlock x:Name="LpWError" Style="{StaticResource FieldErrorStyle}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="Height (cells)" Style="{StaticResource CradleFieldLabelStyle}"/>
+                        <TextBlock Text="高度（格）" Style="{StaticResource CradleFieldLabelStyle}"/>
                         <TextBox x:Name="LpHBox" Style="{StaticResource CradleTextBoxStyle}"/>
                         <TextBlock x:Name="LpHError" Style="{StaticResource FieldErrorStyle}"/>
                     </StackPanel>
@@ -192,12 +192,12 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="Focus X (-1 = center)" Style="{StaticResource CradleFieldLabelStyle}"/>
+                        <TextBlock Text="焦点 X（-1 为居中）" Style="{StaticResource CradleFieldLabelStyle}"/>
                         <TextBox x:Name="LpFocusXBox" Style="{StaticResource CradleTextBoxStyle}"/>
                         <TextBlock x:Name="LpFocusXError" Style="{StaticResource FieldErrorStyle}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="Focus Y (-1 = center)" Style="{StaticResource CradleFieldLabelStyle}"/>
+                        <TextBlock Text="焦点 Y（-1 为居中）" Style="{StaticResource CradleFieldLabelStyle}"/>
                         <TextBox x:Name="LpFocusYBox" Style="{StaticResource CradleTextBoxStyle}"/>
                         <TextBlock x:Name="LpFocusYError" Style="{StaticResource FieldErrorStyle}"/>
                     </StackPanel>
@@ -205,7 +205,7 @@
 
                 <!-- 门：写在 comment 的 goto / aim / is_out 行里 -->
                 <StackPanel x:Name="DoorPanel" Visibility="Collapsed" Margin="0,6,0,0">
-                    <TextBlock Text="Target map key (goto)" Style="{StaticResource CradleFieldLabelStyle}"/>
+                    <TextBlock Text="目标地图键（goto）" Style="{StaticResource CradleFieldLabelStyle}"/>
                     <TextBox x:Name="DoorTargetBox" Style="{StaticResource CradleKeyTextBoxStyle}"/>
                     <TextBlock x:Name="DoorTargetError" Style="{StaticResource FieldErrorStyle}"/>
                     <Grid>
@@ -215,16 +215,16 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel>
-                            <TextBlock Text="Aim (aim)" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBlock Text="瞄准（aim）" Style="{StaticResource CradleFieldLabelStyle}"/>
                             <ComboBox x:Name="DoorAimBox" Style="{StaticResource CradleComboBoxStyle}" SelectionChanged="OnDoorAimChanged">
-                                <ComboBoxItem Content="(none)"/>
+                                <ComboBoxItem Content="（无）"/>
                                 <ComboBoxItem Content="L"/>
                                 <ComboBoxItem Content="T"/>
                                 <ComboBoxItem Content="R"/>
                                 <ComboBoxItem Content="B"/>
                             </ComboBox>
                         </StackPanel>
-                        <CheckBox x:Name="DoorOutBox" Grid.Column="2" Content="Exit map (is__out 1)" VerticalAlignment="Bottom" Margin="0,0,0,8"
+                        <CheckBox x:Name="DoorOutBox" Grid.Column="2" Content="离开地图（is__out 1）" VerticalAlignment="Bottom" Margin="0,0,0,8"
                                   Style="{StaticResource CheckLabelStyle}" Click="OnDoorOutClick"/>
                     </Grid>
                 </StackPanel>
@@ -238,25 +238,25 @@
                            SnapsToDevicePixels="True" RenderOptions.BitmapScalingMode="NearestNeighbor"
                            Margin="0,0,0,8" Visibility="Collapsed"/>
                     <StackPanel x:Name="MetaRows"/>
-                    <TextBlock x:Name="MetaEmptyText" Text="This kind has no META keys in the catalog." Style="{StaticResource CradleCaptionStyle}"
+                    <TextBlock x:Name="MetaEmptyText" Text="这种类型在目录里没有 META 键。" Style="{StaticResource CradleCaptionStyle}"
                                TextWrapping="Wrap" Margin="0,0,0,6" Visibility="Collapsed"/>
                 </StackPanel>
 
-                <TextBlock Text="Comment (META, one 'key value' per line)" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,8,0,4"/>
+                <TextBlock Text="注释（META，每行一个“键 值”）" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,8,0,4"/>
                 <TextBox x:Name="LpCommentBox" Style="{StaticResource RawTextStyle}"/>
                 <TextBlock x:Name="LpCommentError" Style="{StaticResource FieldErrorStyle}"/>
 
-                <TextBlock Text="Command (script)" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,4,0,4"/>
+                <TextBlock Text="命令（脚本）" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,4,0,4"/>
                 <TextBox x:Name="LpCommandBox" Style="{StaticResource RawTextStyle}"/>
                 <TextBlock x:Name="LpCommandError" Style="{StaticResource FieldErrorStyle}"/>
 
-                <TextBlock Text="C# events (in the map's .cmap.cs)" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,8,0,4"/>
+                <TextBlock Text="C# 事件（在地图的 .cmap.cs 里）" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,8,0,4"/>
                 <StackPanel Orientation="Horizontal">
-                    <Button Content="Add Check event" Style="{StaticResource CradleDialogButtonStyle}" MinWidth="0" Padding="10,3"
-                            ToolTip="Runs when the player presses the check key inside this label point. Adds a [CLMapEvent] method (or goes to the existing one)."
+                    <Button Content="添加检查事件" Style="{StaticResource CradleDialogButtonStyle}" MinWidth="0" Padding="10,3"
+                            ToolTip="玩家在这个标记点里按下检查键时运行。会添加一个 [CLMapEvent] 方法（或跳到已有的方法）。"
                             Click="OnAddCheckEvent"/>
-                    <Button Content="Add Stand event" Style="{StaticResource CradleDialogButtonStyle}" MinWidth="0" Padding="10,3" Margin="6,0,0,0"
-                            ToolTip="Runs when the player steps into this label point. Adds a [CLMapEvent] method (or goes to the existing one)."
+                    <Button Content="添加踩入事件" Style="{StaticResource CradleDialogButtonStyle}" MinWidth="0" Padding="10,3" Margin="6,0,0,0"
+                            ToolTip="玩家走进这个标记点时运行。会添加一个 [CLMapEvent] 方法（或跳到已有的方法）。"
                             Click="OnAddStandEvent"/>
                 </StackPanel>
             </StackPanel>
@@ -265,13 +265,13 @@
             <StackPanel x:Name="SummarySection" Visibility="Collapsed">
                 <TextBlock x:Name="SummaryTitle" Style="{StaticResource SectionTitleStyle}"/>
                 <TextBlock x:Name="SummaryText" Style="{StaticResource ValueStyle}" FontFamily="Consolas" FontSize="11"/>
-                <TextBlock Text="Kept as-is. This editor does not change this kind of element." Style="{StaticResource CradleCaptionStyle}" TextWrapping="Wrap"/>
+                <TextBlock Text="保持原样。这个编辑器不修改这种元素。" Style="{StaticResource CradleCaptionStyle}" TextWrapping="Wrap"/>
             </StackPanel>
 
             <!-- ============ 多选 ============ -->
             <StackPanel x:Name="MultiSection" Visibility="Collapsed">
                 <TextBlock x:Name="MultiText" Style="{StaticResource SectionTitleStyle}"/>
-                <Button x:Name="DeleteSelectionButton" Content="Delete selected" Style="{StaticResource CradleDialogButtonStyle}"
+                <Button x:Name="DeleteSelectionButton" Content="删除选中项" Style="{StaticResource CradleDialogButtonStyle}"
                         HorizontalAlignment="Left" Click="OnDeleteSelection" MinWidth="0" Padding="12,4"/>
             </StackPanel>
 
@@ -279,19 +279,19 @@
             <StackPanel x:Name="LayerSection" Visibility="Collapsed">
                 <TextBlock x:Name="LayerTitle" Style="{StaticResource SectionTitleStyle}"/>
 
-                <TextBlock Text="Name" Style="{StaticResource CradleFieldLabelStyle}"/>
+                <TextBlock Text="名字" Style="{StaticResource CradleFieldLabelStyle}"/>
                 <TextBox x:Name="LayerNameBox" Style="{StaticResource CradleTextBoxStyle}"/>
                 <TextBlock x:Name="LayerNameError" Style="{StaticResource FieldErrorStyle}"/>
 
-                <TextBlock Text="Color (#RRGGBBAA)" Style="{StaticResource CradleFieldLabelStyle}"/>
+                <TextBlock Text="颜色（#RRGGBBAA）" Style="{StaticResource CradleFieldLabelStyle}"/>
                 <TextBox x:Name="LayerColorBox" Style="{StaticResource CradleKeyTextBoxStyle}"/>
                 <TextBlock x:Name="LayerColorError" Style="{StaticResource FieldErrorStyle}"/>
 
-                <TextBlock Text="Layer META (one per line)" Style="{StaticResource CradleFieldLabelStyle}"/>
+                <TextBlock Text="图层 META（每行一个）" Style="{StaticResource CradleFieldLabelStyle}"/>
                 <TextBox x:Name="LayerCommentBox" Style="{StaticResource RawTextStyle}"/>
                 <TextBlock x:Name="LayerCommentError" Style="{StaticResource FieldErrorStyle}"/>
 
-                <TextBlock Text="Common META" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,4,0,2"/>
+                <TextBlock Text="通用 META" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,4,0,2"/>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -312,9 +312,9 @@
 
             <!-- ============ 地图（未选中元素时） ============ -->
             <StackPanel x:Name="MapSection" Visibility="Collapsed" Margin="0,8,0,0">
-                <TextBlock Text="Map" Style="{StaticResource SectionTitleStyle}"/>
+                <TextBlock Text="地图" Style="{StaticResource SectionTitleStyle}"/>
 
-                <TextBlock Text="Key" Style="{StaticResource CradleFieldLabelStyle}"/>
+                <TextBlock Text="键" Style="{StaticResource CradleFieldLabelStyle}"/>
                 <TextBox x:Name="MapKeyBox" Style="{StaticResource CradleKeyTextBoxStyle}"/>
                 <TextBlock x:Name="MapKeyError" Style="{StaticResource FieldErrorStyle}"/>
 
@@ -325,28 +325,28 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="Width (cells)" Style="{StaticResource CradleFieldLabelStyle}"/>
+                        <TextBlock Text="宽度（格）" Style="{StaticResource CradleFieldLabelStyle}"/>
                         <TextBox x:Name="MapWidthBox" Style="{StaticResource CradleTextBoxStyle}"/>
                         <TextBlock x:Name="MapWidthError" Style="{StaticResource FieldErrorStyle}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="Height (cells)" Style="{StaticResource CradleFieldLabelStyle}"/>
+                        <TextBlock Text="高度（格）" Style="{StaticResource CradleFieldLabelStyle}"/>
                         <TextBox x:Name="MapHeightBox" Style="{StaticResource CradleTextBoxStyle}"/>
                         <TextBlock x:Name="MapHeightError" Style="{StaticResource FieldErrorStyle}"/>
                     </StackPanel>
                 </Grid>
 
-                <TextBlock Text="Background (#RRGGBB)" Style="{StaticResource CradleFieldLabelStyle}"/>
+                <TextBlock Text="背景（#RRGGBB）" Style="{StaticResource CradleFieldLabelStyle}"/>
                 <TextBox x:Name="MapBackgroundBox" Style="{StaticResource CradleKeyTextBoxStyle}"/>
                 <TextBlock x:Name="MapBackgroundError" Style="{StaticResource FieldErrorStyle}"/>
 
-                <TextBlock Text="Map META (one per line)" Style="{StaticResource CradleFieldLabelStyle}"/>
+                <TextBlock Text="地图 META（每行一个）" Style="{StaticResource CradleFieldLabelStyle}"/>
                 <TextBox x:Name="MapCommentBox" Style="{StaticResource RawTextStyle}"/>
                 <TextBlock x:Name="MapCommentError" Style="{StaticResource FieldErrorStyle}"/>
 
-                <TextBlock Text="C# events (in the map's .cmap.cs)" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,8,0,4"/>
-                <Button Content="Add Enter event" Style="{StaticResource CradleDialogButtonStyle}" MinWidth="0" Padding="10,3" HorizontalAlignment="Left"
-                        ToolTip="Runs every time the player enters this map. Adds a [CLMapEvent] method (or goes to the existing one)."
+                <TextBlock Text="C# 事件（在地图的 .cmap.cs 里）" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,8,0,4"/>
+                <Button Content="添加进入事件" Style="{StaticResource CradleDialogButtonStyle}" MinWidth="0" Padding="10,3" HorizontalAlignment="Left"
+                        ToolTip="玩家每次进入这张地图时运行。会添加一个 [CLMapEvent] 方法（或跳到已有的方法）。"
                         Click="OnAddEnterEvent"/>
             </StackPanel>
         </StackPanel>

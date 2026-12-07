@@ -310,7 +310,7 @@ public partial class CaiEditorControl : UserControl
         Vector delta = MoveDelta(e.GetPosition(Editor));
         moveSession = null;
         Mouse.Capture(null);
-        if (viewModel.EndMove(session, delta)) Report($"Moved {session.Moved.Count} node(s).", false);
+        if (viewModel.EndMove(session, delta)) Report($"已移动 {session.Moved.Count} 个节点。", false);
     }
 
     void Editor_LostMouseCapture(object sender, MouseEventArgs e)
@@ -328,7 +328,7 @@ public partial class CaiEditorControl : UserControl
         moveSession = null;
         Mouse.Capture(null);
         viewModel.CancelMove();
-        Report("Move cancelled.", false);
+        Report("已取消移动。", false);
     }
 
     // ---------- 拖放 ----------
@@ -350,7 +350,7 @@ public partial class CaiEditorControl : UserControl
         string? parentId = viewModel.SelectedNode?.Id;
         if (parentId == null)
         {
-            Report("Select a node first. Double-click adds the palette node as its last child.", true);
+            Report("请先选中一个节点。双击会把面板里的节点添加为它的最后一个子节点。", true);
             return;
         }
         bool ok = viewModel.TryAddChild(parentId, item.Descriptor, out string message);
@@ -374,8 +374,8 @@ public partial class CaiEditorControl : UserControl
         {
             e.Effects = fromPalette ? DragDropEffects.Copy : DragDropEffects.None;
             Report(fromPalette
-                ? "Release to add a free node here."
-                : "Drop onto a node: its centre adds a last child, its left or right edge inserts beside it.", false);
+                ? "松开即可在这里添加一个独立节点。"
+                : "拖放到节点上：放在中间会添加为最后一个子节点，放在左边或右边则插入到它旁边。", false);
             return;
         }
 
@@ -386,7 +386,7 @@ public partial class CaiEditorControl : UserControl
         e.Effects = plan.IsValid
             ? (movingId != null ? DragDropEffects.Move : DragDropEffects.Copy)
             : DragDropEffects.None;
-        Report(plan.IsValid ? plan.Message : "Rejected: " + plan.Message, !plan.IsValid);
+        Report(plan.IsValid ? plan.Message : "已拒绝：" + plan.Message, !plan.IsValid);
     }
 
     void Editor_DragLeave(object sender, DragEventArgs e) => ClearDropMarkers();
@@ -401,7 +401,7 @@ public partial class CaiEditorControl : UserControl
         if (element == null)
         {
             if (palette != null) DropPaletteOnBlank(e, palette);
-            else Report("Nothing dropped: drop onto a node.", true);
+            else Report("没有放下任何东西：请拖放到节点上。", true);
             return;
         }
 
@@ -415,7 +415,7 @@ public partial class CaiEditorControl : UserControl
             ok = viewModel.TryDrop(null, palette.Descriptor, node.Id, position, out message);
         else
             message = string.Empty;
-        Report(ok ? message : "Rejected: " + message, !ok);
+        Report(ok ? message : "已拒绝：" + message, !ok);
     }
 
     void ClearDropMarkers()
@@ -568,8 +568,8 @@ public partial class CaiEditorControl : UserControl
         if (ids.Count == 0) return;
         int total = ids.Sum(id => viewModel.SubtreeSize(id));
         if (total > 1 &&
-            MessageBox.Show($"Delete {ids.Count} node(s) and their children? {total} node(s) in total will be removed.",
-                "Delete nodes", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            MessageBox.Show($"删除 {ids.Count} 个节点及其子节点？总共将移除 {total} 个节点。",
+                "删除节点", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             return;
         bool ok = viewModel.TryDelete(ids, out string message);
         Report(message, !ok);
@@ -580,14 +580,14 @@ public partial class CaiEditorControl : UserControl
         string? text = viewModel.CopySubtree(id);
         if (text == null) return false;
         SetClipboard(text);
-        Report($"Copied {viewModel.SubtreeSize(id)} node(s).", false);
+        Report($"已复制 {viewModel.SubtreeSize(id)} 个节点。", false);
         return true;
     }
 
     void CopySelected()
     {
         CaiNodeViewModel? node = viewModel.SelectedNode;
-        if (node == null) Report("Select a node to copy.", true);
+        if (node == null) Report("请选中要复制的节点。", true);
         else CopyNode(node.Id);
     }
 
@@ -596,7 +596,7 @@ public partial class CaiEditorControl : UserControl
         CaiNodeViewModel? node = viewModel.SelectedNode;
         if (node == null)
         {
-            Report("Select a node to cut.", true);
+            Report("请选中要剪切的节点。", true);
             return;
         }
         CutNode(node.Id);
@@ -606,7 +606,7 @@ public partial class CaiEditorControl : UserControl
     {
         if (viewModel.IsRoot(id))
         {
-            Report("The root cannot be cut.", true);
+            Report("根节点不能剪切。", true);
             return;
         }
         if (CopyNode(id)) DeleteNodes(new List<string> { id });
@@ -616,7 +616,7 @@ public partial class CaiEditorControl : UserControl
     void PasteFromClipboard(string? parentId)
     {
         bool ok = viewModel.TryPaste(parentId, GetClipboardText(), out string message);
-        if (ok && parentId == null) message += " It is detached until you attach it or delete it.";
+        if (ok && parentId == null) message += " 它已从树上分离，直到你把它重新连上或删除它。";
         Report(message, !ok);
     }
 
@@ -629,7 +629,7 @@ public partial class CaiEditorControl : UserControl
         }
         catch (ExternalException)
         {
-            Report("The clipboard is busy. The copy is kept in the editor; paste again.", true);
+            Report("剪贴板正忙。复制内容已保留在编辑器里；请再粘贴一次。", true);
         }
     }
 

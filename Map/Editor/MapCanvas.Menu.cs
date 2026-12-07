@@ -45,8 +45,8 @@ internal sealed class MapCanvasMenuItem
 /// <summary>右键菜单：按光标下的内容生成菜单项，替换画布自己的 ContextMenu。</summary>
 public sealed partial class MapCanvas
 {
-    private const string EmptyClipboardReason = "Nothing copied. Ctrl+C copies the selection.";
-    private const string LockedLayerReason = "The layer is locked.";
+    private const string EmptyClipboardReason = "没有复制任何内容。Ctrl+C 复制选中内容。";
+    private const string LockedLayerReason = "图层已锁定。";
 
     /// <summary>"Edit in inspector" 的请求，参数是要编辑的元素。宿主订阅后把检查器切到它。</summary>
     internal event Action<MapElementRef>? InspectRequested;
@@ -76,7 +76,7 @@ public sealed partial class MapCanvas
     {
         return new List<MapCanvasMenuItem>
         {
-            new MapCanvasMenuItem("Delete", () => DeleteSelection()),
+            new MapCanvasMenuItem("删除", () => DeleteSelection()),
             MapCanvasMenuItem.Divider(),
             MoveToLayerMenu(session),
         };
@@ -89,11 +89,11 @@ public sealed partial class MapCanvas
         bool isChip = kind == CmapElementKind.Chip;
         bool locked = session.IsLayerLocked(target.LayerIndex);
 
-        items.Add(new MapCanvasMenuItem("Select", () => session.Select(new[] { target })));
-        items.Add(new MapCanvasMenuItem("Delete", () => DeleteSelection()));
+        items.Add(new MapCanvasMenuItem("选择", () => session.Select(new[] { target })));
+        items.Add(new MapCanvasMenuItem("删除", () => DeleteSelection()));
         if (kind == CmapElementKind.LabelPoint)
         {
-            items.Add(new MapCanvasMenuItem("Edit in inspector", () =>
+            items.Add(new MapCanvasMenuItem("在检查器中编辑", () =>
             {
                 session.Select(new[] { target });
                 InspectRequested?.Invoke(target);
@@ -102,17 +102,17 @@ public sealed partial class MapCanvas
         }
         if (isChip)
         {
-            items.Add(new MapCanvasMenuItem("Rotate", () => RotateSelectedChips()));
-            items.Add(new MapCanvasMenuItem("Flip", () => FlipSelectedChips()));
+            items.Add(new MapCanvasMenuItem("旋转", () => RotateSelectedChips()));
+            items.Add(new MapCanvasMenuItem("翻转", () => FlipSelectedChips()));
         }
         items.Add(MapCanvasMenuItem.Divider());
         if (isChip)
         {
             string? lockReason = locked ? LockedLayerReason : null;
-            items.Add(new MapCanvasMenuItem("Bring to front", () => ReorderSelection(toFront: true), !locked, lockReason));
-            items.Add(new MapCanvasMenuItem("Send to back", () => ReorderSelection(toFront: false), !locked, lockReason));
+            items.Add(new MapCanvasMenuItem("置于最前", () => ReorderSelection(toFront: true), !locked, lockReason));
+            items.Add(new MapCanvasMenuItem("置于最后", () => ReorderSelection(toFront: false), !locked, lockReason));
             items.Add(MapCanvasMenuItem.Divider());
-            items.Add(new MapCanvasMenuItem("Pick as brush", () => PickElement(target)));
+            items.Add(new MapCanvasMenuItem("用作画笔", () => PickElement(target)));
         }
         items.Add(MoveToLayerMenu(session));
         return items;
@@ -125,28 +125,28 @@ public sealed partial class MapCanvas
         string? pasteReason = CopiedElements.Count == 0 ? EmptyClipboardReason : (locked ? LockedLayerReason : null);
         return new List<MapCanvasMenuItem>
         {
-            new MapCanvasMenuItem("Paste", () => PasteAt(mapPixel), canPaste, pasteReason),
-            new MapCanvasMenuItem("Add label point here", () => AddLabelAt(mapPixel), !locked,
+            new MapCanvasMenuItem("粘贴", () => PasteAt(mapPixel), canPaste, pasteReason),
+            new MapCanvasMenuItem("在这里添加标记点", () => AddLabelAt(mapPixel), !locked,
                 locked ? LockedLayerReason : null),
             SpawnMenuItem(session, mapPixel),
             DoorMenuItem(session, mapPixel),
             MapCanvasMenuItem.Divider(),
-            new MapCanvasMenuItem("Fit to map", () => FitToMap()),
-            new MapCanvasMenuItem("Grid", () => session.ShowGrid = !session.ShowGrid) { IsChecked = session.ShowGrid },
-            new MapCanvasMenuItem("Labels", () => session.ShowLabels = !session.ShowLabels) { IsChecked = session.ShowLabels },
+            new MapCanvasMenuItem("适应地图", () => FitToMap()),
+            new MapCanvasMenuItem("网格", () => session.ShowGrid = !session.ShowGrid) { IsChecked = session.ShowGrid },
+            new MapCanvasMenuItem("标记点", () => session.ShowLabels = !session.ShowLabels) { IsChecked = session.ShowLabels },
         };
     }
 
     /// <summary>子菜单列出各层。目标层已锁定，或选中的元素都已在该层里时禁用。</summary>
     private MapCanvasMenuItem MoveToLayerMenu(MapEditSession session)
     {
-        var menu = new MapCanvasMenuItem("Move to layer");
+        var menu = new MapCanvasMenuItem("移到图层");
         for (int i = 0; i < session.Document.Layers.Count; i++)
         {
             int target = i;
             bool targetLocked = session.IsLayerLocked(target);
             bool allInTarget = session.Selection.Count > 0 && session.Selection.All(r => r.LayerIndex == target);
-            string? reason = targetLocked ? "That layer is locked." : (allInTarget ? "Already in this layer." : null);
+            string? reason = targetLocked ? "那个图层已锁定。" : (allInTarget ? "已经在这个图层里了。" : null);
             menu.Children.Add(new MapCanvasMenuItem(target + ": " + session.Document.Layers[target].Name,
                 () => MoveSelectionToLayer(target), !targetLocked && !allInTarget, reason));
         }

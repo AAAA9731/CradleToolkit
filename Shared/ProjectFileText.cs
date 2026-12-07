@@ -82,7 +82,7 @@ internal static class ProjectFileText
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Warning("couldn't look up the open editor buffer of " + Path.GetFileName(path) + ", so the file on disk is used: " + ex.Message);
+            ToolkitOutput.Warning("无法查询 " + Path.GetFileName(path) + " 在编辑器里打开的内容，因此使用磁盘上的文件：" + ex.Message);
         }
 
         return null;

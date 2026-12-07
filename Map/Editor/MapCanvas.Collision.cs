@@ -14,7 +14,7 @@ public sealed partial class MapCanvas
     private const string SpawnKey = "start";
     private const string DoorKeyPrefix = "ExitD_door";
     private const string DoorComment = "goto \naim R";
-    private const string SpawnExistsReason = "A spawn point (start) already exists. This selects it.";
+    private const string SpawnExistsReason = "已经有出生点（起点）了。这会选中它。";
 
     private byte[,]? _collision;
     private bool _collisionDirty = true;
@@ -96,15 +96,15 @@ public sealed partial class MapCanvas
     {
         bool locked = session.IsLayerLocked(session.CurrentLayer);
         if (FindLabel(session.Document, SpawnKey).HasValue)
-            return new MapCanvasMenuItem("Add spawn point here", () => AddSpawnAt(mapPixel), true, SpawnExistsReason);
-        return new MapCanvasMenuItem("Add spawn point here", () => AddSpawnAt(mapPixel), !locked,
+            return new MapCanvasMenuItem("在这里添加出生点", () => AddSpawnAt(mapPixel), true, SpawnExistsReason);
+        return new MapCanvasMenuItem("在这里添加出生点", () => AddSpawnAt(mapPixel), !locked,
             locked ? LockedLayerReason : null);
     }
 
     private MapCanvasMenuItem DoorMenuItem(MapEditSession session, Point mapPixel)
     {
         bool locked = session.IsLayerLocked(session.CurrentLayer);
-        return new MapCanvasMenuItem("Add door here", () => AddDoorAt(mapPixel), !locked,
+        return new MapCanvasMenuItem("在这里添加门", () => AddDoorAt(mapPixel), !locked,
             locked ? LockedLayerReason : null);
     }
 

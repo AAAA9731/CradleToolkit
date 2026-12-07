@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
-    <Name>CUI Interface (.cui)</Name>
-    <Description>A CradleLoader UI built in the visual editor, with its view model class for data binding. Generates the UI build code and a code-behind for its handlers.</Description>
+    <Name>CUI 界面（.cui）</Name>
+    <Description>在可视化编辑器里做的 CradleLoader 界面，附带数据绑定用的视图模型类。生成界面构建代码，并为事件处理生成代码文件。</Description>
     <ProjectType>CSharp</ProjectType>
     <TemplateID>CradleToolkit.Item.Cui</TemplateID>
     <DefaultName>NewInterface.cui</DefaultName>

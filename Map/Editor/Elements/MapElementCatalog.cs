@@ -63,7 +63,7 @@ public static class MapElementCatalog
     private static IReadOnlyList<MapElementKind> Load()
     {
         using Stream stream = typeof(MapElementCatalog).Assembly.GetManifestResourceStream(ResourceName)
-            ?? throw new InvalidOperationException("Embedded resource not found: " + ResourceName);
+            ?? throw new InvalidOperationException("找不到内嵌资源：" + ResourceName);
         using var reader = new StreamReader(stream, Encoding.UTF8);
         JObject root = JObject.Parse(reader.ReadToEnd());
 

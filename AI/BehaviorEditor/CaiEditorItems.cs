@@ -45,7 +45,7 @@ public sealed class CaiNodeState
     public CaiNode Model { get; set; } = new CaiNode();
     public string TypeLabel { get; set; } = string.Empty;
     public string TypeDescription { get; set; } = string.Empty;
-    public string KindName { get; set; } = "Unknown";
+    public string KindName { get; set; } = "未知";
     public int? Index { get; set; }
     public bool IsRoot { get; set; }
     public bool IsDetached { get; set; }
@@ -69,7 +69,7 @@ public sealed class CaiNodeViewModel : CaiNotifyObject
     string typeDescription = string.Empty;
     string portSummary = string.Empty;
     string? indexText;
-    string kindName = "Unknown";
+    string kindName = "未知";
     bool hasInput;
     bool hasOutput;
     bool outputFilled;
@@ -198,7 +198,18 @@ public sealed class CaiPaletteItem
     public CaiNodeDescriptor Descriptor { get; }
     public string Type => Descriptor.Type;
     public string DisplayName => Descriptor.DisplayName;
-    public string Group => Descriptor.Kind.ToString();
+    // 节点面板的分组标题：按种类显示中文（分组靠它区分，每种种类一个名字）。
+    public string Group => KindGroupLabel(Descriptor.Kind);
+
+    internal static string KindGroupLabel(CaiNodeKind kind) => kind switch
+    {
+        CaiNodeKind.Composite => "组合",
+        CaiNodeKind.Decorator => "装饰",
+        CaiNodeKind.Action => "动作",
+        CaiNodeKind.Condition => "条件",
+        CaiNodeKind.SubTree => "子树",
+        _ => kind.ToString(),
+    };
     public int GroupOrder => (int)Descriptor.Kind;
     public string Description => Descriptor.Description;
     public string Tooltip => string.IsNullOrWhiteSpace(Descriptor.Notes) ? Description : Description + "\n\n" + Descriptor.Notes;
@@ -292,7 +303,7 @@ public sealed class CaiPortRowViewModel : CaiNotifyObject
             var parts = new List<string>();
             if (Minimum.HasValue) parts.Add("min " + Minimum.Value.ToString(CultureInfo.InvariantCulture));
             if (Maximum.HasValue) parts.Add("max " + Maximum.Value.ToString(CultureInfo.InvariantCulture));
-            if (IsEnum) parts.Add("one of: " + string.Join(", ", EnumOptions));
+            if (IsEnum) parts.Add("可选值之一：" + string.Join(", ", EnumOptions));
             return string.Join("; ", parts);
         }
     }

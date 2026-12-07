@@ -33,9 +33,9 @@ public sealed class CaiEditorPane : CradleDocumentPane
 
     protected override string EditorFactoryGuid => CaiEditorFactory.GuidString;
 
-    protected override string EditorName => "CradleLoader AI Tree";
+    protected override string EditorName => "CradleLoader AI 行为树";
 
-    protected override string FormatList => "CradleLoader AI Behavior (*.cai)\n*.cai\n";
+    protected override string FormatList => "CradleLoader AI 行为 (*.cai)\n*.cai\n";
 
     protected override bool IsDocumentDirty => control.IsDirty;
 

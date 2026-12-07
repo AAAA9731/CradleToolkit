@@ -77,7 +77,7 @@ internal static class IconExtractor
         {
             if (use.Icon < 0 || use.Icon >= itemCount)
             {
-                throw new InvalidDataException("item '" + use.Key + "' uses ICON " + Inv(use.Icon) + ", but " + ItemPoseTitle + " has only " + Inv(itemCount) + " frames");
+                throw new InvalidDataException("物品 '" + use.Key + "' 使用图标 " + Inv(use.Icon) + "，但 " + ItemPoseTitle + " 只有 " + Inv(itemCount) + " 帧");
             }
             usedBy[use.Icon].Add(use);
         }
@@ -96,7 +96,7 @@ internal static class IconExtractor
             IconImage image = WriteFrame(itemLayout, i, sheets, Path.Combine(itemDir, Inv(i) + ".png"), "item/" + Inv(i) + ".png");
             if (image.Relative == null && usedBy[i].Count > 0)
             {
-                log.WriteLine("warning: ICON " + Inv(i) + " (used by " + usedBy[i][0].Key + ") has no image in " + ItemPoseTitle);
+                log.WriteLine("警告：图标 " + Inv(i) + "（被 " + usedBy[i][0].Key + "）在 " + ItemPoseTitle + " 中没有图片");
             }
             items.Add(image);
         }
@@ -108,11 +108,11 @@ internal static class IconExtractor
             string name = enhancerPose.FrameNames[i];
             if (!IsFileName(name))
             {
-                throw new InvalidDataException("enhancer frame name can't be used as a file name: '" + name + "'");
+                throw new InvalidDataException("增强插件帧名不能用作文件名：'" + name + "'");
             }
             if (!seen.Add(name))
             {
-                throw new InvalidDataException("enhancer frame name appears twice: '" + name + "'");
+                throw new InvalidDataException("增强插件帧名重复：'" + name + "'");
             }
             IconImage image = WriteFrame(enhancerLayout, i, sheets, Path.Combine(enhancerDir, name + ".png"), "enhancer/" + name + ".png");
             enhancers.Add((name, image));
@@ -124,8 +124,8 @@ internal static class IconExtractor
         int enhancerPngs = enhancers.Count(e => e.Image.Relative != null);
         int itemMulti = itemLayout.Frames.Count(ps => ps.Count > 1);
         int enhancerMulti = enhancerLayout.Frames.Count(ps => ps.Count > 1);
-        log.WriteLine("item icons " + Inv(itemPngs) + " of " + Inv(itemCount) + " frames (" + Inv(itemMulti) + " layered), "
-            + "enhancer icons " + Inv(enhancerPngs) + " of " + Inv(enhancerCount) + " frames (" + Inv(enhancerMulti) + " layered)");
+        log.WriteLine("物品图标 " + Inv(itemPngs) + " of " + Inv(itemCount) + " 帧（" + Inv(itemMulti) + " 层叠），"
+            + "增强插件图标 " + Inv(enhancerPngs) + " of " + Inv(enhancerCount) + " frames (" + Inv(enhancerMulti) + " 层叠）");
         return new IconSummary { Items = itemPngs, Enhancers = enhancerPngs };
     }
 
@@ -145,7 +145,7 @@ internal static class IconExtractor
         PxlPose[] found = package.Poses.Where(p => p.Title == title).ToArray();
         if (found.Length != 1)
         {
-            throw new InvalidDataException("expected one pose '" + title + "' in _icons.pxls, found " + Inv(found.Length));
+            throw new InvalidDataException("应有一个姿势 '" + title + "' 位于 _icons.pxls 中，但找到 " + Inv(found.Length));
         }
         return found[0];
     }
@@ -155,12 +155,12 @@ internal static class IconExtractor
     {
         if (pose.Sequences.Count == 0)
         {
-            throw new InvalidDataException("pose '" + pose.Title + "' has no sequence");
+            throw new InvalidDataException("姿势 '" + pose.Title + "' 没有序列");
         }
         PxlSequence seq = pose.Sequences[0];
         if (seq.BodyX != 0 || seq.BodyY != 0 || seq.ShiftX != 0 || seq.ShiftY != 0)
         {
-            throw new InvalidDataException("pose '" + pose.Title + "' sequence has an origin or shift, which this extractor does not place");
+            throw new InvalidDataException("姿势 '" + pose.Title + "' 的序列有原点或偏移，本提取器不支持放置它");
         }
         return seq;
     }
@@ -204,7 +204,7 @@ internal static class IconExtractor
             }
             if (Math.Abs(layer.ZoomX) != 1 || Math.Abs(layer.ZoomY) != 1)
             {
-                throw new InvalidDataException(where + " has a layer scaled by " + Inv(layer.ZoomX) + "," + Inv(layer.ZoomY) + "; only mirroring is supported");
+                throw new InvalidDataException(where + " 有一个图层被缩放 " + Inv(layer.ZoomX) + "," + Inv(layer.ZoomY) + "；只支持镜像");
             }
             int angle = QuarterTurnAngle(layer.Rotation, where);
             bool quarter = angle == 90 || angle == 270;
@@ -227,7 +227,7 @@ internal static class IconExtractor
         double nearest = Math.Round(quarters);
         if (Math.Abs(quarters - nearest) > 1e-6)
         {
-            throw new InvalidDataException(where + " has a layer rotated by " + rotation.ToString("R", CultureInfo.InvariantCulture) + " rad, not a multiple of 90 degrees");
+            throw new InvalidDataException(where + " 有一个图层旋转了 " + rotation.ToString("R", CultureInfo.InvariantCulture) + " 弧度，不是 90 度的倍数");
         }
         int k = (int)nearest;
         return ((-k * 90) % 360 + 360) % 360;
@@ -256,11 +256,11 @@ internal static class IconExtractor
     {
         if (!sheets.TryGetValue(p.Rect.Atlas, out BgraImage? sheet) || sheet == null)
         {
-            throw new InvalidDataException("frame " + Inv(frame) + " is on atlas " + Inv(p.Rect.Atlas) + ", which has no embedded image");
+            throw new InvalidDataException("帧 " + Inv(frame) + " 位于图集 " + Inv(p.Rect.Atlas) + "，图集里没有嵌入图片");
         }
         if (p.Rect.W <= 0 || p.Rect.H <= 0 || p.Rect.X < 0 || p.Rect.Y < 0 || p.Rect.X + p.Rect.W > sheet.Width || p.Rect.Y + p.Rect.H > sheet.Height)
         {
-            throw new InvalidDataException("frame " + Inv(frame) + " image rect is outside its atlas");
+            throw new InvalidDataException("帧 " + Inv(frame) + " 的图片区域超出了图集");
         }
         BgraImage piece = ImageOps.Crop(sheet, p.Rect.X, p.Rect.Y, p.Rect.W, p.Rect.H);
         if (p.FlipX)
@@ -278,7 +278,7 @@ internal static class IconExtractor
         if (piece.Width != p.Width || piece.Height != p.Height || left < 0 || top < 0
             || left + piece.Width > canvas.Width || top + piece.Height > canvas.Height)
         {
-            throw new InvalidDataException("frame " + Inv(frame) + " has a layer outside its canvas");
+            throw new InvalidDataException("帧 " + Inv(frame) + " 有一个图层超出了画布");
         }
         AlphaOver(canvas, piece, left, top);
     }
@@ -393,7 +393,7 @@ internal static class IconExtractor
             {
                 if (!int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int icon))
                 {
-                    throw new InvalidDataException("bad ICON line in item '" + key + "': " + line);
+                    throw new InvalidDataException("物品 '" + key + "' 里有格式不对的 ICON 行：" + line);
                 }
                 result.Add(new ItemUse(key, icon));
             }
@@ -469,7 +469,7 @@ internal static class IconExtractor
             string text = Encoding.UTF8.GetString(ReadAlignedBytes(reader, start));
             return text.Length > 0 && text[0] == '\uFEFF' ? text.Substring(1) : text;
         }
-        throw new InvalidDataException("TextAsset '" + name + "' not found in " + assetsPath);
+        throw new InvalidDataException("找不到 TextAsset '" + name + "'，位于 " + assetsPath);
     }
 
     private static byte[] ReadAlignedBytes(AssetsFileReader reader, long objectStart)

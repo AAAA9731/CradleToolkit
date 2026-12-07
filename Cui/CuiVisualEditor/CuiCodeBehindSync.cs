@@ -65,7 +65,7 @@ internal static class CuiCodeBehindSync
         {
             string skeleton = CradleCuiGenerator.GenerateCodeBehindSkeleton(cuiPath, defaultNamespace);
             ProjectFileText.Write(codeBehindPath, skeleton, Encoding.UTF8);
-            ToolkitOutput.Info($"Created {Path.GetFileName(codeBehindPath)}.");
+            ToolkitOutput.Info($"已创建 {Path.GetFileName(codeBehindPath)}。");
         }
 
         // 还没挂在 .cui 下面就挂上（AddFromFile 对已经在项目里的文件会重复加，先用 HasChildNamed 挡掉）。
@@ -89,12 +89,12 @@ internal static class CuiCodeBehindSync
             return line;
 
         if (CuiViewModelSync.ClassBodyOf(text, className, out int lastBrace) == null)
-            throw new InvalidOperationException($"{Path.GetFileName(codeBehindPath)} has no \"partial class {className}\" to add {handler.MethodName} to.");
+            throw new InvalidOperationException($"{Path.GetFileName(codeBehindPath)} 里没有可以添加 {handler.MethodName} 的 \"partial class {className}\"。");
 
         // 按文件原来的换行写，免得 CRLF 文件里混进 LF。
         string newline = text.Contains("\r\n") ? "\r\n" : "\n";
         var stub = new StringBuilder();
-        stub.Append("    // Auto-appended method stub; replace this with the real logic.\n");
+        stub.Append("    // 自动添加的方法桩；请换成真正的逻辑。\n");
         stub.Append("    public ").Append(handler.ReturnType).Append(' ').Append(handler.MethodName)
             .Append('(').Append(handler.Parameters).Append(")\n");
         stub.Append("    {\n");
@@ -105,7 +105,7 @@ internal static class CuiCodeBehindSync
         string stubText = stub.ToString().Replace("\n", newline);
         string updated = text.Substring(0, lastBrace) + stubText + text.Substring(lastBrace);
         ProjectFileText.Write(codeBehindPath, updated, Encoding.UTF8);
-        ToolkitOutput.Info($"Added {handler.MethodName} to {Path.GetFileName(codeBehindPath)}.");
+        ToolkitOutput.Info($"已把 {handler.MethodName} 添加到 {Path.GetFileName(codeBehindPath)}。");
 
         return FindClassMethodLine(updated, className, handler.MethodName);
     }
@@ -189,7 +189,7 @@ internal static class CuiCodeBehindSync
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Warning($"couldn't nest {codeBehindItem.Name} under {Path.GetFileName(cuiPath)}: {ex.Message}. Set its DependentUpon by hand.");
+            ToolkitOutput.Warning($"无法把 {codeBehindItem.Name} 归到 {Path.GetFileName(cuiPath)} 下面：{ex.Message}。请手动设置它的 DependentUpon。");
         }
     }
 }

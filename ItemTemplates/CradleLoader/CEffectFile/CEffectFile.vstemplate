@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
-    <Name>Particle Effect (.ceffect)</Name>
-    <Description>A particle effect in the game's .particle syntax, embedded in the mod and registered when the game starts.</Description>
+    <Name>粒子特效（.ceffect）</Name>
+    <Description>用原版粒子语法写的粒子特效，嵌入模组中，游戏启动时注册。</Description>
     <ProjectType>CSharp</ProjectType>
     <TemplateID>CradleToolkit.Item.CEffect</TemplateID>
     <DefaultName>NewEffect.ceffect</DefaultName>

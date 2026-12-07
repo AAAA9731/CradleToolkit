@@ -48,7 +48,7 @@ namespace CradleToolkit.Lang
 
             ppunkDocView = Marshal.GetIUnknownForObject(pane);
             ppunkDocData = Marshal.GetIUnknownForObject(pane);
-            pbstrEditorCaption = " [CradleLoader Localization Table]";
+            pbstrEditorCaption = " [CradleLoader 本地化表]";
 
             return VSConstants.S_OK;
         }

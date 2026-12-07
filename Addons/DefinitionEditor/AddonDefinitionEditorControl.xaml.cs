@@ -77,8 +77,8 @@ public partial class AddonDefinitionEditorControl : UserControl
         if (!AddonCodeBehind.HasUsableClassName(path))
         {
             MessageBox.Show(
-                "\"" + AddonCodeBehind.ClassNameOf(path) + "\" can't be used as a C# class name. Rename the file first.",
-                "Addon Definition Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
+                "\"" + AddonCodeBehind.ClassNameOf(path) + "\" 不能用作 C# 类名。请先给文件改名。",
+                "物品/插件/技能编辑器", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -104,8 +104,8 @@ public partial class AddonDefinitionEditorControl : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Couldn't add " + (callback ?? ViewModel.CallbackName) + ": " + ex.Message,
-                "Addon Definition Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show("无法添加 " + (callback ?? ViewModel.CallbackName) + "：" + ex.Message,
+                "物品/插件/技能编辑器", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -243,8 +243,8 @@ public partial class AddonDefinitionEditorControl : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Couldn't open " + owner.RelativePath + ": " + ex.Message,
-                "Addon Definition Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show("无法打开 " + owner.RelativePath + "：" + ex.Message,
+                "物品/插件/技能编辑器", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -253,7 +253,7 @@ public partial class AddonDefinitionEditorControl : UserControl
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "StaffTemplate.png", Filter = "PNG picture (*.png)|*.png" };
+        var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "StaffTemplate.png", Filter = "PNG 图片 (*.png)|*.png" };
         if (dialog.ShowDialog() != true)
         {
             return;
@@ -265,8 +265,8 @@ public partial class AddonDefinitionEditorControl : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Couldn't save the template: " + ex.Message,
-                "Addon Definition Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show("无法保存模板：" + ex.Message,
+                "物品/插件/技能编辑器", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -281,7 +281,7 @@ public partial class AddonDefinitionEditorControl : UserControl
             return;
         }
 
-        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "PNG picture (*.png)|*.png" };
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "PNG 图片 (*.png)|*.png" };
         if (dialog.ShowDialog() != true)
         {
             return;
@@ -293,7 +293,7 @@ public partial class AddonDefinitionEditorControl : UserControl
             string? problem = AddonStaffLooks.SizeProblem(picturePath);
             if (problem != null)
             {
-                MessageBox.Show(problem, "Addon Definition Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(problem, "物品/插件/技能编辑器", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -302,8 +302,8 @@ public partial class AddonDefinitionEditorControl : UserControl
                 Path.GetFullPath(target), Path.GetFullPath(picturePath), StringComparison.OrdinalIgnoreCase);
             if (File.Exists(target) && !samePicture)
             {
-                MessageBoxResult answer = MessageBox.Show("Replace Res\\Staffs\\" + Path.GetFileName(target) + "?",
-                    "Addon Definition Editor", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                MessageBoxResult answer = MessageBox.Show("替换 Res\\Staffs\\" + Path.GetFileName(target) + "？",
+                    "物品/插件/技能编辑器", MessageBoxButton.YesNo, MessageBoxImage.Question);
                 if (answer != MessageBoxResult.Yes)
                 {
                     return;
@@ -314,8 +314,8 @@ public partial class AddonDefinitionEditorControl : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Couldn't add the picture: " + ex.Message,
-                "Addon Definition Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show("无法添加图片：" + ex.Message,
+                "物品/插件/技能编辑器", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 }

@@ -71,14 +71,14 @@ public partial class CaiEditorControl
         if (NodeElementAt(screen)?.DataContext is CaiNodeViewModel target)
         {
             bool attached = viewModel.AttachAt(session.SourceId, target.Id, out string message);
-            Report(attached ? message : "Rejected: " + message, !attached);
+            Report(attached ? message : "已拒绝：" + message, !attached);
             return;
         }
 
         CaiDropPlan plan = viewModel.PlanDrop(null, session.SourceId, CaiDropPosition.Child);
         if (!plan.IsValid)
         {
-            Report("Rejected: " + plan.Message, true);
+            Report("已拒绝：" + plan.Message, true);
             return;
         }
         Point at = ToCanvas(screen);
@@ -86,7 +86,7 @@ public partial class CaiEditorControl
         OpenPicker(screen, descriptor =>
         {
             bool ok = viewModel.CreateNodeAt(parentId, descriptor, at, out string message);
-            Report(ok ? message : "Rejected: " + message, !ok);
+            Report(ok ? message : "已拒绝：" + message, !ok);
         });
     }
 
@@ -94,7 +94,7 @@ public partial class CaiEditorControl
     {
         if (wireSession == null) return;
         EndWireVisuals();
-        Report("Wire cancelled.", false);
+        Report("已取消连线。", false);
     }
 
     /// <summary>结束拉线的显示和鼠标捕获。会先把 wireSession 置空，再 Mouse.Capture(null)，避免 LostMouseCapture 再次进来。</summary>
@@ -122,7 +122,7 @@ public partial class CaiEditorControl
     MenuItem AddNodeHereItem()
     {
         Point screen = Mouse.GetPosition(Editor);
-        return Item("Add node here…", null, true, () => OpenFreeNodePicker(screen));
+        return Item("在这里添加节点…", null, true, () => OpenFreeNodePicker(screen));
     }
 
     void OpenFreeNodePicker(Point screen)
@@ -131,7 +131,7 @@ public partial class CaiEditorControl
         OpenPicker(screen, descriptor =>
         {
             bool ok = viewModel.CreateNodeAt(null, descriptor, at, out string message);
-            Report(ok ? message : "Rejected: " + message, !ok);
+            Report(ok ? message : "已拒绝：" + message, !ok);
         });
     }
 
@@ -140,7 +140,7 @@ public partial class CaiEditorControl
     {
         Point at = ToCanvas(e.GetPosition(Editor));
         bool ok = viewModel.CreateNodeAt(null, palette.Descriptor, at, out string message);
-        Report(ok ? message : "Rejected: " + message, !ok);
+        Report(ok ? message : "已拒绝：" + message, !ok);
     }
 
     // ---------- 选择框 ----------
@@ -172,6 +172,6 @@ public partial class CaiEditorControl
     {
         if (pickerChosen == null) return;
         pickerChosen = null;
-        Report("Cancelled.", false);
+        Report("已取消。", false);
     }
 }

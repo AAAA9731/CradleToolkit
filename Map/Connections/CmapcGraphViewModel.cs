@@ -87,10 +87,10 @@ public sealed class CmapcGraphViewModel : CmapcObservable
     {
         get
         {
-            if (LoadError.Length > 0) return "This file can't be read, so it can't be saved: " + LoadError;
+            if (LoadError.Length > 0) return "这个文件无法读取，因此不能保存：" + LoadError;
             if (otherConnectionFiles.Count == 0) return "";
-            return "This project has more than one .cmapc file: " + string.Join(", ", new[] { Path.GetFileName(FilePath) }.Concat(otherConnectionFiles.Select(f => Path.GetFileName(f))))
-                   + ". The generator stops the build until only one is left.";
+            return "项目里有不止一个 .cmapc 文件：" + string.Join(", ", new[] { Path.GetFileName(FilePath) }.Concat(otherConnectionFiles.Select(f => Path.GetFileName(f))))
+                   + "。生成器会在只剩一个之前停止编译。";
         }
     }
 
@@ -152,7 +152,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
     {
         ScanMaps();
         Rebuild(keepLocations: true);
-        Status = "Reloaded " + files.Count + " map file(s).";
+        Status = "已重新加载 " + files.Count + " 个地图文件。";
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -197,13 +197,13 @@ public sealed class CmapcGraphViewModel : CmapcObservable
     {
         if (a.MapKey == b.MapKey && a.Lp == b.Lp)
         {
-            message = "A point can't be linked to itself.";
+            message = "一个点不能和它自己连线。";
             return false;
         }
 
         if (!a.IsExit && !b.IsExit)
         {
-            message = "At least one end must be an exit (ExitL/T/R/B_ or ExitD_).";
+            message = "至少有一端必须是出口（ExitL/T/R/B_ 或 ExitD_）。";
             return false;
         }
 
@@ -217,14 +217,14 @@ public sealed class CmapcGraphViewModel : CmapcObservable
 
         if (document.Links.Any(l => SameEnds(l, link)))
         {
-            message = "These two points are already linked.";
+            message = "这两个点已经连线了。";
             return false;
         }
 
         document.Links.Add(link);
         Rebuild(keepLocations: true);
         Commit();
-        message = "Linked " + link.Describe() + ".";
+        message = "已连线：" + link.Describe() + "。";
         return true;
     }
 
@@ -238,17 +238,17 @@ public sealed class CmapcGraphViewModel : CmapcObservable
             if (!link.Source.IsExit && link.Target.IsExit)
                 Swap(model);
             model.OneWay = true;
-            Status = "Made one-way: " + model.Describe() + ".";
+            Status = "已改为单向：" + model.Describe() + "。";
         }
         else
         {
             if (!(link.Source.IsExit && link.Target.IsExit))
             {
-                Status = "Only a link between two exits can be two-way.";
+                Status = "只有两个出口之间的连线可以是双向的。";
                 return;
             }
             model.OneWay = false;
-            Status = "Made two-way: " + model.Describe() + ".";
+            Status = "已改为双向：" + model.Describe() + "。";
         }
 
         Rebuild(keepLocations: true);
@@ -262,7 +262,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
         Swap(link.Model);
         Rebuild(keepLocations: true);
         Commit();
-        Status = "Reversed: " + link.Model.Describe() + ".";
+        Status = "已反向：" + link.Model.Describe() + "。";
     }
 
     public void DeleteLinks(IEnumerable<CmapcLinkViewModel> links)
@@ -273,7 +273,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
             document.Links.Remove(model);
         Rebuild(keepLocations: true);
         Commit();
-        Status = "Deleted " + models.Count + " link(s).";
+        Status = "已删除 " + models.Count + " 条连线。";
     }
 
     public void RemoveLinksOf(CmapcNodeViewModel node)
@@ -332,7 +332,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
         }
 
         Commit();
-        Status = "Arranged " + Nodes.Count + " map(s).";
+        Status = "已排列 " + Nodes.Count + " 张地图。";
     }
 
     /// <summary>编辑器里的一张 .cmap（或者解析失败的 .cmap）。</summary>
@@ -514,7 +514,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
         foreach (MapFile file in files.Where(f => f.Error != null))
             Diagnostics.Add(new CmapcDiagnosticItem("Error", file.Error!.StartsWith(file.FileName, StringComparison.Ordinal) ? file.Error! : file.FileName + ": " + file.Error, null));
         foreach (IGrouping<string, MapFile> group in files.Where(f => f.Document != null).GroupBy(f => f.Document!.Key).Where(g => g.Count() > 1))
-            Diagnostics.Add(new CmapcDiagnosticItem("Error", "Map key '" + group.Key + "' is used by more than one .cmap: " + string.Join(", ", group.Select(f => f.FileName)) + ".", null));
+            Diagnostics.Add(new CmapcDiagnosticItem("Error", "地图键 '" + group.Key + "' 被不止一个 .cmap 使用：" + string.Join(", ", group.Select(f => f.FileName)) + "。", null));
         foreach (CmapcDiagnostic d in diagnostics)
         {
             CmapcLinkViewModel? link = Links.FirstOrDefault(l => ReferenceEquals(l.Model, document.Links[d.LinkIndex]));

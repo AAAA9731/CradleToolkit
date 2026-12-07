@@ -18,8 +18,8 @@ namespace CradleToolkit.Mod;
 /// </summary>
 internal static class ModInfoGuard
 {
-    const string Title = "CradleLoader Mod Info";
-    const string KeepReason = "Main.cminfo holds the mod's Id, name and version; a CradleLoader mod project needs exactly this one file at its root.";
+    const string Title = "CradleLoader 模组信息";
+    const string KeepReason = "Main.cminfo 保存模组的 Id、名字和版本；CradleLoader 模组项目的根目录只需要这一个文件。";
 
     // 每个项目每次 VS 会话只问一次"要不要生成"，免得每次打开解决方案都弹。
     static readonly HashSet<string> asked = new(StringComparer.OrdinalIgnoreCase);
@@ -87,7 +87,7 @@ internal static class ModInfoGuard
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         int answer = VsShellUtilities.ShowMessageBox(asyncPackage,
-            $"{project.Name} has no Main.cminfo (the mod's Id, name and version). Create it now?",
+            $"{project.Name} 没有 Main.cminfo（模组的 Id、名字和版本）。现在创建吗？",
             Title, OLEMSGICON.OLEMSGICON_QUERY, OLEMSGBUTTON.OLEMSGBUTTON_YESNO, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
         if (answer != 6)
         {

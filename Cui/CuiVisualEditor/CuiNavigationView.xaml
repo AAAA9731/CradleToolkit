@@ -29,8 +29,8 @@
             <Setter Property="ContextMenu">
                 <Setter.Value>
                     <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                        <MenuItem Header="Stop here (None)" Command="{Binding StopHereCommand}"/>
-                        <MenuItem Header="Automatic" Command="{Binding AutomaticCommand}"/>
+                        <MenuItem Header="停在这里（无）" Command="{Binding StopHereCommand}"/>
+                        <MenuItem Header="自动" Command="{Binding AutomaticCommand}"/>
                     </ContextMenu>
                 </Setter.Value>
             </Setter>
@@ -82,9 +82,9 @@
                 BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}" BorderThickness="0,0,0,1">
             <StackPanel>
                 <DockPanel>
-                    <CheckBox DockPanel.Dock="Right" Content="Show automatic" IsChecked="{Binding ShowAutomatic}" VerticalAlignment="Top" Margin="12,0,0,0"/>
+                    <CheckBox DockPanel.Dock="Right" Content="显示自动连线" IsChecked="{Binding ShowAutomatic}" VerticalAlignment="Top" Margin="12,0,0,0"/>
                     <TextBlock TextWrapping="Wrap" Opacity="0.8" FontSize="11"
-                               Text="Drag from a dot to another control to link them both ways (the way back is the opposite key). Solid: linked by you. Dashed: automatic (nearest control that way). Right-click a dot to stop there or go back to automatic (Alt+click a dot also resets it); Alt+click a solid line, or select it and press Delete, to remove it. Right-drag pans, the wheel zooms, Home resets the view."/>
+                               Text="从一个圆点拖到另一个控件可以双向连线（回去的方向是相反的键）。实线：你连的；虚线：自动（这个方向上最近的控件）。右键圆点可以停在这里或改回自动（Alt+点击圆点也能重置）；Alt+点击实线，或选中它后按 Delete，可以移除连线。右键拖动平移，滚轮缩放，Home 重置视图。"/>
                 </DockPanel>
                 <TextBlock Text="{Binding Message}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"
                            Visibility="{Binding HasMessage, Converter={StaticResource boolToVis}}"/>
@@ -200,7 +200,7 @@
                                             <Setter Property="ContextMenu">
                                                 <Setter.Value>
                                                     <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                                                        <MenuItem Header="Remove link" Command="{Binding RemoveCommand}"/>
+                                                        <MenuItem Header="移除连线" Command="{Binding RemoveCommand}"/>
                                                     </ContextMenu>
                                                 </Setter.Value>
                                             </Setter>
@@ -227,7 +227,7 @@
                 </Border.Style>
                 <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="360"
                            Foreground="#DDFFFFFF"
-                           Text="Navigation is edited inside canvases. This window uses the flow layout and has no canvas, so the arrow keys follow the game's own row-by-row order. Switch Layout to Position, or add a Canvas, to link controls yourself."/>
+                           Text="导航是在画布里编辑的。这个窗口用的是流式布局，没有画布，所以方向键按游戏自己的逐行顺序移动。把布局切到“定位”，或添加一个画布，就可以自己连线。"/>
             </Border>
         </Grid>
     </DockPanel>

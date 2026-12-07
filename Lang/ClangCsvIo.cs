@@ -55,7 +55,7 @@ namespace CradleToolkit.Lang
             // 导进来译文就全是乱码，还会覆盖已有的译文，所以在改动编辑器之前就报错。
             if (text.IndexOf('�') >= 0)
             {
-                throw new InvalidDataException("The CSV is not valid UTF-8 (it may be ANSI, e.g. saved by Excel). Save it again as \"CSV UTF-8\" and import again.");
+                throw new InvalidDataException("CSV 不是有效的 UTF-8 编码（可能是 Excel 存的 ANSI）。请另存为“CSV UTF-8（逗号分隔）”后重新导入。");
             }
 
             List<List<string>> rows = ParseCsv(text);
@@ -71,7 +71,7 @@ namespace CradleToolkit.Lang
             int idxLegacyType = header.IndexOf(ColLegacyType);
             if (idxKey < 0)
             {
-                throw new InvalidDataException("The CSV has no \"Key\" column; cannot import.");
+                throw new InvalidDataException("CSV 里没有 \"Key\" 列，无法导入。");
             }
 
             var langColumns = new List<(int Index, string Code)>();

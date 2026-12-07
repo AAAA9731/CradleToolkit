@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
-    <Identity Id="CradleToolkit.4c3a0c4e-7a2b-40b1-a69f-72f3e27ee02d" Version="1.0.0" Language="en-US" Publisher="Alon_" />
+    <Identity Id="CradleToolkit.4c3a0c4e-7a2b-40b1-a69f-72f3e27ee02d" Version="1.0.1" Language="en-US" Publisher="Alon_" />
     <DisplayName>CradleToolkit</DisplayName>
-    <Description>CradleLoader mod development for AliceInCradle: a mod project template, editors and code generators for CradleLoader files, the Main.cminfo mod info page and .cmod export.</Description>
+    <Description>面向 AliceInCradle 的 CradleLoader 模组开发工具：模组项目模板、CradleLoader 文件的编辑器和代码生成器、Main.cminfo 模组信息页和 .cmod 导出。</Description>
     <Preview>true</Preview>
   </Metadata>
   <Installation>

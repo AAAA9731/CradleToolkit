@@ -104,7 +104,7 @@ public partial class MapLayersPanel : UserControl
         SetMenuEnabled("lock", hasCurrent);
 
         MenuItem? lockItem = MenuItemFor("lock");
-        if (lockItem != null) lockItem.Header = locked ? "Unlock layer" : "Lock layer";
+        if (lockItem != null) lockItem.Header = locked ? "解锁图层" : "锁定图层";
     }
 
     private MenuItem? MenuItemFor(string tag)

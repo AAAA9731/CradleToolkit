@@ -31,7 +31,7 @@ public sealed class CEffectEditorFactory : IVsEditorFactory
         pane.LoadFile(pszMkDocument);
         ppunkDocView = Marshal.GetIUnknownForObject(pane);
         ppunkDocData = Marshal.GetIUnknownForObject(pane);
-        pbstrEditorCaption = " [CEffect Editor]";
+        pbstrEditorCaption = " [CEffect 编辑器]";
         return VSConstants.S_OK;
     }
 

@@ -4,7 +4,7 @@
 
 ## 视图模型
 
-新建 `.cui`（添加 → 新建项 → CradleLoader → CUI Interface）时会一起建好视图模型：`Foo.cui` 旁边多一个 `FooViewModel.cs`（挂在 `Foo.cui` 下面），Window 的 `ViewModel` 已经指向它，直接就能绑。
+新建 `.cui`（添加 → 新建项 → CradleLoader → CUI 界面）时会一起建好视图模型：`Foo.cui` 旁边多一个 `FooViewModel.cs`（挂在 `Foo.cui` 下面），Window 的 `ViewModel` 已经指向它，直接就能绑。
 已有的 `.cui` 在 Window 的属性里点 ViewModel 旁边的按钮，没有就建一个、有就打开。`ViewModel` 填的是类的全名，例如 `MyMod.SettingsViewModel`。生成的类里会多一个同名属性：
 
 ```csharp
@@ -94,7 +94,7 @@ public sealed class SettingsViewModel : CuiViewModel
 
 - 第一次 `Show`（构建窗口）要在游戏资源加载完之后：模组的 `OnDataLoaded` 还太早，放进 `CLAPI.Game.Assets.WhenReady(...)`，太早调用会抛 `InvalidOperationException`。
 - Window 的 `Scroll`：内容比窗口高时可以滚动。
-- Window 的 Frame（`FrameType`）：窗口边框的样式（原版 `UiBox` 的边框类型）。Take focus when clicked（`Focusable`）：点窗口时它拿到键盘焦点，和别的窗口一起显示时用。
+- Window 的 Frame（`FrameType`）：窗口边框的样式（原版 `UiBox` 的边框类型）。点击时获得焦点（`Focusable`）：点窗口时它拿到键盘焦点，和别的窗口一起显示时用。
 - `CUIRuntime.Rebuild()`：按视图模型现在的状态重建内容；显示中的原地刷新（不重开、不重播出现动画），隐藏中的下次显示时再建。
 - Window 的 `Internal="true"`：生成的类是 `internal`，只在本程序集内使用。
 - Window 的 `AutoRegister`：默认按名字 `模组 Id/文件名` 注册，第一次按名字取时才创建（见 [CuiCodeBehind.md](CuiCodeBehind.md)）。`AutoRegister="false"` 时不注册，由代码自己 `new` 出来，交给 `CUIRuntime` 显示。

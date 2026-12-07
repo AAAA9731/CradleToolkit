@@ -29,6 +29,8 @@ internal static class GeneratorOutput
         new Regex(@"\(line (\d+)\)", RegexOptions.CultureInvariant),
         // "... on line N."（CresDocument 的未知条目）。
         new Regex(@"\bon line (\d+)\b", RegexOptions.CultureInvariant),
+        // 中文消息里的 "（第 N 行）"、"第 N 行有…"（CmapDocument、CUI 元素、CresDocument）。
+        new Regex(@"第 (\d+) 行", RegexOptions.CultureInvariant),
         // "源(N): ..."（CctDocument）。
         new Regex(@"^[^(\r\n]*\((\d+)\): ", RegexOptions.CultureInvariant),
         // "源:N: ..."（CEffectSyntax）。
@@ -104,8 +106,8 @@ internal static class GeneratorOutput
     /// </summary>
     internal static string Failed(string sourceFileName, string sourceText, string reason) =>
         HashLine(sourceText) + "\n" +
-        "#error " + OneLine(sourceFileName) + ": code generation failed (" + OneLine(reason) +
-        "). Fix the errors in the Error List and save the file again.\n";
+        "#error " + OneLine(sourceFileName) + "：代码生成失败（" + OneLine(reason) +
+        "）。请在错误列表里修正错误，然后重新保存文件。\n";
 
     private static string OneLine(string text)
     {
