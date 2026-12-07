@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 新建时会自动加上模组 Id 前缀（项目根目录 Main.cminfo 的 Id，点换成下划线），免得和别的模组的同名地图撞 key。 -->
+<!-- The mod Id prefix (the Id in Main.cminfo at the project root, dots replaced with underscores) is added on creation, so the key does not collide with a same-named map from another mod. -->
 <cmap version="1" key="$safeitemname$" width="32" height="18" background="#F5FFEE">
   <layers>
     <layer name="main" key="true" color="#7F7F7F" />

@@ -3,7 +3,7 @@ using System.Text;
 
 namespace CradleToolkit.Tools.MapAssetExtractor;
 
-/// <summary>大端序读取器，对应游戏侧 ByteReader 的字段格式。</summary>
+/// <summary>Big-endian reader matching the field formats of the game's ByteReader.</summary>
 internal sealed class BigEndianReader
 {
     private readonly byte[] _data;
@@ -45,10 +45,10 @@ internal sealed class BigEndianReader
 
     public float F32() => BitConverter.ToSingle(BitConverter.GetBytes(U32()), 0);
 
-    /// <summary>u8 长度前缀的 UTF-8 字符串。</summary>
+    /// <summary>UTF-8 string with a u8 length prefix.</summary>
     public string Pascal() => ReadUtf8(U8());
 
-    /// <summary>u16 长度前缀的 UTF-8 字符串。</summary>
+    /// <summary>UTF-8 string with a u16 length prefix.</summary>
     public string Str16() => ReadUtf8(U16());
 
     public void Skip(int count) => Position += count;
@@ -61,7 +61,7 @@ internal sealed class BigEndianReader
         return result;
     }
 
-    /// <summary>u32 长度前缀的子块，返回以其内容为起点的新读取器。</summary>
+    /// <summary>Sub-block with a u32 length prefix; returns a new reader starting at its contents.</summary>
     public BigEndianReader Sub() => new BigEndianReader(Bytes((int)U32()));
 
     private string ReadUtf8(int count)

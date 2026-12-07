@@ -10,7 +10,7 @@ using Nodify;
 
 namespace CradleToolkit.Map.Connections;
 
-/// <summary>属性变化通知的基类。</summary>
+/// <summary>Base class for property change notification.</summary>
 public abstract class CmapcObservable : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -27,7 +27,7 @@ public abstract class CmapcObservable : INotifyPropertyChanged
         => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
 
-/// <summary>图里的一张地图节点。项目里有对应的 .cmap 就是它的内容；连接里提到但项目里没有的图是 <see cref="IsMissing"/>。</summary>
+/// <summary>A map node in the graph. Its content is the matching .cmap in the project; a map mentioned in connections but not in the project is <see cref="IsMissing"/>.</summary>
 public sealed class CmapcNodeViewModel : CmapcObservable
 {
     private Point location;
@@ -42,7 +42,7 @@ public sealed class CmapcNodeViewModel : CmapcObservable
 
     public string MapKey { get; }
 
-    /// <summary>对应的 .cmap 完整路径；图不在项目里时为 null。</summary>
+    /// <summary>Full path of the matching .cmap; null when the map is not in the project.</summary>
     public string? FilePath { get; }
 
     public string? FileName => FilePath == null ? null : System.IO.Path.GetFileName(FilePath);
@@ -51,17 +51,17 @@ public sealed class CmapcNodeViewModel : CmapcObservable
 
     public string Subtitle => FileName ?? "不在这个项目里";
 
-    /// <summary>接口列表：出口在前（边缘、门），落点在后。</summary>
+    /// <summary>Ports: exits first (edges, doors), then landing points.</summary>
     public List<CmapcPortViewModel> Ports { get; } = new List<CmapcPortViewModel>();
 
-    /// <summary>图坐标，由 Nodify 拖动时写回。</summary>
+    /// <summary>Graph coordinates, written back by Nodify while dragging.</summary>
     public Point Location { get => location; set => Set(ref location, value); }
 
-    /// <summary>有连线画红时为 true，节点边框跟着变红。</summary>
+    /// <summary>True when a connection is drawn red; the node border turns red too.</summary>
     public bool HasError { get => hasError; set => Set(ref hasError, value); }
 }
 
-/// <summary>一个标记点，是节点上的一个接口。出口的连接器在右边（左边缘出口在左边），落点的在左边。</summary>
+/// <summary>A marker, which is one port on the node. Exits have the connector on the right (left-edge exits on the left), landing points on the left.</summary>
 public sealed class CmapcPortViewModel : CmapcObservable
 {
     private Point anchor;
@@ -84,11 +84,11 @@ public sealed class CmapcPortViewModel : CmapcObservable
 
     public bool IsExit => Kind != CmapcEndpointKind.Other;
 
-    /// <summary>连接器在节点左边：落点，和左边缘出口（ExitL_）。其它出口在右边。</summary>
+    /// <summary>The connector is on the node's left: landing points and left-edge exits (ExitL_). Other exits are on the right.</summary>
     public bool OnLeft => Kind == CmapcEndpointKind.Other
                           || (Kind == CmapcEndpointKind.Edge && CmapcEndpoints.TryParseEdge(Lp, out char side, out _) && side == 'L');
 
-    /// <summary>连接里用到，但地图里没有这个标记点。</summary>
+    /// <summary>Used in connections, but the map has no such marker.</summary>
     public bool IsMissing { get; }
 
     public string Label
@@ -119,7 +119,7 @@ public sealed class CmapcPortViewModel : CmapcObservable
         }
     }
 
-    /// <summary>连接器的中心点（图坐标）。由 Nodify 通过 OneWayToSource 写入。</summary>
+    /// <summary>Center of the connector (graph coordinates). Written by Nodify through OneWayToSource.</summary>
     public Point Anchor
     {
         get => anchor;
@@ -134,7 +134,7 @@ public sealed class CmapcPortViewModel : CmapcObservable
     public event EventHandler? AnchorChanged;
 }
 
-/// <summary>一条连线，对应 <see cref="CmapcDocument.Links"/> 里的一个 <see cref="CmapcLink"/>。画成从 <see cref="Source"/> 到 <see cref="Target"/> 的曲线。</summary>
+/// <summary>A connection, matching one <see cref="CmapcLink"/> in <see cref="CmapcDocument.Links"/>. Drawn as a curve from <see cref="Source"/> to <see cref="Target"/>.</summary>
 public sealed class CmapcLinkViewModel : CmapcObservable
 {
     private static readonly Brush LinkBrush = Frozen(Color.FromRgb(0x4F, 0xA3, 0xD1));
@@ -153,17 +153,17 @@ public sealed class CmapcLinkViewModel : CmapcObservable
 
     public CmapcLink Model { get; }
 
-    /// <summary>出发的接口（<see cref="CmapcLink.Map"/>、<see cref="CmapcLink.Lp"/>）。</summary>
+    /// <summary>The starting port (<see cref="CmapcLink.Map"/>, <see cref="CmapcLink.Lp"/>).</summary>
     public CmapcPortViewModel Source { get; }
 
-    /// <summary>落点（<see cref="CmapcLink.ToMap"/>、<see cref="CmapcLink.ToLp"/>）。</summary>
+    /// <summary>The landing point (<see cref="CmapcLink.ToMap"/>, <see cref="CmapcLink.ToLp"/>).</summary>
     public CmapcPortViewModel Target { get; }
 
     public Point SourcePoint => Source.Anchor;
 
     public Point TargetPoint => Target.Anchor;
 
-    /// <summary>有 Error 诊断时为 true，线画红。</summary>
+    /// <summary>True when there is an Error diagnostic; the line is drawn red.</summary>
     public bool HasError { get => hasError; set => Set(ref hasError, value); }
 
     public bool IsOneWay => Model.OneWay;
@@ -182,7 +182,7 @@ public sealed class CmapcLinkViewModel : CmapcObservable
     }
 }
 
-/// <summary>诊断列表的一行。<see cref="Link"/> 为 null 时是和某条连线无关的问题（比如 .cmap 解析失败）。</summary>
+/// <summary>One row of the diagnostics list. When <see cref="Link"/> is null, the problem is not about any connection (such as a .cmap failing to parse).</summary>
 public sealed class CmapcDiagnosticItem
 {
     public CmapcDiagnosticItem(string severity, string message, CmapcLinkViewModel? link)
@@ -201,7 +201,7 @@ public sealed class CmapcDiagnosticItem
     public override string ToString() => Severity + ": " + Message;
 }
 
-/// <summary>最简单的 <see cref="System.Windows.Input.ICommand"/>，参数交给回调。</summary>
+/// <summary>The simplest <see cref="System.Windows.Input.ICommand"/>; the parameter goes to the callback.</summary>
 internal sealed class CmapcCommand : System.Windows.Input.ICommand
 {
     private readonly Action<object?> execute;

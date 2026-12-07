@@ -5,20 +5,20 @@ using System.Text;
 
 namespace CradleToolkit.Tools.MapAssetExtractor;
 
-/// <summary>图集里一张图像的矩形（已去掉 margin，左上原点）。</summary>
+/// <summary>Rectangle of an image in the atlas (margin removed, top-left origin).</summary>
 internal readonly record struct ImageRect(int Atlas, int X, int Y, int W, int H);
 
 internal sealed class PxlAtlas
 {
-    /// <summary>0 为普通图集，负值为空图集。</summary>
+    /// <summary>0 for a normal atlas, negative for an empty atlas.</summary>
     public int ImgType { get; set; }
 
     public int Margin { get; set; }
 
-    /// <summary>仅 flags&amp;1 时有值：贴图的“输入尺寸”。</summary>
+    /// <summary>Set only when flags&amp;1: the texture's "input size".</summary>
     public int TexWidth { get; set; } = -1;
 
-    /// <summary>flags&amp;1 为 0 时内嵌的整张 PNG 字节（图标包的图集）；贴图在外部文件时为 null。</summary>
+    /// <summary>Bytes of the whole embedded PNG when flags&amp;1 is 0 (icon package atlases); null when the texture is in an external file.</summary>
     public byte[]? EmbeddedImage { get; set; }
 
     public Dictionary<(uint Id, double Key), (int X, int Y, int W, int H)> Uvs { get; } = new();
@@ -36,13 +36,13 @@ internal sealed class PxlLayer
 
     public bool IsGroup { get; }
 
-    /// <summary>分组层：紧邻其前的子层数。</summary>
+    /// <summary>Group layer: number of child layers directly before it.</summary>
     public int Contain { get; set; }
 
-    /// <summary>图像在图集中的矩形；图像不在任何普通图集中时为 null。</summary>
+    /// <summary>The image's rectangle in the atlas; null when the image is in no normal atlas.</summary>
     public ImageRect? Image { get; set; }
 
-    /// <summary>读入时已加上奇数宽高的 0.5 修正（PxlLayer.readFromBytes）。</summary>
+    /// <summary>Includes the 0.5 correction for odd widths/heights when read (PxlLayer.readFromBytes).</summary>
     public double X { get; set; }
 
     public double Y { get; set; }
@@ -53,13 +53,13 @@ internal sealed class PxlLayer
 
     public double Rotation { get; set; }
 
-    /// <summary>位于 stamp_ 前缀分组之下；游戏不把它当图块。</summary>
+    /// <summary>Under a group with the stamp_ prefix; the game does not treat it as a chip.</summary>
     public bool InStampGroup { get; set; }
 
-    /// <summary>PxlLayer.isTransformed。</summary>
+    /// <summary>PxlLayer.isTransformed.</summary>
     public bool IsTransformed => Rotation != 0 || ZoomX != 1 || ZoomY != 1;
 
-    /// <summary>PxlLayer.rot_center_x：未变换层用图像左上角的整数格加半宽，变换层用 x。</summary>
+    /// <summary>PxlLayer.rot_center_x: untransformed layers use the image's top-left integer cell plus half the width; transformed layers use x.</summary>
     public double CenterX
     {
         get
@@ -87,7 +87,7 @@ internal sealed class PxlLayer
     }
 }
 
-/// <summary>序列头：画布尺寸、原点（bodyx/bodyy）、偏移（shiftx/shifty）和帧数。</summary>
+/// <summary>Sequence header: canvas size, origin (bodyx/bodyy), offset (shiftx/shifty) and frame count.</summary>
 internal readonly record struct PxlSequence(int Width, int Height, int BodyX, int BodyY, int ShiftX, int ShiftY, int FrameCount);
 
 internal sealed class PxlPose
@@ -97,19 +97,19 @@ internal sealed class PxlPose
         Title = title;
     }
 
-    /// <summary>姿势名；芯片目录为 Title + "/"。</summary>
+    /// <summary>Pose name; the chip folder is Title + "/".</summary>
     public string Title { get; }
 
-    /// <summary>所有 aim/帧的图层，按文件顺序。</summary>
+    /// <summary>Layers of all aims/frames, in file order.</summary>
     public List<PxlLayer> Layers { get; } = new();
 
-    /// <summary>每一帧的图层，按文件顺序（第一个 aim 的帧在前）。只画一帧时取 <c>Frames[0]</c>。</summary>
+    /// <summary>Layers of each frame, in file order (frames of the first aim first). Use <c>Frames[0]</c> to draw only one frame.</summary>
     public List<List<PxlLayer>> Frames { get; } = new();
 
-    /// <summary>每一帧的帧名，与 Frames 一一对应（帧头里的 str16）。</summary>
+    /// <summary>Name of each frame, matching Frames one to one (str16 in the frame header).</summary>
     public List<string> FrameNames { get; } = new();
 
-    /// <summary>每个序列（aim）的头，按文件顺序；第一个序列的帧就是 Frames 开头的 Sequences[0].FrameCount 帧。</summary>
+    /// <summary>Header of each sequence (aim), in file order; the frames of the first sequence are the first Sequences[0].FrameCount frames of Frames.</summary>
     public List<PxlSequence> Sequences { get; } = new();
 }
 
@@ -120,7 +120,7 @@ internal sealed class PxlPackage
     public List<PxlPose> Poses { get; } = new();
 }
 
-/// <summary>PXLS 解析（只取姿势、图层与图集矩形；PxlsImgAtlas / PxlPose / PxlSequence 的字段布局）。</summary>
+/// <summary>PXLS parsing (only poses, layers and atlas rectangles; field layouts of PxlsImgAtlas / PxlPose / PxlSequence).</summary>
 internal static class PxlFile
 {
     private const uint Magic = 0x7741A8FF;
@@ -200,7 +200,7 @@ internal static class PxlFile
             }
             else
             {
-                // 图标包把整张 PNG 内嵌在这里，留给调用方解码；图块包的贴图是外部文件（flags&1），走不到这里。
+                // Icon packages embed the whole PNG here for the caller to decode; chip package textures are external files (flags&1) and never get here.
                 int len = (int)s.U32();
                 atlas.EmbeddedImage = s.Bytes(len);
             }
@@ -333,7 +333,7 @@ internal static class PxlFile
     }
 
     /// <summary>
-    /// 分组层的子层是它之前紧邻的 Contain 个图层；嵌套分组的子层只计一次（PxlGroupContainer.fineLinks）。
+    /// A group layer's children are the Contain layers directly before it; children of nested groups count only once (PxlGroupContainer.fineLinks).
     /// </summary>
     private static void MarkGroupChildren(List<PxlLayer> layers)
     {

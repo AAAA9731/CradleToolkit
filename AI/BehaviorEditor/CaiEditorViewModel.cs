@@ -15,17 +15,17 @@ namespace CradleToolkit.AI.BehaviorEditor;
 
 public enum CaiDropPosition
 {
-    /// <summary>作为目标节点的最后一个子节点。</summary>
+    /// <summary>As the last child of the target node.</summary>
     Child,
 
-    /// <summary>插到目标节点的左边，同一个父节点下。</summary>
+    /// <summary>Inserted to the left of the target node, under the same parent.</summary>
     Before,
 
-    /// <summary>插到目标节点的右边，同一个父节点下。</summary>
+    /// <summary>Inserted to the right of the target node, under the same parent.</summary>
     After,
 }
 
-/// <summary>结构操作的判定结果。<see cref="Index"/> 是插入父节点 Children 的位置，不含被移动的节点自己。</summary>
+/// <summary>Result of a structural operation check. <see cref="Index"/> is the insertion position in the parent's Children, not counting the moved node itself.</summary>
 public sealed class CaiDropPlan
 {
     public CaiDropPlan(bool isValid, string message, string? parentId, int index)
@@ -43,8 +43,8 @@ public sealed class CaiDropPlan
 }
 
 /// <summary>
-/// 文档状态和结构操作。改模型后调 <see cref="Sync"/>：重算布局，复用已有的节点视图模型，只增删变化的部分。
-/// 撤销用整份 JSON 快照。
+/// Document state and structural operations. Call <see cref="Sync"/> after changing the model: recomputes the layout, reuses existing node view models, and adds/removes only what changed.
+/// Undo uses whole-JSON snapshots.
 /// </summary>
 public sealed partial class CaiEditorViewModel : CaiNotifyObject
 {
@@ -77,14 +77,14 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         Sync();
     }
 
-    /// <summary>编辑器的 IsDirty 变化时发出。</summary>
+    /// <summary>Raised when the editor's IsDirty changes.</summary>
     public event EventHandler? DirtyChanged;
 
     public CaiDocument Document { get; private set; }
     public ObservableCollection<CaiNodeViewModel> Nodes { get; } = new ObservableCollection<CaiNodeViewModel>();
     public ObservableCollection<CaiConnectionViewModel> Connections { get; } = new ObservableCollection<CaiConnectionViewModel>();
 
-    /// <summary>与 NodifyEditor.SelectedItems 绑定。画布的选择就是这个集合。</summary>
+    /// <summary>Bound to NodifyEditor.SelectedItems. The canvas selection is this collection.</summary>
     public ObservableCollection<object> SelectedNodes { get; } = new ObservableCollection<object>();
     public ObservableCollection<CaiDiagnosticItem> Diagnostics { get; } = new ObservableCollection<CaiDiagnosticItem>();
     public ObservableCollection<CaiPortRowViewModel> PortRows { get; } = new ObservableCollection<CaiPortRowViewModel>();
@@ -92,7 +92,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     public ListCollectionView Palette { get; }
     public IEnumerable<CaiNodeDescriptor> Descriptors => catalog.Descriptors;
 
-    /// <summary>选择中的最后一个节点，检查器显示它。</summary>
+    /// <summary>The last node in the selection, shown by the inspector.</summary>
     public CaiNodeViewModel? SelectedNode => selectedNode;
 
     public bool IsDirty { get => isDirty; private set => SetField(ref isDirty, value); }
@@ -103,7 +103,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     public int WarningCount => warningCount;
     public string Status { get => status; set => SetField(ref status, value); }
 
-    /// <summary>结构有错误时不能存盘，返回原因；能存时为 null。</summary>
+    /// <summary>Returns why saving is blocked when the structure has errors; null when saving is possible.</summary>
     public string? SaveBlockedReason => errorCount == 0 ? null : $"无法保存：{errorCount} 个错误。第一个： {firstError}";
 
     public IReadOnlyList<string> BindingKeys => Document.BehaviorParameters.Keys.ToList();
@@ -116,16 +116,16 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         return document;
     }
 
-    /// <summary>当前文件的完整路径；新文件未保存时为 null。</summary>
+    /// <summary>Full path of the current file; null for a new unsaved file.</summary>
     public string? SourcePath => behaviors.SelfPath;
 
-    /// <summary>设定当前文件，决定项目目录和行为表。在 <see cref="Load"/> 之前调用。</summary>
+    /// <summary>Sets the current file, which determines the project folder and behavior table. Call before <see cref="Load"/>.</summary>
     public void SetSourcePath(string? path) => behaviors.Locate(path);
 
-    /// <summary>重读项目里的行为表并重新校验。存盘后调用。</summary>
+    /// <summary>Rereads the project's behavior table and revalidates. Call after saving.</summary>
     public void Revalidate() => Sync();
 
-    /// <summary>节点是 SubTree 时返回 true，<paramref name="target"/> 为它引用的行为 id（端口没写字符串时为 null）。</summary>
+    /// <summary>Returns true when the node is a SubTree, with <paramref name="target"/> the behavior id it references (null when the port has no string).</summary>
     public bool TryGetSubTreeTarget(string nodeId, out string? target)
     {
         CaiNode? node = FindModel(nodeId);
@@ -133,7 +133,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         return node != null && node.Type == "SubTree";
     }
 
-    /// <summary>行为 id 在项目里的文件路径；内置或找不到时为 null。</summary>
+    /// <summary>File path of a behavior id in the project; null for built-in or not found.</summary>
     public string? PathOfBehavior(string id) => behaviors.PathOf(id);
 
     public void Load(CaiDocument document)
@@ -151,7 +151,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         DirtyChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>存盘前调：整理编辑器状态，返回要存的文档。</summary>
+    /// <summary>Called before saving: tidies editor state and returns the document to save.</summary>
     public CaiDocument PrepareForSave()
     {
         NormalizeEditorState();
@@ -182,7 +182,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
 
     public void SetStatus(string text) => Status = text;
 
-    // ---------- 选择 ----------
+    // ---------- Selection ----------
 
     public void SelectOnly(string? id)
     {
@@ -205,7 +205,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         RebuildInspector();
     }
 
-    // ---------- 查询 ----------
+    // ---------- Queries ----------
 
     public bool IsRoot(string nodeId) => MainTree?.Root == nodeId;
 
@@ -214,7 +214,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     public bool IsCollapsed(string nodeId)
         => Document.Editor.Nodes.TryGetValue(nodeId, out CaiNodeLayout? layout) && layout != null && layout.Collapsed;
 
-    /// <summary>兄弟里的位置（从 0 起）和兄弟总数；没有父节点时为 (0, 1)。</summary>
+    /// <summary>Position among siblings (from 0) and the sibling count; (0, 1) when there is no parent.</summary>
     public (int Index, int Count) SiblingPosition(string nodeId)
     {
         CaiNode? owner = MainTree is CaiTree tree ? ParentOf(tree, nodeId) : null;
@@ -222,7 +222,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         return (owner.Children.IndexOf(nodeId), owner.Children.Count);
     }
 
-    /// <summary>子树节点数，含自己。</summary>
+    /// <summary>Number of nodes in the subtree, including itself.</summary>
     public int SubtreeSize(string nodeId)
     {
         CaiTree? tree = MainTree;
@@ -239,11 +239,11 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         return string.IsNullOrWhiteSpace(node.Name) ? node.Type : node.Name!;
     }
 
-    // ---------- 放置判定 ----------
+    // ---------- Placement checks ----------
 
     /// <summary>
-    /// 判定把 <paramref name="movingId"/>（为 null 时是新节点）放到 <paramref name="targetId"/> 的
-    /// <paramref name="position"/>。规则：根不能动；叶节点不能有子；装饰节点已有子节点时拒绝；不能放进自己的子树。
+    /// Checks placing <paramref name="movingId"/> (a new node when null) at <paramref name="position"/> of
+    /// <paramref name="targetId"/>. Rules: the root cannot move; leaves cannot have children; a decorator that already has a child refuses; a node cannot go into its own subtree.
     /// </summary>
     public CaiDropPlan PlanDrop(string? movingId, string targetId, CaiDropPosition position)
     {
@@ -305,9 +305,9 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         return new CaiDropPlan(true, "放置 " + where, parentId, index);
     }
 
-    // ---------- 结构操作 ----------
+    // ---------- Structural operations ----------
 
-    /// <summary>移动已有节点（movingId 非空）或放入新节点（descriptor 非空）。成功后选中该节点。</summary>
+    /// <summary>Moves an existing node (movingId set) or places a new one (descriptor set). Selects the node on success.</summary>
     public bool TryDrop(string? movingId, CaiNodeDescriptor? descriptor, string targetId, CaiDropPosition position, out string message)
     {
         CaiDropPlan plan = PlanDrop(movingId, targetId, position);
@@ -341,7 +341,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     public bool TryAddChild(string parentId, CaiNodeDescriptor descriptor, out string message)
         => TryDrop(null, descriptor, parentId, CaiDropPosition.Child, out message);
 
-    /// <summary>在节点和它的父节点之间插入一个装饰或组合节点，把节点包进去。根被包住时新节点成为根。</summary>
+    /// <summary>Inserts a decorator or composite between a node and its parent, wrapping the node. When the root is wrapped, the new node becomes the root.</summary>
     public bool TryInsertParent(string nodeId, CaiNodeDescriptor descriptor, out string message)
     {
         CaiTree? tree = MainTree;
@@ -371,7 +371,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         return true;
     }
 
-    /// <summary>断开和父节点的连接，子树变成游离的。根不能断开。</summary>
+    /// <summary>Disconnects from the parent; the subtree becomes detached. The root cannot be disconnected.</summary>
     public bool TryDetach(string nodeId, out string message)
     {
         CaiTree? tree = MainTree;
@@ -386,7 +386,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         return true;
     }
 
-    /// <summary>删除这些节点及其子树。根不能删。确认由调用方做。</summary>
+    /// <summary>Deletes these nodes and their subtrees. The root cannot be deleted. The caller handles confirmation.</summary>
     public bool TryDelete(IReadOnlyCollection<string> nodeIds, out string message)
     {
         CaiTree? tree = MainTree;
@@ -472,7 +472,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         return true;
     }
 
-    /// <summary>按端口类型解析文本后写入。空文本删除端口。</summary>
+    /// <summary>Parses the text by port type and writes it. Empty text removes the port.</summary>
     public bool TrySetPortFromText(string nodeId, string portName, CaiPortEditKind kind, string text,
         double? minimum, double? maximum, out string message)
     {
@@ -524,7 +524,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         return TrySetPortValue(nodeId, portName, value, out message);
     }
 
-    /// <summary>直接写端口值；<paramref name="value"/> 为 null 时删除端口。值没变时不产生撤销步。</summary>
+    /// <summary>Writes a port value directly; removes the port when <paramref name="value"/> is null. No undo step when the value is unchanged.</summary>
     public bool TrySetPortValue(string nodeId, string portName, JToken? value, out string message)
     {
         CaiNode? node = FindModel(nodeId);
@@ -543,7 +543,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         return true;
     }
 
-    /// <summary>把端口绑到行为参数 <paramref name="choice"/>，或选 <see cref="LiteralChoice"/> 清除绑定。</summary>
+    /// <summary>Binds the port to behavior parameter <paramref name="choice"/>, or clears the binding with <see cref="LiteralChoice"/>.</summary>
     public bool TrySetPortBinding(string nodeId, string portName, string choice, out string message)
     {
         if (choice == LiteralChoice) return TrySetPortValue(nodeId, portName, null, out message);
@@ -557,7 +557,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
 
     public void RemoveParameterRow(CaiParameterRowViewModel row) => ParameterRows.Remove(row);
 
-    /// <summary>把行为参数表写回文档。key 为空或重复时不写，返回原因。</summary>
+    /// <summary>Writes the behavior parameter table back to the document. Does not write when a key is empty or duplicated, and returns the reason.</summary>
     public bool TrySetBehaviorParameters(out string message)
     {
         var result = new Dictionary<string, CaiBehaviorParameter>(StringComparer.Ordinal);
@@ -580,9 +580,9 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         return true;
     }
 
-    // ---------- 剪贴板 ----------
+    // ---------- Clipboard ----------
 
-    /// <summary>子树的剪贴板文本；节点不存在时为 null。</summary>
+    /// <summary>Clipboard text of a subtree; null when the node does not exist.</summary>
     public string? CopySubtree(string nodeId)
     {
         CaiTree? tree = MainTree;
@@ -591,8 +591,8 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     }
 
     /// <summary>
-    /// 粘贴为 <paramref name="parentId"/> 的最后一个子节点；为 null 时粘成游离子树。
-    /// 新节点的 id 重新分配，不和现有节点冲突。
+    /// Pastes as the last child of <paramref name="parentId"/>; as a detached subtree when null.
+    /// New nodes get new ids that do not clash with existing nodes.
     /// </summary>
     public bool TryPaste(string? parentId, string? json, out string message)
     {
@@ -643,7 +643,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         return true;
     }
 
-    // ---------- 撤销 ----------
+    // ---------- Undo ----------
 
     public void Undo()
     {
@@ -670,13 +670,13 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         OnHistoryChanged();
     }
 
-    // ---------- 内部 ----------
+    // ---------- Internal ----------
 
     CaiTree? MainTree => Document.Trees.FirstOrDefault(t => t.Id == Document.MainTree);
 
     CaiNode? FindModel(string id) => MainTree is CaiTree tree ? FindIn(tree, id) : null;
 
-    /// <summary>所有改动都走这里：先存快照，再改，再同步。</summary>
+    /// <summary>Every change goes through here: snapshot first, then change, then sync.</summary>
     void Apply(Action change)
     {
         undo.Push(CaiJson.Serialize(Document));
@@ -716,7 +716,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     }
 
     /// <summary>
-    /// 只保留仍存在的节点的编辑器状态。手动排版时保留全部坐标；自动排版时只保留折叠标记，坐标为 0。
+    /// Keeps editor state only for nodes that still exist. Manual layout keeps all coordinates; auto layout keeps only collapse marks, with coordinates 0.
     /// </summary>
     void NormalizeEditorState()
     {
@@ -737,7 +737,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         Document.Editor.Nodes = kept;
     }
 
-    /// <summary>已知节点中有非零坐标的条目时视为手动排版。旧文件和新文件的坐标都是 0，按自动排版。</summary>
+    /// <summary>Manual layout when any known node has an entry with nonzero coordinates. Old and new files have all coordinates 0 and use auto layout.</summary>
     void RecomputeManualLayout()
     {
         HashSet<string> known = KnownIds();
@@ -784,8 +784,8 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     }
 
     /// <summary>
-    /// 按文档重算布局和诊断，并同步节点、连线的视图模型。已有的节点视图模型按 id 复用，
-    /// 只增删变化的部分，选择状态保留。
+    /// Recomputes layout and diagnostics from the document and syncs node and wire view models. Existing node view models are reused by id;
+    /// only what changed is added or removed, and the selection is kept.
     /// </summary>
     void Sync()
     {
@@ -907,7 +907,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         OnPropertyChanged(nameof(SaveBlockedReason));
     }
 
-    /// <summary>校验，再加编辑器自己的项目级警告：项目里同 id 的其它文件，解析失败的项目文件。</summary>
+    /// <summary>Validation plus the editor's own project-level warnings: other files in the project with the same id, and project files that failed to parse.</summary>
     List<CaiDiagnostic> CheckDocument()
     {
         var result = CaiValidator.Validate(Document, catalog, behaviors.Resolve).ToList();
@@ -949,7 +949,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         UpdateConnectionEnds();
     }
 
-    /// <summary>按节点视图模型当前的 Location 重算连线端点（父底边中心到子顶边中心）。</summary>
+    /// <summary>Recomputes wire endpoints from the node view models' current Location (parent bottom center to child top center).</summary>
     void UpdateConnectionEnds()
     {
         var byId = new Dictionary<string, CaiNodeViewModel>(StringComparer.Ordinal);
@@ -962,11 +962,11 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         }
     }
 
-    // ---------- 拖动位置 ----------
+    // ---------- Position dragging ----------
 
     /// <summary>
-    /// 开始拖动位置（不改结构）。<paramref name="nodeIds"/> 的子树（含折叠隐藏的子孙）一起平移。
-    /// 没有可移动的节点时返回 null。
+    /// Starts a position drag (no structural change). Subtrees of <paramref name="nodeIds"/> (including collapsed hidden descendants) move together.
+    /// Returns null when there is nothing movable.
     /// </summary>
     public CaiMoveSession? BeginMove(IReadOnlyCollection<string> nodeIds)
     {
@@ -981,8 +981,8 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     }
 
     /// <summary>
-    /// 拖动中调用。只改视图模型的 Location 和连线端点，不进撤销栈。
-    /// <paramref name="delta"/> 是画布坐标上相对 <see cref="BeginMove"/> 时的位移。
+    /// Called during a drag. Changes only view model Locations and wire endpoints; nothing goes on the undo stack.
+    /// <paramref name="delta"/> is the canvas offset from the position at <see cref="BeginMove"/>.
     /// </summary>
     public void UpdateMove(CaiMoveSession session, Vector delta)
     {
@@ -996,8 +996,8 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     }
 
     /// <summary>
-    /// 结束拖动。位移为 0 时恢复显示、不产生撤销步。否则一个撤销步写入被移动节点（含隐藏子孙）的位置，
-    /// 并把受影响父节点的子节点按 x 稳定排序，使执行顺序和位置一致。
+    /// Ends the drag. With zero offset, restores the display and makes no undo step. Otherwise one undo step writes the positions of the moved nodes (including hidden descendants)
+    /// and stably sorts the children of affected parents by x, so execution order matches position.
     /// </summary>
     public bool EndMove(CaiMoveSession session, Vector delta)
     {
@@ -1024,10 +1024,10 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         return true;
     }
 
-    /// <summary>取消拖动：按文档里的位置重新显示。</summary>
+    /// <summary>Cancels the drag: redisplays at the positions in the document.</summary>
     public void CancelMove() => Sync();
 
-    /// <summary>清掉所有位置，回到自动排版。折叠保留。一个撤销步。已是自动排版时返回 false。</summary>
+    /// <summary>Clears all positions and returns to auto layout. Collapse is kept. One undo step. Returns false when already auto layout.</summary>
     public bool AutoArrange(out string message)
     {
         if (!manualLayout) return Fail(out message, "布局已经是自动的了。");
@@ -1040,11 +1040,11 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         return true;
     }
 
-    // ---------- 手动排版的位置 ----------
-    // 手动排版时，结构操作要给新节点和被挪动的节点放位置，并保持"x 顺序 = 执行顺序"。
-    // 自动排版时这些方法都不会被调用，位置不写进文档。
+    // ---------- Positions in manual layout ----------
+    // In manual layout, structural operations must place new and moved nodes and keep "x order = execution order".
+    // In auto layout none of these methods are called and positions are not written to the document.
 
-    /// <summary>手动排版时取全部节点的当前位置，否则为 null。</summary>
+    /// <summary>Current positions of all nodes in manual layout; null otherwise.</summary>
     Dictionary<string, Point>? ManualPositions(CaiTree tree) => manualLayout ? CurrentPositions(tree) : null;
 
     Dictionary<string, Point> CurrentPositions(CaiTree tree)
@@ -1057,8 +1057,8 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     }
 
     /// <summary>
-    /// 结构或折叠改动。手动排版时先记下全部节点的位置，改完后由 <paramref name="place"/> 放置变动的节点，再写回文档。
-    /// 自动排版时只改结构。
+    /// A structural or collapse change. In manual layout, records all node positions first; after the change <paramref name="place"/> positions the changed nodes, then writes back to the document.
+    /// In auto layout only the structure changes.
     /// </summary>
     void ApplyWithLayout(CaiTree tree, Action change, Action<Dictionary<string, Point>>? place = null)
     {
@@ -1072,7 +1072,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         });
     }
 
-    /// <summary>把位置写进编辑器状态，已有的折叠标记保留。</summary>
+    /// <summary>Writes positions into the editor state, keeping existing collapse marks.</summary>
     void StorePositions(Dictionary<string, Point> pos)
     {
         foreach (KeyValuePair<string, Point> pair in pos)
@@ -1088,8 +1088,8 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     }
 
     /// <summary>
-    /// 放到 <paramref name="parentId"/> 下的节点（或子树）。作为最后一个子节点时放在兄弟右边；
-    /// 插在中间时，右边的兄弟子树整棵右移。新节点按自动排版形状，已有节点保持原形状只平移。
+    /// Places a node (or subtree) under <paramref name="parentId"/>. As the last child it goes right of its siblings;
+    /// inserted in the middle, the sibling subtrees to its right shift right as a whole. New nodes take the auto-layout shape; existing nodes keep their shape and only move.
     /// </summary>
     void PlaceDropped(CaiTree tree, Dictionary<string, Point> pos, string nodeId, bool isNew, string parentId, CaiDropPosition position)
     {
@@ -1119,7 +1119,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         PlaceSubtree(pos, shape, nodeId, left, top);
     }
 
-    /// <summary>游离子树放在现有节点的右边，顶端和现有节点对齐。</summary>
+    /// <summary>Detached subtrees go to the right of existing nodes, top-aligned with them.</summary>
     void PlaceDetached(CaiTree tree, Dictionary<string, Point> pos, string rootId)
     {
         Dictionary<string, Point> shape = SubtreeShape(tree, rootId, null);
@@ -1128,7 +1128,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         PlaceSubtree(pos, shape, rootId, left, top);
     }
 
-    /// <summary>包裹节点的新父节点占原节点的位置，原节点和它的子树下移一行。</summary>
+    /// <summary>The new parent wrapping a node takes the original node's position; the original node and its subtree move down one row.</summary>
     static void PlaceWrapper(CaiTree tree, Dictionary<string, Point> pos, string nodeId, string wrapperId)
     {
         if (pos.TryGetValue(nodeId, out Point at)) pos[wrapperId] = at;
@@ -1137,7 +1137,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     }
 
     /// <summary>
-    /// 兄弟重新排列后，按原来的块之间的间隔从左到右排。每个子树的形状不变，只整棵平移。
+    /// After siblings are rearranged, lays them out left to right with the original gaps between blocks. Each subtree keeps its shape and only moves as a whole.
     /// </summary>
     static void ReflowSiblings(CaiTree tree, Dictionary<string, Point> pos, List<string> oldOrder, List<string> newOrder)
     {
@@ -1157,7 +1157,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         }
     }
 
-    /// <summary>子节点按 x 稳定排序，x 相同保持原顺序。</summary>
+    /// <summary>Stable sort of children by x; equal x keeps the original order.</summary>
     static void SortChildrenByX(CaiNode parent, Dictionary<string, Point> pos)
     {
         double X(string id) => pos.TryGetValue(id, out Point p) ? p.X : 0;
@@ -1167,7 +1167,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     }
 
     /// <summary>
-    /// 子树的形状，即节点的相对位置。<paramref name="pos"/> 为 null 或没有根的位置时按自动排版算，否则沿用现有位置。
+    /// Shape of a subtree, i.e. the relative node positions. Computed by auto layout when <paramref name="pos"/> is null or lacks the root's position; otherwise uses existing positions.
     /// </summary>
     static Dictionary<string, Point> SubtreeShape(CaiTree tree, string rootId, Dictionary<string, Point>? pos)
     {
@@ -1183,7 +1183,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         return CaiTreeLayout.Compute(models, rootId, _ => false).Positions;
     }
 
-    /// <summary>把形状平移到左边为 <paramref name="left"/>、根的顶边为 <paramref name="top"/>，结果写进 pos。</summary>
+    /// <summary>Moves the shape so its left edge is <paramref name="left"/> and the root's top edge is <paramref name="top"/>, writing the result into pos.</summary>
     static void PlaceSubtree(Dictionary<string, Point> pos, Dictionary<string, Point> shape, string rootId, double left, double top)
     {
         double dx = left - shape.Values.Min(p => p.X);
@@ -1196,14 +1196,14 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
 
     static double RightEdge(Dictionary<string, Point> shape) => shape.Values.Max(p => p.X) + CaiTreeLayout.NodeWidth;
 
-    /// <summary>子树（含自己）里 pos 中最左节点的 x；没有位置时为 0。</summary>
+    /// <summary>x of the leftmost node in pos within the subtree (including itself); 0 when there are no positions.</summary>
     static double LeftOf(CaiTree tree, string id, Dictionary<string, Point> pos)
     {
         List<double> xs = SubtreeOf(tree, id).Where(pos.ContainsKey).Select(d => pos[d].X).ToList();
         return xs.Count == 0 ? 0 : xs.Min();
     }
 
-    /// <summary>子树（含自己）里 pos 中最右节点的右边缘；没有位置时为 0。</summary>
+    /// <summary>Right edge of the rightmost node in pos within the subtree (including itself); 0 when there are no positions.</summary>
     static double RightOf(CaiTree tree, string id, Dictionary<string, Point> pos)
     {
         List<double> xs = SubtreeOf(tree, id).Where(pos.ContainsKey).Select(d => pos[d].X).ToList();
@@ -1212,7 +1212,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
 
     static HashSet<string> SubtreeOf(CaiTree tree, string id) => Collect(IndexNodes(tree), id);
 
-    // ---------- 静态辅助 ----------
+    // ---------- Static helpers ----------
 
     static Dictionary<string, CaiNode> IndexNodes(CaiTree tree)
     {
@@ -1226,7 +1226,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
 
     static CaiNode? ParentOf(CaiTree tree, string id) => tree.Nodes.FirstOrDefault(n => n.Children.Contains(id));
 
-    /// <summary>id 和它的全部子孙（只沿 Children 走，遇到环或重复时不重复计入）。</summary>
+    /// <summary>An id and all its descendants (walks Children only; cycles and duplicates are not counted twice).</summary>
     static HashSet<string> Collect(Dictionary<string, CaiNode> nodes, string id)
     {
         var result = new HashSet<string>(StringComparer.Ordinal);
@@ -1248,7 +1248,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
 
     CaiNodeDescriptor? Describe(string type) => catalog.TryGet(type, out CaiNodeDescriptor descriptor) ? descriptor : null;
 
-    static string KindNameOf(CaiNodeDescriptor? descriptor) => descriptor == null ? "未知" : descriptor.Kind.ToString();
+    static string KindNameOf(CaiNodeDescriptor? descriptor) => descriptor == null ? "Unknown" : descriptor.Kind.ToString();
 
     static string NodeLabelOf(CaiNode node) => string.IsNullOrWhiteSpace(node.Name) ? node.Type : node.Name!;
 

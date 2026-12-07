@@ -1,4 +1,4 @@
-// DTO 字段由 CuiTreeWalker 逐个填充，不做 nullable 标注。
+// DTO fields are filled one by one by CuiTreeWalker, without nullable annotations.
 #nullable disable
 
 using System;
@@ -8,20 +8,20 @@ using System.Text.RegularExpressions;
 
 namespace CradleToolkit.Cui.Wire
 {
-    // .cui 元素的已解析参数：CuiTreeWalker 从 CuiElement 读出、补好默认值，交给 ICuiEmitter 生成代码。
-    // 这里的枚举也是 CuiElement 公开属性的类型，所以都是 public。
+    // Resolved parameters of a .cui element: CuiTreeWalker reads them from CuiElement, fills in defaults, and hands them to ICuiEmitter to generate code.
+    // The enums here are also the types of CuiElement's public properties, so they are all public.
 
-    /// <summary>对应 <c>nel.UiBoxDesignerFamily.MASKTYPE</c>。</summary>
+    /// <summary>Matches <c>nel.UiBoxDesignerFamily.MASKTYPE</c>.</summary>
     public enum CuiMaskType { NoMask, Box, Scroll }
 
-    /// <summary>对应 <c>nel.UiBox.FRAMETYPE</c>；NoOverride 表示不改动，用建好时的默认值。</summary>
+    /// <summary>Matches <c>nel.UiBox.FRAMETYPE</c>; NoOverride means no change, keeping the default from creation.</summary>
     public enum CuiFrameType { None, Main, OneLine, Dark, DarkSimple, NoOverride }
 
     public enum CuiTextAlign { Left, Center, Right, Auto }
 
     public enum CuiLineAlign { Left, Center, Right }
 
-    /// <summary>解析后的 RGBA 颜色。</summary>
+    /// <summary>A resolved RGBA color.</summary>
     public readonly struct CuiColor
     {
         public readonly byte R, G, B, A;
@@ -31,7 +31,7 @@ namespace CradleToolkit.Cui.Wire
             R = r; G = g; B = b; A = a;
         }
 
-        /// <summary>把 "RRGGBBAA" 解析成颜色；格式不对时回退到 fallbackHex（同样失败则纯黑不透明）。</summary>
+        /// <summary>Parses "RRGGBBAA" into a color; on a bad format falls back to fallbackHex (opaque black if that also fails).</summary>
         public static CuiColor Parse(string hex, string fallbackHex)
         {
             if (TryParse(hex, out CuiColor color) || TryParse(fallbackHex, out color))
@@ -42,7 +42,7 @@ namespace CradleToolkit.Cui.Wire
             return new CuiColor(0, 0, 0, 255);
         }
 
-        /// <summary>解析 "RRGGBBAA"（不是 WPF 惯用的 AARRGGBB）。</summary>
+        /// <summary>Parses "RRGGBBAA" (not AARRGGBB as usual in WPF).</summary>
         public static bool TryParse(string hex, out CuiColor color)
         {
             color = default;
@@ -71,33 +71,33 @@ namespace CradleToolkit.Cui.Wire
             byte.TryParse(hex.Substring(offset, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out value);
     }
 
-    // 尺寸类字段多用 double，生成代码时按 nel 字段的实际类型输出；nel 里是 int 的字段在这里已取整，见字段注释。
+    // Size fields are mostly double; generated code outputs them with the actual type of the nel field. Fields that are int in nel are already rounded here; see the field comments.
 
     /// <summary>
-    /// .cui 里的一个绑定：控件的哪一项（<see cref="Target"/>）接到数据的哪个属性（<see cref="Path"/>）。
-    /// XML 里写成 <c>Target="{Binding Path, Mode=OneWay, Source=ViewModel}"</c>，后两项可省略。
+    /// A binding in a .cui file: which part of the control (<see cref="Target"/>) connects to which data property (<see cref="Path"/>).
+    /// Written in XML as <c>Target="{Binding Path, Mode=OneWay, Source=ViewModel}"</c>; the last two parts are optional.
     /// </summary>
     public sealed class CuiBindingSpec
     {
         static readonly Regex Markup = new Regex(@"^\s*\{\s*Binding(?:\s+(?<body>[^{}]*))?\s*\}\s*$", RegexOptions.CultureInvariant);
         static readonly Regex PathPattern = new Regex(@"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$", RegexOptions.CultureInvariant);
 
-        /// <summary>控件的哪一项：Text、Checked、Enabled、Visible、Value、Selected、Command、CommandParameter、Items。</summary>
+        /// <summary>Which part of the control: Text, Checked, Enabled, Visible, Value, Selected, Command, CommandParameter, Items.</summary>
         public string Target;
 
-        /// <summary>属性路径，点号分隔；空串表示数据本身（列表里就是这一行的数据项）。</summary>
+        /// <summary>Property path, separated by dots; an empty string means the data itself (in a list, the row's data item).</summary>
         public string Path;
 
-        /// <summary>Mode=OneWay：只从数据到控件，不写回。</summary>
+        /// <summary>Mode=OneWay: data to control only, no write-back.</summary>
         public bool OneWay;
 
-        /// <summary>Source=ViewModel：从界面的视图模型取，列表行里也一样；默认从当前数据取（列表行里是数据项）。</summary>
+        /// <summary>Source=ViewModel: taken from the UI's view model, also inside list rows; by default taken from the current data (the data item in a list row).</summary>
         public bool FromViewModel;
 
-        /// <summary>是不是 <c>{Binding ...}</c> 形式的值。</summary>
+        /// <summary>Whether the value has the <c>{Binding ...}</c> form.</summary>
         public static bool IsMarkup(string value) => value != null && Markup.IsMatch(value);
 
-        /// <summary>解析 <c>{Binding ...}</c>；格式不对时返回 null，<paramref name="error"/> 是原因。</summary>
+        /// <summary>Parses <c>{Binding ...}</c>; returns null on a bad format, with the reason in <paramref name="error"/>.</summary>
         public static CuiBindingSpec Parse(string target, string markup, out string error)
         {
             error = null;
@@ -158,20 +158,20 @@ namespace CradleToolkit.Cui.Wire
         }
     }
 
-    /// <summary>元素参数的公共部分：绑定和生成到 code-behind 的字段。</summary>
+    /// <summary>Common part of element parameters: binding and the field generated into the code-behind.</summary>
     public abstract class CuiElementParams
     {
-        /// <summary>这个元素的绑定；没有时为 null。</summary>
+        /// <summary>This element's binding; null when there is none.</summary>
         public List<CuiBindingSpec> Bindings;
 
-        /// <summary>生成成 code-behind 能直接用的属性，名字是元素的 Name；null 表示不生成。</summary>
+        /// <summary>Generated as a property the code-behind can use directly, named after the element's Name; null means not generated.</summary>
         public string Field;
 
-        /// <summary>画布里参与方向键导航的元素的编号（导航语句用它找这个元素的句柄）；不参与时为 null。</summary>
+        /// <summary>Number of an element in a canvas that takes part in arrow-key navigation (navigation statements use it to find the element's handle); null when it does not take part.</summary>
         public string NavId;
     }
 
-    /// <summary>画布里控件按哪个角或边对齐（同运行时 CradleLoader.UI.CuiAnchor）：X、Y 是离这个锚点的距离，右、下锚点时往里算。</summary>
+    /// <summary>Which corner or edge a control in a canvas aligns to (same as the runtime CradleLoader.UI.CuiAnchor): X and Y are the distance from this anchor, measured inward for right and bottom anchors.</summary>
     public enum CuiAnchor
     {
         TopLeft,
@@ -185,14 +185,14 @@ namespace CradleToolkit.Cui.Wire
         BottomRight,
     }
 
-    /// <summary>窗口的布局方式：流式（原版从左往右、一行一行排）或按位置（整个窗口是一块画布，元素按 X、Y、Anchor 放）。</summary>
+    /// <summary>Window layout: flow (the game's left-to-right, row-by-row layout) or positioned (the whole window is a canvas, and elements are placed by X, Y and Anchor).</summary>
     public enum CuiWindowLayout
     {
         Flow,
         Canvas,
     }
 
-    /// <summary>画布（CanvasBegin）或流式面板（PanelBegin）。</summary>
+    /// <summary>Canvas (CanvasBegin) or flow panel (PanelBegin).</summary>
     public sealed class CuiRegionParams : CuiElementParams
     {
         public string Name;
@@ -201,7 +201,7 @@ namespace CradleToolkit.Cui.Wire
         public bool Scroll;
     }
 
-    /// <summary>导航语句：Set 单向（自动导航），Link 双向（手动连线），Block 不导航。From、To 是元素的 NavId。</summary>
+    /// <summary>Navigation statement: Set is one-way (automatic navigation), Link is two-way (manual link), Block means no navigation. From and To are element NavIds.</summary>
     public sealed class CuiNavStatement
     {
         public CuiNavKind Kind;
@@ -217,19 +217,19 @@ namespace CradleToolkit.Cui.Wire
         Block,
     }
 
-    /// <summary>SearchBar：一行搜索栏。</summary>
+    /// <summary>SearchBar: a one-line search bar.</summary>
     public sealed class CuiSearchBarParams : CuiElementParams
     {
         public string Name;
 
-        /// <summary>右边说明文字的初始内容；空表示用默认提示。</summary>
+        /// <summary>Initial content of the description text on the right; empty means the default hint.</summary>
         public string Hint;
 
-        /// <summary>输入框宽度；不大于 0 时占满标签和说明之间的宽度。</summary>
+        /// <summary>Input box width; at 0 or below it fills the width between the label and the description.</summary>
         public double Width;
     }
 
-    /// <summary>列表区的开头：<see cref="Items"/> 里每一项把列表区里的元素建一遍。</summary>
+    /// <summary>Start of a list area: the elements in the list area are built once for each entry in <see cref="Items"/>.</summary>
     public sealed class CuiListParams
     {
         public CuiBindingSpec Items;
@@ -263,13 +263,13 @@ namespace CradleToolkit.Cui.Wire
         public double Height;
         public string OnClick;
 
-        /// <summary>宽度占满这一行剩下的宽度（w = designer.use_w），Width 不起作用。</summary>
+        /// <summary>Width fills the rest of this row (w = designer.use_w); Width has no effect.</summary>
         public bool FullWidth;
     }
 
     public sealed class CuiSeparatorParams
     {
-        /// <summary>竖线取元素 Height；横线固定为 0（独占一整行，宽度由剩余可用空间决定）。</summary>
+        /// <summary>A vertical line uses the element's Height; a horizontal line is fixed at 0 (takes a whole row, width set by the remaining space).</summary>
         public double Width;
         public bool Vertical;
         public double LineHeight;
@@ -306,7 +306,7 @@ namespace CradleToolkit.Cui.Wire
         public double Height;
         public double Scale;
         public int Columns;
-        /// <summary>已取整（Checks 的 margin_w/h 是 int 字段）。</summary>
+        /// <summary>Already rounded (Checks margin_w/h are int fields).</summary>
         public int MarginW;
         public int MarginH;
         public int NaviLoop;
@@ -324,10 +324,10 @@ namespace CradleToolkit.Cui.Wire
         public double Height;
         public int Columns;
         public double Scale;
-        /// <summary>已取整（Radio 的 margin_w/h 是 int 字段）。</summary>
+        /// <summary>Already rounded (Radio margin_w/h are int fields).</summary>
         public int MarginW;
         public int MarginH;
-        /// <summary>已取整（Radio.def 是索引）。</summary>
+        /// <summary>Already rounded (Radio.def is an index).</summary>
         public int Def;
         public bool ValueReturnName;
         public bool AllFunctionSame;
@@ -348,7 +348,7 @@ namespace CradleToolkit.Cui.Wire
         public double Step;
         public double Width;
         public double Height;
-        /// <summary>Slider.def 是数值，不取整。</summary>
+        /// <summary>Slider.def is a number and is not rounded.</summary>
         public double Def;
         public bool SubmitHolding;
         public int CheckboxMode;
@@ -361,7 +361,7 @@ namespace CradleToolkit.Cui.Wire
     public sealed class CuiInputParams : CuiElementParams
     {
         public string Name;
-        /// <summary>输入框默认文本（对应元素的 Text，不是 Def）。</summary>
+        /// <summary>Default text of the input box (the element's Text, not Def).</summary>
         public string Def;
         public string Label;
         public string Skin;
@@ -370,7 +370,7 @@ namespace CradleToolkit.Cui.Wire
         public int FontSize;
         public double Height;
         public int MaxLen;
-        /// <summary>Input.min/max 是 double 字段（不带 f 后缀）。</summary>
+        /// <summary>Input.min/max are double fields (no f suffix).</summary>
         public double Min;
         public double Max;
         public bool Integer;
@@ -389,7 +389,7 @@ namespace CradleToolkit.Cui.Wire
     public sealed class CuiNumCounterParams : CuiElementParams
     {
         public string Name;
-        /// <summary>已取整（NumCounter.def 是整数）。</summary>
+        /// <summary>Already rounded (NumCounter.def is an integer).</summary>
         public int Def;
         public bool Locked;
         public string Skin;
@@ -430,16 +430,16 @@ namespace CradleToolkit.Cui.Wire
         public double UvW;
         public double UvH;
 
-        /// <summary>CradleLoader.Res 挂载相对路径；空表示不走这条路径。见 <see cref="ImageResource"/>。</summary>
+        /// <summary>CradleLoader.Res relative mount path; empty means this path is not used. See <see cref="ImageResource"/>.</summary>
         public string ImageSource;
 
-        /// <summary><c>[CLResource]</c> static 字段引用（如 <c>MyMod.Res.testImage</c>），非空时优先于 <see cref="ImageSource"/>。两者皆空则不设置图片。</summary>
+        /// <summary><c>[CLResource]</c> static field reference (such as <c>MyMod.Res.testImage</c>); when not empty it takes priority over <see cref="ImageSource"/>. When both are empty, no image is set.</summary>
         public string ImageResource;
     }
 
     /// <summary>
-    /// 自定义控件（Custom）：占位尺寸走 Width/Height（同 Image），绘制交给 <see cref="BackendType"/> 指名的类。
-    /// 生成代码直接 <c>new</c> 这个类型，所以它必须实现 <c>CradleLoader.UI.ICuiCustomControl</c>、有公共无参构造函数，不能留空。
+    /// Custom control (Custom): the placeholder size uses Width/Height (like Image), and drawing is handed to the class named by <see cref="BackendType"/>.
+    /// Generated code calls <c>new</c> on this type directly, so it must implement <c>CradleLoader.UI.ICuiCustomControl</c>, have a public parameterless constructor, and cannot be empty.
     /// </summary>
     public sealed class CuiCustomParams : CuiElementParams
     {
@@ -447,7 +447,7 @@ namespace CradleToolkit.Cui.Wire
         public double Width;
         public double Height;
 
-        /// <summary>实现 <c>CradleLoader.UI.ICuiCustomControl</c> 的后端类型全名（如 <c>MyMod.Controls.MyGraphControl</c>）。</summary>
+        /// <summary>Full name of the backend type that implements <c>CradleLoader.UI.ICuiCustomControl</c> (such as <c>MyMod.Controls.MyGraphControl</c>).</summary>
         public string BackendType;
     }
 }

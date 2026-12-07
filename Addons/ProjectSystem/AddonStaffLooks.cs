@@ -10,7 +10,7 @@ using Microsoft.VisualStudio.Shell;
 namespace CradleToolkit.Addons.ProjectSystem;
 
 /// <summary>
-/// 法杖外观图。模板和说明图是嵌入的资源；上传的图放进项目 Res\Staffs 并登记到 Staffs.cres。
+/// Staff look images. The template and guide image are embedded resources; uploaded images go into the project's Res\Staffs and are registered in Staffs.cres.
 /// </summary>
 internal static class AddonStaffLooks
 {
@@ -19,14 +19,14 @@ internal static class AddonStaffLooks
     private const string TemplateResource = "CradleToolkit.Addons.Templates.StaffTemplate.png";
     private const string GuideResource = "CradleToolkit.Addons.Templates.StaffTemplate.guide.png";
 
-    /// <summary>把嵌入的模板写到 pngPath，说明图写到同名的 .guide.png。</summary>
+    /// <summary>Writes the embedded template to pngPath and the guide image to the matching .guide.png.</summary>
     public static void SaveTemplate(string pngPath)
     {
         WriteResource(TemplateResource, pngPath);
         WriteResource(GuideResource, Path.ChangeExtension(pngPath, null) + ".guide.png");
     }
 
-    /// <summary>尺寸合格返回 null；读不了或尺寸不对时返回英文提示。</summary>
+    /// <summary>Returns null when the size is valid; an English message when unreadable or the wrong size.</summary>
     public static string? SizeProblem(string pngPath)
     {
         int width, height;
@@ -39,7 +39,7 @@ internal static class AddonStaffLooks
         }
         catch (Exception)
         {
-            // IO 和解码错误都说明文件读不了。
+            // IO and decoding errors both mean the file cannot be read.
             return "这个文件无法作为图片读取。";
         }
 
@@ -51,14 +51,14 @@ internal static class AddonStaffLooks
         return $"图片尺寸是 {width}x{height}；必须是 {AddonStaffTemplate.Width}x{AddonStaffTemplate.Height}，即法杖模板的尺寸。";
     }
 
-    /// <summary>定义文件对应的 Res 图：项目根\Res\Staffs\&lt;类名&gt;.png。</summary>
+    /// <summary>The Res image for a definition file: ProjectRoot\Res\Staffs\&lt;ClassName&gt;.png.</summary>
     public static string PictureFor(string definitionPath)
     {
         return Path.Combine(ProjectRootOf(definitionPath), "Res", FolderName, Path.GetFileNameWithoutExtension(definitionPath) + ".png");
     }
 
     /// <summary>
-    /// 把 png 放进定义所在项目的 Res\Staffs，登记到 Staffs.cres 并加进项目，返回 Res 图的 id（类名.字段名，如 Staffs.EmberStaff）。
+    /// Puts the png into Res\Staffs of the definition's project, registers it in Staffs.cres, adds it to the project, and returns the Res image id (Class.Field, such as Staffs.EmberStaff).
     /// </summary>
     public static string Import(string definitionPath, string pngPath)
     {
@@ -67,7 +67,7 @@ internal static class AddonStaffLooks
         string folder = Path.GetDirectoryName(picture)!;
         Directory.CreateDirectory(folder);
 
-        // 选的已经是 Res 里的那张图时不再拷贝，免得自己覆盖自己。
+        // If the chosen file is already that Res image, do not copy it onto itself.
         if (!string.Equals(Path.GetFullPath(pngPath), Path.GetFullPath(picture), StringComparison.OrdinalIgnoreCase))
         {
             File.Copy(pngPath, picture, true);
@@ -92,7 +92,7 @@ internal static class AddonStaffLooks
         return "Staffs." + className;
     }
 
-    /// <summary>把图和 .cres 加进定义所在的项目（已经在项目里的不重复加），并让 .cres 重新生成。</summary>
+    /// <summary>Adds the image and .cres to the definition's project (skipping ones already there) and regenerates the .cres.</summary>
     internal static void AddToProject(string definitionPath, string picturePath, string cresPath)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -115,12 +115,12 @@ internal static class AddonStaffLooks
         }
         catch (Exception ex)
         {
-            // 文件已经写好，加进项目失败只记到调试输出。
+            // The files are already written; a failure to add them to the project is only logged to debug output.
             ToolkitOutput.Warning("无法把 " + Path.GetFileName(picturePath) + " 添加到项目：" + ex.Message + "。请手动添加。");
         }
     }
 
-    /// <summary>把嵌入资源按名字写到 path。</summary>
+    /// <summary>Writes an embedded resource to path by name.</summary>
     private static void WriteResource(string resourceName, string path)
     {
         using Stream source = typeof(AddonStaffLooks).Assembly.GetManifestResourceStream(resourceName) ?? throw new InvalidOperationException("缺少内嵌资源 " + resourceName + "。");
@@ -128,7 +128,7 @@ internal static class AddonStaffLooks
         source.CopyTo(target);
     }
 
-    /// <summary>往上找第一个含 .csproj 的目录当项目根，不走 VS 项目模型。</summary>
+    /// <summary>Walks up to the first folder containing a .csproj as the project root; the VS project model is not used.</summary>
     internal static string ProjectRootOf(string definitionPath)
     {
         for (string? dir = Path.GetDirectoryName(definitionPath); !string.IsNullOrEmpty(dir); dir = Path.GetDirectoryName(dir))

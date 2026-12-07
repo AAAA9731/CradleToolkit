@@ -7,7 +7,7 @@ using System.Windows.Media.Imaging;
 
 namespace CradleToolkit.Map.Assets;
 
-/// <summary>芯片图的懒加载缓存。返回的图像已冻结，可跨线程使用。</summary>
+/// <summary>Lazily loaded cache of chip images. Returned images are frozen and usable across threads.</summary>
 public sealed class MapChipImages
 {
     private readonly object _gate = new object();
@@ -20,11 +20,11 @@ public sealed class MapChipImages
 
     public MapChipCatalog Catalog { get; }
 
-    /// <summary>取主图；加载失败返回 null（同一路径只记录一次警告）。</summary>
+    /// <summary>Gets the main image; null when loading fails (one warning per path).</summary>
     public ImageSource? Get(MapChipInfo chip)
         => chip == null ? null : Load(chip.Png);
 
-    /// <summary>取附加层图；加载失败返回 null。</summary>
+    /// <summary>Gets an extra layer image; null when loading fails.</summary>
     public ImageSource? GetExtra(MapChipExtra extra)
         => extra == null ? null : Load(extra.Png);
 

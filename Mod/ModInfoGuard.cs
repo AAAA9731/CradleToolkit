@@ -12,16 +12,16 @@ using Task = System.Threading.Tasks.Task;
 namespace CradleToolkit.Mod;
 
 /// <summary>
-/// 项目根目录的 Main.cminfo 的守卫。它是模组的 Id、名字、版本，模组少了它就没法打包，所以在解决方案里不让删、改名、移走
-/// （VS 的删除、重命名先问这里）；缺了的模组项目提示生成。只在 VS 里起作用，资源管理器里直接删文件拦不住，
-/// 那时构建会报 "Main.cminfo not found"。
+/// Guard for Main.cminfo at the project root. It holds the mod's Id, name and version, and a mod cannot be packed without it, so the solution does not allow deleting, renaming or moving it
+/// (VS asks here before deleting or renaming); mod projects missing it are offered to create one. Only works inside VS; deleting the file in Explorer cannot be stopped,
+/// and the build then reports "Main.cminfo not found".
 /// </summary>
 internal static class ModInfoGuard
 {
     const string Title = "CradleLoader 模组信息";
     const string KeepReason = "Main.cminfo 保存模组的 Id、名字和版本；CradleLoader 模组项目的根目录只需要这一个文件。";
 
-    // 每个项目每次 VS 会话只问一次"要不要生成"，免得每次打开解决方案都弹。
+    // Ask "create it?" only once per project per VS session, so it does not pop up every time the solution opens.
     static readonly HashSet<string> asked = new(StringComparer.OrdinalIgnoreCase);
 
     static AsyncPackage? package;
@@ -39,7 +39,7 @@ internal static class ModInfoGuard
             return;
         }
 
-        // 订阅者要一直留着引用，否则 VS 回调时对象可能已经被回收。
+        // Keep a reference to the subscriber, otherwise the object may already be collected when VS calls back.
         var listener = new ProjectDocumentsSink();
         sink = listener;
         if (ErrorHandler.Succeeded(tracker.AdviseTrackProjectDocumentsEvents(listener, out uint adviseCookie)))
@@ -48,7 +48,7 @@ internal static class ModInfoGuard
         }
     }
 
-    /// <summary>包关掉时退订。</summary>
+    /// <summary>Unsubscribes when the package closes.</summary>
     public static void Shutdown()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -64,7 +64,7 @@ internal static class ModInfoGuard
     }
 
     /// <summary>
-    /// 打开解决方案、加项目时调用：根目录没有 Main.cminfo 的模组项目问一句要不要生成，同一个项目一次会话只问一次。
+    /// Called when a solution opens or a project is added: asks whether to create Main.cminfo for mod projects missing it at the root, once per project per session.
     /// </summary>
     internal static void CheckProjects(AsyncPackage asyncPackage, IEnumerable<ModProject> projects)
     {
@@ -81,7 +81,7 @@ internal static class ModInfoGuard
     }
 
     /// <summary>
-    /// 问一句要不要生成 Main.cminfo。要的话写一份默认的（Id 取项目名，版本 1.0.0），加进项目，在编辑页里打开。返回是否生成了。
+    /// Asks whether to create Main.cminfo. If yes, writes a default one (Id from the project name, version 1.0.0), adds it to the project and opens it in the editor page. Returns whether it was created.
     /// </summary>
     internal static bool AskAndCreate(AsyncPackage asyncPackage, ModProject project)
     {
@@ -105,7 +105,7 @@ internal static class ModInfoGuard
         return true;
     }
 
-    // SDK 项目里 None 项是自动包含的，已经在里面就不再加；加不进去（项目不支持）也不影响文件本身，只是下次还得手动加。
+    // In SDK projects None items are included automatically, so do not add it again when already there; failing to add (unsupported project) does not affect the file itself, it just has to be added by hand later.
     static void AddToProject(Project project, string path)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -126,7 +126,7 @@ internal static class ModInfoGuard
         }
     }
 
-    /// <summary>VS 要删、要改名的文件是不是要拦下的 Main.cminfo（拦下时弹框说明原因）。</summary>
+    /// <summary>Whether a file VS wants to delete or rename is a Main.cminfo to block (shows a dialog explaining why when blocked).</summary>
     internal static bool IsProtected(string path) => ModProject.IsProjectInfoFile(path);
 
     static void ShowKeepReason()
@@ -141,7 +141,7 @@ internal static class ModInfoGuard
             OLEMSGICON.OLEMSGICON_WARNING, OLEMSGBUTTON.OLEMSGBUTTON_OK, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
     }
 
-    /// <summary>只关心删除、改名的查询，其它事件都直接放行。</summary>
+    /// <summary>Only delete and rename queries matter; all other events pass through.</summary>
     sealed class ProjectDocumentsSink : IVsTrackProjectDocumentsEvents2
     {
         public int OnQueryRemoveFiles(IVsProject pProject, int cFiles, string[] rgpszMkDocuments, VSQUERYREMOVEFILEFLAGS[] rgFlags,
@@ -149,7 +149,7 @@ internal static class ModInfoGuard
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             bool blocked = false;
-            // VS 有时不给结果数组（只问不收结果），名单本身也可能为空：都按可选处理。
+            // VS sometimes passes no result array (query only), and the list itself may be empty: both are treated as optional.
             for (int i = 0; i < cFiles && rgpszMkDocuments != null && i < rgpszMkDocuments.Length; i++)
             {
                 bool protectedFile = IsProtected(rgpszMkDocuments[i]);
@@ -182,7 +182,7 @@ internal static class ModInfoGuard
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             bool blocked = false;
-            // VS 有时不给结果数组（只问不收结果），名单本身也可能为空：都按可选处理。
+            // VS sometimes passes no result array (query only), and the list itself may be empty: both are treated as optional.
             for (int i = 0; i < cFiles && rgszMkOldNames != null && i < rgszMkOldNames.Length; i++)
             {
                 bool protectedFile = IsProtected(rgszMkOldNames[i]);

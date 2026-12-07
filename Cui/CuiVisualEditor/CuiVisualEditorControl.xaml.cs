@@ -24,10 +24,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             InitializeComponent();
             ViewModel = new CuiVisualEditorViewModel();
             DataContext = ViewModel;
-            // 预览能拿到焦点就给预览（选中元素的键盘操作要预览有焦点），拿不到才给控件自己。
+            // Give focus to the preview if it can take it (keyboard actions on selected elements need the preview focused); otherwise to the control itself.
             Loaded += (s, e) => { if (!PreviewRenderer.Focus()) Focus(); };
 
-            // 换了选中的元素或行之后，下一次编辑另起一步撤销，不并进换选之前那一步。
+            // After changing the selected element or row, the next edit starts a new undo step instead of merging into the step before the change.
             ViewModel.PropertyChanged += (s, e) =>
             {
                 if (e.PropertyName == nameof(CuiVisualEditorViewModel.SelectedElement)
@@ -38,7 +38,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         private void ToolboxItem_Click(object sender, RoutedEventArgs e)
         {
-            // 点工具箱按钮后焦点在按钮上，Del 等键到不了预览；加上元素后把焦点还给预览。
+            // After clicking a toolbox button the focus is on the button, so Del and other keys do not reach the preview; give focus back to the preview after adding the element.
             if (sender is Button btn && btn.Tag is ToolboxItem item)
             {
                 if (ViewModel.AddElement(item.Type, item.Preset) is string refused)
@@ -48,7 +48,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        // 皮肤选择：列出原版有的皮肤键（见 CuiSkinCatalog），点一个填进 Skin。
+        // Skin picker: lists the skin keys the game has (see CuiSkinCatalog); clicking one fills it into Skin.
         private void PickSkin_Click(object sender, RoutedEventArgs e)
         {
             if (sender is not Button button || ViewModel.SelectedElement is not CuiElement element)
@@ -74,7 +74,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             ViewModel.DeleteSelection();
         }
 
-        // Edit 菜单的命令。做完都把焦点还给预览，接着按键能用。
+        // Edit menu commands. All return focus to the preview afterwards so key presses keep working.
         private void CutMenu_Click(object sender, RoutedEventArgs e)
         {
             if (CopySelectionToClipboard())
@@ -88,9 +88,9 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private void SelectAllMenu_Click(object sender, RoutedEventArgs e) { ViewModel.SelectAll(); PreviewRenderer.Focus(); }
 
         /// <summary>
-        /// 回调页的"创建"按钮，Tag 是回调种类（OnClick、OnChanged、OnChangedDelay、OnColorChanged、OnBuildCompleted）。
-        /// 没填方法名时起一个（重名时加后缀，见 <see cref="CuiVisualEditorViewModel.EnsureUniqueCallbackName"/>），
-        /// 马上把方法桩写进 .cui.cs（不等保存 .cui），打开文件跳到那一行。填了方法名时只补桩、跳转。
+        /// The "Create" button on the callback page; Tag is the callback kind (OnClick, OnChanged, OnChangedDelay, OnColorChanged, OnBuildCompleted).
+        /// When no method name is filled in, one is made up (with a suffix on clashes; see <see cref="CuiVisualEditorViewModel.EnsureUniqueCallbackName"/>),
+        /// the method stub is written into .cui.cs right away (without waiting for the .cui to be saved), and the file opens at that line. With a method name filled in, only adds the stub and jumps.
         /// </summary>
         private void CreateHandler_Click(object sender, RoutedEventArgs e)
         {
@@ -122,7 +122,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 OnPropertyChanged();
             }
 
-            // 名字不是合法的 C# 方法名就不写桩：写进 .cui.cs 会编译不过，生成器也会报错。自动起的名字已经净化过，只会是手填的名字走到这里。
+            // No stub when the name is not a valid C# method name: writing it into .cui.cs would fail to compile, and the generator would report an error too. Generated names are already sanitized, so only hand-typed names get here.
             if (!CSharpLiteral.IsIdentifier(methodName))
             {
                 MessageBox.Show($"\"{methodName}\" 不是合法的 C# 方法名。请在属性面板里修改回调名字，然后重新创建方法。", "CUI 编辑器", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -152,7 +152,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        /// <summary>按回调种类（<see cref="CuiCallbackHook.HookKind"/>）找元素上的回调；这种元素没有这个回调时返回 null。</summary>
+        /// <summary>Finds the callback on the element by callback kind (<see cref="CuiCallbackHook.HookKind"/>); returns null when this element has no such callback.</summary>
         private static CuiCallbackHook FindHook(CuiElement e, string hookKind)
         {
             foreach (CuiCallbackHook hook in e.CallbackHooks)
@@ -165,7 +165,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         private static string GenerateDefaultHandlerName(CuiElement e, string hookKind)
         {
-            // 元素名可能带空格、连字符（"Save as"、"btn-ok"），先净化成标识符，不然拼出的方法名不合法。
+            // Element names may contain spaces or hyphens ("Save as", "btn-ok"); sanitize into an identifier first, or the resulting method name is invalid.
             string name = CSharpLiteral.SanitizeIdentifierPart(string.IsNullOrEmpty(e.Name) ? e.ElementType.ToString() : e.Name);
             return hookKind switch
             {
@@ -178,7 +178,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             };
         }
 
-        // 视图模型
+        // View model
 
         private void OpenViewModel_Click(object sender, RoutedEventArgs e)
         {
@@ -194,8 +194,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 保证 Window 设了视图模型、而且类存在：没设就用 FooViewModel（和 .cui.cs 同一个命名空间）并写进 Window；
-        /// 类找不到就在 .cui 旁边建一个，加进项目并挂到 .cui 下面。返回类型全名；.cui 还没保存过时返回 null。
+        /// Ensures the Window has a view model and the class exists: if not set, uses FooViewModel (same namespace as .cui.cs) and writes it into the Window;
+        /// if the class is not found, creates one next to the .cui, adds it to the project and nests it under the .cui. Returns the full type name; null when the .cui has never been saved.
         /// </summary>
         private string EnsureViewModelClass(bool open)
         {
@@ -245,7 +245,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 var item = new MenuItem { Header = name + "   : " + type };
                 item.Click += (_, _) =>
                 {
-                    // 选一个属性是一步完整的修改：单独记一步撤销，不和前后在框里打字的修改合并。
+                    // Picking a property is one complete change: record it as its own undo step, not merged with typing in the box before or after.
                     _propertyChangePending = false;
                     slot.Expression = name;
                     OnPropertyChanged();
@@ -288,7 +288,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 string source = CuiViewModelSync.FindSource(ViewModel.FilePath, type)
                     ?? throw new InvalidOperationException($"找不到 {type} 的来源。");
 
-                // 已经填了一个简单的属性名就用它，否则按元素名和绑定项起名。
+                // Use a simple property name if one is already filled in; otherwise name it after the element and binding target.
                 string current = slot.Expression?.Split(',')[0].Trim() ?? "";
                 string property = System.Text.RegularExpressions.Regex.IsMatch(current, @"^[A-Za-z_]\w*$") ? current : DefaultBindingProperty(element, slot.Target);
                 CuiBindingKind kind = slot.Target switch
@@ -309,7 +309,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     slot.Expression = property;
                 }
 
-                // 命令和列表要接着写代码（命令做什么、数据项是什么），打开视图模型；其余的留在设计器里继续绑。
+                // Commands and lists need more code (what the command does, what the data item is), so open the view model; everything else stays in the designer for more binding.
                 if (kind is CuiBindingKind.Command or CuiBindingKind.Items)
                     (Package.GetGlobalService(typeof(DTE)) as DTE)?.ItemOperations.OpenFile(source);
             }
@@ -334,7 +334,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             };
         }
 
-        /// <summary>回调页的"解绑"按钮：只清掉元素上的方法名，.cui.cs 里的方法不动。</summary>
+        /// <summary>The "Unbind" button on the callback page: only clears the method name on the element; the method in .cui.cs is left alone.</summary>
         private void Unbind_Click(object sender, RoutedEventArgs e)
         {
             if (sender is not Button btn || btn.Tag is not string hookKind)
@@ -352,7 +352,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             OnPropertyChanged();
         }
 
-        // 没有焦点时的 TextChanged 是换选元素后绑定重新赋值，不是用户在打字，不算修改。
+        // TextChanged without focus is the binding reassigning after selecting another element, not the user typing, so it is not an edit.
         private void Property_Changed(object sender, TextChangedEventArgs e)
         {
             if (sender is TextBox tb && !tb.IsKeyboardFocusWithin) return;
@@ -361,7 +361,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         private void Property_Changed(object sender, RoutedEventArgs e) => OnPropertyChanged();
 
-        // CuiNumberBox.ValueChanged、CuiColorPicker.HexRgbaChanged 是普通 EventHandler。这两个事件只在用户编辑时触发，不用看焦点。
+        // CuiNumberBox.ValueChanged and CuiColorPicker.HexRgbaChanged are plain EventHandlers. These two events fire only on user edits, so focus need not be checked.
         private void Property_Changed(object sender, EventArgs e) => OnPropertyChanged();
 
         private void Combo_Changed(object sender, SelectionChangedEventArgs e)
@@ -370,8 +370,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             OnPropertyChanged();
         }
 
-        // 锚点下拉框：选中项跟着当前选中元素的锚点走（绑定是单向的）。只有用户真的换了值才调 SetAnchor；
-        // 切换元素时绑定把选中项刷成新元素的锚点，那时值和元素现在的锚点一样，不算修改。
+        // Anchor dropdown: the selected item follows the current element's anchor (the binding is one-way). SetAnchor is called only when the user really changes the value;
+        // when switching elements, the binding refreshes the selected item to the new element's anchor, which equals its current anchor, so it is not an edit.
         private void Anchor_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (sender is not ComboBox cb || cb.SelectedValue is not CuiAnchor anchor)
@@ -395,8 +395,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             _propertyChangePending = false;
         }
 
-        // 导航下拉框：选中项跟着元素的 NaviUp/Down/Left/Right 走（绑定是单向的）。只有用户在下拉框里选了才改：
-        // 切换元素时选项列表和选中项都会换，那时下拉框没拿着焦点，不算修改。
+        // Navigation dropdowns: the selected item follows the element's NaviUp/Down/Left/Right (the binding is one-way). Only a choice the user makes in the dropdown changes it:
+        // when switching elements, both the item list and the selection change while the dropdown has no focus, so it is not an edit.
         private void Navigation_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (sender is not ComboBox cb || cb.Tag is not string direction || !cb.IsKeyboardFocusWithin)
@@ -422,7 +422,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             ViewModel.MarkDirty();
         }
 
-        // 改名前的名字：改完（离开名字框）时，导航里按旧名字指着它的跟着改。
+        // Name before the rename: once the rename is done (leaving the name box), navigation pointing to it by the old name follows along.
         private CuiElement? _renaming;
         private string? _nameBeforeEdit;
 
@@ -460,7 +460,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 }
                 else if (key == Key.D)
                 {
-                    // VS 没有给编辑器窗格的"复制一份"命令，Ctrl+D 只在这里处理。
+                    // VS has no "duplicate" command for editor panes, so Ctrl+D is handled only here.
                     if (PreviewRenderer.IsKeyboardFocusWithin && ViewModel.HasSelection)
                     {
                         ViewModel.DuplicateSelection();
@@ -480,7 +480,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        // Ctrl+字母对应的编辑命令（VS 里这些键先走 VS 的命令，到不了这里；VS 外面、或 VS 说不支持时才到）。
+        // Edit commands for Ctrl+letter (in VS these keys go to VS commands first and do not get here; they arrive only outside VS, or when VS says the command is unsupported).
         private static CradleEditCommand? EditCommandOf(Key key) => key switch
         {
             Key.C => CradleEditCommand.Copy,
@@ -491,8 +491,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         };
 
         /// <summary>
-        /// VS 的编辑命令（Delete、Copy、Cut、Paste、SelectAll）。焦点在连接图里时只管删手动连线；
-        /// 焦点在预览里时对选中的元素做；其它情况返回 false，交给 WPF。
+        /// VS edit commands (Delete, Copy, Cut, Paste, SelectAll). With focus in the connection graph, only deletes manual links;
+        /// with focus in the preview, acts on the selected elements; otherwise returns false and leaves it to WPF.
         /// </summary>
         public bool EditCommand(CradleEditCommand command, bool execute)
         {
@@ -533,7 +533,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        // 选中的元素写进系统剪贴板（XML 文本）。写不进去时提示，返回 false（剪切就不删）。
+        // Writes the selected elements to the system clipboard (XML text). If that fails, shows a message and returns false (so cut does not delete).
         private bool CopySelectionToClipboard()
         {
             if (ViewModel.CopySelection() is not string xml)
@@ -550,7 +550,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        // 剪贴板里的文本；没有文本或读不了时为 null。
+        // Text on the clipboard; null when there is no text or it cannot be read.
         private static string? ClipboardText()
         {
             try
@@ -563,7 +563,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        // 粘贴剪贴板里的 XML 元素；不行时弹出原因。
+        // Pastes XML elements from the clipboard; shows the reason when it fails.
         private void PasteFromClipboard()
         {
             string? text = ClipboardText();
@@ -574,7 +574,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         private void ApplySource_Click(object sender, RoutedEventArgs e)
         {
-            // 从菜单点的，源码框没失去焦点，框里的改动还没写回 XmlSource。
+            // Clicked from the menu: the source box has not lost focus, so its changes are not yet written back to XmlSource.
             SourceEditor.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
             _propertyChangePending = false;
             if (!ViewModel.ApplyXmlSource())
@@ -588,19 +588,19 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             ViewModel.SelectElements(new[] { element });
         }
 
-        // 预览里拖动、改尺寸：开始拖的时候存一步撤销；拖动中每一步只改元素本身（预览自己重画），
-        // 拖完再刷新行和 XML 源码。
+        // Dragging and resizing in the preview: save an undo step when the drag starts; during the drag each step only changes the element itself (the preview redraws itself),
+        // and rows and XML source refresh after the drag ends.
         private void PreviewRenderer_EditStarting(object sender, EventArgs e) => ViewModel.SaveStateBeforePropertyChange();
 
         private void PreviewRenderer_EditCompleted(object sender, EventArgs e) => ViewModel.MarkDirty();
 
-        // 方向键微调：预览拿着焦点时按的，选中的画布元素一起挪（成组的整组一起挪）。按住 Ctrl 只挪选中的这一个。
+        // Arrow-key nudge: pressed while the preview has focus; selected canvas elements move together (whole groups when grouped). Ctrl moves only the selected one.
         private void PreviewRenderer_NudgeRequested(object sender, Vector move)
         {
             ViewModel.NudgeSelection(move, single: (Keyboard.Modifiers & ModifierKeys.Control) != 0);
         }
 
-        // 预览框选松手：按住 Ctrl 框的加进现有选择，否则换掉。
+        // Marquee released in the preview: with Ctrl, add to the current selection; otherwise replace it.
         private void PreviewRenderer_SelectionRequested(object sender, CuiSelectionRequestEventArgs e)
         {
             if (e.Additive)
@@ -609,16 +609,16 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 ViewModel.SelectElements(e.Elements);
         }
 
-        // Ctrl+点元素：加选或取消选。
+        // Ctrl+click an element: add or deselect.
         private void PreviewRenderer_SelectionToggleRequested(object sender, CuiElement element) => ViewModel.ToggleSelection(element);
 
-        // 流式里方向键挪选中的元素。
+        // Arrow keys move selected elements in flow layout.
         private void PreviewRenderer_FlowMoveRequested(object sender, CuiFlowMove move) => ViewModel.MoveSelectionInFlow(move);
 
-        // Tab / Shift+Tab：选下一个 / 上一个元素。
+        // Tab / Shift+Tab: select the next / previous element.
         private void PreviewRenderer_SelectNextRequested(object sender, int step) => ViewModel.SelectNext(step);
 
-        // 预览四周的留白：平时左右 44（左边放行把手）、上下 20；有元素画到窗口外面时加大，滚动条能滚到它们，左边、上边超出去的也看得见。
+        // Padding around the preview: normally 44 left and right (row handles on the left) and 20 top and bottom; enlarged when elements are drawn outside the window so the scroll bars can reach them and anything beyond the left or top edge is visible.
         private const double PreviewMarginX = 44, PreviewMarginY = 20;
 
         private void PreviewRenderer_ExtentChanged(object sender, Rect extent)
@@ -631,7 +631,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 Math.Max(PreviewMarginY, extent.Bottom - height + PreviewMarginY));
         }
 
-        /// <summary>读文件。<paramref name="keepUndo"/> 为 true 时（文件在外面被改后重新载入）载入前的内容记一步撤销。</summary>
+        /// <summary>Reads the file. When <paramref name="keepUndo"/> is true (reloading after the file changed outside), the content before loading is recorded as an undo step.</summary>
         public void LoadFromFile(string path, bool keepUndo = false)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
@@ -648,7 +648,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         public void SaveToFile(string path)
         {
             ViewModel.SaveToFile(path);
-            // 和 Undo、Redo 一样结束这一批属性编辑；不清的话，保存后的第一次改动会和保存前的那步撤销合成一步。
+            // End this batch of property edits like Undo and Redo do; otherwise the first change after saving would merge with the undo step before saving.
             _propertyChangePending = false;
         }
 
@@ -675,10 +675,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 "NullVisible" => value == null ? Visibility.Visible : Visibility.Collapsed,
                 "NotNullVisible" => value != null ? Visibility.Visible : Visibility.Collapsed,
                 "ShowText" => IsTextEditableElement(value) ? Visibility.Visible : Visibility.Collapsed,
-                // Window 的名字由生成器统一取 .cui 文件名，面板里不显示这个字段；画布、面板的结尾只是成对的记号，没有名字和尺寸。
+                // The Window's name is always the .cui file name, set by the generator, so the panel does not show this field; canvas and panel ends are only paired markers, with no name or size.
                 "ShowName" => value is CuiElementType nt && nt != CuiElementType.Window && !CuiElement.IsListMarker(nt) && !CuiElement.IsRegionEnd(nt) ? Visibility.Visible : Visibility.Collapsed,
                 "ShowSize" => IsSizeEditableElement(value) ? Visibility.Visible : Visibility.Collapsed,
-                // 搜索栏的高度是固定的（运行时 CuiSearchBar 的输入框高度），只能改宽度。
+                // The search bar's height is fixed (the input box height of the runtime CuiSearchBar); only the width can change.
                 "ShowHeight" => IsSizeEditableElement(value) && value is not CuiElementType.SearchBar ? Visibility.Visible : Visibility.Collapsed,
                 "ShowRegion" => value is CuiElementType rt && CuiElement.IsRegionBegin(rt) ? Visibility.Visible : Visibility.Collapsed,
                 "CanDelete" => value is CuiElementType dt && dt != CuiElementType.Window ? Visibility.Visible : Visibility.Collapsed,

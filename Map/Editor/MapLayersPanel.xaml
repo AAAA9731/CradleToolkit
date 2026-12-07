@@ -10,7 +10,7 @@
                 <ResourceDictionary Source="pack://application:,,,/CradleToolkit;component/Editors/CradleTheme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- 列宽在表头和每一行里一致：显示 / 锁定 / key 各 34 px，计数 46 px。 -->
+            <!-- Column widths match in the header and every row: show / lock / key 34 px each, count 46 px. -->
             <Style x:Key="LayerListStyle" TargetType="ListBox">
                 <Setter Property="Background" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}"/>
                 <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
@@ -84,8 +84,8 @@
                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         <Grid Grid.Column="3" Background="Transparent" VerticalAlignment="Center"
                               MouseLeftButtonDown="OnNameMouseDown">
-                            <!-- 名字和数量不套 CradleTextStyle/CradleCaptionStyle：它们写死了文字色，
-                                 选中行（亮色主题是蓝底白字）上会变成深字。文字色跟着行走。 -->
+                            <!-- Name and count don't use CradleTextStyle/CradleCaptionStyle: those hard-code the text color,
+                                 which turns dark on the selected row (white on blue in the light theme). The text color follows the row. -->
                             <TextBlock Text="{Binding Name}" VerticalAlignment="Center"
                                        TextTrimming="CharacterEllipsis" ToolTip="双击重命名"/>
                             <TextBox Visibility="Collapsed" Style="{StaticResource CradleTextBoxStyle}"
@@ -127,7 +127,7 @@
                  ItemTemplate="{StaticResource LayerRowTemplate}"
                  PreviewMouseRightButtonDown="OnLayerListRightButtonDown"
                  SelectionChanged="OnLayerSelected">
-            <!-- 右键时先选中该行（见 OnLayerListRightButtonDown），菜单操作的都是当前层。Tag 用来找菜单项。 -->
+            <!-- Right-click selects the row first (see OnLayerListRightButtonDown); menu actions all apply to the current layer. Tag is used to find menu items. -->
             <ListBox.ContextMenu>
                 <ContextMenu>
                     <MenuItem Tag="above" Header="在上方添加图层" Click="OnMenuAddAbove"/>

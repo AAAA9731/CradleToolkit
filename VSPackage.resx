@@ -12,7 +12,7 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <!-- 编辑器在"打开方式"里的显示名：ProvideEditorFactory 的数字就是这里的键。名字照各编辑器面板的 EditorName。 -->
+  <!-- Editor display names in "Open With": the numbers in ProvideEditorFactory are the keys here. The names follow each editor pane's EditorName. -->
   <data name="111" xml:space="preserve">
     <value>CUI 编辑器</value>
   </data>

@@ -2662,7 +2662,7 @@
   {
    "kind": "Summon",
    "prefix": [
-    "Summon_<脚本名>"
+    "Summon_<script name>"
    ],
    "class_": "M2LpSummon",
    "classSrc": "Assembly-CSharp/nel/M2LpSummon.cs:13",
@@ -2893,7 +2893,7 @@
   {
    "kind": "ExitD",
    "prefix": [
-    "ExitD_<名>"
+    "ExitD_<name>"
    ],
    "class_": "M2LpMapTransferDoor",
    "classSrc": "Assembly-CSharp/nel/M2LpMapTransferDoor.cs:6",
@@ -3104,7 +3104,7 @@
   {
    "kind": "Exit[LTRB]",
    "prefix": [
-    "ExitL_<目标>",
+    "ExitL_<target>",
     "ExitT_<>",
     "ExitR_<>",
     "ExitB_<>"
@@ -3429,7 +3429,7 @@
   {
    "kind": "MGFarm",
    "prefix": [
-    "MGFarm（仅此名）"
+    "MGFarm"
    ],
    "class_": "M2LpMgmFarm",
    "classSrc": "Assembly-CSharp/nel.mgm.farm/M2LpMgmFarm.cs:9",
@@ -3980,7 +3980,7 @@
   {
    "kind": "FishPond",
    "prefix": [
-    "FishPond[_<池名>]"
+    "FishPond[_<pond name>]"
    ],
    "class_": "M2LpFishPond",
    "classSrc": "Assembly-CSharp/nel.mgm.fis/M2LpFishPond.cs:6",
@@ -5139,9 +5139,7 @@
   },
   {
    "kind": "(plain)",
-   "prefix": [
-    "（无前缀的普通 LP）"
-   ],
+   "prefix": [],
    "class_": "M2LabelPoint",
    "classSrc": "unsafeAssem/m2d/M2LabelPoint.cs:6",
    "chain": null,

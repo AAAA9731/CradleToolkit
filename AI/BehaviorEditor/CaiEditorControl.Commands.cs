@@ -8,8 +8,8 @@ namespace CradleToolkit.AI.BehaviorEditor;
 public partial class CaiEditorControl
 {
     /// <summary>
-    /// VS 的 Edit 命令（Delete、Ctrl+C/X/V 和 Edit 菜单）落到节点上。焦点在输入框时窗格基类已交给输入框；
-    /// 焦点在下拉框、或正在拖动/拉线时不接，返回 false 让 VS 照常把键交给 WPF。
+    /// VS Edit commands (Delete, Ctrl+C/X/V and the Edit menu) applied to nodes. When an input box has focus the pane base class already hands them to it;
+    /// not handled while a combo box has focus or while dragging/drawing a wire; returns false so VS passes the key to WPF as usual.
     /// </summary>
     internal bool EditCommand(CradleEditCommand command, bool execute)
     {

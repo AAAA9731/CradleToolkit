@@ -10,11 +10,11 @@
   </TemplateData>
   <TemplateContent>
     <!--
-      模板只创建两个作者文件。.cmagic.g.cs 由第一次运行单文件生成器产生，模板不创建空的生成文件——
-      一个内容为空的 .g.cs 会先被编译一次，作者看到的第一批错误就成了"找不到类型"，而不是真正的问题。
+      The template creates only the two author files. .cmagic.g.cs is produced by the first run of the single-file generator; the template does not create an empty generated file:
+      an empty .g.cs gets compiled first, and the author's first errors would be "type not found" instead of the real problem.
 
-      项目项关系（CustomTool、DependentUpon、AutoGen/DesignTime/Visible）由 MagicFileCoordinator
-      在 ItemAdded 事件里补齐，不写死在模板里：手动"添加现有项"那条路径也要得到同一套元数据。
+      Project item relations (CustomTool, DependentUpon, AutoGen/DesignTime/Visible) are filled in by MagicFileCoordinator
+      in the ItemAdded event, not hard-coded in the template, so the manual "Add Existing Item" path gets the same metadata.
     -->
     <ProjectItem TargetFileName="$fileinputname$.cmagic" ReplaceParameters="true">Template.cmagic</ProjectItem>
     <ProjectItem TargetFileName="$fileinputname$.cmagic.cs" ReplaceParameters="true">Template.cmagic.cs</ProjectItem>

@@ -55,6 +55,6 @@ public sealed class CmapcEditorPane : CradleDocumentPane
 
     protected override void SaveDocument(string path) => control.SaveFile(path);
 
-    // 改名或另存为之后，连接图记下的路径跟着变：项目里其它 .cmapc 的判断和报错里的文件名都用它。
+    // After a rename or Save As, the path the connection graph keeps follows: the check for other .cmapc files in the project and file names in errors use it.
     protected override void OnFilePathChanged(string path) => control.Graph.FilePath = path;
 }

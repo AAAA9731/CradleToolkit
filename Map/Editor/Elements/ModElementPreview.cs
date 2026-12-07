@@ -11,23 +11,23 @@ using CradleToolkit.Tools.MapAssetExtractor;
 namespace CradleToolkit.Map.Editor.Elements;
 
 /// <summary>
-/// 模组原件的预览图：<c>PreviewPxls</c> 指向的 .pxls 里，<c>PreviewPose</c>（没写则第一个姿势）的层合成一张位图。
-/// 贴图按 CradleLoader 的命名（PxlsNaming）在 .pxls 旁边找：<c>X.pxls.texture_0.png</c> 或 <c>X.pxls.bytes.texture_0.png</c>。
-/// 取不到贴图、解析失败时返回 null，由面板画色块。
+/// Preview image of a mod element: the layers of <c>PreviewPose</c> (the first pose when not set) in the .pxls that <c>PreviewPxls</c> points to, composed into one bitmap.
+/// Textures are looked up next to the .pxls by CradleLoader's naming (PxlsNaming): <c>X.pxls.texture_0.png</c> or <c>X.pxls.bytes.texture_0.png</c>.
+/// Returns null when textures are unavailable or parsing fails; the panel draws a color block instead.
 /// </summary>
 public static class ModElementPreview
 {
-    /// <summary>位图最长边上限（像素）。</summary>
+    /// <summary>Maximum length of the bitmap's longest side (pixels).</summary>
     private const double MaxSide = 256;
 
     private static readonly Dictionary<string, ImageSource?> Cache = new Dictionary<string, ImageSource?>(StringComparer.Ordinal);
 
-    /// <summary>贴图的两种命名（PxlsNaming）：<c>X.pxls.texture_N.png</c> 和 <c>X.pxls.bytes.texture_N.png</c>。LoadTexture 和缓存键共用。</summary>
+    /// <summary>The two texture namings (PxlsNaming): <c>X.pxls.texture_N.png</c> and <c>X.pxls.bytes.texture_N.png</c>. Shared by LoadTexture and the cache key.</summary>
     private static readonly string[] TextureSuffixes = { ".texture_", ".bytes.texture_" };
 
     /// <summary>
-    /// 把项目里的相对路径（同 CLResource 写法，可不带扩展名）解析成 .pxls 的绝对路径；找不到返回 null。
-    /// 依次试原名、加 .pxls、加 .pxl。
+    /// Resolves a relative path in the project (same as CLResource paths, extension optional) into the absolute .pxls path; null when not found.
+    /// Tries the name as is, then with .pxls, then with .pxl.
     /// </summary>
     public static string? ResolvePxls(string projectDirectory, string? relative)
     {
@@ -44,14 +44,14 @@ public static class ModElementPreview
         }
         catch (ArgumentException)
         {
-            // 路径里有非法字符。
+            // The path has invalid characters.
         }
         return null;
     }
 
     /// <summary>
-    /// 原件的预览图（已冻结）。kind 没有预览路径时返回 null。结果按路径、姿势和修改时间缓存。
-    /// 只换贴图时 .pxls 的时间不变，所以键里还要带上贴图的最新修改时间，否则预览会一直是旧图。
+    /// Preview image of an element (frozen). null when kind has no preview path. Results are cached by path, pose and modification time.
+    /// Replacing only the texture doesn't change the .pxls time, so the key also includes the latest texture modification time, otherwise the preview stays stale.
     /// </summary>
     public static ImageSource? Load(MapElementKind kind)
     {
@@ -74,7 +74,7 @@ public static class ModElementPreview
     }
 
     /// <summary>
-    /// 清空预览缓存。刷新按钮用：复制贴图时可能保留旧的修改时间，只靠时间戳比对发现不了变化。
+    /// Clears the preview cache. Used by the refresh button: copying textures may keep old modification times, which timestamp comparison can't detect.
     /// </summary>
     public static void ClearCache()
     {
@@ -84,7 +84,7 @@ public static class ModElementPreview
     internal static ImageSource? RenderPose(string pxlsPath, string? poseName) => Render(pxlsPath, poseName);
 
     /// <summary>
-    /// 和 LoadTexture 认的两种贴图命名下，最新的修改时间（UTC ticks）；没有贴图或目录不可用时为 0。
+    /// The latest modification time (UTC ticks) of the two texture namings LoadTexture accepts; 0 when there are no textures or the folder is unavailable.
     /// </summary>
     private static long NewestTextureTicks(string pxlsPath)
     {
@@ -102,7 +102,7 @@ public static class ModElementPreview
         }
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
         {
-            // 路径非法或目录读不了：当作没有贴图，Render 之后照常返回 null。
+            // Invalid path or unreadable folder: treat as no textures; after Render, return null as usual.
             return 0;
         }
     }
@@ -110,7 +110,7 @@ public static class ModElementPreview
     private static bool IsPxl(string path)
         => path.EndsWith(".pxls", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".pxl", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>解析失败、找不到姿势、没有可画的层或缺贴图时返回 null。</summary>
+    /// <summary>Returns null when parsing fails, the pose is not found, there are no drawable layers, or textures are missing.</summary>
     private static ImageSource? Render(string pxlsPath, string? poseName)
     {
         try
@@ -124,7 +124,7 @@ public static class ModElementPreview
             var textures = new Dictionary<int, BitmapSource?>();
             var root = new DrawingGroup();
             RenderOptions.SetBitmapScalingMode(root, BitmapScalingMode.NearestNeighbor);
-            // 只画第一帧：姿势里所有帧叠在一起就花了。
+            // Draw only the first frame: stacking all frames of the pose makes a mess.
             IEnumerable<PxlLayer> firstFrame = pose.Frames.Count > 0 ? pose.Frames[0] : pose.Layers;
             foreach (PxlLayer layer in firstFrame)
             {
@@ -144,12 +144,12 @@ public static class ModElementPreview
         }
         catch (Exception)
         {
-            // 解析或读图失败：面板改画色块，不报错。
+            // Parsing or reading the image failed: the panel draws a color block instead, no error.
             return null;
         }
     }
 
-    /// <summary>层的图像按 atlas 矩形从贴图裁出，再按缩放、翻转和旋转放到以 (CenterX, CenterY) 为中心的位置。</summary>
+    /// <summary>A layer's image is cut from the texture by its atlas rectangle, then scaled, flipped and rotated into place centered at (CenterX, CenterY).</summary>
     private static void AddLayer(DrawingGroup root, BitmapSource texture, PxlAtlas atlas, PxlLayer layer, ImageRect rect)
     {
         double scale = atlas.TexWidth > 0 ? texture.PixelWidth / (double)atlas.TexWidth : 1.0;
@@ -171,7 +171,7 @@ public static class ModElementPreview
 
         var transform = new TransformGroup();
         transform.Children.Add(new ScaleTransform(layer.ZoomX, layer.ZoomY, cx, cy));
-        // 游戏里的角度是 -rot（弧度转角度）；WPF 的正角度是顺时针。方向是否一致待 VS 里核对。
+        // The game's angle is -rot (radians to degrees); positive WPF angles are clockwise. Whether the direction matches is still to be checked in VS.
         transform.Children.Add(new RotateTransform(-layer.Rotation * 180.0 / Math.PI, cx, cy));
 
         var group = new DrawingGroup { Transform = transform };
@@ -179,7 +179,7 @@ public static class ModElementPreview
         root.Children.Add(group);
     }
 
-    /// <summary>把所有层画到一张位图上：先算包围盒，超过 MaxSide 时等比缩小。</summary>
+    /// <summary>Draws all layers onto one bitmap: computes the bounding box first and scales down proportionally when it exceeds MaxSide.</summary>
     private static ImageSource? Flatten(DrawingGroup root)
     {
         Rect bounds = root.Bounds;
@@ -205,7 +205,7 @@ public static class ModElementPreview
         return bitmap;
     }
 
-    /// <summary>贴图：<c>X.pxls.texture_N.png</c> 或 <c>X.pxls.bytes.texture_N.png</c>（PxlsNaming 的两种写法）。</summary>
+    /// <summary>Texture: <c>X.pxls.texture_N.png</c> or <c>X.pxls.bytes.texture_N.png</c> (the two PxlsNaming spellings).</summary>
     private static BitmapSource? LoadTexture(string pxlsPath, int atlasIndex)
     {
         foreach (string suffix in TextureSuffixes)

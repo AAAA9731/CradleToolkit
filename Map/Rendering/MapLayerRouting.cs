@@ -4,8 +4,8 @@ using System.Globalization;
 namespace CradleToolkit.Map.Rendering;
 
 /// <summary>
-/// 图层 META（layer.comment，每行 "键 值"）。只保留影响绘制路由和可见性的键。
-/// 只写键名（如 light、ground）时值按 1 处理。
+/// Layer META (layer.comment, one "key value" per line). Keeps only keys that affect draw routing and visibility.
+/// A bare key name (such as light, ground) counts as 1.
 /// </summary>
 internal sealed class MapLayerMeta
 {
@@ -15,7 +15,7 @@ internal sealed class MapLayerMeta
 
     public bool Ground { get; private set; }
 
-    /// <summary>overtop：0 无，1 T2TT，2 ALLTT，3 ALLT（overtop 3 或 -1）。</summary>
+    /// <summary>overtop: 0 none, 1 T2TT, 2 ALLTT, 3 ALLT (overtop 3 or -1).</summary>
     public int Overtop { get; private set; }
 
     public bool OnLight { get; private set; }
@@ -83,9 +83,9 @@ internal sealed class MapLayerMeta
 }
 
 /// <summary>
-/// 把图层 META 和芯片标志换算成绘制批次。
-/// 网格表 s 的下标是 M2Puts.fineDrawLayerTarget 的参数顺序（MdB, MdG, MdT, MdLB, MdLT, MdTT），
-/// 值是该下标对应的网格实际去向。每条赋值对应游戏端的指针赋值，顺序不能变。
+/// Converts layer META and chip flags into draw batches.
+/// Indices of the mesh table s follow the parameter order of M2Puts.fineDrawLayerTarget (MdB, MdG, MdT, MdLB, MdLT, MdTT);
+/// values are where each index's mesh actually goes. Each assignment mirrors a pointer assignment in the game; the order must not change.
 /// </summary>
 internal static class MapLayerRouting
 {
@@ -96,10 +96,10 @@ internal static class MapLayerRouting
     private const int GLT = 4;
     private const int GTT = 5;
 
-    // 芯片的五个部分：背景、地面、顶层、光照、覆盖层。
+    // The five parts of a chip: background, ground, top, light, overlay.
     private static readonly int[] PartGrid = { GB, GG, GT, GL, GTT };
 
-    /// <summary>按图层 META 算出网格表（M2MapLayer.reentryAllChips）。</summary>
+    /// <summary>Computes the mesh table from layer META (M2MapLayer.reentryAllChips).</summary>
     public static int[] LayerGrids(MapLayerMeta meta)
     {
         int[] s = { GB, GG, GT, GL, GLT, GTT };
@@ -144,8 +144,8 @@ internal static class MapLayerRouting
         return s;
     }
 
-    /// <summary>按芯片的 META 标志修改网格表（M2Puts.fineDrawLayerTarget）。</summary>
-    /// <param name="meshType">0、1 为 B，2 为 G，3 为 T。</param>
+    /// <summary>Adjusts the mesh table by the chip's META flags (M2Puts.fineDrawLayerTarget).</summary>
+    /// <param name="meshType">0 and 1 are B, 2 is G, 3 is T.</param>
     public static void ApplyChipFlags(int[] s, int meshType, bool lit, bool overtop, bool merge)
     {
         if (merge)
@@ -181,7 +181,7 @@ internal static class MapLayerRouting
 
         if (lit)
         {
-            // 光照的 L 落到游戏的 MyDrawerL（覆盖层为 MyDrawerLT），不经过图层路由。
+            // Light's L goes to the game's MyDrawerL (MyDrawerLT for overlays), bypassing layer routing.
             int physical = overtop ? GLT : GL;
             s[GB] = physical; s[GG] = physical; s[GL] = physical;
             s[GT] = GLT; s[GTT] = GLT;
@@ -202,10 +202,10 @@ internal static class MapLayerRouting
         }
     }
 
-    /// <summary>主图所在的部分：0 背景（mesh 0、1），1 地面（mesh 2），2 顶层（mesh 3）。</summary>
+    /// <summary>Part of the main image: 0 background (mesh 0, 1), 1 ground (mesh 2), 2 top (mesh 3).</summary>
     public static int MainPart(int meshType) => meshType <= 1 ? 0 : meshType - 1;
 
-    /// <summary>附加层种类对应的部分；未知种类返回 -1。</summary>
+    /// <summary>Part for an extra layer kind; -1 for unknown kinds.</summary>
     public static int ExtraPart(string kind) => kind switch
     {
         "background" => 0,
@@ -216,7 +216,7 @@ internal static class MapLayerRouting
         _ => -1,
     };
 
-    /// <summary>部分落到的绘制批次。</summary>
+    /// <summary>Draw batch a part goes to.</summary>
     public static MapBatch PartBatch(int[] s, int part) => ToBatch(s[PartGrid[part]]);
 
     private static MapBatch ToBatch(int grid) => grid switch

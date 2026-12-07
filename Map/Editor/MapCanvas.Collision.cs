@@ -8,7 +8,7 @@ using CradleToolkit.Map.Rendering;
 
 namespace CradleToolkit.Map.Editor;
 
-/// <summary>碰撞叠加：合并结果缓存、光标读数，以及空白处快速添加出生点和门。</summary>
+/// <summary>Collision overlay: cached merge result, cursor readout, and quick adding of spawn points and doors on empty space.</summary>
 public sealed partial class MapCanvas
 {
     private const string SpawnKey = "start";
@@ -21,7 +21,7 @@ public sealed partial class MapCanvas
 
     private static readonly Brush ReadoutFill = Frozen(new SolidColorBrush(Color.FromArgb(0xC8, 0x10, 0x10, 0x14)));
 
-    /// <summary>显示碰撞时取合并结果；元素、图层、地图尺寸或目录变化后才重算。</summary>
+    /// <summary>Gets the merge result when collision is shown; recomputed only after elements, layers, map size or catalog change.</summary>
     private byte[,]? CollisionGrid(MapEditSession session)
     {
         if (!session.ShowCollision) return null;
@@ -33,7 +33,7 @@ public sealed partial class MapCanvas
         return _collision;
     }
 
-    /// <summary>光标所在格的合并值和名称，画在光标旁（屏幕坐标，不随缩放变化）。</summary>
+    /// <summary>Merged value and name of the cell under the cursor, drawn next to the cursor (screen coordinates, not affected by zoom).</summary>
     private void DrawCollisionReadout(DrawingContext dc, byte[,] grid)
     {
         if (!_cursorMap.HasValue || _panning) return;
@@ -50,7 +50,7 @@ public sealed partial class MapCanvas
         dc.DrawText(formatted, at);
     }
 
-    /// <summary>光标所在格放出生点（start，1×2 格，焦点 -1）。已有 start 时选中它，不新增。</summary>
+    /// <summary>Places a spawn point (start, 1×2 cells, focus -1) at the cursor cell. When a start already exists, selects it instead of adding one.</summary>
     private void AddSpawnAt(Point mapPixel)
     {
         MapEditSession session = _session!;
@@ -68,8 +68,8 @@ public sealed partial class MapCanvas
     }
 
     /// <summary>
-    /// 光标所在格放门（ExitD_door 加未用的编号，2×3 格），注释为 goto 和 aim 占位行。
-    /// 加标记点和写注释是一步撤销，门保持选中，检查器显示它。
+    /// Places a door (ExitD_door plus an unused number, 2×3 cells) at the cursor cell, with goto and aim placeholder lines as comment.
+    /// Adding the marker and writing the comment are one undo step; the door stays selected and the inspector shows it.
     /// </summary>
     private void AddDoorAt(Point mapPixel)
     {
@@ -91,7 +91,7 @@ public sealed partial class MapCanvas
         }
     }
 
-    /// <summary>空白处菜单项。已有 start 时仍叫 Add spawn point here，但提示它会选中已有的。</summary>
+    /// <summary>Empty-space menu item. Still called Add spawn point here when a start exists, but the tooltip says it selects the existing one.</summary>
     private MapCanvasMenuItem SpawnMenuItem(MapEditSession session, Point mapPixel)
     {
         bool locked = session.IsLayerLocked(session.CurrentLayer);
@@ -108,7 +108,7 @@ public sealed partial class MapCanvas
             locked ? LockedLayerReason : null);
     }
 
-    /// <summary>第一个 key 相同的标记点，没有则返回 null。</summary>
+    /// <summary>The first marker with the same key; null when none.</summary>
     private static MapElementRef? FindLabel(CmapDocument doc, string key)
     {
         for (int li = 0; li < doc.Layers.Count; li++)
@@ -122,7 +122,7 @@ public sealed partial class MapCanvas
         return null;
     }
 
-    /// <summary>从 1 开始，第一个文档里没有的 ExitD_door 编号。</summary>
+    /// <summary>The first ExitD_door number, starting from 1, not in the document.</summary>
     private static int UnusedDoorNumber(CmapDocument doc)
     {
         var keys = new HashSet<string>(StringComparer.Ordinal);

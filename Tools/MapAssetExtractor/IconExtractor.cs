@@ -12,7 +12,7 @@ using AssetsTools.NET.Extra;
 
 namespace CradleToolkit.Tools.MapAssetExtractor;
 
-/// <summary>icons 模式的计数：写出的 PNG 数（没有图层的图标不算）。</summary>
+/// <summary>Counts for icons mode: number of PNGs written (icons without layers do not count).</summary>
 internal sealed class IconSummary
 {
     public int Items { get; set; }
@@ -21,10 +21,10 @@ internal sealed class IconSummary
 }
 
 /// <summary>
-/// 原版图标提取。图标都在 _icons.pxls 里：姿势 itemrow_category 的第一个序列的第 n 帧就是物品图标 n；
-/// 姿势 enhancer_icon 的第一个序列按帧名命名插件图标。一帧可以由好几个图像层叠成（物品的 +、四角框等），
-/// 所以每帧按图层位置画到画布上。物品表（resources.assets 的 TextAsset "item"）给出每个图标被哪些物品用，
-/// 名字来自 localization 下各语言的 _tx_item.txt。输出：item/&lt;编号&gt;.png、enhancer/&lt;帧名&gt;.png 和 icons.json。
+/// Extracts vanilla icons. All icons are in _icons.pxls: frame n of the first sequence of pose itemrow_category is item icon n;
+/// the first sequence of pose enhancer_icon names the enhancer icons by frame name. A frame can be stacked from several image layers (the item +, corner frames, etc.),
+/// so each frame is drawn onto a canvas by layer position. The item table (TextAsset "item" in resources.assets) gives which items use each icon,
+/// with names from each language's _tx_item.txt under localization. Output: item/&lt;index&gt;.png, enhancer/&lt;frame name&gt;.png and icons.json.
 /// </summary>
 internal static class IconExtractor
 {
@@ -35,22 +35,22 @@ internal static class IconExtractor
     private const string ItemNamePrefix = "%ITEM ";
     private const string ItemNameFileSuffix = "_tx_item.txt";
 
-    /// <summary>json 里一个图标的文件信息；没有图层的帧 Relative 为 null，宽高为 0。</summary>
+    /// <summary>File info for one icon in the json; Relative is null and width/height are 0 for frames without layers.</summary>
     private readonly record struct IconImage(string? Relative, int Width, int Height);
 
-    /// <summary>物品表里的一行 ICON：物品 Key 用了图标 Icon。</summary>
+    /// <summary>An ICON line in the item table: item Key uses icon Icon.</summary>
     private readonly record struct ItemUse(string Key, int Icon);
 
-    /// <summary>一个图像层在序列画布上的位置（左上角，相对原点，像素）和变换：先翻转，再逆时针旋转 Angle 度。</summary>
+    /// <summary>An image layer's position on the sequence canvas (top-left, relative to the origin, pixels) and transform: flip first, then rotate counterclockwise by Angle degrees.</summary>
     private readonly record struct Placement(ImageRect Rect, int Left, int Top, int Width, int Height, bool FlipX, bool FlipY, int Angle);
 
     /// <summary>
-    /// 一个姿势的所有帧共用一块画布，原点对齐，同一姿势的图标互相对得上。Frames[f] 为空表示这一帧没有图像层。
+    /// All frames of a pose share one canvas with aligned origins, so icons of the same pose line up. An empty Frames[f] means the frame has no image layers.
     /// </summary>
     private sealed record PoseLayout(List<Placement>[] Frames, int Width, int Height, int OriginX, int OriginY);
 
     /// <summary>
-    /// 提取到 outputDir（调用方给的 .partial 目录）。任何一项找不到都抛异常，调用方会删掉 .partial，不留半截输出。
+    /// Extracts into outputDir (the .partial folder from the caller). Throws when anything is missing; the caller deletes .partial so no partial output is left.
     /// </summary>
     public static IconSummary Run(string gameDir, string outputDir, TextWriter log)
     {
@@ -67,7 +67,7 @@ internal static class IconExtractor
         int itemCount = itemSeq.FrameCount;
         int enhancerCount = enhancerSeq.FrameCount;
 
-        // ICON 超出姿势的帧数说明读错了文件或版本不对，直接报错；不能丢掉，否则作者选到的图标会对不上。
+        // ICON beyond the pose's frame count means the wrong file or version was read: report an error; dropping it would make icons chosen by authors mismatch.
         var usedBy = new List<ItemUse>[itemCount];
         for (int i = 0; i < itemCount; i++)
         {
@@ -129,7 +129,7 @@ internal static class IconExtractor
         return new IconSummary { Items = itemPngs, Enhancers = enhancerPngs };
     }
 
-    /// <summary>icons.json 已存在时（别的进程已经提取完）从里面数出 PNG 数，给 DONE 行用。</summary>
+    /// <summary>When icons.json already exists (another process finished extracting), counts the PNGs in it for the DONE line.</summary>
     public static IconSummary ReadSummary(string iconsJson)
     {
         string text = File.ReadAllText(iconsJson, Encoding.UTF8);
@@ -150,7 +150,7 @@ internal static class IconExtractor
         return found[0];
     }
 
-    /// <summary>第一个序列。原点和偏移都为 0 时画布的位置才确定（原点在画布中心）；否则报错，不去猜。</summary>
+    /// <summary>The first sequence. The canvas position is only defined when origin and offset are both 0 (origin at the canvas center); otherwise reports an error instead of guessing.</summary>
     private static PxlSequence FirstSequence(PxlPose pose)
     {
         if (pose.Sequences.Count == 0)
@@ -166,7 +166,7 @@ internal static class IconExtractor
     }
 
     /// <summary>
-    /// 算出所有帧的摆放和共用画布的尺寸。画布至少是序列的尺寸（原点在中心）；图层伸出去的部分把画布扩大到装下。
+    /// Computes the placement of all frames and the size of the shared canvas. The canvas is at least the sequence size (origin at center); layers sticking out enlarge it to fit.
     /// </summary>
     private static PoseLayout BuildLayout(PxlPose pose, PxlSequence seq)
     {
@@ -190,8 +190,8 @@ internal static class IconExtractor
     }
 
     /// <summary>
-    /// 帧里的图像层（Image 为 null 的层游戏也会丢掉，这里同样忽略）。图层的 x/y 是图像中心，
-    /// 已经含了奇数宽高的 0.5 修正（PxlFile.ReadLayer），所以左上角 = 中心 - 宽高的一半。
+    /// Image layers in a frame (layers with a null Image are dropped by the game too and are ignored here). Layer x/y is the image center
+    /// and already includes the 0.5 correction for odd widths/heights (PxlFile.ReadLayer), so top-left = center - half the size.
     /// </summary>
     private static List<Placement> Placements(List<PxlLayer> frame, string where)
     {
@@ -218,8 +218,8 @@ internal static class IconExtractor
     }
 
     /// <summary>
-    /// 旋转弧度 → 逆时针角度（ImageOps.Rotate 的约定）。游戏的 rotR 按 y 向上记，取负和 chips 的 makeMesh(-rotR) 一致（chip-extraction.md 1.2）。
-    /// 不是 90 的整数倍时报错；数据里只有整数倍。
+    /// Rotation radians → counterclockwise degrees (ImageOps.Rotate convention). The game's rotR is measured with y up; negating it matches makeMesh(-rotR) for chips (chip-extraction.md 1.2).
+    /// Reports an error when not a multiple of 90; the data only has multiples.
     /// </summary>
     private static int QuarterTurnAngle(double rotation, string where)
     {
@@ -234,7 +234,7 @@ internal static class IconExtractor
     }
 
     /// <summary>
-    /// 把一帧画到共用画布上并存 PNG；帧里没有图像层时返回空图标。
+    /// Draws a frame onto the shared canvas and saves the PNG; returns an empty icon when the frame has no image layers.
     /// </summary>
     private static IconImage WriteFrame(PoseLayout layout, int index, Dictionary<int, BgraImage> sheets, string fullPath, string relative)
     {
@@ -283,7 +283,7 @@ internal static class IconExtractor
         AlphaOver(canvas, piece, left, top);
     }
 
-    /// <summary>直通 alpha 的 over 合成（后画的层盖在前面的层上）。</summary>
+    /// <summary>Straight-alpha over compositing (later layers on top of earlier ones).</summary>
     private static void AlphaOver(BgraImage dst, BgraImage src, int dx, int dy)
     {
         for (int y = 0; y < src.Height; y++)
@@ -315,7 +315,7 @@ internal static class IconExtractor
         }
     }
 
-    /// <summary>每张图集的内嵌 PNG 解码成 BGRA（直通 alpha），和 BgraImage 的像素布局一致。</summary>
+    /// <summary>Decodes each atlas's embedded PNG to BGRA (straight alpha), same pixel layout as BgraImage.</summary>
     private static Dictionary<int, BgraImage> DecodeAtlases(PxlPackage package)
     {
         var sheets = new Dictionary<int, BgraImage>();
@@ -354,8 +354,8 @@ internal static class IconExtractor
     }
 
     /// <summary>
-    /// 物品表：一条物品是 "key 稀有度 价格 堆叠 {" 开头、"}" 结束的块，块里的 "ICON n" 是图标编号。
-    /// 其它行（%ID、_STOCK0=20 之类）不是物品；"//" 后面是注释。没有 ICON 行的物品不记。
+    /// Item table: an item is a block starting with "key rarity price stack {" and ending with "}"; "ICON n" inside the block is the icon index.
+    /// Other lines (%ID, _STOCK0=20 and the like) are not items; text after "//" is a comment. Items without an ICON line are not recorded.
     /// </summary>
     private static List<ItemUse> ParseItemTable(string text)
     {
@@ -402,9 +402,9 @@ internal static class IconExtractor
     }
 
     /// <summary>
-    /// 各语言的物品名：localization 下每个文件夹里的 &lt;文件夹名&gt;_tx_item.txt，行 "%ITEM key 名字" 给出名字（名字是 key 后面的全部文字）。
-    /// 文件夹 _ 里是游戏自带的日文，语言名记成 ja。没有这个文件的文件夹（如 __AdditionalFonts）跳过。
-    /// 少数物品（如 workbench_capacity）的 %ITEM 行写在同文件夹别的 &lt;文件夹名&gt;_tx*.txt 里，_tx_item.txt 之后按文件名顺序再查这些，只补还没找到的 key。
+    /// Item names per language: &lt;folder name&gt;_tx_item.txt in each folder under localization; the line "%ITEM key name" gives the name (everything after the key).
+    /// Folder _ holds the game's built-in Japanese and is recorded as ja. Folders without this file (e.g. __AdditionalFonts) are skipped.
+    /// A few items (e.g. workbench_capacity) have their %ITEM line in another &lt;folder name&gt;_tx*.txt in the same folder; after _tx_item.txt those are checked in file name order, only filling keys not yet found.
     /// </summary>
     private static SortedDictionary<string, Dictionary<string, string>> ReadItemNames(string localizationDir)
     {
@@ -423,7 +423,7 @@ internal static class IconExtractor
             files.AddRange(Directory.GetFiles(dir, folder + "_tx*.txt")
                 .Where(other => !string.Equals(other, file, StringComparison.OrdinalIgnoreCase))
                 .OrderBy(other => other, StringComparer.Ordinal));
-            // File.ReadAllLines 会去掉 UTF-8 BOM；同一个 key 出现多次时取第一次。
+            // File.ReadAllLines strips the UTF-8 BOM; when a key appears more than once, the first wins.
             foreach (string line in files.SelectMany(path => File.ReadAllLines(path, Encoding.UTF8)))
             {
                 if (!line.StartsWith(ItemNamePrefix, StringComparison.Ordinal))
@@ -449,8 +449,8 @@ internal static class IconExtractor
     }
 
     /// <summary>
-    /// 按名字取 TextAsset 的文本（UTF-8）。resources.assets 不带 type tree，不能用 GetBaseField，
-    /// 所以直接按 Unity 的布局读原始字节（小端）：m_Name 是 int32 长度 + 字节，m_Script 是同样的布局，两者都补齐到 4 字节。
+    /// Gets a TextAsset's text (UTF-8) by name. resources.assets has no type tree, so GetBaseField cannot be used;
+    /// the raw bytes are read in Unity's layout (little-endian): m_Name is an int32 length + bytes, m_Script has the same layout, both padded to 4 bytes.
     /// </summary>
     private static string ReadNamedTextAsset(string assetsPath, string name)
     {
@@ -483,8 +483,8 @@ internal static class IconExtractor
     }
 
     /// <summary>
-    /// 写 icons.json：UTF-8 无 BOM。items 按编号排序、每个编号都有一项；enhancers 按姿势里的帧序。
-    /// 每个物品对象一行，方便人读和 diff。
+    /// Writes icons.json: UTF-8 without BOM. items sorted by index with one entry per index; enhancers in the pose's frame order.
+    /// One line per item object, easy to read and diff.
     /// </summary>
     private static void WriteJson(string path, List<IconImage> items, List<ItemUse>[] usedBy,
         SortedDictionary<string, Dictionary<string, string>> names, List<(string Name, IconImage Image)> enhancers)
@@ -538,7 +538,7 @@ internal static class IconExtractor
         w.Write("] }");
     }
 
-    /// <summary>{ "en": "...", "zh-cn": "..." }，只放找到了名字的语言；一个都没有时写 {}。</summary>
+    /// <summary>{ "en": "...", "zh-cn": "..." } with only the languages whose name was found; {} when none.</summary>
     private static void WriteNames(TextWriter w, SortedDictionary<string, Dictionary<string, string>> names, string key)
     {
         w.Write("{");
@@ -607,7 +607,7 @@ internal static class IconExtractor
         w.Write('"');
     }
 
-    /// <summary>帧名要能直接当文件名用（插件图标是 enhancer/&lt;帧名&gt;.png）。</summary>
+    /// <summary>The frame name must be usable directly as a file name (enhancer icons are enhancer/&lt;frame name&gt;.png).</summary>
     private static bool IsFileName(string name)
         => name.Length > 0 && name != "." && name != ".." && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
 

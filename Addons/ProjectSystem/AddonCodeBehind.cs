@@ -10,19 +10,19 @@ using Microsoft.VisualStudio.Shell;
 namespace CradleToolkit.Addons.ProjectSystem;
 
 /// <summary>
-/// .citem/.cplugin/.cskill 的回调文件 <c>X.citem.cs</c>：作者手写的 partial 类，生成代码转调里面的
-/// OnUse/OnExplode/OnEquip/OnEnable/OnTrigger。编辑器的回调按钮和保存前的 <see cref="AddonFileCoordinator.Prepare"/> 都走这里。
-/// 回调文件在 VS 里开着时读写编辑器里的内容（含没存的改动），否则读写磁盘。
+/// The callback file <c>X.citem.cs</c> for .citem/.cplugin/.cskill: a hand-written partial class whose
+/// OnUse/OnExplode/OnEquip/OnEnable/OnTrigger the generated code forwards to. The editor's callback buttons and <see cref="AddonFileCoordinator.Prepare"/> before save both go through here.
+/// When the callback file is open in VS, reads and writes the editor's content (including unsaved changes); otherwise the disk.
 /// </summary>
 internal static class AddonCodeBehind
 {
-    /// <summary>生成器在拿不到默认命名空间时用的命名空间，回调文件骨架和它一致。</summary>
+    /// <summary>Namespace the generator uses when the default namespace is unavailable; the callback file skeleton matches it.</summary>
     public const string FallbackNamespace = "Cradle.Generated";
 
-    /// <summary>手雷的主回调名，和 ItemDefinitionDocument.CallbackName 一致；<see cref="CallbackNameOf"/> 不认手雷，手雷要显式传它。</summary>
+    /// <summary>The grenade's main callback name, matching ItemDefinitionDocument.CallbackName; <see cref="CallbackNameOf"/> does not handle grenades, so pass it explicitly.</summary>
     public const string GrenadeCallbackName = "OnExplode";
 
-    /// <summary>食物的主回调名，和 ItemDefinitionDocument.CallbackName 一致；<see cref="CallbackNameOf"/> 不认食物，食物要显式传它。</summary>
+    /// <summary>The food's main callback name, matching ItemDefinitionDocument.CallbackName; <see cref="CallbackNameOf"/> does not handle food, so pass it explicitly.</summary>
     public const string FoodCallbackName = "OnEat";
 
     private sealed class Signature
@@ -48,7 +48,7 @@ internal static class AddonCodeBehind
 
     public static string ClassNameOf(string definitionPath) => Path.GetFileNameWithoutExtension(definitionPath);
 
-    /// <summary>文件名能不能当类名；不能时不建回调文件，生成器会报错让作者改名。</summary>
+    /// <summary>Whether the file name can be a class name; if not, no callback file is created and the generator reports an error asking the author to rename.</summary>
     public static bool HasUsableClassName(string definitionPath) => AddonIdentifier.IsValidName(ClassNameOf(definitionPath));
 
     public static string CallbackNameOf(AddonDocumentKind kind) => kind switch
@@ -59,11 +59,11 @@ internal static class AddonCodeBehind
     };
 
     /// <summary>
-    /// 保证回调文件存在、里面有回调方法（没有就补在类的右花括号前，已有的不动），definitionItem 不为 null 时挂到定义文件下面。
-    /// 返回回调文件路径和方法所在行（从 1 数）。
+    /// Ensures the callback file exists and contains the callback method (added before the class's closing brace if missing; existing ones are untouched), and nests it under the definition file when definitionItem is not null.
+    /// Returns the callback file path and the method's line (1-based).
     /// </summary>
-    /// <param name="callback">要保证的方法，默认是这种定义的主回调（OnUse/OnEquip/OnEnable）；手雷传 OnExplode，食物传 OnEat，技能的按键回调传 OnTrigger。</param>
-    /// <exception cref="InvalidOperationException">文件里找不到 partial class。</exception>
+    /// <param name="callback">Method to ensure; defaults to this definition kind's main callback (OnUse/OnEquip/OnEnable); pass OnExplode for grenades, OnEat for food, and OnTrigger for a skill's key callback.</param>
+    /// <exception cref="InvalidOperationException">No partial class in the file.</exception>
     public static (string Path, int Line) Ensure(string definitionPath, string namespaceName, AddonDocumentKind kind, ProjectItem? definitionItem, string? callback = null)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -93,7 +93,7 @@ internal static class AddonCodeBehind
                     Path.GetFileName(codeBehindPath) + " 里没有可以添加 " + callback + " 的 \"partial class " + className + "\"。");
             }
 
-            // 插在类的右花括号那一行前面，缩进按那一行再加一级；右花括号前面还有代码时插在花括号前面。
+            // Insert before the line with the class's closing brace, indented one level deeper than that line; if code precedes the brace on that line, insert right before the brace.
             string newline = text.Contains("\r\n") ? "\r\n" : "\n";
             int lineStart = text.LastIndexOf('\n', closeBrace) + 1;
             string classIndent = text.Substring(lineStart, closeBrace - lineStart);
@@ -126,8 +126,8 @@ internal static class AddonCodeBehind
     }
 
     /// <summary>
-    /// 类 <paramref name="className"/> 里方法 <paramref name="method"/> 的声明所在行（从 1 数），没有时为 -1。
-    /// 只在这个类的花括号里找，跳过注释和字符串；方法前面可以有特性和修饰符，调用（return X(、x.X(）不算。
+    /// Line (1-based) of the declaration of method <paramref name="method"/> in class <paramref name="className"/>; -1 if absent.
+    /// Searches only inside this class's braces, skipping comments and strings; attributes and modifiers may precede the method; calls (return X(, x.X() do not count.
     /// </summary>
     public static int FindMethodLine(string text, string className, string method)
     {
@@ -164,7 +164,7 @@ internal static class AddonCodeBehind
         return -1;
     }
 
-    /// <summary>注释和字符串、字符字面量换成空格（换行保留），长度不变，下标和原文一一对应。</summary>
+    /// <summary>Replaces comments, strings and char literals with spaces (keeping newlines); the length is unchanged so indices map one-to-one to the original.</summary>
     public static string BlankCommentsAndStrings(string text)
     {
         char[] chars = text.ToCharArray();
@@ -190,7 +190,7 @@ internal static class AddonCodeBehind
             }
             else if (c == '"' && i + 2 < chars.Length && chars[i + 1] == '"' && chars[i + 2] == '"')
             {
-                // 原始字符串："""...""" 或更多引号，按开头的引号数配对。
+                // Raw strings: """...""" or more quotes, matched by the number of opening quotes.
                 int quotes = 0;
                 while (i + quotes < chars.Length && chars[i + quotes] == '"')
                 {
@@ -256,14 +256,14 @@ internal static class AddonCodeBehind
         }
     }
 
-    /// <summary>回调文件的内容：VS 里开着时是编辑器里的（含没存的改动），否则是磁盘上的；文件不存在时为 null。</summary>
+    /// <summary>Content of the callback file: the editor's (including unsaved changes) when open in VS, otherwise the disk's; null when the file does not exist.</summary>
     public static string? ReadText(string codeBehindPath)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         return ProjectFileText.Exists(codeBehindPath) ? ProjectFileText.Read(codeBehindPath) : null;
     }
 
-    /// <summary>挂到定义文件下面：已挂在它下面的不动；项目里有但没挂的补 DependentUpon；不在项目里的先加进项目。挂不上不影响回调本身。</summary>
+    /// <summary>Nests under the definition file: already nested items are left alone; items in the project but not nested get DependentUpon; items not in the project are added first. Failing to nest does not affect the callback itself.</summary>
     private static void AttachToDefinition(ProjectItem definitionItem, string definitionPath, string codeBehindPath)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -288,19 +288,19 @@ internal static class AddonCodeBehind
         "void",
         "ISkillContext context",
         "",
-        "技能开启时，玩家按下技能的触发键就会运行（或者代码调用 CLAddonsAPI.TriggerSkill 时运行）。");
+        "Runs when the player presses the skill's trigger keys while the skill is on (or code calls CLAddonsAPI.TriggerSkill).");
 
     private static readonly Signature GrenadeSignature = new Signature(
         "void",
         "IGrenadeExplosion explosion",
         "",
-        "手雷爆炸时运行一次：explosion.X/Y 是位置，explosion.Grade 是等级。");
+        "Runs once when this grenade explodes: explosion.X/Y is where, explosion.Grade its grade.");
 
     private static readonly Signature FoodSignature = new Signature(
         "void",
         "IFoodEaten food",
         "",
-        "玩家吃或喝这种食物时运行：food.Amount 是放进胃里的量。");
+        "Runs when the player eats or drinks this food: food.Amount is how much of it fitted in the stomach.");
 
     private static Signature SignatureOf(AddonDocumentKind kind) => kind switch
     {
@@ -308,17 +308,17 @@ internal static class AddonCodeBehind
             "ItemUseResult",
             "IItemUseContext context",
             "return ItemUseResult.Succeeded;",
-            "玩家使用这个物品时运行。使用成功时返回 Succeeded；这也会学会设为“使用物品时学会”的技能。"),
+            "Runs when the player uses this item. Return Succeeded when the use worked; that also unlocks skills set to unlock when this item is used."),
         AddonDocumentKind.Plugin => new Signature(
             "void",
             "IPluginContext context, IBehaviorLifetime lifetime",
             "",
-            "插件装备时运行，读档后也会再运行一次。需要在插件被移除时停止的东西，请传给 lifetime.Track(...)。"),
+            "Runs when the plugin is equipped, and again after a save is loaded. Pass anything that must stop when the plugin is removed to lifetime.Track(...)."),
         _ => new Signature(
             "void",
             "ISkillContext context, IBehaviorLifetime lifetime",
             "",
-            "技能开启时运行，读档后也会再运行一次。需要在技能关闭时停止的东西，请传给 lifetime.Track(...)。"),
+            "Runs when the skill is turned on, and again after a save is loaded. Pass anything that must stop when the skill is turned off to lifetime.Track(...)."),
     };
 
     private static string Skeleton(string namespaceName, string className, string callback, Signature signature)

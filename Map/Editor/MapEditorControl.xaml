@@ -24,10 +24,10 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 菜单栏：命令都在这里，快捷键写在右侧。外观是 CradleTheme 里的隐式样式。 -->
+        <!-- Menu bar: all commands are here, with shortcuts on the right. The look comes from implicit styles in CradleTheme. -->
         <Menu x:Name="MainMenu" Grid.Row="0"/>
 
-        <!-- 工具条：编辑 | 工具 | 笔刷 | 显示 | 视图 | 脚本 | 保存 -->
+        <!-- Toolbar: Edit | Tools | Brush | Show | View | Script | Save -->
         <Border Grid.Row="1" Style="{StaticResource CradleToolbarStyle}">
             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                 <StackPanel x:Name="ToolStrip" Orientation="Horizontal" IsEnabled="False">
@@ -105,7 +105,7 @@
             </ScrollViewer>
         </Border>
 
-        <!-- 素材横幅：找不到游戏、素材未提取、提取中 -->
+        <!-- Assets banner: game not found, assets not extracted, extracting -->
         <Border x:Name="Banner" Grid.Row="2" Visibility="Collapsed" Style="{StaticResource CradleInfoBarStyle}">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -122,7 +122,7 @@
             </Grid>
         </Border>
 
-        <!-- 主体：素材面板 | 画布 | 图层、检查器 -->
+        <!-- Body: asset panel | canvas | layers, inspector -->
         <Grid Grid.Row="3">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="300" MinWidth="200"/>
@@ -149,7 +149,7 @@
             </Grid>
         </Grid>
 
-        <!-- 状态栏：左边是光标、图层、计数、笔刷和未保存标记，右边是文件路径。 -->
+        <!-- Status bar: cursor, layer, counts, brush and unsaved mark on the left; file path on the right. -->
         <Border Grid.Row="4" Style="{StaticResource CradleStatusBarStyle}">
             <DockPanel LastChildFill="False">
                 <TextBlock x:Name="CursorText" DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}"/>

@@ -10,8 +10,8 @@ using System.Windows.Controls;
 namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 {
     /// <summary>
-    /// 一行：Primary（单列时的值，配对时的 Key）、Secondary（配对时的 Desc）。改了直接调 <see cref="_onChanged"/>，
-    /// 不订阅 PropertyChanged：ObservableCollection.Clear() 发的 Reset 不带 OldItems，退订不了。
+    /// One row: Primary (the value in single-column mode, the Key when paired) and Secondary (the Desc when paired). Changes call <see cref="_onChanged"/> directly;
+    /// PropertyChanged is not subscribed: the Reset sent by ObservableCollection.Clear() has no OldItems, so it could not be unsubscribed.
     /// </summary>
     public partial class CuiStringListRow : ObservableObject
     {
@@ -34,8 +34,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
     }
 
     /// <summary>
-    /// Titles、Keys、Descs、DescKeys 这些 ";" 分隔的字段：一行一项，可以拖动排序。<see cref="ItemsText"/> 是主列（配对时是 Key）；
-    /// <see cref="IsPaired"/> 时还有 <see cref="SecondaryItemsText"/>（Checks、Radio 的 Keys 和 Descs 按下标对应，一起排序）。
+    /// ";"-separated fields such as Titles, Keys, Descs and DescKeys: one entry per row, reorderable by dragging. <see cref="ItemsText"/> is the main column (the Key when paired);
+    /// with <see cref="IsPaired"/> there is also <see cref="SecondaryItemsText"/> (Keys and Descs of Checks and Radio match by index and are reordered together).
     /// </summary>
     public partial class CuiStringListEditor : UserControl
     {
@@ -86,7 +86,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             set => SetValue(SecondaryCaptionProperty, value);
         }
 
-        /// <summary>用户增删、编辑、拖动某一行时触发；绑定整体换列表（换选元素）时不触发。</summary>
+        /// <summary>Raised when the user adds, removes, edits or drags a row; not raised when a binding replaces the whole list (selecting another element).</summary>
         public event EventHandler ListChanged;
 
         private readonly ObservableCollection<CuiStringListRow> _rows = new ObservableCollection<CuiStringListRow>();

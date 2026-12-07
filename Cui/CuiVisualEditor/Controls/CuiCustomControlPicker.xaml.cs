@@ -10,8 +10,8 @@ using CradleToolkit.Res;
 namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 {
     /// <summary>
-    /// Custom 的类型选择器：列出项目里实现了 <c>CradleLoader.UI.ICuiCustomControl</c> 的类（<see cref="CradleCustomControlCatalog"/>），
-    /// 带搜索，选中的全名存进 <see cref="CuiElement.BackendType"/>。做法同 <see cref="CuiResourcePicker"/>，没有缩略图。
+    /// Type picker for Custom: lists the classes in the project that implement <c>CradleLoader.UI.ICuiCustomControl</c> (<see cref="CradleCustomControlCatalog"/>),
+    /// with search; the selected full name is stored in <see cref="CuiElement.BackendType"/>. Works like <see cref="CuiResourcePicker"/>, without thumbnails.
     /// </summary>
     public partial class CuiCustomControlPicker : UserControl
     {
@@ -19,7 +19,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             nameof(SelectedType), typeof(string), typeof(CuiCustomControlPicker),
             new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnSelectedTypeChanged));
 
-        /// <summary>正在编辑的 <c>.cui</c> 路径，按它找项目。</summary>
+        /// <summary>Path of the <c>.cui</c> being edited, used to find the project.</summary>
         public static readonly DependencyProperty SourceFilePathProperty = DependencyProperty.Register(
             nameof(SourceFilePath), typeof(string), typeof(CuiCustomControlPicker),
             new FrameworkPropertyMetadata(null, OnSourceFilePathChanged));
@@ -36,7 +36,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             set => SetValue(SourceFilePathProperty, value);
         }
 
-        /// <summary>用户在下拉里选了或清空时触发，绑定改值时不触发（同 <see cref="CuiResourcePicker.SelectedReferenceChanged"/>）。</summary>
+        /// <summary>Raised when the user picks or clears in the dropdown; not raised when a binding changes the value (same as <see cref="CuiResourcePicker.SelectedReferenceChanged"/>).</summary>
         public event EventHandler SelectedTypeChanged;
 
         private readonly ObservableCollection<TypeImplementation> _results = new ObservableCollection<TypeImplementation>();
@@ -47,7 +47,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
         {
             InitializeComponent();
             ResultList.ItemsSource = _results;
-            // 目录是按项目缓存的静态实例：只在显示着的时候订阅，关掉的编辑器不会被它一直引用着。
+            // The catalog is a static per-project cache: subscribe only while shown, so closed editors are not kept referenced by it.
             Loaded += (s, e) =>
             {
                 Subscribe(true);
@@ -87,7 +87,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             UpdateDisplay();
         }
 
-        // 回调在线程池线程上，切回界面线程重新取清单。
+        // The callback runs on a thread-pool thread; switch back to the UI thread to fetch the list again.
         private void Catalog_Changed(object sender, EventArgs e)
             => Dispatcher.BeginInvoke(new Action(() =>
             {
@@ -96,7 +96,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
                     ApplyFilter();
             }));
 
-        /// <summary>收起时的显示：清单里有就显示短名；没有（类改名、删了或是手写的）时原样显示并标 ⚠，不清掉填的值。</summary>
+        /// <summary>Collapsed display: the short name if it is in the list; otherwise (class renamed, deleted or hand-written) shown as is with ⚠, without clearing the value.</summary>
         private void UpdateDisplay()
         {
             string qualifiedName = SelectedType ?? "";
@@ -127,7 +127,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             SearchBox.Text = "";
             ApplyFilter();
             SelectCurrentInList();
-            // Popup 刚打开时直接 Focus() 拿不到焦点，排到 Input 优先级再给。
+            // Focus() right after the Popup opens does not get focus; queue it at Input priority.
             Dispatcher.BeginInvoke(new Action(() => SearchBox.Focus()), DispatcherPriority.Input);
         }
 
@@ -194,7 +194,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             }
         }
 
-        // 点选用 PreviewMouseLeftButtonUp，不用 SelectionChanged：上下键移动高亮也会触发后者，每按一下就写一次值。
+        // Pick on PreviewMouseLeftButtonUp, not SelectionChanged: moving the highlight with the arrow keys also fires the latter, writing the value on every key press.
         private void ResultList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
             if (ItemUnder(e.OriginalSource as DependencyObject) is TypeImplementation type)

@@ -15,8 +15,8 @@ using CradleToolkit.Editors;
 namespace CradleToolkit.Map.Connections;
 
 /// <summary>
-/// .cmapc 编辑器：上面是 Nodify 画布（每张 .cmap 一个节点，接口之间拉线），下面是诊断列表。
-/// 数据和规则都在 <see cref="CmapcGraphViewModel"/>；这里只处理鼠标、键盘和按钮。右键菜单在 CmapcEditorControl.Menus.cs。
+/// .cmapc editor: the Nodify canvas on top (one node per .cmap, connections drawn between ports), the diagnostics list below.
+/// Data and rules live in <see cref="CmapcGraphViewModel"/>; this only handles mouse, keyboard and buttons. Context menus are in CmapcEditorControl.Menus.cs.
 /// </summary>
 public partial class CmapcEditorControl : UserControl
 {
@@ -33,13 +33,13 @@ public partial class CmapcEditorControl : UserControl
         graph.StateChanged += (_, _) => DirtyChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>脏标记、撤销状态变了时发出，由 <see cref="CmapcEditorPane"/> 转给 VS。</summary>
+    /// <summary>Raised when the dirty flag or undo state changes; <see cref="CmapcEditorPane"/> forwards it to VS.</summary>
     public event EventHandler? DirtyChanged;
 
-    /// <summary>"保存"按钮发出，由 <see cref="CmapcEditorPane"/> 交给 VS 保存，和 Ctrl+S 一样。</summary>
+    /// <summary>Raised by the "Save" button; <see cref="CmapcEditorPane"/> has VS save, same as Ctrl+S.</summary>
     public event EventHandler? SaveRequested;
 
-    /// <summary>右键菜单的"Open map"，参数是 .cmap 的完整路径。</summary>
+    /// <summary>"Open map" in the context menu; the argument is the full path of the .cmap.</summary>
     public event Action<string>? OpenMapRequested;
 
     public CmapcGraphViewModel Graph => graph;
@@ -54,7 +54,7 @@ public partial class CmapcEditorControl : UserControl
 
     public void Redo() => graph.Redo();
 
-    /// <summary>读不了原文件时不能存盘，存了会覆盖它；返回原因。能存时为 null。</summary>
+    /// <summary>When the original file could not be read, saving is not allowed because it would overwrite it; returns the reason. null when saving is allowed.</summary>
     public string? SaveBlockedReason => graph.LoadError.Length == 0 ? null : "这个文件无法读取，因此不能保存：" + graph.LoadError;
 
     public void LoadFile(string filePath, bool isReload)
@@ -65,7 +65,7 @@ public partial class CmapcEditorControl : UserControl
 
     public void SaveFile(string filePath) => graph.Save(filePath);
 
-    // ---------- 工具栏 ----------
+    // ---------- Toolbar ----------
 
     private void Undo_Click(object sender, RoutedEventArgs e) => graph.Undo();
 
@@ -83,12 +83,12 @@ public partial class CmapcEditorControl : UserControl
 
     private void Save_Click(object sender, RoutedEventArgs e) => SaveRequested?.Invoke(this, EventArgs.Empty);
 
-    // ---------- 画布 ----------
+    // ---------- Canvas ----------
 
-    /// <summary>拖动节点结束时 Nodify 发出，位置变了就记一步撤销。</summary>
+    /// <summary>Raised by Nodify when a node drag ends; records an undo step if the position changed.</summary>
     private void Editor_ItemsMoved(object sender, ItemsMovedEventArgs e) => graph.NodesMoved();
 
-    /// <summary>诊断行双击：选中它对应的连线。</summary>
+    /// <summary>Double-clicking a diagnostics row selects its connection.</summary>
     private void Diagnostics_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (sender is ListBox list && list.SelectedItem is CmapcDiagnosticItem { Link: { } link })
@@ -98,7 +98,7 @@ public partial class CmapcEditorControl : UserControl
         }
     }
 
-    /// <summary>VS 的 Delete 命令：删除选中的连线。没有选中连线时返回 false。</summary>
+    /// <summary>VS's Delete command: deletes the selected connections. Returns false when no connection is selected.</summary>
     public bool EditCommand(CradleEditCommand command, bool execute)
     {
         if (command != CradleEditCommand.Delete || graph.SelectedLinks.Count == 0 || Keyboard.FocusedElement is ComboBox) return false;
@@ -127,7 +127,7 @@ public partial class CmapcEditorControl : UserControl
         e.Handled = true;
     }
 
-    // 缩放和平移自己算：Nodify 的 ViewportSize 可能比实际控件大，FitToScreen 会把图画到控件外面。
+    // Zoom and pan are computed here: Nodify's ViewportSize may be larger than the actual control, and FitToScreen would draw the graph outside the control.
     public void FitToView()
     {
         Rect extent = Editor.ItemsExtent;
@@ -143,7 +143,7 @@ public partial class CmapcEditorControl : UserControl
             extent.Y + extent.Height / 2 - visibleHeight / 2);
     }
 
-    // Nodify 在没有容器时 FitToScreen 什么也不做，所以等布局出来、有了接口的范围再缩放；最多等几帧。
+    // Nodify's FitToScreen does nothing without containers, so wait for layout and the port bounds before zooming; wait at most a few frames.
     private void RequestFit()
     {
         if (fitPending || graph.Nodes.Count == 0) return;
@@ -167,7 +167,7 @@ public partial class CmapcEditorControl : UserControl
         fitPending = false;
     }
 
-    /// <summary>平移用中键，右键留给菜单；Ctrl+滚轮缩放，滚轮上下平移。</summary>
+    /// <summary>Middle button pans, right button is left for menus; Ctrl+wheel zooms, wheel pans vertically.</summary>
     private static EditorGestures CreateGestures()
     {
         var gestures = new EditorGestures();

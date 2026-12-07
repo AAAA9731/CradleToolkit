@@ -8,7 +8,7 @@ using CradleToolkit.Map.Rendering;
 
 namespace CradleToolkit.Map.Editor;
 
-/// <summary>绘制列表缓存、元素范围和命中测试。</summary>
+/// <summary>Draw list cache, element bounds and hit testing.</summary>
 public sealed partial class MapCanvas
 {
     private IReadOnlyList<MapDrawItem> _items = Array.Empty<MapDrawItem>();
@@ -23,7 +23,7 @@ public sealed partial class MapCanvas
         InvalidateVisual();
     }
 
-    /// <summary>绘制列表过期时重建。由 OnRender 和指针按下调用；笔画中的鼠标移动不调用，避免每次移动都 O(n) 重建。</summary>
+    /// <summary>Rebuilds the draw list when stale. Called by OnRender and on pointer down; not on mouse moves during a stroke, to avoid an O(n) rebuild on every move.</summary>
     internal void EnsureItems()
     {
         if (!_itemsDirty) return;
@@ -50,7 +50,7 @@ public sealed partial class MapCanvas
             });
             foreach (MapDrawItem item in _items)
             {
-                // 附加层（光照、覆盖等）与主图同属一个元素，范围以主图为准。
+                // Extra layers (light, overlay and so on) belong to the same element as the main image; bounds follow the main image.
                 if (item.Element == null || item.Kind == MapDrawKind.ChipExtra) continue;
                 _bounds[item.Element] = item.Bounds;
             }
@@ -64,7 +64,7 @@ public sealed partial class MapCanvas
         }
     }
 
-    /// <summary>芯片图来源：控件的 Images 与当前目录一致时用它，否则临时建一份。</summary>
+    /// <summary>Chip image source: the control's Images when they match the current catalog, otherwise a temporary one.</summary>
     private MapChipImages ImagesFor(MapChipCatalog catalog)
     {
         if (_images != null && ReferenceEquals(_images.Catalog, catalog)) return _images;
@@ -74,9 +74,9 @@ public sealed partial class MapCanvas
     }
 
     /// <summary>
-    /// 命中测试，返回最上面的元素（绘制列表倒序）。layerOk 决定哪些层可选；
-    /// labels 为 true 且 ShowLabels 时标记点优先；chipsOnly 为 true 时只看 chip 和 picture。
-    /// 已在当前笔画里删除的元素跳过。
+    /// Hit testing; returns the topmost element (draw list in reverse). layerOk decides which layers are selectable;
+    /// markers come first when labels is true and ShowLabels is on; when chipsOnly is true, only chips and pictures count.
+    /// Elements already deleted in the current stroke are skipped.
     /// </summary>
     internal MapElementRef? HitTest(Point p, Func<int, bool> layerOk, bool labels, bool chipsOnly)
     {
@@ -106,7 +106,7 @@ public sealed partial class MapCanvas
         return null;
     }
 
-    /// <summary>测试用：可见且未锁定的层上，指定地图像素处最上面的元素。</summary>
+    /// <summary>For tests: the topmost element at the given map pixel on visible, unlocked layers.</summary>
     internal MapElementRef? HitTestAt(Point mapPixel)
     {
         EnsureItems();
@@ -115,7 +115,7 @@ public sealed partial class MapCanvas
 
     private bool VisibleUnlocked(int layer) => _session != null && _session.IsLayerVisible(layer) && !_session.IsLayerLocked(layer);
 
-    /// <summary>元素的范围（地图像素）。找不到绘制项时按格坐标和视觉尺寸估算。</summary>
+    /// <summary>Bounds of an element (map pixels). Estimated from cell coordinates and visual size when there is no draw item.</summary>
     private Rect BoundsOf(MapElementRef r)
     {
         if (_bounds.TryGetValue(r.Element, out Rect rect)) return rect;
@@ -127,11 +127,11 @@ public sealed partial class MapCanvas
             Math.Max(e.VisualHeight, 1.0 / CellPixels) * CellPixels);
     }
 
-    /// <summary>标记点（宽或高为 0）在屏幕上按 6 像素的方块算。</summary>
+    /// <summary>Markers (zero width or height) count as 6-pixel squares on screen.</summary>
     private static Rect HitBox(Rect rect, double radius)
         => rect.Width > 0 && rect.Height > 0 ? rect : new Rect(rect.X - radius, rect.Y - radius, 2 * radius, 2 * radius);
 
-    /// <summary>与范围相交（或点在范围内）的元素，每个元素只一次。</summary>
+    /// <summary>Elements intersecting the bounds (or containing the point), each element once.</summary>
     private List<MapElementRef> ElementsIn(Rect area, bool labels)
     {
         var result = new List<MapElementRef>();
@@ -156,7 +156,7 @@ public sealed partial class MapCanvas
     private static bool Overlaps(Rect item, Rect area)
         => item.Width > 0 && item.Height > 0 ? area.IntersectsWith(item) : area.Contains(item.Location);
 
-    /// <summary>按引用比较（net472 没有 ReferenceEqualityComparer）。</summary>
+    /// <summary>Compares by reference (net472 has no ReferenceEqualityComparer).</summary>
     private sealed class ReferenceComparer<T> : IEqualityComparer<T> where T : class
     {
         public bool Equals(T? x, T? y) => ReferenceEquals(x, y);

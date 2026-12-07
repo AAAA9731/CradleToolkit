@@ -8,13 +8,13 @@ using Microsoft.VisualStudio.Shell;
 namespace CradleToolkit;
 
 /// <summary>
-/// 按路径找项目项、把一个文件挂到另一个文件下面（DependentUpon）。
-/// SDK 风格项目（CPS）里文件靠通配进项目，没挂上的文件在项目根下、不在父项的 ProjectItems 里，只在子项里找会找不到；
-/// 刚写出来的文件要过一会儿才被通配进项目。
+/// Finds project items by path and nests one file under another (DependentUpon).
+/// In SDK-style projects (CPS) files enter the project by globbing; a file not nested yet is at the project root, not in the parent's ProjectItems, so searching only child items misses it;
+/// a newly written file is globbed into the project only after a while.
 /// </summary>
 internal static class ProjectItemNesting
 {
-    /// <summary>项目项对应的文件；文件夹、虚拟节点、已经作废的项为 null。</summary>
+    /// <summary>The file for a project item; null for folders, virtual nodes and stale items.</summary>
     internal static string? TryGetPath(ProjectItem? item)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -28,7 +28,7 @@ internal static class ProjectItemNesting
         }
     }
 
-    /// <summary>路径对应的项目项，挂在哪都行；不在项目里或项目还没刷新时为 null。</summary>
+    /// <summary>The project item for a path, wherever it is nested; null when not in the project or the project has not refreshed yet.</summary>
     internal static ProjectItem? Find(Solution? solution, string path)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -43,8 +43,8 @@ internal static class ProjectItemNesting
     }
 
     /// <summary>
-    /// 把 <paramref name="childPath"/> 挂到同一文件夹里的 <paramref name="parentPath"/> 下面；<paramref name="generated"/> 时再标成自动生成、不显示。
-    /// 子文件不存在时返回 true（没有要挂的）；子文件还不在项目里或属性改不了时返回 false，调用方过一会儿再试。
+    /// Nests <paramref name="childPath"/> under <paramref name="parentPath"/> in the same folder; when <paramref name="generated"/>, also marks it auto-generated and hidden.
+    /// Returns true when the child file does not exist (nothing to nest); returns false when the child is not in the project yet or its properties cannot be set, and the caller retries later.
     /// </summary>
     internal static bool Nest(Solution? solution, string parentPath, string childPath, bool generated)
     {
@@ -63,7 +63,7 @@ internal static class ProjectItemNesting
             ToolkitOutput.Info($"已把 {Path.GetFileName(childPath)} 归到 {parentName} 下面。");
         if (generated)
         {
-            // 生成物是样板代码：作者只看自己写的文件。AutoGen、DesignTime 有的项目系统没有，改不了不算失败。
+            // Generated output is boilerplate: the author only looks at their own files. Some project systems lack AutoGen and DesignTime; failing to set them is not a failure.
             SetIfDifferent(child, "AutoGen", true);
             SetIfDifferent(child, "DesignTime", true);
             ok &= SetIfDifferent(child, "Visible", false);
@@ -72,7 +72,7 @@ internal static class ProjectItemNesting
         return ok;
     }
 
-    /// <summary>属性值和 <paramref name="value"/> 不同时改掉（按字符串比，不分大小写）。改成了或本来就是返回 true；没有这个属性或改不了返回 false。</summary>
+    /// <summary>Sets the property when its value differs from <paramref name="value"/> (string comparison, case-insensitive). Returns true when set or already equal; false when the property is missing or cannot be set.</summary>
     internal static bool SetIfDifferent(ProjectItem item, string name, object value)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -91,7 +91,7 @@ internal static class ProjectItemNesting
         }
     }
 
-    /// <summary>属性的字符串值；没有这个属性时为 null。</summary>
+    /// <summary>String value of the property; null when there is no such property.</summary>
     internal static string? GetString(ProjectItem item, string name)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -105,7 +105,7 @@ internal static class ProjectItemNesting
         }
     }
 
-    /// <summary>文件开头（前 512 个字符）带 "&lt;auto-generated" 标记：生成器写的，删掉不丢作者的东西。</summary>
+    /// <summary>The file starts (first 512 characters) with the "&lt;auto-generated" marker: written by a generator, so deleting it loses nothing of the author's.</summary>
     internal static bool LooksGenerated(string path)
     {
         try
@@ -121,7 +121,7 @@ internal static class ProjectItemNesting
         }
     }
 
-    /// <summary>从项目里删掉并删除文件（不在项目里时直接删文件）。删不掉时返回 false。</summary>
+    /// <summary>Removes the item from the project and deletes the file (just deletes the file when not in the project). Returns false when it cannot be deleted.</summary>
     internal static bool Delete(Solution? solution, string path)
     {
         ThreadHelper.ThrowIfNotOnUIThread();

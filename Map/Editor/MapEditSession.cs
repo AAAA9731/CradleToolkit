@@ -59,9 +59,9 @@ public sealed class MapChangedEventArgs : EventArgs
 }
 
 /// <summary>
-/// 地图编辑会话：持有一份 <see cref="CmapDocument"/>，修改都经过这里的公开方法，以便撤销、脏标记和事件。
-/// 元素放进文档后不原地修改，改动用克隆替换（<see cref="Replace"/>、<see cref="Move"/>）。
-/// 撤销记录的是整份文档状态（地图属性、图层、各层元素数组）的前后快照，最多 200 步。
+/// Map editing session: holds one <see cref="CmapDocument"/>; all changes go through its public methods for undo, the dirty flag and events.
+/// Elements in the document are not modified in place; changes replace them with clones (<see cref="Replace"/>, <see cref="Move"/>).
+/// Undo records before and after snapshots of the whole document state (map properties, layers, each layer's element array), up to 200 steps.
 /// </summary>
 public sealed class MapEditSession
 {
@@ -73,11 +73,11 @@ public sealed class MapEditSession
     private readonly List<MapElementRef> _selection = new List<MapElementRef>();
     private readonly IReadOnlyList<MapElementRef> _selectionView;
 
-    // 会话内的图层显隐和锁定，按图层对象记录；不写入文件，也不进撤销历史。
+    // Per-session layer visibility and lock, keyed by layer object; not written to the file and not in undo history.
     private readonly HashSet<CmapLayer> _hidden = new HashSet<CmapLayer>();
     private readonly HashSet<CmapLayer> _locked = new HashSet<CmapLayer>();
 
-    // _steps[i] 把第 i 个状态变成第 i+1 个。_savedPosition 为 -1 时，已保存的状态已不在历史里。
+    // _steps[i] turns state i into state i+1. When _savedPosition is -1, the saved state is no longer in the history.
     private int _position;
     private int _savedPosition;
     private bool _reportedDirty;
@@ -115,7 +115,7 @@ public sealed class MapEditSession
 
     public CmapDocument Document => _document;
 
-    /// <summary>写盘（内部先 Validate）。失败时抛出异常，脏标记不变。</summary>
+    /// <summary>Writes to disk (Validate runs first). Throws on failure, leaving the dirty flag unchanged.</summary>
     public void Save(string path)
     {
         _document.Save(path);
@@ -133,7 +133,7 @@ public sealed class MapEditSession
         }
     }
 
-    /// <summary>当前图层的下标。图层增删移动后仍指向同一个图层对象；它被删掉时夹到有效范围。</summary>
+    /// <summary>Index of the current layer. Still points to the same layer object after layers are added, removed or moved; clamped into range when it is deleted.</summary>
     public int CurrentLayer
     {
         get
@@ -191,7 +191,7 @@ public sealed class MapEditSession
         }
     }
 
-    /// <summary>取值归一到 0..3（四分之一圈）。</summary>
+    /// <summary>The value normalized to 0..3 (quarter turns).</summary>
     public int BrushRotation
     {
         get => _brushRotation;
@@ -215,7 +215,7 @@ public sealed class MapEditSession
         }
     }
 
-    /// <summary>标记点工具放下新点时用的种类；null 时新点的 key 为 Ev_new、comment 为空。改动会触发 Changed(Tool)。</summary>
+    /// <summary>Kind used when the marker tool places a new point; when null, the new point's key is Ev_new and comment is empty. Changing it raises Changed(Tool).</summary>
     public MapElementKind? LabelTemplate
     {
         get => _labelTemplate;
@@ -237,7 +237,7 @@ public sealed class MapEditSession
 
     public IReadOnlyList<MapElementRef> Selection => _selectionView;
 
-    /// <summary>替换选择。引用里的层号以文档中的实际位置为准；不在文档里的元素被忽略。</summary>
+    /// <summary>Replaces the selection. Layer numbers in references follow actual positions in the document; elements not in the document are ignored.</summary>
     public void Select(IEnumerable<MapElementRef> refs)
     {
         if (refs == null) throw new ArgumentNullException(nameof(refs));
@@ -254,7 +254,7 @@ public sealed class MapEditSession
 
     public void ClearSelection() => SetSelection(new List<MapElementRef>());
 
-    /// <summary>开始一个笔画：之后到 <see cref="EndStroke"/> 为止的编辑合成一步撤销。可嵌套，只有最外层生效。</summary>
+    /// <summary>Starts a stroke: edits until <see cref="EndStroke"/> merge into one undo step. Can nest; only the outermost counts.</summary>
     public void BeginStroke(string name)
     {
         if (_strokeDepth == 0)
@@ -278,7 +278,7 @@ public sealed class MapEditSession
         UpdateDirty();
     }
 
-    /// <summary>在指定图层末尾放一个芯片。图层锁定或已有完全相同的芯片时返回 null。</summary>
+    /// <summary>Places a chip at the end of the given layer. Returns null when the layer is locked or an identical chip already exists.</summary>
     public CmapElement? PlaceChip(int layerIndex, MapChipInfo chip, int cellX, int cellY, int rotation, bool flip)
     {
         if (chip == null) throw new ArgumentNullException(nameof(chip));
@@ -299,7 +299,7 @@ public sealed class MapEditSession
         return placed;
     }
 
-    /// <summary>在指定图层末尾放一张模组图片（picture 元素）。图层锁定或已有完全相同的图片时返回 null。</summary>
+    /// <summary>Places a mod image (picture element) at the end of the given layer. Returns null when the layer is locked or an identical picture already exists.</summary>
     public CmapElement? PlacePicture(int layerIndex, MapChipInfo image, int cellX, int cellY, int rotation, bool flip)
     {
         if (image == null) throw new ArgumentNullException(nameof(image));
@@ -333,8 +333,8 @@ public sealed class MapEditSession
     }
 
     /// <summary>
-    /// 模组图片放在格 (cellX, cellY) 时的中心坐标（格，可带小数）。按旋转后的外框算，
-    /// 所以外框左上角正好落在该格的左上角；rotation 为四分之一圈，奇数时宽高对调。
+    /// Center coordinates (cells, may be fractional) of a mod image placed at cell (cellX, cellY). Computed from the rotated bounding box,
+    /// so the box's top-left lands exactly on the cell's top-left; rotation is in quarter turns, width and height swap when odd.
     /// </summary>
     public static (float X, float Y) PictureCenter(MapChipInfo image, int cellX, int cellY, int rotation)
     {
@@ -346,7 +346,7 @@ public sealed class MapEditSession
         return ((float)(cellX + w / CellPixels / 2), (float)(cellY + h / CellPixels / 2));
     }
 
-    /// <summary>以芯片占用格为步长，把 cells 铺满；跳过已有的相同芯片。返回放下的个数。</summary>
+    /// <summary>Fills cells using the chip's occupied size as the step; skips identical chips already there. Returns how many were placed.</summary>
     public int FillRect(int layerIndex, MapChipInfo chip, Int32Rect cells, int rotation, bool flip)
     {
         if (chip == null) throw new ArgumentNullException(nameof(chip));
@@ -380,7 +380,7 @@ public sealed class MapEditSession
         return placed;
     }
 
-    /// <summary>删除元素（锁定层跳过）。被删的图块或图片若被关节引用，关节点解除绑定，和删除算同一步撤销。</summary>
+    /// <summary>Deletes elements (skipping locked layers). If a deleted tile or picture is referenced by a joint, the joint point is unbound in the same undo step as the delete.</summary>
     public void Remove(IEnumerable<MapElementRef> refs)
     {
         if (refs == null) throw new ArgumentNullException(nameof(refs));
@@ -397,7 +397,7 @@ public sealed class MapEditSession
         });
     }
 
-    /// <summary>把引用的元素平移 dx、dy 格（克隆后替换；joint 的点一起移）。锁定层跳过。</summary>
+    /// <summary>Moves the referenced elements by dx, dy cells (clone and replace; joint points move too). Locked layers are skipped.</summary>
     public void Move(IEnumerable<MapElementRef> refs, double dxCells, double dyCells)
     {
         if (refs == null) throw new ArgumentNullException(nameof(refs));
@@ -429,8 +429,8 @@ public sealed class MapEditSession
     }
 
     /// <summary>
-    /// 克隆目标元素、交给 mutate 修改，再放回原位置，返回新对象；选择里的旧引用同时换成新对象。
-    /// 不检查图层锁定（面板的显式编辑不受锁定限制）。目标不在文档里时抛出 InvalidOperationException。
+    /// Clones the target element, lets mutate change it, puts it back in place and returns the new object; old references in the selection are replaced with it.
+    /// Doesn't check layer locks (explicit edits in the panel ignore locks). Throws InvalidOperationException when the target is not in the document.
     /// </summary>
     public CmapElement Replace(MapElementRef target, Action<CmapElement> mutate)
     {
@@ -451,7 +451,7 @@ public sealed class MapEditSession
         return result!;
     }
 
-    /// <summary>在图层末尾加一个标记点（FocusX/FocusY = -1），并选中它。cells 单位是格，可带小数。</summary>
+    /// <summary>Adds a marker at the end of the layer (FocusX/FocusY = -1) and selects it. cells are in cells, may be fractional.</summary>
     public CmapElement AddLabelPoint(int layerIndex, string key, Rect cells)
     {
         if (key == null) throw new ArgumentNullException(nameof(key));
@@ -478,7 +478,7 @@ public sealed class MapEditSession
         return added!;
     }
 
-    /// <summary>在 index 处插入新图层（非 key，颜色 #7F7F7FFF）。index 可以等于层数。</summary>
+    /// <summary>Inserts a new layer at index (not key, color #7F7F7FFF). index may equal the layer count.</summary>
     public void AddLayer(int index, string name)
     {
         if (name == null) throw new ArgumentNullException(nameof(name));
@@ -490,7 +490,7 @@ public sealed class MapEditSession
         });
     }
 
-    /// <summary>删除图层及其中的元素。不能删最后一层；删的是 key 层时，新的第 0 层成为 key 层。</summary>
+    /// <summary>Deletes a layer and its elements. The last layer can't be deleted; when the key layer is deleted, the new layer 0 becomes the key layer.</summary>
     public void RemoveLayer(int layerIndex)
     {
         CmapLayer layer = LayerAt(layerIndex);
@@ -505,7 +505,7 @@ public sealed class MapEditSession
         });
     }
 
-    /// <summary>把图层从 fromIndex 移到 toIndex（移动后的下标）。</summary>
+    /// <summary>Moves a layer from fromIndex to toIndex (the index after the move).</summary>
     public void MoveLayer(int fromIndex, int toIndex)
     {
         LayerAt(fromIndex);
@@ -520,7 +520,7 @@ public sealed class MapEditSession
         });
     }
 
-    /// <summary>对现有图层对象调用 mutate。只改 Name、Color、Comment；不要改 Elements 和 IsKeyLayer。</summary>
+    /// <summary>Calls mutate on an existing layer object. Change only Name, Color, Comment; not Elements or IsKeyLayer.</summary>
     public void UpdateLayer(int layerIndex, Action<CmapLayer> mutate)
     {
         if (mutate == null) throw new ArgumentNullException(nameof(mutate));
@@ -528,7 +528,7 @@ public sealed class MapEditSession
         Edit("Edit layer", () => mutate(layer));
     }
 
-    /// <summary>把指定图层设为唯一的 key 层。</summary>
+    /// <summary>Makes the given layer the only key layer.</summary>
     public void SetKeyLayer(int layerIndex)
     {
         LayerAt(layerIndex);
@@ -539,7 +539,7 @@ public sealed class MapEditSession
         });
     }
 
-    /// <summary>对文档调用 mutate。只改 Key、Width、Height、Background、Comment、Script。</summary>
+    /// <summary>Calls mutate on the document. Change only Key, Width, Height, Background, Comment, Script.</summary>
     public void UpdateMap(Action<CmapDocument> mutate)
     {
         if (mutate == null) throw new ArgumentNullException(nameof(mutate));
@@ -547,8 +547,8 @@ public sealed class MapEditSession
     }
 
     /// <summary>
-    /// 用 document 的全部内容（地图属性、CSP、编辑器附加串、网格矩形、图层）替换当前文档，算一步撤销。
-    /// <see cref="Document"/> 仍是同一个对象；document 的图层对象直接搬进来，之后不要再用 document。清空选择，当前层改为 key 层。
+    /// Replaces the current document with all of document's content (map properties, CSP, editor extra strings, grid rectangles, layers) as one undo step.
+    /// <see cref="Document"/> stays the same object; document's layer objects are moved in directly, so don't use document afterwards. Clears the selection and makes the key layer current.
     /// </summary>
     public void ReplaceDocument(CmapDocument document)
     {
@@ -573,7 +573,7 @@ public sealed class MapEditSession
             _document.Layers.AddRange(document.Layers);
             _selection.Clear();
             _currentLayer = KeyLayerOrFirst();
-            // 旧文档的图块整体被换掉了；新文档里若有指向不存在图块的关节点，也要解除，否则存不了盘。
+            // The old document's tiles were all replaced; joint points in the new document pointing at missing tiles must be unbound too, otherwise it can't be saved.
             UnbindDanglingJoints();
         }, MapChangeKind.Selection);
     }
@@ -586,8 +586,8 @@ public sealed class MapEditSession
     }
 
     /// <summary>
-    /// 把 elements 的克隆接到 layerIndex 层末尾（克隆的 Id 清空），选中新元素并返回它们的引用。
-    /// 调用方给的对象不会被放进文档；图层锁定时什么都不做，返回空列表。
+    /// Appends clones of elements to the end of layer layerIndex (clones' Id cleared), selects the new elements and returns their references.
+    /// The caller's objects are not put into the document; when the layer is locked, does nothing and returns an empty list.
     /// </summary>
     public IReadOnlyList<MapElementRef> InsertElements(int layerIndex, IEnumerable<CmapElement> elements)
     {
@@ -611,7 +611,7 @@ public sealed class MapEditSession
     }
 
     /// <summary>
-    /// 把引用的元素挪到各自所在层的末尾（toFront）或开头（!toFront），层内相对顺序不变。锁定层跳过。
+    /// Moves the referenced elements to the end (toFront) or start (!toFront) of their own layers, keeping their relative order. Locked layers are skipped.
     /// </summary>
     public void ReorderElements(IEnumerable<MapElementRef> refs, bool toFront)
     {
@@ -644,8 +644,8 @@ public sealed class MapEditSession
     }
 
     /// <summary>
-    /// 把引用的元素移到 targetLayerIndex 层末尾，按文档中原来的先后顺序排列；元素对象不变，选择跟着走。
-    /// 目标层锁定时什么都不做；源层锁定的元素不动。
+    /// Moves the referenced elements to the end of layer targetLayerIndex in their original document order; element objects stay the same and the selection follows.
+    /// Does nothing when the target layer is locked; elements on locked source layers stay.
     /// </summary>
     public void MoveToLayer(IEnumerable<MapElementRef> refs, int targetLayerIndex)
     {
@@ -672,8 +672,8 @@ public sealed class MapEditSession
     }
 
     /// <summary>
-    /// 在 layerIndex 上方插入一份复制的图层：名字加 "_copy"，颜色和注释相同，非 key 层，元素是克隆。
-    /// 返回新层的下标（即 layerIndex）。源层锁定时仍可复制。
+    /// Inserts a copy of a layer above layerIndex: name plus "_copy", same color and comment, not a key layer, elements cloned.
+    /// Returns the new layer's index (i.e. layerIndex). Copying works even when the source layer is locked.
     /// </summary>
     public int DuplicateLayer(int layerIndex)
     {
@@ -694,7 +694,7 @@ public sealed class MapEditSession
         return layerIndex;
     }
 
-    /// <summary>笔画中不能撤销或重做。</summary>
+    /// <summary>Undo and redo are not allowed during a stroke.</summary>
     public bool CanUndo => _strokeDepth == 0 && _position > 0;
 
     public bool CanRedo => _strokeDepth == 0 && _position < _steps.Count;
@@ -723,10 +723,10 @@ public sealed class MapEditSession
         FinishHistoryMove(current, selectionBefore, layerBefore);
     }
 
-    /// <summary>当前状态与保存时一致时为 false。</summary>
+    /// <summary>false when the current state matches the saved one.</summary>
     public bool IsDirty => _position != _savedPosition;
 
-    /// <summary>把当前位置记为已保存（载入后也是）。</summary>
+    /// <summary>Marks the current position as saved (also after loading).</summary>
     public void MarkSaved()
     {
         _savedPosition = _position;
@@ -737,13 +737,13 @@ public sealed class MapEditSession
 
     public event EventHandler? DirtyChanged;
 
-    // ---- 编辑的公共路径 ----
+    // ---- Common path for edits ----
 
     /// <summary>
-    /// 执行一次编辑。不在笔画里时自成一步撤销；出错时把这次编辑回滚并重新抛出。
-    /// 事件的 Kind 由前后快照比较得出。
+    /// Runs one edit. Outside a stroke it is its own undo step; on error it rolls back this edit and rethrows.
+    /// The event's Kind comes from comparing the before and after snapshots.
     /// </summary>
-    /// <summary>extra 只在这次编辑确实改了东西时并入事件的 Kind。</summary>
+    /// <summary>extra is merged into the event's Kind only when this edit actually changed something.</summary>
     private void Edit(string name, Action action, MapChangeKind extra = MapChangeKind.None)
     {
         bool own = _strokeDepth == 0;
@@ -804,7 +804,7 @@ public sealed class MapEditSession
         _selection.AddRange(next);
     }
 
-    /// <summary>元素或图层变动后，把选择对齐到现在的层号；被删的元素从选择里去掉；replaced 里的旧对象换成新对象。</summary>
+    /// <summary>After element or layer changes, aligns the selection to the current layer numbers; deleted elements leave the selection; old objects in replaced are swapped for new ones.</summary>
     private void ReconcileSelection(Dictionary<CmapElement, CmapElement>? replaced)
     {
         if (_selection.Count == 0) return;
@@ -820,10 +820,10 @@ public sealed class MapEditSession
     }
 
     /// <summary>
-    /// 删掉图块或图片后，关节里指向已不存在 Id 的点解除绑定（ChipId 清空，TmapWriter 把空的当作不绑定的点）。
-    /// 不处理的话整张图在 Validate 时报 "Joint references an unknown put id"，存不了盘。
-    /// 关节按"克隆后替换"改，撤销快照里的旧对象不受影响；锁定层的关节也要改，否则存盘照样失败。
-    /// 返回旧关节到新关节的映射，供 ReconcileSelection 把选择换成新对象；没有改动时为空。
+    /// After deleting tiles or pictures, unbinds joint points pointing at Ids that no longer exist (ChipId cleared; TmapWriter treats empty as an unbound point).
+    /// Otherwise the whole map fails Validate with "Joint references an unknown put id" and can't be saved.
+    /// Joints are changed by clone and replace, so old objects in undo snapshots are unaffected; joints on locked layers are changed too, otherwise saving still fails.
+    /// Returns a map from old joints to new joints for ReconcileSelection to swap the selection; empty when nothing changed.
     /// </summary>
     private Dictionary<CmapElement, CmapElement> UnbindDanglingJoints()
     {
@@ -894,7 +894,7 @@ public sealed class MapEditSession
         DirtyChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    // ---- 快照 ----
+    // ---- Snapshots ----
 
     private DocState Capture()
     {
@@ -960,7 +960,7 @@ public sealed class MapEditSession
             layers = !a.Layers[i].SameAs(b.Layers[i]);
         if (layers) kind |= MapChangeKind.Layers;
 
-        // 元素按图层对象对齐：层的增删和移动本身不算元素变化，只有某层的元素数组不同才算。
+        // Elements are aligned by layer object: adding, removing and moving layers don't count as element changes by themselves; only a different element array on some layer does.
         var previous = new Dictionary<CmapLayer, CmapElement[]>();
         foreach (LayerState ls in a.Layers) previous[ls.Layer] = ls.Elements;
         bool elements = false;
@@ -1005,7 +1005,7 @@ public sealed class MapEditSession
         return true;
     }
 
-    // ---- 查找与辅助 ----
+    // ---- Lookup and helpers ----
 
     private CmapLayer LayerAt(int layerIndex)
     {
@@ -1013,7 +1013,7 @@ public sealed class MapEditSession
         return _document.Layers[layerIndex];
     }
 
-    /// <summary>按引用的层号找元素；层号不对时整文档找不到则返回 false。</summary>
+    /// <summary>Finds an element by the reference's layer number; when the layer number is wrong and the whole document doesn't have it, returns false.</summary>
     private bool TryLocate(MapElementRef target, out int layerIndex, out int index)
     {
         if (target.Element != null && (uint)target.LayerIndex < (uint)_document.Layers.Count)
@@ -1040,7 +1040,7 @@ public sealed class MapEditSession
         return map;
     }
 
-    /// <summary>引用里的元素中，实际在文档里且所在层未锁定的。</summary>
+    /// <summary>The referenced elements that are actually in the document and on unlocked layers.</summary>
     private HashSet<CmapElement> UnlockedTargets(IEnumerable<MapElementRef> refs)
     {
         Dictionary<CmapElement, int> layerOf = ElementLayers();
@@ -1053,7 +1053,7 @@ public sealed class MapEditSession
         return result;
     }
 
-    /// <summary>复制元素，Id 清空，避免和原元素重复（joint 仍引用原来的芯片）。</summary>
+    /// <summary>Copies an element with Id cleared to avoid duplicating the original (joints still reference the original chips).</summary>
     private static CmapElement CopyWithoutId(CmapElement source)
     {
         CmapElement copy = MapElementCloner.Clone(source);
@@ -1073,7 +1073,7 @@ public sealed class MapEditSession
         => layer.Elements.Any(e => e.Kind == CmapElementKind.Chip && e.Image == image && e.X == x && e.Y == y
             && e.Rotation == rotation && e.Flip == flip);
 
-    /// <summary>芯片占用的格数，奇数旋转时宽高对调。</summary>
+    /// <summary>Cells a chip occupies; width and height swap for odd rotations.</summary>
     private static (int Width, int Height) Footprint(MapChipInfo chip, int rotation)
     {
         bool quarter = (rotation & 1) != 0;
@@ -1100,7 +1100,7 @@ public sealed class MapEditSession
         };
     }
 
-    // ---- 历史记录的数据 ----
+    // ---- History data ----
 
     private sealed class LayerState
     {
@@ -1158,7 +1158,7 @@ public sealed class MapEditSession
 
         public LayerState[] Layers { get; }
 
-        // 原样保留的附加数据：编辑器不改它们，只有整份替换文档时会变。网格矩形按对象引用比较。
+        // Extra data kept as is: the editor doesn't change it; it changes only when the whole document is replaced. Grid rectangles are compared by object reference.
         public int Version { get; set; }
 
         public string[] CspKeys { get; set; } = Array.Empty<string>();

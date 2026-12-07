@@ -10,13 +10,13 @@ using System.Xml.Linq;
 namespace CradleToolkit.Mod;
 
 /// <summary>
-/// 模组信息文件 <c>Main.cminfo</c>（项目根目录）的内容：根元素 &lt;Mod&gt;，格式就是包里 <c>About\About.xml</c> 的格式，
-/// 打包时原样写进包里，所以游戏和加载器不用知道有这个文件。格式与规则以 CradleLoader 预加载器的 ModManifest 为准；
-/// 这里读写时保留文件里认不出的元素、属性和注释，只改编辑页管的那几项。
+/// Contents of the mod info file <c>Main.cminfo</c> (project root): root element &lt;Mod&gt;, in the same format as <c>About\About.xml</c> in the package;
+/// it is written into the package as is when packing, so the game and loader need not know this file exists. Format and rules follow ModManifest in the CradleLoader preloader;
+/// reading and writing here keeps unrecognized elements, attributes and comments in the file and changes only the fields the editor page manages.
 /// </summary>
 internal sealed class ModAbout
 {
-    /// <summary>清单里各元素的顺序；新加的元素按这个顺序插到已有元素中间。</summary>
+    /// <summary>Order of elements in the manifest; new elements are inserted among existing ones in this order.</summary>
     static readonly string[] ElementOrder = { "Name", "Author", "Description", "Url", "GameVersion", "Dependencies" };
 
     XDocument? document;
@@ -30,7 +30,7 @@ internal sealed class ModAbout
     public string GameVersion { get; set; } = "";
     public List<ModAboutDependency> Dependencies { get; } = new();
 
-    /// <summary>读清单；文件不存在时返回 null。根元素不是 &lt;Mod&gt; 或 XML 写坏了会抛异常。</summary>
+    /// <summary>Reads the manifest; returns null when the file does not exist. Throws when the root element is not &lt;Mod&gt; or the XML is malformed.</summary>
     public static ModAbout? Load(string path)
     {
         if (!File.Exists(path))
@@ -88,8 +88,8 @@ internal sealed class ModAbout
             NewLineChars = "\r\n",
         };
 
-        // 先在内存里写好再一次性换进文件：XmlWriter.Create(path) 会先截断原文件，中途失败就只剩半份，
-        // 编辑页和构建都会因此报错。
+        // Write into memory first, then swap into the file in one go: XmlWriter.Create(path) truncates the original first, and a failure midway would leave half a file,
+        // making both the editor page and the build report errors.
         byte[] bytes;
         using (var memory = new MemoryStream())
         {
@@ -161,7 +161,7 @@ internal sealed class ModAbout
         }
     }
 
-    /// <summary>按 <see cref="ElementOrder"/> 插入：放在它前面那些已知元素里最后一个的后面，一个都没有就放最前。</summary>
+    /// <summary>Inserts by <see cref="ElementOrder"/>: after the last known element that precedes it, or first when there is none.</summary>
     static void Insert(XElement root, XElement element)
     {
         int index = Array.IndexOf(ElementOrder, element.Name.LocalName);
@@ -199,17 +199,17 @@ internal sealed class ModAboutDependency
     public string MinVersion { get; }
 }
 
-/// <summary>模组信息各项的校验，规则照抄 CradleLoader 预加载器（ModManifest），在编辑页里提前报出来。</summary>
+/// <summary>Validation of the mod info fields, rules copied from the CradleLoader preloader (ModManifest), reported early on the editor page.</summary>
 internal static class ModRules
 {
     static readonly Regex IdPattern = new(@"^[A-Za-z0-9._\-]+$");
 
-    // SemanticVersioning（预加载器用的库）的严格格式：主.次.修订，数字不带前导零，可带 -预发布 和 +构建号。
+    // Strict format of SemanticVersioning (the library the preloader uses): major.minor.patch, numbers without leading zeros, optional -prerelease and +build.
     static readonly Regex VersionPattern = new(@"^v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.\-]+)?(\+[0-9A-Za-z.\-]+)?$");
 
     static readonly Regex GameVersionPattern = new(@"^[0-9]+\.[0-9]+[a-z]$");
 
-    /// <summary>有问题时返回一句说明，没问题返回 null。</summary>
+    /// <summary>Returns one sentence describing the problem, or null when there is none.</summary>
     public static string? CheckId(string id, string what = "Id")
     {
         id = id.Trim();
@@ -236,12 +236,12 @@ internal static class ModRules
 
     public static bool IsGameVersion(string version) => GameVersionPattern.IsMatch(version.Trim());
 
-    /// <summary>项目名改成一个合法的默认 Id：非法字符换成 '_'，去掉末尾的点。新建的 Main.cminfo 和编辑页的默认值都用它。</summary>
+    /// <summary>Turns the project name into a valid default Id: invalid characters become '_' and trailing dots are removed. Used by new Main.cminfo files and the editor page defaults.</summary>
     public static string SuggestId(string projectName)
     {
         string id = Regex.Replace(projectName.Trim(), @"[^A-Za-z0-9._\-]", "_").TrimEnd('.');
-        // 项目名全是中文等非 ASCII 字符时净化后只剩下划线，没有一个字母或数字可用，
-        // 直接用 "____" 当 Id 没有意义，改用默认值。
+        // When the project name is all non-ASCII characters (e.g. Chinese), only underscores remain after cleaning, with no letter or digit;
+        // "____" as an Id is meaningless, so use the default instead.
         if (!Regex.IsMatch(id, "[A-Za-z0-9]"))
         {
             return "my.mod";

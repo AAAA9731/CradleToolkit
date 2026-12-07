@@ -361,9 +361,9 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
-# ── CradleToolkit ──
-# 本机路径覆盖（CradleLoader 源码位置等），见 Directory.Build.props
+# -- CradleToolkit --
+# Local path overrides (CradleLoader source location and so on); see Directory.Build.props
 Directory.Build.props.user
 
-# Claude Code 的本机工具授权列表：全是这台机器上的绝对路径，对别人没有意义
+# Claude Code's local tool permission list: all absolute paths on this machine, meaningless to anyone else
 .claude/

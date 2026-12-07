@@ -18,11 +18,11 @@ public partial class AddonDefinitionEditorControl : UserControl
         InitializeComponent();
         DataContext = ViewModel;
 
-        // 显示着才订阅 Res 图片清单，关掉就退订：清单是按项目缓存的静态对象，不退订会留住关掉的编辑器。
+        // Subscribe to the Res image catalog only while shown and unsubscribe on close: the catalog is a static per-project cache, and staying subscribed keeps closed editors alive.
         Loaded += (_, _) => ViewModel.AttachImageCatalog();
         Unloaded += (_, _) => ViewModel.DetachImageCatalog();
 
-        // 编辑器重新拿到焦点时重扫项目里的 .citem；.clang 由 ClangKeyCatalog 的 watcher 更新。
+        // Rescan the project's .citem files when the editor regains focus; .clang is updated by ClangKeyCatalog's watcher.
         IsKeyboardFocusWithinChanged += (_, args) =>
         {
             ThreadHelper.ThrowIfNotOnUIThread();
@@ -35,7 +35,7 @@ public partial class AddonDefinitionEditorControl : UserControl
 
     public AddonDefinitionEditorViewModel ViewModel { get; } = new AddonDefinitionEditorViewModel();
 
-    /// <summary>读文件；<paramref name="isReload"/> 的含义见 <see cref="AddonDefinitionEditorViewModel.LoadFromFile"/>。</summary>
+    /// <summary>Reads the file; see <see cref="AddonDefinitionEditorViewModel.LoadFromFile"/> for what <paramref name="isReload"/> means.</summary>
     public void LoadFromFile(string path, bool isReload)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -50,14 +50,14 @@ public partial class AddonDefinitionEditorControl : UserControl
         ViewModel.SetPath(path);
     }
 
-    /// <summary>"Add OnUse"（手雷是 OnExplode）：打开开关，补回调文件和方法；"Go to OnUse"：只跳过去。</summary>
+    /// <summary>"Add OnUse" (OnExplode for grenades): turns the switch on and adds the callback file and method; "Go to OnUse": only jumps there.</summary>
     private void OnCallbackClick(object sender, RoutedEventArgs e)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         GoToCallback(null);
     }
 
-    /// <summary>"Go to OnTrigger"：方法不存在就补上，然后跳过去；不动回调开关。</summary>
+    /// <summary>"Go to OnTrigger": adds the method if missing, then jumps there; leaves the callback switch alone.</summary>
     private void OnTriggerClick(object sender, RoutedEventArgs e)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -119,14 +119,14 @@ public partial class AddonDefinitionEditorControl : UserControl
         e.Handled = true;
     }
 
-    // WPF 键盘事件作后备：VS 没把键交给 pane 的 PreProcessMessage 时由这里处理。两路调的是同一组 ViewModel 方法，同一个键收到两次无妨。
+    // WPF key events as a fallback: handle keys here when VS does not pass them to the pane's PreProcessMessage. Both paths call the same ViewModel methods, so receiving a key twice is harmless.
     private void OnTriggerRecorderKeyDown(object sender, KeyEventArgs e)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         Key key = CradleKeys.Of(e);
         if (!ViewModel.IsRecordingTrigger)
         {
-            // 其它键照常处理（Tab 切焦点），只有 Enter 和空格开始录。
+            // Other keys behave normally (Tab moves focus); only Enter and Space start recording.
             if (key is Key.Enter or Key.Space)
             {
                 ViewModel.BeginRecording();
@@ -248,7 +248,7 @@ public partial class AddonDefinitionEditorControl : UserControl
         }
     }
 
-    // 把模板 PNG 存到用户选的位置。
+    // Saves the template PNG to the location the user picked.
     private void OnDownloadStaffTemplateClick(object sender, RoutedEventArgs e)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -270,7 +270,7 @@ public partial class AddonDefinitionEditorControl : UserControl
         }
     }
 
-    // 检查尺寸后把选中的图片导入为 Staffs 资源，并把 Look 指向它。
+    // Checks the size, imports the selected image as a Staffs resource and points Look at it.
     private void OnUploadStaffLookClick(object sender, RoutedEventArgs e)
     {
         ThreadHelper.ThrowIfNotOnUIThread();

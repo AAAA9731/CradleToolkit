@@ -9,8 +9,8 @@ using System.Windows.Threading;
 namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 {
     /// <summary>
-    /// Image 的资源选择器：列出项目里的图片资源字段（<see cref="CradleResourceCatalog"/>），选中的引用存进 <see cref="CuiElement.ImageResource"/>。
-    /// 用按钮加 Popup（搜索框、列表）而不是 <c>ComboBox</c>：要能搜索，每项显示缩略图和挂载路径，支持上下键、回车、Esc。
+    /// Resource picker for Image: lists the image resource fields in the project (<see cref="CradleResourceCatalog"/>); the selected reference is stored in <see cref="CuiElement.ImageResource"/>.
+    /// Uses a button with a Popup (search box, list) instead of a <c>ComboBox</c>: it needs search, a thumbnail and mount path per item, and arrow keys, Enter and Esc.
     /// </summary>
     public partial class CuiResourcePicker : UserControl
     {
@@ -18,7 +18,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             nameof(SelectedReference), typeof(string), typeof(CuiResourcePicker),
             new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnSelectedReferenceChanged));
 
-        /// <summary>正在编辑的 <c>.cui</c> 路径，按它找项目。</summary>
+        /// <summary>Path of the <c>.cui</c> being edited, used to find the project.</summary>
         public static readonly DependencyProperty SourceFilePathProperty = DependencyProperty.Register(
             nameof(SourceFilePath), typeof(string), typeof(CuiResourcePicker),
             new FrameworkPropertyMetadata(null, OnSourceFilePathChanged));
@@ -35,7 +35,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             set => SetValue(SourceFilePathProperty, value);
         }
 
-        /// <summary>用户在下拉里选了或清空时（<see cref="Commit"/>）触发；绑定改 <see cref="SelectedReference"/>（换选元素）时不触发。</summary>
+        /// <summary>Raised when the user picks or clears in the dropdown (<see cref="Commit"/>); not raised when a binding changes <see cref="SelectedReference"/> (selecting another element).</summary>
         public event EventHandler SelectedReferenceChanged;
 
         private readonly ObservableCollection<CradleImageResource> _results = new ObservableCollection<CradleImageResource>();
@@ -46,7 +46,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
         {
             InitializeComponent();
             ResultList.ItemsSource = _results;
-            // 目录是按项目缓存的静态实例：只在显示着的时候订阅，关掉的编辑器不会被它一直引用着。
+            // The catalog is a static per-project cache: subscribe only while shown, so closed editors are not kept referenced by it.
             Loaded += (s, e) =>
             {
                 Subscribe(true);
@@ -86,7 +86,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             UpdateDisplay();
         }
 
-        // 回调在线程池线程上，切回界面线程重新取清单。
+        // The callback runs on a thread-pool thread; switch back to the UI thread to fetch the list again.
         private void Catalog_Changed(object sender, EventArgs e)
             => Dispatcher.BeginInvoke(new Action(() =>
             {
@@ -95,7 +95,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
                     ApplyFilter();
             }));
 
-        /// <summary>收起时的显示：清单里有就显示缩略图和短名；没有（字段改名或删了）时原样显示并标 ⚠，不清掉填的值。</summary>
+        /// <summary>Collapsed display: the thumbnail and short name if it is in the list; otherwise (field renamed or deleted) shown as is with ⚠, without clearing the value.</summary>
         private void UpdateDisplay()
         {
             string reference = SelectedReference ?? "";
@@ -132,7 +132,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             SearchBox.Text = "";
             ApplyFilter();
             SelectCurrentInList();
-            // Popup 刚打开时直接 Focus() 拿不到焦点，排到 Input 优先级再给，打开就能在搜索框里打字。
+            // Focus() right after the Popup opens does not get focus; queue it at Input priority so typing in the search box works right after opening.
             Dispatcher.BeginInvoke(new Action(() => SearchBox.Focus()), DispatcherPriority.Input);
         }
 
@@ -185,7 +185,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             }
         }
 
-        // 点选用 PreviewMouseLeftButtonUp，不用 SelectionChanged：上下键移动高亮也会触发后者，每按一下就写一次值、记一步撤销。
+        // Pick on PreviewMouseLeftButtonUp, not SelectionChanged: moving the highlight with the arrow keys also fires the latter, writing the value and recording an undo step on every key press.
         private void ResultList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
             if (ItemUnder(e.OriginalSource as DependencyObject) is CradleImageResource resource)
@@ -263,7 +263,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
         {
             DropDown.IsOpen = false;
 
-            // 选的就是当前这个：不写值，不记撤销。
+            // Picked the current one: no write, no undo step.
             if (string.Equals(SelectedReference ?? "", reference, StringComparison.Ordinal))
                 return;
 

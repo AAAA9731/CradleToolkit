@@ -63,7 +63,7 @@ public sealed class AddonDefinitionEditorPane : CradleDocumentPane
         control.UpdateFilePath(path);
     }
 
-    // 录触发键时按键全交给录制，不让 VS 当快捷键用（Ctrl+G、F5 之类）。
+    // While recording a trigger key, all keys go to the recorder so VS does not treat them as shortcuts (Ctrl+G, F5 and so on).
     protected override bool PreProcessMessage(ref System.Windows.Forms.Message m)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -100,7 +100,7 @@ public sealed class AddonDefinitionEditorPane : CradleDocumentPane
         }
     }
 
-    // 读不出来（只读）时不保存，免得覆盖原文；数字没填对时也不保存（SaveProblem），免得悄悄存成默认值。
+    // Do not save when the file could not be read (read-only), so the original is not overwritten; also do not save when a number is invalid (SaveProblem), so it is not silently saved as the default.
     protected override string? SaveBlockedReason()
     {
         if (control.ViewModel.IsReadOnly)

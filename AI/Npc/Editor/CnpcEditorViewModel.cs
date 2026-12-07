@@ -16,7 +16,7 @@ using Microsoft.VisualStudio.Shell;
 
 namespace CradleToolkit.AI.Npc.Editor;
 
-/// <summary>角色下拉里的一项：Reference 是写进 CharacterResource 的值，显示短名和 Reference。</summary>
+/// <summary>An item in the character combo box: Reference is the value written to CharacterResource; shows the short name and Reference.</summary>
 public sealed class CnpcCharacterOption
 {
     public CnpcCharacterOption(string reference, string displayName)
@@ -29,11 +29,11 @@ public sealed class CnpcCharacterOption
 
     public string DisplayName { get; }
 
-    /// <summary>可编辑下拉框选中后文本框里显示的就是这个。</summary>
+    /// <summary>This is what the text box shows after an item is chosen in the editable combo box.</summary>
     public override string ToString() => Reference;
 }
 
-/// <summary>HitType 下拉的一项：值和一句说明。</summary>
+/// <summary>An item in the HitType combo box: value and a one-line description.</summary>
 public sealed class CnpcHitTypeOption
 {
     public CnpcHitTypeOption(string value, string description)
@@ -48,20 +48,20 @@ public sealed class CnpcHitTypeOption
 }
 
 /// <summary>
-/// .cnpc 表单的数据：字段 ↔ <see cref="CnpcDocument"/>。文本框里不合法的值（Id、数字）不写进文档，文档保持上一次合法的值，界面上报错；
-/// 存盘时这些字段还有错就不存（<see cref="SaveProblem"/>），免得悄悄存成旧值。
-/// 角色和行为的清单、顶部预览在这里算；打开文件、挂事件这类要碰 VS 的事由控件做（<see cref="CnpcEditorControl"/>）。
+/// Data for the .cnpc form: fields ↔ <see cref="CnpcDocument"/>. Invalid values in text boxes (Id, numbers) are not written to the document, which keeps the last valid values, and errors show in the UI;
+/// saving is refused while these fields are still invalid (<see cref="SaveProblem"/>), so old values are not saved silently.
+/// Character and behavior lists and the top preview are computed here; things that touch VS, such as opening files and hooking events, are done by the control (<see cref="CnpcEditorControl"/>).
 /// </summary>
 public sealed partial class CnpcEditorViewModel : ObservableObject
 {
-    // 这些字段改了算一次编辑（进撤消栈、标脏）；其它属性（错误、预览）只是派生的，改了不触发再算。
+    // Changes to these fields count as an edit (pushed to the undo stack, marked dirty); other properties (errors, preview) are derived and do not trigger recomputation.
     private static readonly HashSet<string> EditedProperties = new HashSet<string>(StringComparer.Ordinal)
     {
         nameof(Id), nameof(CharacterResource), nameof(InitialPose), nameof(WidthText), nameof(HeightText),
         nameof(MaxHpText), nameof(MaxMpText), nameof(HitType), nameof(Faction), nameof(DefaultBehavior),
     };
 
-    // Id 之外游戏里已经占用的 id（见 CradleLoader 文档），不能用。
+    // Ids the game already uses besides Id (see the CradleLoader docs); they cannot be used.
     private static readonly string[] ReservedIds = { "custom.basic", "citycaster.default", "citycaster.td", "shadow.noel" };
 
     private static readonly IReadOnlyList<CnpcHitTypeOption> hitTypeOptions = new[]
@@ -73,34 +73,34 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
 
     private static readonly IReadOnlyList<string> factionOptions = new[] { "neutral", "player", "enemy" };
 
-    private CnpcDocument document = new CnpcDocument(); // 已提交的文档：撤消、存盘、预览都用它
-    private CradleResourceIndex index; // 当前 .cnpc 所在项目的资源索引，改名、换项目时换掉
+    private CnpcDocument document = new CnpcDocument(); // The committed document: used by undo, saving and preview
+    private CradleResourceIndex index; // Resource index of the project holding this .cnpc; replaced on rename or project change
     private readonly CaiProjectBehaviors behaviors = new CaiProjectBehaviors();
     private string filePath = string.Empty;
-    private bool attached; // 编辑器显示着时为 true，这时才订阅资源索引的 Changed
-    private System.Windows.Threading.Dispatcher? uiDispatcher; // Attach 时记下界面线程，Changed 回到这里刷新
-    private int suspend; // 读文件、撤消、刷新列表时挂起：这期间的属性变化不算编辑
+    private bool attached; // True while the editor is shown; only then is the resource index's Changed subscribed
+    private System.Windows.Threading.Dispatcher? uiDispatcher; // UI thread recorded at Attach; Changed comes back here to refresh
+    private int suspend; // Suspended while reading the file, undoing or refreshing lists: property changes then do not count as edits
 
-    // 清单：角色下拉、姿势下拉、行为下拉。
+    // Lists: character combo box, pose combo box, behavior combo box.
     private IReadOnlyList<CnpcCharacterOption> characterOptions = Array.Empty<CnpcCharacterOption>();
     private IReadOnlyList<CaiBehaviorOption> behaviorOptions = Array.Empty<CaiBehaviorOption>();
     private IReadOnlyList<string> poseOptions = Array.Empty<string>();
-    private string pxlsKey = string.Empty; // 上次读姿势时的 路径|修改时间，没变就不重读
-    private string poseNote = string.Empty; // 姿势下面的说明：为什么列不出姿势
+    private string pxlsKey = string.Empty; // path|modification time from the last pose read; not reread when unchanged
+    private string poseNote = string.Empty; // Note under the pose: why poses cannot be listed
     private ImageSource? previewImage;
-    private string previewKey = string.Empty; // 上次渲染预览的 路径|姿势|修改时间
+    private string previewKey = string.Empty; // path|pose|modification time of the last preview render
     private string previewMessage = string.Empty;
 
-    // 撤消、重做：每一步是整份文档的 XML 文本，连续打字合成一步。
+    // Undo/redo: each step is the XML text of the whole document; consecutive typing merges into one step.
     private const int MaxUndoSteps = 200;
     private readonly List<string> undoStack = new List<string>();
     private readonly List<string> redoStack = new List<string>();
-    private string current = string.Empty; // 当前状态的快照
-    private string saved = string.Empty; // 上次读入或存盘时的快照
-    private string? lastProperty; // 上一次记录的改动属性
+    private string current = string.Empty; // Snapshot of the current state
+    private string saved = string.Empty; // Snapshot at the last read or save
+    private string? lastProperty; // Property of the last recorded change
     private DateTime lastChange;
 
-    // 文本框里的字（和 CnpcDocument 字段对应，数字是文本，填错了也能在框里改）。
+    // Text in the text boxes (matching CnpcDocument fields; numbers are text so invalid input can still be fixed in the box).
     [ObservableProperty] private string id = string.Empty;
     [ObservableProperty] private string characterResource = string.Empty;
     [ObservableProperty] private string initialPose = "stand";
@@ -109,8 +109,8 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
     [ObservableProperty] private string maxHpText = "100";
     [ObservableProperty] private string maxMpText = "100";
     [ObservableProperty] private string hitType = "None";
-    [ObservableProperty] private string faction = string.Empty; // 空串表示不写 Faction
-    [ObservableProperty] private string defaultBehavior = string.Empty; // 空串表示不写 DefaultBehavior
+    [ObservableProperty] private string faction = string.Empty; // Empty string means Faction is not written
+    [ObservableProperty] private string defaultBehavior = string.Empty; // Empty string means DefaultBehavior is not written
     [ObservableProperty] private bool isDirty;
 
     [ObservableProperty]
@@ -121,7 +121,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
 
     public CnpcEditorViewModel()
     {
-#pragma warning disable VSTHRD010 // 空路径直接返回空索引，不碰项目，构造时在界面线程上不用检查
+#pragma warning disable VSTHRD010 // An empty path returns an empty index without touching the project; no UI thread check needed during construction
         index = CradleResourceIndex.ForFile(string.Empty);
 #pragma warning restore VSTHRD010
         PropertyChanged += OnAnyPropertyChanged;
@@ -135,20 +135,20 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
 
     public bool CanRedo => redoStack.Count > 0 && !IsReadOnly;
 
-    /// <summary>角色下拉的清单：项目里 PxlsCharacterHandle 类型、所在类型有 [CLResourceFolder]、可访问的静态字段。</summary>
+    /// <summary>Character combo box list: accessible static fields of type PxlsCharacterHandle in the project whose declaring type has [CLResourceFolder].</summary>
     public IReadOnlyList<CnpcCharacterOption> CharacterOptions => characterOptions;
 
-    /// <summary>行为下拉的清单：项目里 .cai 的行为 id 加内置行为。</summary>
+    /// <summary>Behavior combo box list: behavior ids of the project's .cai files plus built-in behaviors.</summary>
     public IReadOnlyList<CaiBehaviorOption> BehaviorOptions => behaviorOptions;
 
-    /// <summary>姿势下拉的清单：角色 .pxls 里的姿势名；读不到时为空。</summary>
+    /// <summary>Pose combo box list: pose names in the character's .pxls; empty when unreadable.</summary>
     public IReadOnlyList<string> PoseOptions => poseOptions;
 
     public IReadOnlyList<CnpcHitTypeOption> HitTypeOptions => hitTypeOptions;
 
     public IReadOnlyList<string> FactionOptions => factionOptions;
 
-    // ---- 字段下面的错误和提示（空串表示没有）----
+    // ---- Errors and hints under fields (empty string means none) ----
 
     public string IdError => IdProblem(Id);
 
@@ -156,7 +156,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
 
     public string PoseError => ValidatorProblem("CNPC0005", d => d.InitialPose = Trim(InitialPose)) ?? string.Empty;
 
-    /// <summary>姿势不在角色文件里：警告，不挡保存。</summary>
+    /// <summary>The pose is not in the character file: a warning that does not block saving.</summary>
     public string PoseWarning
     {
         get
@@ -168,7 +168,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>列不出姿势的原因（找不到 .pxls、读不了等），或者空串。</summary>
+    /// <summary>Why poses cannot be listed (.pxls not found, unreadable, etc.), or an empty string.</summary>
     public string PoseNote => poseNote;
 
     public string WidthError => TryTiles(WidthText, out _) ? string.Empty : "宽度必须是正数（格）。";
@@ -179,7 +179,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
 
     public string MaxMpError => TryInt(MaxMpText, out int mp) && mp >= 0 ? string.Empty : "最大 MP 必须是 0 或更大的整数。";
 
-    /// <summary>默认行为的 id 在项目和内置里都找不到：提示，不挡保存。</summary>
+    /// <summary>The default behavior id is found neither in the project nor built-in: a hint that does not block saving.</summary>
     public string BehaviorWarning
     {
         get
@@ -191,7 +191,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>有字段填错（Id 或数字）时的存盘原因，没有则为空串。</summary>
+    /// <summary>Reason saving is blocked when a field is invalid (Id or a number); empty string otherwise.</summary>
     public string SaveProblem
     {
         get
@@ -206,30 +206,30 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         }
     }
 
-    // ---- 顶部预览 ----
+    // ---- Top preview ----
 
     public ImageSource? PreviewImage => previewImage;
 
     public bool HasPreviewImage => previewImage != null;
 
-    /// <summary>没有图时写的原因（"Choose a character to see it here." 等）。</summary>
+    /// <summary>Reason written when there is no image ("Choose a character to see it here." etc.).</summary>
     public string PreviewMessage => previewMessage;
 
-    /// <summary>摘要标题：Id（还没填写时写 No id yet）。用已提交的文档，所以和存盘的一致。</summary>
+    /// <summary>Summary title: the Id (No id yet when not filled in). Uses the committed document, so it matches what is saved.</summary>
     public string PreviewTitle => string.IsNullOrEmpty(document.Id) ? "还没有 id" : document.Id;
 
-    /// <summary>摘要的第二行：HitType、阵营、血和蓝、体型。</summary>
+    /// <summary>Second line of the summary: HitType, faction, HP and MP, size.</summary>
     public string PreviewDetails => string.Join("  ·  ",
         document.HitType,
         string.IsNullOrEmpty(document.Faction) ? "没有阵营" : document.Faction,
         "HP " + document.MaxHp.ToString(CultureInfo.InvariantCulture) + " · MP " + document.MaxMp.ToString(CultureInfo.InvariantCulture),
         Fmt(document.Width) + " × " + Fmt(document.Height) + " tiles");
 
-    // ---- 读、存 ----
+    // ---- Reading and saving ----
 
     /// <summary>
-    /// 打开（<paramref name="isReload"/> 为 false，VS 第一次开这个文件）：读不了就转只读、写原因。
-    /// 重新载入（为 true，文件在外面被改）：先解析到局部变量，读不了就把异常原样抛出，编辑器里的内容一点不动。
+    /// Open (<paramref name="isReload"/> false, VS opening the file for the first time): if unreadable, switches to read-only and shows the reason.
+    /// Reload (true, the file was changed outside): parses into a local first; if unreadable, rethrows the exception as is and leaves the editor contents untouched.
     /// </summary>
     public void LoadFromFile(string path, bool isReload)
     {
@@ -251,7 +251,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
             IsReadOnly = false;
             StatusMessage = string.Empty;
         }
-        // IO 错误（被占用、没权限）和格式错误一样处理：设为只读，原因放进 StatusMessage。
+        // IO errors (locked, no permission) are handled like format errors: switch to read-only and put the reason in StatusMessage.
         catch (Exception ex) when (ex is FormatException || ex is IOException || ex is UnauthorizedAccessException)
         {
             loaded = new CnpcDocument();
@@ -275,7 +275,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         IsDirty = false;
     }
 
-    /// <summary>路径变了（另存为、改名）之后：换资源索引、换项目里的行为表，重新列清单。</summary>
+    /// <summary>After the path changed (Save As, rename): swaps the resource index and the project's behavior table, and relists.</summary>
     public void SetPath(string path)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -289,7 +289,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         RefreshLists();
     }
 
-    /// <summary>编辑器显示时调用：订阅资源清单，角色的 .cs 增删改后下拉和预览马上跟上。</summary>
+    /// <summary>Called when the editor is shown: subscribes to the resource list so combo boxes and preview follow when a character's .cs is added, removed or changed.</summary>
     public void Attach()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -299,14 +299,14 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         RefreshLists();
     }
 
-    /// <summary>编辑器关掉时调用：退订。资源索引是按项目缓存的静态对象，不退订的话关掉的编辑器会一直留在内存里。</summary>
+    /// <summary>Called when the editor closes: unsubscribes. The resource index is a static object cached per project; without unsubscribing, closed editors would stay in memory.</summary>
     public void Detach()
     {
         attached = false;
         SubscribeResources(false);
     }
 
-    /// <summary>重新列角色、行为的清单并刷新派生的提示和预览。不记撤消，也不算改动。</summary>
+    /// <summary>Relists characters and behaviors and refreshes derived hints and preview. Records no undo and does not count as a change.</summary>
     public void RefreshLists()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -330,9 +330,9 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         RefreshAll();
     }
 
-    // ---- 撤消、重做 ----
+    // ---- Undo, redo ----
 
-    /// <summary>撤消一步：当前状态进重做栈，恢复撤消栈顶的快照。</summary>
+    /// <summary>Undoes one step: the current state goes to the redo stack and the snapshot on top of the undo stack is restored.</summary>
     public void Undo()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -347,7 +347,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         Restore(text);
     }
 
-    /// <summary>重做一步，和 <see cref="Undo"/> 对称。</summary>
+    /// <summary>Redoes one step, symmetric to <see cref="Undo"/>.</summary>
     public void Redo()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -362,11 +362,11 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         Restore(text);
     }
 
-    // ---- 内部 ----
+    // ---- Internal ----
 
     private static CnpcDocument ReadDocument(string path)
     {
-        // 文件不存在（新建）或者是空的：从空白文档开始。
+        // File missing (new) or empty: start from a blank document.
         if (!File.Exists(path))
         {
             return new CnpcDocument();
@@ -376,7 +376,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         return string.IsNullOrWhiteSpace(text) ? new CnpcDocument() : CnpcXml.Parse(text);
     }
 
-    // 把读进来的文档铺到字段上，撤消起点记成它。只读时不记。
+    // Apply the loaded document to the fields and make it the undo starting point. Not recorded when read-only.
     private void Show(CnpcDocument loaded)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -433,7 +433,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         DefaultBehavior = d.DefaultBehavior ?? string.Empty;
     }
 
-    // 把字段里合法的值写进文档；不合法的（Id、数字）留着文档原来的值。
+    // Write the valid field values into the document; invalid ones (Id, numbers) keep the document's previous values.
     private void CommitFields()
     {
         if (IdError.Length == 0) document.Id = Id;
@@ -462,7 +462,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         string now = Snapshot();
         if (now != current)
         {
-            // 同一属性一秒内接着改（打字），合成一步撤消，不再压栈。
+            // Consecutive changes to the same property within one second (typing) merge into one undo step instead of pushing a new one.
             bool merge = property == lastProperty && DateTime.UtcNow - lastChange < TimeSpan.FromSeconds(1);
             if (!merge)
             {
@@ -483,7 +483,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         RefreshAll();
     }
 
-    // 派生的提示和预览一起刷新；量很小，不必逐个追依赖。
+    // Derived hints and preview refresh together; the amount is small, so tracking each dependency is not needed.
     private void RefreshAll()
     {
         RefreshPreview();
@@ -499,7 +499,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         }
     }
 
-    // 找到角色的 .pxls，读姿势名，画预览。路径、修改时间没变就用缓存。
+    // Find the character's .pxls, read pose names, draw the preview. Uses the cache when path and modification time are unchanged.
     private void RefreshPreview()
     {
         string character = Trim(CharacterResource);
@@ -532,7 +532,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
             }
         }
 
-        // 姿势清单
+        // Pose list
         if (path == null)
         {
             pxlsKey = string.Empty;
@@ -550,7 +550,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
             }
         }
 
-        // 预览图
+        // Preview image
         string pose = Trim(InitialPose);
         string previewKeyNow = path != null && pose.Length > 0 ? path + "|" + pose + "|" + pxlsKey : string.Empty;
         if (previewKeyNow != previewKey)
@@ -591,9 +591,9 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 通知下拉框换了选项列表。可编辑的 ComboBox 换 ItemsSource 时，如果原来的文字对上过列表里的一项，会当场把绑定的 Text 写成空串
-    /// （genharness combotext 测过：对象项换一份新列表必清，字符串项新列表里没有原值时清）。不拦的话框里显示空，之后改任何一个字段
-    /// 都会把空的角色、姿势、行为提交进文档。所以换的时候挂起记录，换完把三段文字放回去。
+    /// Notifies combo boxes that their option lists changed. When an editable ComboBox gets a new ItemsSource and its text matched an item in the old list, it immediately writes the bound Text as an empty string
+    /// (tested with genharness combotext: object items always clear with a new list; string items clear when the new list lacks the old value). Unchecked, the box shows empty, and changing any field afterwards
+    /// would commit empty character, pose and behavior to the document. So recording is suspended during the swap and the three texts are put back afterwards.
     /// </summary>
     private void RaiseOptionsChanged(params string[] optionProperties)
     {
@@ -632,7 +632,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         }
     }
 
-    // 角色字段的检查，顺序和文字都照 CradleCnpcGenerator（CNPC1001-1004）。
+    // Character field checks; order and wording follow CradleCnpcGenerator (CNPC1001-1004).
     private string CharacterProblem(string reference)
     {
         string? format = ValidatorProblem("CNPC0004", d => d.CharacterResource = reference);
@@ -660,7 +660,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         return Array.IndexOf(ReservedIds, text) >= 0 ? text + " 是游戏保留的名字。请选一个其他的 id。" : string.Empty;
     }
 
-    // 借 CnpcXml.Validate 的规则查一个字段：只看指定代码的那条，其它字段先填成合法的。
+    // Check one field with the rules of CnpcXml.Validate: only the entry with the given code counts, with other fields first filled with valid values.
     private static string? ValidatorProblem(string code, Action<CnpcDocument> set)
     {
         var probe = new CnpcDocument { Id = "ok", CharacterResource = "A.B", InitialPose = "stand" };
@@ -693,7 +693,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
 
     private static string Fmt(float value) => value.ToString("0.###", CultureInfo.InvariantCulture);
 
-    // 资源索引的订阅：Changed 在线程池线程上触发，只排队到界面线程再刷新。
+    // Resource index subscription: Changed fires on a thread pool thread and is only queued to the UI thread for refresh.
     private void SubscribeResources(bool on)
     {
         index.Changed -= ResourcesChanged;
@@ -705,7 +705,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
 
     private void ResourcesChanged(object? sender, EventArgs e)
     {
-#pragma warning disable VSTHRD001, VSTHRD110 // 只排队、不等结果；用 Dispatcher 不用 JoinableTaskFactory，离线回归（没有 VS）里也能跑
+#pragma warning disable VSTHRD001, VSTHRD110 // Only queued, result not awaited; Dispatcher instead of JoinableTaskFactory so it also runs in offline regression (no VS)
         uiDispatcher?.BeginInvoke(new Action(RefreshLists));
 #pragma warning restore VSTHRD001, VSTHRD110
     }

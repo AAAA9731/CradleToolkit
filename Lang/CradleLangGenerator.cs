@@ -12,17 +12,17 @@ using CradleToolkit.Cui;
 namespace CradleToolkit.Lang;
 
 /// <summary>
-/// .clang → C# 单文件生成器。文件里的每个 Key 生成两样东西：
+/// Single-file generator .clang → C#. Each Key in the file generates two things:
 /// <list type="bullet">
-/// <item>一个只读静态属性，每次读取都调用 <c>CradleLoader.Localization.ClangRuntime.Get(key)</c>，
-/// 按游戏当前语言取文案，没有这种语言时退回中性值；不缓存，切换语言后下次读取就是新语言。</item>
-/// <item>一个标了 <c>[ClangAutoRegistration]</c>、实现 <c>IClangRegistrar</c> 的注册类，
-/// 把 Key、中性值和各启用语言的文案交给 <c>ClangRuntime.Register</c>。CradleLoader 在
-/// <c>Plugin.Start</c> 里扫到并调用它，所以发布包里不用带 <c>.clang</c> 文件。</item>
+/// <item>A read-only static property that calls <c>CradleLoader.Localization.ClangRuntime.Get(key)</c> on every read,
+/// returning the text for the game's current language, or the neutral value when that language is missing; nothing is cached, so after a language switch the next read is in the new language.</item>
+/// <item>A registrar class marked <c>[ClangAutoRegistration]</c> and implementing <c>IClangRegistrar</c>,
+/// which hands the Keys, neutral values and text of each enabled language to <c>ClangRuntime.Register</c>. CradleLoader finds and calls it in
+/// <c>Plugin.Start</c>, so release packages need not include the <c>.clang</c> file.</item>
 /// </list>
-/// 属性所在的类是 <c>internal</c>：一个 .clang 只给它所在的程序集用。不生成 code-behind 骨架。
+/// The class holding the properties is <c>internal</c>: a .clang is only for its own assembly. No code-behind skeleton is generated.
 /// </summary>
-// 独立 GUID：不能和 CradleCuiGenerator 共用，见它代码里的同类说明。
+// Separate GUID: must not be shared with CradleCuiGenerator; see the note in its code.
 [ComVisible(true)]
 [Guid("e2e58522-8937-4437-aa19-f820657bdc9b")]
 [ClassInterface(ClassInterfaceType.None)]
@@ -32,7 +32,7 @@ public sealed class CradleLangGenerator : IVsSingleFileGenerator
 
     public int DefaultExtension(out string pbstrDefaultExtension)
     {
-        // 带上源扩展名（VS 去掉 .clang 再拼这个值）：Foo.clang 输出 Foo.clang.g.cs，和同目录其它格式的同名文件不写到同一个文件。
+        // Includes the source extension (VS strips .clang and appends this value): Foo.clang outputs Foo.clang.g.cs, so it does not write to the same file as same-named files of other formats in the folder.
         pbstrDefaultExtension = ".clang.g.cs";
         return VSConstants.S_OK;
     }
@@ -45,7 +45,7 @@ public sealed class CradleLangGenerator : IVsSingleFileGenerator
         out uint pcbOutput,
         IVsGeneratorProgress pGenerateProgress)
     {
-        // VS 保证单文件生成器在主线程上调用；显式断言而不是隐式依赖这个前提。
+        // VS guarantees single-file generators are called on the main thread; assert it explicitly instead of relying on it implicitly.
         ThreadHelper.ThrowIfNotOnUIThread();
         pcbOutput = 0;
 
@@ -70,25 +70,25 @@ public sealed class CradleLangGenerator : IVsSingleFileGenerator
         => string.IsNullOrWhiteSpace(defaultNamespace) ? "Cradle.Generated" : defaultNamespace;
 
     /// <summary>
-    /// <see cref="CSharpLiteral.Escape"/> 只处理反斜杠/双引号，够用于 .cui 那边的标识符类
-    /// 字面量。这里的文案是用户自由文本，Long 类型经常带真换行——不转义会生成非法的单行
-    /// 字符串字面量，编译直接失败，所以本地额外转一遍 <c>\r</c>/<c>\n</c>，不改共用的
-    /// <see cref="CSharpLiteral"/>（别的调用方目前用不到，也没必要跟着改行为）。
+    /// <see cref="CSharpLiteral.Escape"/> only handles backslashes and double quotes, which is enough for the identifier-like
+    /// literals on the .cui side. Text here is free user text and Long entries often contain real line breaks; unescaped, they would produce invalid single-line
+    /// string literals and fail the build, so <c>\r</c>/<c>\n</c> are escaped again locally without changing the shared
+    /// <see cref="CSharpLiteral"/> (other callers do not need it, and their behavior need not change).
     /// </summary>
     static string EscapeLiteral(string value) =>
         CSharpLiteral.Escape(value).Replace("\r", "\\r").Replace("\n", "\\n");
 
     /// <summary>
-    /// 说明写进 <c>///</c> 注释之前先把换行压成空格：第二行没有 <c>///</c> 前缀，会掉出注释，生成的代码编译失败。
-    /// 除了 \r、\n，C# 还把 U+0085、U+2028、U+2029 当成行结束，一并换掉。
+    /// Collapses line breaks in the description to spaces before writing it into a <c>///</c> comment: a second line without the <c>///</c> prefix would fall out of the comment and break the generated code.
+    /// Besides \r and \n, C# also treats U+0085, U+2028 and U+2029 as line terminators; they are replaced too.
     /// </summary>
     static string FlattenComment(string comment) =>
         new string(comment.Replace("\r\n", " ").Select(c => c is '\r' or '\n' or '\u0085' or '\u2028' or '\u2029' ? ' ' : c).ToArray());
 
-    /// <summary>report(消息, 是否错误, 行号从 1 开始，0 表示没有行号)。解析失败时抛异常（输出失败文本），不生成空类。</summary>
+    /// <summary>report(message, is error, 1-based line, 0 for none). Throws on parse failure (writing the failure output) instead of generating an empty class.</summary>
     private static string GenerateCSharp(string inputFilePath, string inputFileContents, string defaultNamespace, Action<string, bool, int> report)
     {
-        // 类名撞车只看文件名、和内容无关：放在解析之前报错，免得内容有错时作者先看到的是别的错误。
+        // Class name clashes depend only on file names, not content: report them before parsing, so the author does not see some other error first when the content is broken.
         GeneratedNameClash.ThrowIfClashing(inputFilePath);
 
         string fileName = Path.GetFileName(inputFilePath);
@@ -98,13 +98,13 @@ public sealed class CradleLangGenerator : IVsSingleFileGenerator
         ClangDocument doc;
         try
         {
-            // 空内容（刚新建）Parse 会返回空文档，照常生成空类；这里只处理真的解析失败。
+            // Empty content (just created) parses to an empty document and generates an empty class as usual; only real parse failures are handled here.
             doc = ClangDocument.Parse(inputFileContents);
         }
         catch (Exception ex)
         {
-            // 解析失败（比如合并冲突标记）不能悄悄生成空类：所有文案都会退回原始 Key，而且什么提示都没有。抛出去，由 Generate 报错；
-            // 行号从内层的 XmlException 取（GeneratorOutput.Locate）。
+            // A parse failure (e.g. merge conflict markers) must not silently generate an empty class: all text would fall back to the raw Keys with no warning. Throw so Generate reports it;
+            // the line number comes from the inner XmlException (GeneratorOutput.Locate).
             throw new InvalidDataException(fileName + ": " + ex.Message, ex);
         }
 
@@ -114,7 +114,7 @@ public sealed class CradleLangGenerator : IVsSingleFileGenerator
 
         var members = new StringBuilder();
         var registrations = new StringBuilder();
-        var keyByMember = new Dictionary<string, string>(StringComparer.Ordinal); // 属性名 → 占了它的那个 Key
+        var keyByMember = new Dictionary<string, string>(StringComparer.Ordinal); // property name → the Key that took it
 
         foreach (ClangEntry entry in doc.Entries)
         {
@@ -123,9 +123,9 @@ public sealed class CradleLangGenerator : IVsSingleFileGenerator
 
             string identifier = CSharpLiteral.SanitizeIdentifier(entry.Key);
             if (identifier == className)
-                identifier += "_"; // 属性和外层类同名会编译失败（CS0542）。
+                identifier += "_"; // A property with the same name as its enclosing class fails to compile (CS0542).
 
-            // Key 净化后撞名（比如 "shop.title" 和 "shop_title"）：后来的这个加序号，注册照常做，再报一条 warning。
+            // Keys that clash after cleaning (e.g. "shop.title" and "shop_title"): the later one gets a number, is still registered, and a warning is reported.
             string member = identifier;
             if (keyByMember.TryGetValue(identifier, out string firstKey))
             {
@@ -152,7 +152,7 @@ public sealed class CradleLangGenerator : IVsSingleFileGenerator
             foreach (KeyValuePair<string, string> kv in entry.Values)
             {
                 if (!enabledCodes.Contains(kv.Key))
-                    continue; // 禁用的语言列不参与生成/注册，数据仍然留在 .clang 文件里。
+                    continue; // Disabled language columns take no part in generation/registration; the data stays in the .clang file.
 
                 registrations.Append("                [\"").Append(CSharpLiteral.Escape(kv.Key)).Append("\"] = \"")
                     .Append(EscapeLiteral(kv.Value)).Append("\",\n");
@@ -163,7 +163,7 @@ public sealed class CradleLangGenerator : IVsSingleFileGenerator
 
         return $$"""
             // <auto-generated />
-            // 由 CradleLangGenerator 从 {{Path.GetFileName(inputFilePath)}} 生成
+            // Generated by CradleLangGenerator from {{Path.GetFileName(inputFilePath)}}
 
             namespace {{ns}}
             {

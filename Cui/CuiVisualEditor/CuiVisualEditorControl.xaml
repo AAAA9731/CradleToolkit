@@ -24,12 +24,12 @@
             <controls:ElementTypeToIconConverter x:Key="elementIconConverter"/>
             <BooleanToVisibilityConverter x:Key="boolToVisConverter"/>
 
-            <!-- 预览画布固定用深色（模拟游戏画面），不跟 VS 亮/暗主题走；ScrollViewer 和 Canvas 用同一个值，边缘不露色差。
-                 窗口本身的颜色在 CuiPreviewRenderer.RenderWindow。画在这块画布上的东西（行手柄）也用固定的浅色。 -->
+            <!-- The preview canvas is always dark (simulating the game screen) and does not follow the VS light/dark theme; ScrollViewer and Canvas use the same value so no color seam shows at the edges.
+                 The window's own colors are in CuiPreviewRenderer.RenderWindow. Things drawn on this canvas (row handles) also use fixed light colors. -->
             <SolidColorBrush x:Key="PreviewCanvasBackgroundBrush" Color="#1B1B1E"/>
             <SolidColorBrush x:Key="PreviewCanvasInkBrush" Color="#B0FFFFFF"/>
 
-            <!-- 图标：形状来自 CradleIcons / CuiIconCatalog，描边跟主题文字色（CradleIconStyle）；这里定成 14 px、不带右边距。 -->
+            <!-- Icons: shapes from CradleIcons / CuiIconCatalog, stroke follows the theme text color (CradleIconStyle); set here to 14 px with no right margin. -->
             <Style x:Key="IconPathStyle" TargetType="Path" BasedOn="{StaticResource CradleIconStyle}">
                 <Setter Property="Width" Value="14"/>
                 <Setter Property="Height" Value="14"/>
@@ -40,29 +40,29 @@
                 <Setter Property="SnapsToDevicePixels" Value="True"/>
             </Style>
 
-            <!-- 属性栏里的输入框、下拉框（包括 CuiNumberBox 等子控件里的）都用共用样式。 -->
+            <!-- Text boxes and combo boxes in the property panel (including those inside child controls such as CuiNumberBox) use the shared styles. -->
             <Style TargetType="TextBox" BasedOn="{StaticResource CradleTextBoxStyle}"/>
             <Style TargetType="ComboBox" BasedOn="{StaticResource CradleComboBoxStyle}"/>
 
-            <!-- 工具箱里的一项：工具条按钮的样子，图标和名字靠左。 -->
+            <!-- One item in the toolbox: looks like a toolbar button, icon and name left-aligned. -->
             <Style x:Key="ToolboxItemButton" TargetType="Button" BasedOn="{StaticResource CradleToolbarButtonStyle}">
                 <Setter Property="Margin" Value="2,1"/>
                 <Setter Property="Padding" Value="8,5"/>
                 <Setter Property="HorizontalContentAlignment" Value="Left"/>
             </Style>
 
-            <!-- 属性栏里的普通按钮（Bring to front 这类）。 -->
+            <!-- Plain buttons in the property panel (such as Bring to front). -->
             <Style x:Key="PanelButton" TargetType="Button" BasedOn="{StaticResource CradleDialogButtonStyle}">
                 <Setter Property="MinWidth" Value="0"/>
                 <Setter Property="Padding" Value="10,4"/>
             </Style>
 
-            <!-- 删除这类不可逆操作：文字用 VS 的验证错误色（暗色主题浅红、亮色主题红）。 -->
+            <!-- Irreversible actions such as delete: the text uses the VS validation error color (light red in dark themes, red in light themes). -->
             <Style x:Key="DestructiveButton" TargetType="Button" BasedOn="{StaticResource PanelButton}">
                 <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}"/>
             </Style>
 
-            <!-- 属性栏的说明文字：分组名、字段标签（固定 92 宽，和右边的输入框排成一行；BackgroundColor 正好一行）、输入框上的小标、提示。 -->
+            <!-- Labels in the property panel: group names, field labels (fixed 92 wide, in one row with the input on the right; BackgroundColor fits exactly), small captions above inputs, hints. -->
             <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource CradleFieldLabelStyle}">
                 <Setter Property="Margin" Value="0,8,0,2"/>
             </Style>
@@ -83,7 +83,7 @@
                 <Setter Property="TextWrapping" Value="Wrap"/>
             </Style>
 
-            <!-- 属性栏里每种控件类型那一段的标题条：浅底 + 左边一道强调色 + 图标和类型名，文字是主题文字色。 -->
+            <!-- Title bar of each control type's section in the property panel: light background, an accent stripe on the left, icon and type name, in the theme text color. -->
             <Style x:Key="SectionChip" TargetType="Border">
                 <Setter Property="Background" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowContentGridBrushKey}}"/>
                 <Setter Property="BorderBrush" Value="{DynamicResource {x:Static platformui:EnvironmentColors.CommandBarSelectedBorderBrushKey}}"/>
@@ -97,8 +97,8 @@
                 <Setter Property="Margin" Value="6,0,0,0"/>
             </Style>
 
-            <!-- 行手柄（预览左边）：竖直位置绑 CuiLineLayout 算出的 Bounds.Y，不用 StackPanel 加固定间距去猜，
-                 Separator 和换行让每行高度不同。画在固定深色的预览画布上，选中色用 VS 强调色。 -->
+            <!-- Row handles (left of the preview): the vertical position binds to Bounds.Y computed by CuiLineLayout instead of guessing with a StackPanel and fixed spacing;
+                 Separators and line breaks make rows different heights. Drawn on the fixed dark preview canvas; the selection color is the VS accent color. -->
             <Style x:Key="LineHandleItemStyle" TargetType="ListBoxItem">
                 <Setter Property="Padding" Value="0"/>
                 <Setter Property="BorderThickness" Value="0"/>
@@ -121,14 +121,14 @@
                 </Setter>
             </Style>
 
-            <!-- 右边的对齐方式圆点同理，用同一个 Bounds.Y 定位。ItemsControl 默认容器是 ContentPresenter。 -->
+            <!-- Likewise the alignment dots on the right are positioned by the same Bounds.Y. The default ItemsControl container is a ContentPresenter. -->
             <Style x:Key="LineDotItemStyle" TargetType="ContentPresenter">
                 <Setter Property="Canvas.Top" Value="{Binding Bounds.Y}"/>
             </Style>
         </ResourceDictionary>
     </UserControl.Resources>
     <DockPanel>
-        <!-- 菜单栏和工具条：外观是 CradleTheme 的隐式样式和工具条样式，这里只列命令。 -->
+        <!-- Menu bar and toolbar: the look comes from CradleTheme's implicit styles and toolbar styles; only the commands are listed here. -->
         <Menu DockPanel.Dock="Top">
             <MenuItem Header="编辑">
                 <MenuItem Header="撤消" Command="{Binding UndoCommand}" InputGestureText="Ctrl+Z"/>
@@ -184,7 +184,7 @@
             </StackPanel>
         </Border>
 
-        <!-- 状态栏：选中几个，右边是文件路径。 -->
+        <!-- Status bar: number selected, file path on the right. -->
         <Border DockPanel.Dock="Bottom" Style="{StaticResource CradleStatusBarStyle}">
             <DockPanel LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding SelectionCount, StringFormat='已选 {0} 个'}"/>
@@ -249,14 +249,14 @@
                 <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
                     <DockPanel LastChildFill="False">
                         <TextBlock DockPanel.Dock="Left" Text="预览" Style="{StaticResource CradlePanelTitleStyle}"/>
-                        <!-- 窗口的布局方式：流式（原版从左往右排）或按位置（整个窗口是一块画布）。切换时现有内容按看到的样子转换，可以撤销。 -->
+                        <!-- Window layout: flow (the game's left-to-right layout) or positioned (the whole window is a canvas). Switching converts existing content to match how it looks, and can be undone. -->
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
                                     ToolTip="流式：元素从左到右排列，和游戏自己的窗口一样。&#x0a;定位：整个窗口是一块画布，元素可以拖到任意位置（X、Y、锚点）。&#x0a;切换时会转换现有内容，使它保持原来的样子（Ctrl+Z 可以撤消）。">
                             <TextBlock Text="布局" Style="{StaticResource FieldLabelInline}" Width="Auto" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <RadioButton GroupName="WindowLayout" Content="流式" IsChecked="{Binding IsFlowLayout, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,12,0"/>
                             <RadioButton GroupName="WindowLayout" Content="定位" IsChecked="{Binding IsCanvasLayout, Mode=TwoWay}" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <!-- 导航视图：画布里拖线连方向键导航（流式布局的导航是原版自动连的，不用编辑）。 -->
+                        <!-- Navigation view: drag wires in a canvas to link arrow-key navigation (navigation in flow layout is linked automatically by the game and needs no editing). -->
                         <CheckBox DockPanel.Dock="Right" Content="导航" IsChecked="{Binding IsNavigationMode, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,18,0"
                                   ToolTip="在画布里用方向键导航，而不是按布局：从一个控件边缘的圆点拖到另一个控件，即可双向连接两者。"/>
                     </DockPanel>
@@ -288,9 +288,9 @@
                                                    SelectNextRequested="PreviewRenderer_SelectNextRequested"
                                                    ExtentChanged="PreviewRenderer_ExtentChanged"/>
 
-                        <!-- Left: per-line drag/select handles。竖直位置由 LineHandleItemStyle 里
-                             绑到 Bounds.Y 的 Canvas.Top 决定，这里的外层 Canvas.Top 必须是 0——
-                             Bounds.Y 本身已经包含了窗口内容区顶上的留白，再叠加一次会整体多偏移一次。 -->
+                        <!-- Left: per-line drag/select handles. The vertical position comes from the Canvas.Top in LineHandleItemStyle
+                             bound to Bounds.Y, so the outer Canvas.Top here must be 0:
+                             Bounds.Y already includes the padding at the top of the window content area, and adding it again would shift everything once more. -->
                         <ListBox Canvas.Left="-24" Canvas.Top="0"
                                  Width="20" Height="{Binding RootElement.Height}"
                                  Background="Transparent" BorderThickness="0"
@@ -322,8 +322,8 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
 
-                        <!-- Right: default/custom line-style indicator。同理，外层 Canvas.Top=0，
-                             每个点的竖直位置由 LineDotItemStyle 绑到 Bounds.Y。 -->
+                        <!-- Right: default/custom line-style indicator. Likewise, the outer Canvas.Top=0, and
+                             each dot's vertical position binds to Bounds.Y via LineDotItemStyle. -->
                         <ItemsControl Canvas.Left="{Binding RootElement.Width}"
                                       Canvas.Top="0"
                                       Width="20" Height="{Binding RootElement.Height}"
@@ -414,7 +414,7 @@
                                 <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" TextChanged="Property_Changed"/>
                             </DockPanel>
 
-                            <!-- 画布里的元素：X、Y 是离锚点的距离，Anchor 决定离哪个角或边；不在画布里时整段隐藏。 -->
+                            <!-- Elements in a canvas: X and Y are the distance from the anchor, and Anchor decides which corner or edge; the whole section is hidden outside a canvas. -->
                             <StackPanel Visibility="{Binding DataContext.SelectedInCanvas, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource boolToVisConverter}}">
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
@@ -432,7 +432,7 @@
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,6">
                                     <TextBlock Text="锚点" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
-                                    <!-- 选中项只跟着元素的锚点走（单向）；用户改了才由 Anchor_SelectionChanged 调 SetAnchor。 -->
+                                    <!-- The selected item only follows the element's anchor (one-way); SetAnchor is called from Anchor_SelectionChanged only when the user changes it. -->
                                     <ComboBox SelectedValue="{Binding Anchor, Mode=OneWay}" SelectedValuePath="Tag" SelectionChanged="Anchor_SelectionChanged">
                                         <ComboBoxItem Content="左上" Tag="{x:Static wire:CuiAnchor.TopLeft}"/>
                                         <ComboBoxItem Content="顶部" Tag="{x:Static wire:CuiAnchor.Top}"/>
@@ -454,7 +454,7 @@
                                 <TextBlock Text="在同一行或同一列里相互贴近（间距不超过 20 像素）的标签页、勾选框和单选点会作为一组移动，并用虚线框显示。拖动或微调时按住 Ctrl，只移动这一个。" Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                             </StackPanel>
 
-                            <!-- 画布里能导航的元素：四个方向按键以后去哪（导航视图里拖线改的也是这四项）。 -->
+                            <!-- Navigable elements in a canvas: where each of the four arrow keys leads (dragging wires in the navigation view changes these same four). -->
                             <StackPanel Visibility="{Binding DataContext.SelectedIsNavigationNode, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource boolToVisConverter}}">
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
@@ -489,7 +489,7 @@
                                 <TextBlock Text="每个方向键的去向。连线是双向的：A 的“右”连到 B，B 的“左”也会指回 A。“自动”会选这个方向上最近的控件。在预览上方打开“导航”可以看到所有连线，并拖出新的连线。" Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                             </StackPanel>
 
-                            <!-- 画布、流式面板的开头：内容超出区域时是否滚动。 -->
+                            <!-- Start of a canvas or flow panel: whether to scroll when content overflows the area. -->
                             <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowRegion}">
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
@@ -500,7 +500,7 @@
                                 <CheckBox Content="内容超出区域时滚动" IsChecked="{Binding Scroll}" Margin="0,0,0,6" Click="Property_Changed"/>
                             </StackPanel>
 
-                            <!-- Window 扩展字段：视图模型（绑定的数据源）、滚动 -->
+                            <!-- Window extra fields: view model (the bound data source), scrolling -->
                             <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowWindowExtra}">
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
@@ -521,7 +521,7 @@
                                 <CheckBox Content="内容超出窗口时滚动" IsChecked="{Binding Scroll}" Margin="0,0,0,6" Click="Property_Changed"/>
                                 <DockPanel Margin="0,0,0,6">
                                     <TextBlock Text="边框" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
-                                    <!-- 选中项只跟着窗口走（单向）；用户改了才由 FrameType_SelectionChanged 写回，切换选中元素时不算修改。 -->
+                                    <!-- The selected item only follows the window (one-way); FrameType_SelectionChanged writes back only when the user changes it, so switching the selected element is not an edit. -->
                                     <ComboBox SelectedValue="{Binding FrameType, Mode=OneWay}" SelectedValuePath="Tag" SelectionChanged="FrameType_SelectionChanged"
                                               ToolTip="窗口的边框样式（游戏的 UiBox 边框类型）。">
                                         <ComboBoxItem Content="主窗口" Tag="{x:Static wire:CuiFrameType.Main}"/>
@@ -539,7 +539,7 @@
                                           ToolTip="如果你自己的代码为这个窗口创建 CUIRuntime，就关掉"/>
                             </StackPanel>
 
-                            <!-- Text 扩展字段：对应 DsnDataP -->
+                            <!-- Text extra fields: matches DsnDataP -->
                             <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowTextExtra}">
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
@@ -596,7 +596,7 @@
                                 <CheckBox Content="占满本行剩余宽度（忽略宽度）" IsChecked="{Binding FullWidth}" Margin="0,0,0,6" Click="Property_Changed"/>
                             </StackPanel>
 
-                            <!-- Separator 扩展字段：对应 DsnDataHr -->
+                            <!-- Separator extra fields: matches DsnDataHr -->
                             <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowSeparatorExtra}">
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
@@ -605,7 +605,7 @@
                                     </StackPanel>
                                 </Border>
                                 <CheckBox Content="竖向" IsChecked="{Binding Vertical}" Margin="0,0,0,6" Click="Property_Changed"/>
-                                <!-- 竖线的长度存在 Height 里（横线占满一行，不用宽高）。 -->
+                                <!-- A vertical line's length is stored in Height (a horizontal line fills a row and uses no width or height). -->
                                 <DockPanel Margin="0,0,0,6" Visibility="{Binding Vertical, Converter={StaticResource boolToVisConverter}}">
                                     <TextBlock Text="长度" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
                                     <controls:CuiNumberBox Value="{Binding Height, Mode=TwoWay}" Min="0" ValueChanged="Property_Changed"/>
@@ -640,7 +640,7 @@
                                 </StackPanel>
                             </StackPanel>
 
-                            <!-- Button 扩展字段：对应 DsnDataButton -->
+                            <!-- Button extra fields: matches DsnDataButton -->
                             <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowButtonExtra}">
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
@@ -659,7 +659,7 @@
                                 <CheckBox Content="占满本行剩余宽度（忽略宽度）" IsChecked="{Binding FullWidth}" Margin="0,0,0,6" Click="Property_Changed"/>
                             </StackPanel>
 
-                            <!-- SearchBar：运行时 CuiSearchBar -->
+                            <!-- SearchBar: runtime CuiSearchBar -->
                             <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowSearchBar}">
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
@@ -674,7 +674,7 @@
                                 <TextBlock Text="在右侧显示，直到被“状态”绑定替换。宽度是输入框的宽度（0 表示占满一行）。查询内容请在“绑定”页里绑定。" Style="{StaticResource SubFieldCaption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                             </StackPanel>
 
-                            <!-- ButtonMulti：对应 DsnDataButtonMulti -->
+                            <!-- ButtonMulti: matches DsnDataButtonMulti -->
                             <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowButtonMulti}">
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
@@ -721,7 +721,7 @@
                                 </StackPanel>
                             </StackPanel>
 
-                            <!-- Checks：对应 DsnDataChecks -->
+                            <!-- Checks: matches DsnDataChecks -->
                             <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowChecks}">
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
@@ -766,7 +766,7 @@
                                 </DockPanel>
                             </StackPanel>
 
-                            <!-- Radio：对应 DsnDataRadio -->
+                            <!-- Radio: matches DsnDataRadio -->
                             <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowRadio}">
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
@@ -816,7 +816,7 @@
                                 <CheckBox Content="RowMode（单列滚动行）" IsChecked="{Binding RowMode}" Margin="0,4,0,0" Click="Property_Changed"/>
                             </StackPanel>
 
-                            <!-- Slider：对应 DsnDataSlider -->
+                            <!-- Slider: matches DsnDataSlider -->
                             <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowSlider}">
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
@@ -866,7 +866,7 @@
                                 </DockPanel>
                             </StackPanel>
 
-                            <!-- Input：对应 DsnDataInput -->
+                            <!-- Input: matches DsnDataInput -->
                             <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowInput}">
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
@@ -929,7 +929,7 @@
                                 </StackPanel>
                             </StackPanel>
 
-                            <!-- NumCounter：对应 DsnDataNumCounter -->
+                            <!-- NumCounter: matches DsnDataNumCounter -->
                             <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowNumCounter}">
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
@@ -969,7 +969,7 @@
                                 </StackPanel>
                             </StackPanel>
 
-                            <!-- ColorCell：对应 DsnDataColorCell -->
+                            <!-- ColorCell: matches DsnDataColorCell -->
                             <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowColorCell}">
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
@@ -998,9 +998,9 @@
                                 <CheckBox Content="UseAlpha" IsChecked="{Binding UseAlpha}" Margin="0,4,0,0" Click="Property_Changed"/>
                             </StackPanel>
 
-                            <!-- Image：对应 DsnDataImg。图片来源是项目里那些 [CLResource] MImage
-                                 static 字段（CradleLoader.Res 自动绑定已经把 MImage 填进去了），由资源选择器
-                                 列出来选，见 CradleResourceCatalog / CuiResourcePicker。 -->
+                            <!-- Image: matches DsnDataImg. The image comes from the project's [CLResource] MImage
+                                 static fields (CradleLoader.Res auto-binding has already filled in the MImage), listed for
+                                 picking by the resource picker; see CradleResourceCatalog / CuiResourcePicker. -->
                             <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowImage}">
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">
@@ -1010,9 +1010,9 @@
                                 </Border>
                                 <DockPanel Margin="0,0,0,6">
                                     <TextBlock Text="资源" DockPanel.Dock="Left" Style="{StaticResource FieldLabelInline}"/>
-                                    <!-- SourceFilePath 绑的是 ViewModel.FilePath（这一段的 DataContext 是
-                                         SelectedElement，所以要顺着 UserControl 往上取）：选择器靠它定位
-                                         .cui 所属项目，才知道该扫哪个项目的资源字段。 -->
+                                    <!-- SourceFilePath binds to ViewModel.FilePath (this section's DataContext is
+                                         SelectedElement, so it goes up through the UserControl): the picker uses it to find
+                                         the project of the .cui, so it knows which project's resource fields to scan. -->
                                     <controls:CuiResourcePicker SelectedReference="{Binding ImageResource, Mode=TwoWay}"
                                                                 SourceFilePath="{Binding DataContext.FilePath, RelativeSource={RelativeSource AncestorType=local:CuiVisualEditorControl}}"
                                                                 SelectedReferenceChanged="Property_Changed"/>
@@ -1046,9 +1046,9 @@
                                            Style="{StaticResource EmptyStateHint}" FontSize="10" Margin="0,8,0,0"/>
                             </StackPanel>
 
-                            <!-- Custom：自定义控件，跟后端代码强绑定。运行时对应 CradleLoader.UI.CuiCustomControl，
-                                 占位大小同 Image（一个不赋图的 DsnDataImg），实际内容由 BackendType 指名的
-                                 一个 CradleLoader.UI.ICuiCustomControl 实现用 CradleLoader.Drawing 画出来。 -->
+                            <!-- Custom: custom control, tightly bound to backend code. At runtime it is CradleLoader.UI.CuiCustomControl,
+                                 with a placeholder size like Image (a DsnDataImg with no image); the actual content is drawn with CradleLoader.Drawing by
+                                 the CradleLoader.UI.ICuiCustomControl implementation named by BackendType. -->
                             <StackPanel Visibility="{Binding ElementType, Converter={StaticResource typeColorConverter}, ConverterParameter=ShowCustom}">
                                 <Border Style="{StaticResource SectionChip}">
                                     <StackPanel Orientation="Horizontal">

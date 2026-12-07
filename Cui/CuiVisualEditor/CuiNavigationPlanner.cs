@@ -6,17 +6,17 @@ using System.Windows;
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
 /// <summary>
-/// 画布里的方向键导航：没手动指定的方向按位置自动找（每个方向最近的那个），手动指定的（NaviUp/Down/Left/Right）双向连接、顶替自动的。
-/// 生成器和编辑器的导航模式用同一套算法，编辑器里看到的就是游戏里的结果。
+/// Arrow-key navigation in a canvas: directions not set manually are found automatically by position (the nearest one in each direction); manual ones (NaviUp/Down/Left/Right) link both ways and replace the automatic ones.
+/// The generator and the editor's navigation mode use the same algorithm, so what the editor shows is what happens in game.
 /// </summary>
 internal static class CuiNavigationPlanner
 {
     internal static readonly string[] Directions = { "Left", "Up", "Right", "Down" };
 
-    /// <summary>"不导航"的写法。</summary>
+    /// <summary>How "Stop here" is written.</summary>
     internal const string None = "None";
 
-    /// <summary>反方向：手动连线 A 按 <paramref name="direction"/> 到 B 时，B 按这个方向回到 A。</summary>
+    /// <summary>Opposite direction: when a manual link takes A to B by <paramref name="direction"/>, B returns to A by this direction.</summary>
     internal static string Opposite(string direction) => direction switch
     {
         "Left" => "Right",
@@ -25,7 +25,7 @@ internal static class CuiNavigationPlanner
         _ => "Up",
     };
 
-    /// <summary>按类型看直接放在画布里时能不能导航：按钮类控件，以及子画布、流式面板（还要里面直接放着按钮，见 <see cref="IsNode"/>）。</summary>
+    /// <summary>Whether a type can navigate when placed directly in a canvas: button-like controls, plus nested canvases and flow panels (which must also directly hold buttons; see <see cref="IsNode"/>).</summary>
     internal static bool IsNodeType(CuiElementType type) => type switch
     {
         CuiElementType.Button or CuiElementType.Slider or CuiElementType.Input or CuiElementType.Radio
@@ -35,10 +35,10 @@ internal static class CuiNavigationPlanner
     };
 
     /// <summary>
-    /// 直接放在画布里的 <paramref name="e"/> 是不是导航节点。子画布、流式面板要直接放着按钮、滑条、输入框、颜色格或搜索栏（列表区里的也算）才是：
-    /// 运行时连的是面板直接放的按钮（原版 Designer.BCon），单选组、按钮组和更里层面板里的按钮不在其中。
+    /// Whether <paramref name="e"/>, placed directly in a canvas, is a navigation node. A nested canvas or flow panel counts only when it directly holds buttons, sliders, input boxes, color cells or search bars (including ones in list areas):
+    /// at runtime the buttons placed directly in the panel are linked (the game's Designer.BCon); buttons in radio groups, button groups and deeper panels are not among them.
     /// </summary>
-    /// <param name="siblings">和 <paramref name="e"/> 在同一层的元素（.cui 的元素是平铺的，区域靠开头、结尾标记配对）。</param>
+    /// <param name="siblings">Elements on the same level as <paramref name="e"/> (.cui elements are flat; areas are paired by start and end markers).</param>
     internal static bool IsNode(CuiElement e, IList<CuiElement> siblings)
     {
         if (!CuiElement.IsRegionBegin(e.ElementType))
@@ -59,7 +59,7 @@ internal static class CuiNavigationPlanner
         return false;
     }
 
-    /// <summary>画布里的元素 <paramref name="e"/> 对应的导航节点：区域是它在画布里占的位置，手动指定的方向取 NaviUp/Down/Left/Right。</summary>
+    /// <summary>Navigation node for element <paramref name="e"/> in a canvas: the area is where it sits in the canvas, and manual directions come from NaviUp/Down/Left/Right.</summary>
     internal static Node NodeFor(CuiElement e, string id, Rect rect)
     {
         var node = new Node { Id = id, Name = e.Name?.Trim() ?? "", Rect = rect };
@@ -73,25 +73,25 @@ internal static class CuiNavigationPlanner
         return node;
     }
 
-    /// <summary>画布里一个参与导航的元素。Rect 是它在画布里占的区域（像素，y 向下）。</summary>
+    /// <summary>An element in a canvas that takes part in navigation. Rect is its area in the canvas (pixels, y down).</summary>
     internal sealed class Node
     {
         public string Id = "";
         public string Name = "";
         public Rect Rect;
 
-        /// <summary>手动指定的方向（Left/Up/Right/Down）→ 目标元素名或 <see cref="None"/>。</summary>
+        /// <summary>Manually set direction (Left/Up/Right/Down) → target element name or <see cref="None"/>.</summary>
         public Dictionary<string, string> Manual = new Dictionary<string, string>(StringComparer.Ordinal);
     }
 
     /// <summary>
-    /// 先写自动导航（单向，各按各的最近），再写手动连线（双向），手动的后写所以顶替自动的。
-    /// 某个方向一个都找不到时不写，留给原版去连画布外面的控件。
+    /// Writes automatic navigation first (one-way, each to its nearest), then manual links (two-way); manual ones are written later and so replace the automatic ones.
+    /// When nothing is found in a direction, nothing is written, leaving the game to connect to controls outside the canvas.
     /// </summary>
     /// <param name="problems">
-    /// 为 null 时（生成代码）手动连线写错了就抛异常；不为 null 时（编辑器的导航视图）把问题记在这里，跳过写错的那一条接着算。
+    /// When null (generating code), an invalid manual link throws; when not null (the editor's navigation view), the problem is recorded here and the invalid link is skipped.
     /// </param>
-    /// <exception cref="InvalidOperationException">手动连线指向的名字不是同一块画布里能导航的元素。</exception>
+    /// <exception cref="InvalidOperationException">A manual link names something that is not a navigable element in the same canvas.</exception>
     internal static List<CuiNavStatement> Plan(IReadOnlyList<Node> nodes, List<string>? problems = null)
     {
         var statements = new List<CuiNavStatement>();
@@ -141,8 +141,8 @@ internal static class CuiNavigationPlanner
     }
 
     /// <summary>
-    /// 自动导航，和 Android 找焦点的规则一样：只看在这个方向上的元素（整体更靠那一边）；
-    /// 侧向和自己有重叠的（同一行、同一列，"光束"里的）优先；其余按 13 × 正对面的距离² + 侧向中心偏差² 取最小。
+    /// Automatic navigation, following Android's focus search rules: only elements in this direction count (lying more toward that side overall);
+    /// those overlapping sideways (same row or column, "in the beam") win; otherwise the smallest 13 × head-on distance² + sideways center offset² wins.
     /// </summary>
     internal static Node? AutoTarget(Node node, string direction, IReadOnlyList<Node> nodes)
     {
@@ -160,7 +160,7 @@ internal static class CuiNavigationPlanner
         return best;
     }
 
-    /// <summary><paramref name="b"/> 在 <paramref name="a"/> 的这个方向上：更靠那一边，而且不是只靠里面的一条边沾上。</summary>
+    /// <summary><paramref name="b"/> is in this direction from <paramref name="a"/>: lies more toward that side, not just touching along the inner edge.</summary>
     private static bool IsCandidate(Rect a, Rect b, string direction) => direction switch
     {
         "Right" => (a.Left < b.Left || a.Right <= b.Left) && a.Right < b.Right,
@@ -171,12 +171,12 @@ internal static class CuiNavigationPlanner
 
     private static bool Horizontal(string direction) => direction == "Left" || direction == "Right";
 
-    /// <summary>侧向和 <paramref name="a"/> 有重叠（左右方向看上下有没有重叠，上下方向看左右）。</summary>
+    /// <summary>Overlaps <paramref name="a"/> sideways (for left/right, overlap vertically; for up/down, horizontally).</summary>
     private static bool InBeam(Rect a, Rect b, string direction) => Horizontal(direction)
         ? b.Bottom > a.Top && b.Top < a.Bottom
         : b.Right > a.Left && b.Left < a.Right;
 
-    /// <summary>正对面的距离：从 <paramref name="a"/> 朝这个方向的边到 <paramref name="b"/> 靠近的那条边。</summary>
+    /// <summary>Head-on distance: from the edge of <paramref name="a"/> facing this direction to the near edge of <paramref name="b"/>.</summary>
     private static double Major(Rect a, Rect b, string direction) => Math.Max(0, direction switch
     {
         "Right" => b.Left - a.Right,
@@ -185,7 +185,7 @@ internal static class CuiNavigationPlanner
         _ => a.Top - b.Bottom,
     });
 
-    /// <summary>到 <paramref name="b"/> 远的那条边的距离。</summary>
+    /// <summary>Distance to the far edge of <paramref name="b"/>.</summary>
     private static double MajorToFarEdge(Rect a, Rect b, string direction) => Math.Max(1, direction switch
     {
         "Right" => b.Right - a.Right,
@@ -194,7 +194,7 @@ internal static class CuiNavigationPlanner
         _ => a.Top - b.Top,
     });
 
-    /// <summary>侧向中心的偏差。</summary>
+    /// <summary>Sideways center offset.</summary>
     private static double Minor(Rect a, Rect b, string direction) => Horizontal(direction)
         ? Math.Abs((a.Top + a.Height / 2) - (b.Top + b.Height / 2))
         : Math.Abs((a.Left + a.Width / 2) - (b.Left + b.Width / 2));
@@ -206,7 +206,7 @@ internal static class CuiNavigationPlanner
         return 13 * major * major + minor * minor;
     }
 
-    /// <summary><paramref name="candidate"/> 比 <paramref name="best"/> 更合适。</summary>
+    /// <summary><paramref name="candidate"/> is a better fit than <paramref name="best"/>.</summary>
     private static bool Beats(Rect a, Rect candidate, Rect best, string direction)
     {
         if (BeamBeats(a, candidate, best, direction))
@@ -217,8 +217,8 @@ internal static class CuiNavigationPlanner
     }
 
     /// <summary>
-    /// 光束里的赢光束外的：左右方向直接赢；上下方向要它比对方近（正对面的距离小于到对方远边的距离），
-    /// 免得紧挨着的下一行被远处同一列的抢走。
+    /// In the beam beats outside the beam: for left/right it wins outright; for up/down it must be closer than the other (head-on distance less than the distance to the other's far edge),
+    /// so the adjacent next row is not taken over by a distant one in the same column.
     /// </summary>
     private static bool BeamBeats(Rect a, Rect inBeam, Rect other, string direction)
     {
@@ -244,8 +244,8 @@ internal static class CuiNavigationPlanner
 
 
     /// <summary>
-    /// 画布里元素左上角的位置（像素，y 向下），同运行时 CuiCanvas 按锚点换算。
-    /// <paramref name="canvasWidth"/> 是能放东西的宽度（可滚动的画布要扣掉 16 像素的滚动条）。
+    /// Top-left position of an element in a canvas (pixels, y down), converted by anchor like the runtime CuiCanvas.
+    /// <paramref name="canvasWidth"/> is the usable width (a scrollable canvas loses 16 pixels to the scroll bar).
     /// </summary>
     internal static Point TopLeft(CuiAnchor anchor, double x, double y, double width, double height, double canvasWidth, double canvasHeight)
     {

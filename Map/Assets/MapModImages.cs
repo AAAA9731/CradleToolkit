@@ -9,12 +9,12 @@ using CradleToolkit.Map.Connections;
 namespace CradleToolkit.Map.Assets;
 
 /// <summary>
-/// 项目 Res\ 下的模组图片（.png/.jpg/.jpeg）。.cmap 用 <c>res:相对路径</c> 引用，只能当 picture 放；
-/// 游戏里从模组包的 Res/ 读同一个文件。列表和尺寸读一次就缓存，文件有变化时调 <see cref="Refresh"/>。
+/// Mod images (.png/.jpg/.jpeg) under the project's Res\. A .cmap references them as <c>res:relative path</c> and can only place them as pictures;
+/// the game reads the same file from the mod package's Res/. The list and sizes are cached after one read; call <see cref="Refresh"/> when files change.
 /// </summary>
 public sealed class MapModImages
 {
-    /// <summary>导入的图片放在 Res\ 下的这个子目录。</summary>
+    /// <summary>Subfolder of Res\ for imported images.</summary>
     public const string ImportFolder = "MapImages";
 
     private const double CellPixels = 28;
@@ -32,10 +32,10 @@ public sealed class MapModImages
 
     public string ProjectDirectory { get; }
 
-    /// <summary>项目的 Res 目录（可能还不存在）。</summary>
+    /// <summary>The project's Res folder (may not exist yet).</summary>
     public string ResRoot { get; }
 
-    /// <summary><paramref name="cmapPath"/> 所在项目的模组图片；不在项目里（或路径为空）时为 null。</summary>
+    /// <summary>Mod images of the project <paramref name="cmapPath"/> is in; null when not in a project (or the path is empty).</summary>
     public static MapModImages? ForFile(string? cmapPath)
     {
         if (cmapPath == null || cmapPath.Length == 0) return null;
@@ -43,7 +43,7 @@ public sealed class MapModImages
         return project == null ? null : new MapModImages(project);
     }
 
-    /// <summary>Res 下所有能用的图片，按路径排序。读不出尺寸的文件不列。</summary>
+    /// <summary>All usable images under Res, sorted by path. Files whose size cannot be read are not listed.</summary>
     public IReadOnlyList<MapChipInfo> List()
     {
         lock (_gate)
@@ -71,9 +71,9 @@ public sealed class MapModImages
     }
 
     /// <summary>
-    /// 解析 <c>res:</c> image 串。路径不合规、文件不存在或不是图片时返回 null。
-    /// 宽高超过 <see cref="CmapImageSource.MaxModImageSize"/> 的也照常返回（游戏里会报错），由调用方提示。
-    /// 只缓存找到的图：缺的文件之后放进 Res，下次解析就能找到。
+    /// Resolves a <c>res:</c> image string. Returns null when the path is invalid, the file doesn't exist, or it is not an image.
+    /// Images larger than <see cref="CmapImageSource.MaxModImageSize"/> are still returned (the game reports an error); the caller warns.
+    /// Only found images are cached: a missing file put into Res later is found on the next resolve.
     /// </summary>
     public MapChipInfo? Resolve(string image)
     {
@@ -93,7 +93,7 @@ public sealed class MapModImages
         return info;
     }
 
-    /// <summary>清掉列表和尺寸缓存；下次 <see cref="List"/>/<see cref="Resolve"/> 重新读盘。</summary>
+    /// <summary>Clears the list and size caches; the next <see cref="List"/>/<see cref="Resolve"/> rereads from disk.</summary>
     public void Refresh()
     {
         lock (_gate)
@@ -104,8 +104,8 @@ public sealed class MapModImages
     }
 
     /// <summary>
-    /// 把 <paramref name="sourceFile"/> 复制到 Res\MapImages\，返回 image 串（res:MapImages/文件名）。
-    /// 同名文件内容相同就直接用它，不同就在文件名后加 _2、_3……。扩展名不对、读不出尺寸或超过尺寸上限时抛 <see cref="InvalidOperationException"/>。
+    /// Copies <paramref name="sourceFile"/> to Res\MapImages\ and returns the image string (res:MapImages/file name).
+    /// Reuses a file with the same name and content; otherwise appends _2, _3, ... to the file name. Throws <see cref="InvalidOperationException"/> for a wrong extension, unreadable size, or size over the limit.
     /// </summary>
     public string Import(string sourceFile)
     {
@@ -164,19 +164,19 @@ public sealed class MapModImages
             Id = 0,
             Path = CmapImageSource.ModPrefix + relative,
             Png = full,
-            // 面板把模组图片列在一个目录行里，目录名统一用前缀。
+            // The panel lists mod images in one folder row, using the prefix as the folder name.
             Directory = CmapImageSource.ModPrefix,
             Name = Path.GetFileNameWithoutExtension(relative),
             Width = size.Value.Width,
             Height = size.Value.Height,
             Columns = Math.Max(1, (int)Math.Ceiling(size.Value.Width / CellPixels)),
             Rows = Math.Max(1, (int)Math.Ceiling(size.Value.Height / CellPixels)),
-            // 游戏里登记成 mesh_type 1（主图画在 B 部分），和原版大多数 picture 一样，由图层 META 决定画在哪一层。
+            // Registered in the game as mesh_type 1 (main image drawn in the B part), like most vanilla pictures; the layer META decides which layer it draws on.
             MeshType = 1,
         };
     }
 
-    /// <summary>只读文件头取像素尺寸；不是图片时返回 null。</summary>
+    /// <summary>Reads only the file header for the pixel size; null when not an image.</summary>
     private static (int Width, int Height)? ReadSize(string path)
     {
         try

@@ -8,7 +8,7 @@ using Newtonsoft.Json.Linq;
 
 namespace CradleToolkit.Map.Assets;
 
-/// <summary>已提取的地图芯片目录，读自缓存根目录下的 catalog.json（format 1）。</summary>
+/// <summary>Catalog of extracted map chips, read from catalog.json (format 1) under the cache root.</summary>
 public sealed class MapChipCatalog
 {
     private readonly List<MapChipInfo> _chips = new List<MapChipInfo>();
@@ -23,17 +23,17 @@ public sealed class MapChipCatalog
         ChipTableVersion = chipTableVersion;
     }
 
-    /// <summary>缓存根目录。</summary>
+    /// <summary>Cache root folder.</summary>
     public string Root { get; }
 
     public int ChipTableVersion { get; }
 
     public IReadOnlyList<MapChipInfo> Chips => _chips;
 
-    /// <summary>芯片目录名（含尾 "/"，根目录下的芯片为 ""），按序数排序。</summary>
+    /// <summary>Chip folder names (with trailing "/", "" for chips at the root), in ordinal order.</summary>
     public IReadOnlyList<string> Directories => _directories;
 
-    /// <summary>读取 root 下的 catalog.json。文件缺失或 format 不是 1 时抛出 <see cref="InvalidDataException"/>。</summary>
+    /// <summary>Reads catalog.json under root. Throws <see cref="InvalidDataException"/> when the file is missing or format is not 1.</summary>
     public static MapChipCatalog Load(string root)
     {
         if (string.IsNullOrEmpty(root)) throw new ArgumentException("需要目录根。", nameof(root));
@@ -54,22 +54,22 @@ public sealed class MapChipCatalog
         return catalog;
     }
 
-    /// <summary>按芯片 id 查找，不存在返回 null。</summary>
+    /// <summary>Looks up by chip id; null when not found.</summary>
     public MapChipInfo? FindById(uint id)
         => _byId.TryGetValue(id, out MapChipInfo chip) ? chip : null;
 
-    /// <summary>按路径（如 "obj/lift_wood_end_r.png"，区分大小写）查找，不存在返回 null。</summary>
+    /// <summary>Looks up by path (such as "obj/lift_wood_end_r.png", case-sensitive); null when not found.</summary>
     public MapChipInfo? FindByPath(string path)
         => path != null && _byPath.TryGetValue(path, out MapChipInfo chip) ? chip : null;
 
-    /// <summary>当前地图所在项目的模组图片；<c>res:</c> 开头的 image 交给它解析。编辑器按文件路径设置，null 时 <c>res:</c> 一律解析不到。</summary>
+    /// <summary>Mod images of the project the current map is in; images starting with <c>res:</c> are resolved by it. The editor sets it by file path; when null, <c>res:</c> never resolves.</summary>
     public MapModImages? ModImages { get; set; }
 
     /// <summary>
-    /// 解析 .cmap 的 image 串（"目录/名.png#id" 或 "目录/名.png"），规则和运行时 MapImageResolver.Resolve 一致：
-    /// 用最后一个 '#' 拆分；'#' 不在开头且后面是合法 uint 时只按 id 查，查不到返回 null。不能再退回按路径查，
-    /// 否则编辑器会显示游戏装不上的图块。其它情况按整串查路径。
-    /// <c>res:</c> 开头的模组图片由 <see cref="ModImages"/> 解析。
+    /// Resolves a .cmap image string ("folder/name.png#id" or "folder/name.png") with the same rules as the runtime MapImageResolver.Resolve:
+    /// splits at the last '#'; when '#' is not at the start and is followed by a valid uint, looks up by id only and returns null when not found. It must not fall back to the path,
+    /// otherwise the editor would show tiles the game cannot load. Otherwise looks up the whole string as a path.
+    /// Mod images starting with <c>res:</c> are resolved by <see cref="ModImages"/>.
     /// </summary>
     public MapChipInfo? Resolve(string image)
     {
@@ -81,7 +81,7 @@ public sealed class MapChipCatalog
         return FindByPath(image);
     }
 
-    /// <summary>列出目录下的芯片；目录不存在时返回空列表。</summary>
+    /// <summary>Lists the chips in a folder; an empty list when the folder doesn't exist.</summary>
     public IReadOnlyList<MapChipInfo> InDirectory(string dir)
     {
         if (dir != null && _byDirectory.TryGetValue(dir, out List<MapChipInfo> list)) return list;
@@ -190,7 +190,7 @@ public sealed class MapChipCatalog
     }
 }
 
-/// <summary>一个芯片图（catalog.json 里 chips 的一条）。坐标与尺寸单位是像素；位置公式见 MapDrawList。</summary>
+/// <summary>One chip image (one entry of chips in catalog.json). Coordinates and sizes are in pixels; the position formula is in MapDrawList.</summary>
 public sealed class MapChipInfo
 {
     private const uint FlagLit = 1u << 12;
@@ -200,21 +200,21 @@ public sealed class MapChipInfo
 
     public uint Id { get; internal set; }
 
-    /// <summary>.cmap 里 image 的 # 前半段，如 "obj/lift_wood_end_r.png"。</summary>
+    /// <summary>The part of a .cmap image before #, such as "obj/lift_wood_end_r.png".</summary>
     public string Path { get; internal set; } = "";
 
-    /// <summary>主图的绝对路径。</summary>
+    /// <summary>Absolute path of the main image.</summary>
     public string Png { get; internal set; } = "";
 
-    /// <summary>目录名，含尾 "/"；根目录下为 ""。</summary>
+    /// <summary>Folder name with trailing "/"; "" at the root.</summary>
     public string Directory { get; internal set; } = "";
 
-    /// <summary>去掉目录和 .png 后缀的文件名。</summary>
+    /// <summary>File name without the folder and .png suffix.</summary>
     public string Name { get; internal set; } = "";
 
     public string Package { get; internal set; } = "";
 
-    /// <summary>主图像素尺寸。</summary>
+    /// <summary>Pixel size of the main image.</summary>
     public int Width { get; internal set; }
 
     public int Height { get; internal set; }
@@ -227,47 +227,47 @@ public sealed class MapChipInfo
 
     public int Rows { get; internal set; }
 
-    /// <summary>Columns * Rows 个字节，行优先，第 0 行在最上。</summary>
+    /// <summary>Columns * Rows bytes, row-major, row 0 at the top.</summary>
     public byte[] Config { get; internal set; } = Array.Empty<byte>();
 
-    /// <summary>0、1 为背景（B），2 为地面（G），3 为顶层（T）。</summary>
+    /// <summary>0 and 1 are background (B), 2 is ground (G), 3 is top (T).</summary>
     public int MeshType { get; internal set; }
 
     public uint BasicFlags { get; internal set; }
 
-    /// <summary>family 名，如 "shadow"；无 family 为 ""。</summary>
+    /// <summary>Family name, such as "shadow"; "" when there is no family.</summary>
     public string Family { get; internal set; } = "";
 
-    /// <summary>芯片的 META 标志位（bit 位见 IsLit 等属性）。</summary>
+    /// <summary>The chip's META flag bits (see IsLit and the other properties for bits).</summary>
     public uint MetaFlags { get; internal set; }
 
-    /// <summary>嵌套子图（大块地形切片）的父芯片 id；普通芯片为 null。</summary>
+    /// <summary>Parent chip id of a nested sub-image (a slice of a large terrain piece); null for ordinary chips.</summary>
     public uint? NestedParent { get; internal set; }
 
     public IReadOnlyList<MapChipExtra> Extras { get; internal set; } = Array.Empty<MapChipExtra>();
 
-    /// <summary>draw_lit_layer（bit 12）：整个芯片画进光照层。</summary>
+    /// <summary>draw_lit_layer (bit 12): the whole chip is drawn into the light layer.</summary>
     public bool IsLit => (MetaFlags & FlagLit) != 0;
 
-    /// <summary>invisible（bit 13）：游戏里不画，只参与碰撞。</summary>
+    /// <summary>invisible (bit 13): not drawn in the game, only used for collision.</summary>
     public bool IsInvisible => (MetaFlags & FlagInvisible) != 0;
 
-    /// <summary>draw_overtop_layer（bit 14）：整个芯片画进覆盖层。</summary>
+    /// <summary>draw_overtop_layer (bit 14): the whole chip is drawn into the overlay layer.</summary>
     public bool IsOvertop => (MetaFlags & FlagOvertop) != 0;
 
-    /// <summary>merge_to_one_layer（bit 16）：附加层并入主图所在的网格。</summary>
+    /// <summary>merge_to_one_layer (bit 16): extra layers merge into the main image's mesh.</summary>
     public bool IsMergeToOne => (MetaFlags & FlagMergeToOne) != 0;
 
-    /// <summary>模组图片（Path 是 <c>res:</c> 开头的串，Id 为 0）：只能当 picture 放，image 串就是 Path，不带 #id。</summary>
+    /// <summary>Mod image (Path is a string starting with <c>res:</c>, Id is 0): can only be placed as a picture; the image string is Path, without #id.</summary>
     public bool IsModImage => CradleLoader.Map.Authoring.CmapImageSource.IsModImage(Path);
 
     public override string ToString() => Path;
 }
 
-/// <summary>附加层（背景、地面、顶层、光照、覆盖层之一）。</summary>
+/// <summary>Extra layer (one of background, ground, top, light, overlay).</summary>
 public sealed class MapChipExtra
 {
-    /// <summary>background、ground、top、light、overtop 之一。</summary>
+    /// <summary>One of background, ground, top, light, overtop.</summary>
     public string Kind { get; internal set; } = "";
 
     public string Png { get; internal set; } = "";
@@ -276,7 +276,7 @@ public sealed class MapChipExtra
 
     public int Height { get; internal set; }
 
-    /// <summary>附加层中心相对主图中心的偏移（像素，x 向右、y 向下，未施加放置的旋转和翻转）。</summary>
+    /// <summary>Offset of the extra layer's center from the main image's center (pixels, x right, y down, before the placement's rotation and flip).</summary>
     public double Dx { get; internal set; }
 
     public double Dy { get; internal set; }

@@ -4,8 +4,8 @@
 
   <PropertyGroup>
     <!--
-      CradleLoader 仓库与本仓库并排 clone 在同一个父目录下。几种文件格式的解析代码直接链接 CradleLoader 的源文件编译，
-      编辑器存盘和游戏读取用同一份代码，见 CradleToolkit.csproj。路径不同时在 Directory.Build.props.user 里覆盖 CradleLoaderDir。
+      The CradleLoader repository and this one are cloned side by side under the same parent folder. The parsers for several file formats compile CradleLoader's source files directly via links,
+      so the editors save with the same code the game reads with; see CradleToolkit.csproj. If the path differs, override CradleLoaderDir in Directory.Build.props.user.
     -->
     <CradleLoaderDir Condition="'$(CradleLoaderDir)' == ''">$(MSBuildThisFileDirectory)..\CradleLoader\CradleLoader</CradleLoaderDir>
   </PropertyGroup>

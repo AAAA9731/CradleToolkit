@@ -10,17 +10,17 @@ using CradleLoader.Map.Authoring;
 namespace CradleToolkit.Map.Connections;
 
 /// <summary>
-/// .cmapc 编辑器的数据。连接图（<see cref="CmapcDocument"/>）是唯一的事实来源，节点、接口、连线都从它和项目里的 .cmap 重建。
-/// 每次改动后调 <see cref="Commit"/>：和上一步的快照比，不同就记一步撤销并更新脏标记。
+/// Data of the .cmapc editor. The connection graph (<see cref="CmapcDocument"/>) is the single source of truth; nodes, ports and connections are rebuilt from it and the project's .cmap files.
+/// Call <see cref="Commit"/> after every change: it compares with the previous snapshot and, if different, records an undo step and updates the dirty flag.
 /// </summary>
 public sealed class CmapcGraphViewModel : CmapcObservable
 {
-    // 没有保存的位置时的网格：每行 4 张图。
+    // Grid used when there are no saved positions: 4 maps per row.
     private const int GridColumns = 4;
     private const double GridColumnSpacing = 300;
     private const double GridRowSpacing = 200;
 
-    // 自动排版：同一层的节点之间的竖向间距，层与层之间的横向间距，不同连通分量之间的间距。
+    // Auto layout: vertical spacing between nodes in a column, horizontal spacing between columns, spacing between connected components.
     private const double ArrangeRowGap = 30;
     private const double ArrangeColumnSpacing = 320;
     private const double ArrangeComponentGap = 80;
@@ -34,13 +34,13 @@ public sealed class CmapcGraphViewModel : CmapcObservable
 
     private CmapcDocument document = new CmapcDocument();
 
-    // 当前状态（和 undo 栈顶对应）和上次读盘、存盘时的状态。两个都是 .cmapc 的 XML 文本。
+    // The current state (matching the top of the undo stack) and the state at the last load or save. Both are .cmapc XML text.
     private string committed = "";
     private string saved = "";
 
     private string status = "";
 
-    // 不在任何项目里时只扫 .cmapc 所在的目录，不往下递归。
+    // When not in any project, only the .cmapc's folder is scanned, without recursion.
     private bool inProject;
     private string loadError = "";
 
@@ -53,25 +53,25 @@ public sealed class CmapcGraphViewModel : CmapcObservable
         ConnectCommand = new CmapcCommand(p => Connect(p));
     }
 
-    /// <summary>编辑器里的节点，每张 .cmap 一个，加上连接里提到但项目里没有的图。</summary>
+    /// <summary>Nodes in the editor: one per .cmap, plus maps mentioned in connections but not in the project.</summary>
     public ObservableCollection<CmapcNodeViewModel> Nodes { get; }
 
     public ObservableCollection<CmapcLinkViewModel> Links { get; }
 
-    /// <summary>画布上选中的连线（Nodify 的 SelectedConnections 绑这里），Delete 键删的是这里的。</summary>
+    /// <summary>Connections selected on the canvas (Nodify's SelectedConnections binds here); the Delete key deletes these.</summary>
     public ObservableCollection<CmapcLinkViewModel> SelectedLinks { get; }
 
     public ObservableCollection<CmapcDiagnosticItem> Diagnostics { get; }
 
-    /// <summary>Nodify 拖出一根线后调用，参数是 <c>Tuple&lt;object, object&gt;</c>（两端接口的 DataContext）。</summary>
+    /// <summary>Called after Nodify drags out a connection; the parameter is a <c>Tuple&lt;object, object&gt;</c> (the DataContexts of the two ports).</summary>
     public System.Windows.Input.ICommand ConnectCommand { get; }
 
     public string FilePath { get; internal set; } = "";
 
-    /// <summary>项目目录（最近的含 *.csproj 的祖先）；找不到时是 .cmapc 所在的目录。</summary>
+    /// <summary>Project folder (the nearest ancestor containing *.csproj); the .cmapc's folder when not found.</summary>
     public string ProjectDirectory { get; private set; } = "";
 
-    /// <summary>读 .cmapc 失败的原因。非空时不能存盘，否则会覆盖原文件。</summary>
+    /// <summary>Why reading the .cmapc failed. When not empty, saving is not allowed, otherwise it would overwrite the original file.</summary>
     public string LoadError
     {
         get => loadError;
@@ -82,7 +82,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
         }
     }
 
-    /// <summary>项目里还有别的 .cmapc 时的横幅文字；没有时为空。</summary>
+    /// <summary>Banner text when the project has other .cmapc files; empty otherwise.</summary>
     public string BannerText
     {
         get
@@ -106,16 +106,16 @@ public sealed class CmapcGraphViewModel : CmapcObservable
 
     public bool CanRedo => redoSteps.Count > 0;
 
-    /// <summary>脏标记或撤销状态变了时发出，由窗格转给 VS。</summary>
+    /// <summary>Raised when the dirty flag or undo state changes; the pane forwards it to VS.</summary>
     public event EventHandler? StateChanged;
 
     /// <summary>
-    /// 读取 .cmapc 和项目里的 .cmap。文件不存在或为空时从空连接图开始。
-    /// <paramref name="isReload"/> 为 true 时是外部改动后重新载入：读不了就原样抛出，编辑器里的连线、撤销栈和脏标记都不动，由窗格提示并保留编辑器版本。
+    /// Reads the .cmapc and the project's .cmap files. Starts from an empty connection graph when the file doesn't exist or is empty.
+    /// When <paramref name="isReload"/> is true it is a reload after an external change: if unreadable it rethrows, leaving the editor's connections, undo stack and dirty flag untouched; the pane notifies and keeps the editor's version.
     /// </summary>
     public void Load(string path, bool isReload)
     {
-        // 先解析到局部变量，解析成功后才替换状态；重新载入失败时这里还没有动过任何东西。
+        // Parse into locals first and replace state only on success; if a reload fails, nothing has been touched yet.
         CmapcDocument loaded;
         string loadError = "";
         try
@@ -126,7 +126,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
         }
         catch (Exception ex) when (!isReload)
         {
-            // 首次打开读不了：照常打开空连接图，错误留在 LoadError 里，存盘会被挡住。
+            // Unreadable on first open: open an empty connection graph as usual, keep the error in LoadError, and block saving.
             loaded = new CmapcDocument();
             loadError = ex.Message;
         }
@@ -147,7 +147,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>重新扫描项目里的 .cmap（不动连接图）。</summary>
+    /// <summary>Rescans the project's .cmap files (leaving the connection graph alone).</summary>
     public void ReloadMaps()
     {
         ScanMaps();
@@ -156,19 +156,19 @@ public sealed class CmapcGraphViewModel : CmapcObservable
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>写盘。写之前先把没记下的改动记一步，这样撤销和存盘的内容一致。</summary>
+    /// <summary>Writes to disk. Records any unrecorded change as a step first, so undo and the saved content agree.</summary>
     public void Save(string path)
     {
         Commit();
         string xml = Snapshot();
-        // 先写临时文件再替换：中途失败时原文件还是上一份完整的内容，这里抛出，saved 不动，编辑器保持脏状态。
+        // Write a temp file, then replace: if it fails midway, the original still has the previous complete content; this throws, saved stays, and the editor stays dirty.
         SafeFile.WriteAllText(path, xml);
         saved = xml;
         FilePath = path;
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>节点拖动结束等"位置变了但没经过命令"的改动，调用后记一步。</summary>
+    /// <summary>For changes that moved positions without going through a command, such as ending a node drag; records a step.</summary>
     public void NodesMoved() => Commit();
 
     public void Undo()
@@ -190,8 +190,8 @@ public sealed class CmapcGraphViewModel : CmapcObservable
     }
 
     /// <summary>
-    /// 把两个接口连起来。从出口出发：两端都是出口时是双向连接；一端是普通标记点时是单向，从出口到落点。
-    /// 两端都不是出口时拒绝。
+    /// Connects two ports, starting from an exit: when both ends are exits, it is a two-way link; when one end is an ordinary marker, it is one-way from the exit to the landing point.
+    /// Refused when neither end is an exit.
     /// </summary>
     public bool TryConnect(CmapcPortViewModel a, CmapcPortViewModel b, out string message)
     {
@@ -228,7 +228,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
         return true;
     }
 
-    /// <summary>一条连线改成单向（从出口出发）或双向（只有两端都是出口时可以）。</summary>
+    /// <summary>Makes a connection one-way (starting from an exit) or two-way (only when both ends are exits).</summary>
     public void SetOneWay(CmapcLinkViewModel link, bool oneWay)
     {
         CmapcLink model = link.Model;
@@ -255,7 +255,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
         Commit();
     }
 
-    /// <summary>单向连线掉头：出口和落点互换。落点不是出口时掉头后会报错，所以菜单里只有落点是出口时才可用。</summary>
+    /// <summary>Reverses a one-way connection: swaps the exit and the landing point. If the landing point is not an exit, the reversed link reports an error, so the menu offers it only when the landing point is an exit.</summary>
     public void Reverse(CmapcLinkViewModel link)
     {
         if (!link.Model.OneWay) return;
@@ -279,7 +279,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
     public void RemoveLinksOf(CmapcNodeViewModel node)
         => DeleteLinks(Links.Where(l => l.Source.Node == node || l.Target.Node == node).ToList());
 
-    /// <summary>按连通关系从左到右排版：出口之间的连线让两端分列相邻的两层。没连线的图各占一列。</summary>
+    /// <summary>Lays out left to right by connectivity: a connection between exits puts its two ends in adjacent columns. Unconnected maps get a column each.</summary>
     public void AutoArrange()
     {
         var byKey = Nodes.ToDictionary(n => n.MapKey, n => n);
@@ -335,7 +335,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
         Status = "已排列 " + Nodes.Count + " 张地图。";
     }
 
-    /// <summary>编辑器里的一张 .cmap（或者解析失败的 .cmap）。</summary>
+    /// <summary>One .cmap in the editor (or a .cmap that failed to parse).</summary>
     private sealed class MapFile
     {
         public MapFile(string path) => Path = path;
@@ -403,8 +403,8 @@ public sealed class CmapcGraphViewModel : CmapcObservable
     private CmapDocument? MapFor(string mapKey) => FileFor(mapKey)?.Document;
 
     /// <summary>
-    /// 按连接图和地图重建节点、接口、连线、诊断。<paramref name="keepLocations"/> 为 true 时节点位置取当前画布上的，
-    /// 否则取连接图里保存的位置（读盘、撤销、重做）。
+    /// Rebuilds nodes, ports, connections and diagnostics from the connection graph and maps. When <paramref name="keepLocations"/> is true, node positions come from the current canvas,
+    /// otherwise from the positions saved in the connection graph (load, undo, redo).
     /// </summary>
     private void Rebuild(bool keepLocations)
     {
@@ -416,7 +416,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
                 savedPositions[position.Map] = new Point(position.X, position.Y);
         }
 
-        // 节点：项目里的图按文件名排序，连接里提到而项目里没有的图排在后面。
+        // Nodes: maps in the project sorted by file name, then maps mentioned in connections but not in the project.
         var keys = new List<string>();
         var paths = new Dictionary<string, string?>(StringComparer.Ordinal);
         foreach (MapFile file in files)
@@ -438,7 +438,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
             }
         }
 
-        // 连线两端的标记点：地图里有的，加上连线里用到但地图里没有的（红字显示）。
+        // Markers at the ends of connections: those in the map, plus those used in connections but missing from the map (shown in red).
         var referenced = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         foreach (CmapcLink link in document.Links)
         {
@@ -490,7 +490,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
             Nodes.Add(node);
         }
 
-        // 诊断：先是 .cmap 解析失败，再是连接规则。
+        // Diagnostics: .cmap parse failures first, then connection rules.
         var diagnostics = document.Validate(MapFor);
         var badLinks = new HashSet<int>(diagnostics.Where(d => d.Severity == CmapcSeverity.Error).Select(d => d.LinkIndex));
 
@@ -545,7 +545,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
         _ => 2,
     };
 
-    /// <summary>当前状态的 XML：连接图的连线，加上画布上每个节点的位置。</summary>
+    /// <summary>XML of the current state: the connection graph's links plus each node's position on the canvas.</summary>
     private string Snapshot()
     {
         var copy = new CmapcDocument();

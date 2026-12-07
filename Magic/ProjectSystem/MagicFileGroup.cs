@@ -5,15 +5,15 @@ using CradleLoader.Magic.Authoring;
 namespace CradleToolkit.Magic;
 
 /// <summary>
-/// 一组魔法文件的命名规则。生成器、文件协调器和编辑器都从这里取路径，不各自拼字符串。
+/// Naming rules for a group of magic files. The generator, file coordinator and editor all get paths here instead of building strings themselves.
 ///
-/// 一组固定三个文件，基名完全相同（<c>OrdinalIgnoreCase</c> 比较）、必须同目录：
+/// A group is always three files with the same base name (<c>OrdinalIgnoreCase</c>), in the same folder:
 /// <list type="bullet">
-///   <item><c>ExampleMagic.cmagic</c>——静态参数，根项目项。</item>
-///   <item><c>ExampleMagic.cmagic.g.cs</c>——生成物，AutoGen + 不可见。</item>
-///   <item><c>ExampleMagic.cmagic.cs</c>——作者手写的 RunAsync。</item>
+///   <item><c>ExampleMagic.cmagic</c>: static parameters, the root project item.</item>
+///   <item><c>ExampleMagic.cmagic.g.cs</c>: generated, AutoGen and hidden.</item>
+///   <item><c>ExampleMagic.cmagic.cs</c>: the author's hand-written RunAsync.</item>
 /// </list>
-/// 不允许跨目录关联：靠"同目录同基名"确定关系，比维护一份显式清单少一种失步来源。
+/// No cross-folder association: the relation is "same folder, same base name", which leaves one less thing to fall out of sync than an explicit list.
 /// </summary>
 internal static class MagicFileGroup
 {
@@ -32,7 +32,7 @@ internal static class MagicFileGroup
     internal static bool IsGenerated(string? path) =>
         path != null && path.EndsWith(GeneratedExtension, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>类名 = <c>.cmagic</c> 的文件基名。</summary>
+    /// <summary>Class name = base name of the <c>.cmagic</c> file.</summary>
     internal static string ClassNameOf(string? definitionPath) =>
         Path.GetFileNameWithoutExtension(definitionPath ?? string.Empty);
 
@@ -41,7 +41,7 @@ internal static class MagicFileGroup
     internal static string GeneratedPathOf(string? definitionPath) => definitionPath + ".g.cs";
 
     /// <summary>
-    /// 从组里任意一个文件反推根 <c>.cmagic</c> 的路径。认不出来时返回 <c>null</c>。
+    /// Derives the root <c>.cmagic</c> path from any file in the group. Returns <c>null</c> when not recognized.
     /// </summary>
     internal static string? DefinitionPathOf(string? anyPath)
     {
@@ -63,7 +63,7 @@ internal static class MagicFileGroup
         return IsDefinition(anyPath) ? anyPath : null;
     }
 
-    /// <summary>基名是否能直接当 C# 类名用。</summary>
+    /// <summary>Whether the base name can be used directly as a C# class name.</summary>
     internal static bool HasUsableClassName(string? definitionPath) =>
         MagicIdentifier.IsValidName(ClassNameOf(definitionPath));
 }

@@ -6,8 +6,8 @@ using System.Runtime.InteropServices;
 namespace CradleToolkit.Tools.MapAssetExtractor;
 
 /// <summary>
-/// 非预乘 BGRA 像素缓冲，左上原点，行宽 Width*4。与 Format32bppArgb 的内存布局一致，
-/// 保存 PNG 时逐行拷入 Bitmap，alpha 保持直通（straight）。
+/// Non-premultiplied BGRA pixel buffer, top-left origin, row stride Width*4. Same memory layout as Format32bppArgb;
+/// rows are copied into a Bitmap when saving PNG, with alpha kept straight.
 /// </summary>
 internal sealed class BgraImage
 {
@@ -55,10 +55,10 @@ internal sealed class BgraImage
     }
 }
 
-/// <summary>图像变换，像素取舍与 PIL（crop / transpose / resize NEAREST / rotate expand）一致。</summary>
+/// <summary>Image transforms; pixel selection matches PIL (crop / transpose / resize NEAREST / rotate expand).</summary>
 internal static class ImageOps
 {
-    /// <summary>矩形裁剪；超出源图的部分为全透明。</summary>
+    /// <summary>Rectangular crop; areas outside the source are fully transparent.</summary>
     public static BgraImage Crop(BgraImage src, int x, int y, int w, int h)
     {
         var dst = new BgraImage(w, h);
@@ -104,7 +104,7 @@ internal static class ImageOps
         return dst;
     }
 
-    /// <summary>最近邻缩放，下标计算见 NearestIndices。</summary>
+    /// <summary>Nearest-neighbor scaling; indices computed in NearestIndices.</summary>
     public static BgraImage ResizeNearest(BgraImage src, int w, int h)
     {
         var dst = new BgraImage(w, h);
@@ -125,8 +125,8 @@ internal static class ImageOps
     }
 
     /// <summary>
-    /// 最近邻采样下标，与 Pillow resize(NEAREST) 逐像素一致：位置从 scale/2 起、每格累加 scale 后向下取整。
-    /// 不能用 (i+0.5)*scale 直接算，浮点误差会让少数边界格取到相邻源像素。
+    /// Nearest-neighbor sample indices, pixel-identical to Pillow resize(NEAREST): positions start at scale/2, add scale per cell, then floor.
+    /// Cannot be computed as (i+0.5)*scale directly: floating-point error makes a few edge cells pick the neighboring source pixel.
     /// </summary>
     private static int[] NearestIndices(int srcSize, int dstSize)
     {
@@ -141,7 +141,7 @@ internal static class ImageOps
         return result;
     }
 
-    /// <summary>逆时针旋转 angleDeg 度（PIL 约定，expand=True，最近邻）。90 的倍数按整数映射处理。</summary>
+    /// <summary>Rotates counterclockwise by angleDeg degrees (PIL convention, expand=True, nearest neighbor). Multiples of 90 use integer mapping.</summary>
     public static BgraImage Rotate(BgraImage src, int angleDeg)
     {
         int a = ((angleDeg % 360) + 360) % 360;

@@ -29,7 +29,7 @@ public abstract class CaiNotifyObject : INotifyPropertyChanged
     }
 }
 
-/// <summary>节点上的拖放提示：落在子节点位置、插到左侧或右侧、或被拒绝。</summary>
+/// <summary>Drop hint on a node: lands as a child, inserts on the left or right, or is rejected.</summary>
 public enum CaiDropMarker
 {
     None,
@@ -39,13 +39,13 @@ public enum CaiDropMarker
     Rejected,
 }
 
-/// <summary>同步时交给节点视图模型的状态。</summary>
+/// <summary>State handed to node view models on sync.</summary>
 public sealed class CaiNodeState
 {
     public CaiNode Model { get; set; } = new CaiNode();
     public string TypeLabel { get; set; } = string.Empty;
     public string TypeDescription { get; set; } = string.Empty;
-    public string KindName { get; set; } = "未知";
+    public string KindName { get; set; } = "Unknown";
     public int? Index { get; set; }
     public bool IsRoot { get; set; }
     public bool IsDetached { get; set; }
@@ -69,7 +69,7 @@ public sealed class CaiNodeViewModel : CaiNotifyObject
     string typeDescription = string.Empty;
     string portSummary = string.Empty;
     string? indexText;
-    string kindName = "未知";
+    string kindName = "Unknown";
     bool hasInput;
     bool hasOutput;
     bool outputFilled;
@@ -117,10 +117,10 @@ public sealed class CaiNodeViewModel : CaiNotifyObject
 
     public CaiDropMarker DropMarker { get => dropMarker; set => SetField(ref dropMarker, value); }
 
-    /// <summary>连线的起点：底边中心。</summary>
+    /// <summary>Start of the wire: bottom center.</summary>
     public Point OutputPoint => new Point(location.X + Width / 2, location.Y + Height);
 
-    /// <summary>连线的终点：顶边中心。</summary>
+    /// <summary>End of the wire: top center.</summary>
     public Point InputPoint => new Point(location.X + Width / 2, location.Y);
 
     public void Update(CaiNodeState state)
@@ -198,7 +198,7 @@ public sealed class CaiPaletteItem
     public CaiNodeDescriptor Descriptor { get; }
     public string Type => Descriptor.Type;
     public string DisplayName => Descriptor.DisplayName;
-    // 节点面板的分组标题：按种类显示中文（分组靠它区分，每种种类一个名字）。
+    // Group heading in the node palette: the kind shown in Chinese (groups are told apart by it, one name per kind).
     public string Group => KindGroupLabel(Descriptor.Kind);
 
     internal static string KindGroupLabel(CaiNodeKind kind) => kind switch
@@ -231,7 +231,7 @@ public sealed class CaiDiagnosticItem
     public override string ToString() => Text;
 }
 
-/// <summary>端口的编辑方式。Raw 用于目录里没有的端口，直接写 JSON。</summary>
+/// <summary>How a port is edited. Raw is for ports not in the catalog, written as JSON directly.</summary>
 public enum CaiPortEditKind
 {
     Number,
@@ -242,7 +242,7 @@ public enum CaiPortEditKind
     Raw,
 }
 
-/// <summary>检查器里的一个端口。提交走 <see cref="CaiEditorViewModel"/>，一次提交是一步撤销。</summary>
+/// <summary>A port in the inspector. Commits go through <see cref="CaiEditorViewModel"/>; one commit is one undo step.</summary>
 public sealed class CaiPortRowViewModel : CaiNotifyObject
 {
     readonly CaiEditorViewModel owner;
@@ -286,7 +286,7 @@ public sealed class CaiPortRowViewModel : CaiNotifyObject
     public bool IsRequired { get; }
     public bool IsKnown { get; }
     public CaiPortEditKind Kind { get; }
-    /// <summary>SubTree.behavior：文本框手填，旁边的下拉从 <see cref="BehaviorOptions"/> 选。</summary>
+    /// <summary>SubTree.behavior: typed in the text box, or chosen from <see cref="BehaviorOptions"/> in the combo box next to it.</summary>
     public bool IsBehaviorRef { get; }
     public bool IsText => Kind == CaiPortEditKind.Number || Kind == CaiPortEditKind.Integer ||
                           Kind == CaiPortEditKind.String || Kind == CaiPortEditKind.Raw;
@@ -339,7 +339,7 @@ public sealed class CaiPortRowViewModel : CaiNotifyObject
         Error = owner.TrySetPortValue(NodeId, Name, new JValue(value), out string message) ? null : message;
     }
 
-    /// <summary>把 <see cref="Text"/> 写进 SubTree.behavior。不在列表里的 id 也允许，找不到时由校验给警告。</summary>
+    /// <summary>Writes <see cref="Text"/> to SubTree.behavior. Ids not in the list are allowed; validation warns when they are not found.</summary>
     public void CommitBehavior()
     {
         Error = owner.TrySetPortValue(NodeId, Name, new JValue(Text.Trim()), out string message) ? null : message;
@@ -395,7 +395,7 @@ public sealed class CaiPortRowViewModel : CaiNotifyObject
     }
 }
 
-/// <summary>行为参数表的一行。Default 按 TypeName 解析；解析不了的文本会留给校验报 CAI0403。</summary>
+/// <summary>A row of the behavior parameter table. Default is parsed by TypeName; unparsable text is left for validation to report CAI0403.</summary>
 public sealed class CaiParameterRowViewModel : CaiNotifyObject
 {
     public static readonly string[] TypeNames = { "string", "boolean", "integer", "number" };

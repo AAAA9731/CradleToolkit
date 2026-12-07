@@ -14,7 +14,7 @@
             <Setter Property="FontSize" Value="10"/>
         </Style>
 
-        <!-- 单列模式（Titles / DescKeys）：一个拖拽手柄 + 一个文本框 + 一个删除按钮。 -->
+        <!-- Single-column mode (Titles / DescKeys): a drag handle + a text box + a delete button. -->
         <DataTemplate x:Key="SingleRowTemplate" DataType="{x:Type controls:CuiStringListRow}">
             <Grid Margin="0,2">
                 <Grid.ColumnDefinitions>
@@ -34,8 +34,8 @@
             </Grid>
         </DataTemplate>
 
-        <!-- 配对模式（Keys+Descs）：拖拽手柄 + 两个并排文本框（按下标一一对应）+ 删除按钮，
-             拖拽重排时两列一起动，不会出现 Key 和 Desc 错位。 -->
+        <!-- Paired mode (Keys+Descs): drag handle + two side-by-side text boxes (matched by index) + delete button;
+             dragging to reorder moves both columns together, so Key and Desc never get out of step. -->
         <DataTemplate x:Key="PairedRowTemplate" DataType="{x:Type controls:CuiStringListRow}">
             <Grid Margin="0,2">
                 <Grid.ColumnDefinitions>
@@ -62,7 +62,7 @@
             BorderThickness="1" CornerRadius="4"
             Background="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBackgroundBrushKey}}">
         <DockPanel Margin="6">
-            <!-- 配对模式下的两列小标题；单列模式没有 SecondaryCaption，第二列标题留空即可。 -->
+            <!-- Headers of the two columns in paired mode; single-column mode has no SecondaryCaption, so the second header can stay empty. -->
             <Grid DockPanel.Dock="Top" Margin="16,0,20,2" Visibility="{Binding IsPaired, RelativeSource={RelativeSource AncestorType=controls:CuiStringListEditor}, Converter={StaticResource boolToVis}}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -84,7 +84,7 @@
             <ListBox x:Name="RowsListBox" BorderThickness="0" Background="Transparent"
                      ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      dd:DragDrop.IsDragSource="True" dd:DragDrop.IsDropTarget="True" dd:DragDrop.UseDefaultDragAdorner="True">
-                <!-- 每行都是输入框，不画悬停、选中色；列表只用来拖动排序。 -->
+                <!-- Every row is input boxes, so no hover or selection color; the list is only for drag-to-reorder. -->
                 <ListBox.ItemContainerStyle>
                     <Style TargetType="ListBoxItem">
                         <Setter Property="Padding" Value="0"/>

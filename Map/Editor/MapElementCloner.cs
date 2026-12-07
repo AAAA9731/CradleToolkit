@@ -3,7 +3,7 @@ using CradleLoader.Map.Authoring;
 
 namespace CradleToolkit.Map.Editor;
 
-/// <summary>复制 <see cref="CmapElement"/> 的全部公开属性和列表；joint 的点逐个复制，改克隆的点不影响原对象。</summary>
+/// <summary>Copies all public properties and lists of a <see cref="CmapElement"/>; joint points are copied one by one, so changing the clone's points doesn't affect the original.</summary>
 public static class MapElementCloner
 {
     public static CmapElement Clone(CmapElement source)

@@ -7,7 +7,7 @@ using CradleToolkit.Map.Assets;
 
 namespace CradleToolkit.Map.Rendering;
 
-/// <summary>标签点（labelPoint）。不进入绘制批次，由 <see cref="MapRenderer.RenderLabelPoints"/> 单独叠加。</summary>
+/// <summary>Label point (labelPoint). Not part of draw batches; overlaid separately by <see cref="MapRenderer.RenderLabelPoints"/>.</summary>
 public sealed class MapLabelPoint
 {
     internal MapLabelPoint(int layerIndex, int elementIndex, CmapElement element, Rect bounds)
@@ -26,22 +26,22 @@ public sealed class MapLabelPoint
 
     public string Key => Element.Key;
 
-    /// <summary>地图像素矩形。宽或高为 0 的点只有位置。</summary>
+    /// <summary>Rectangle in map pixels. A point with zero width or height has only a position.</summary>
     public Rect Bounds { get; }
 }
 
-/// <summary>把 .cmap 文档换算成由后往前的绘制项。</summary>
+/// <summary>Converts a .cmap document into back-to-front draw items.</summary>
 public static class MapDrawList
 {
     private const double CellPixels = 28;
 
-    // DimNoDrawLayers 开启时 no_draw 图层的不透明度。
+    // Opacity of no_draw layers when DimNoDrawLayers is on.
     private const double NoDrawOpacity = 0.3;
 
     /// <summary>
-    /// 构建绘制项，结果按批次由后往前排列；同批次内按图层从最后一层到第 0 层，层内按元素顺序，
-    /// 同一芯片的部分按背景、地面、顶层、光照、覆盖层。
-    /// 芯片位置按 TmapWriter 的公式计算（chip 的 x y 是占用格网左上角，picture 的 x y 是中心）。
+    /// Builds draw items ordered back to front by batch; within a batch, from the last layer to layer 0, then by element order within a layer;
+    /// parts of the same chip go background, ground, top, light, overlay.
+    /// Chip positions use TmapWriter's formula (a chip's x y is the occupied grid's top-left, a picture's x y is its center).
     /// </summary>
     public static IReadOnlyList<MapDrawItem> Build(CmapDocument doc, MapChipCatalog catalog, MapRenderOptions? options)
     {
@@ -109,7 +109,7 @@ public static class MapDrawList
             .ToList();
     }
 
-    /// <summary>列出所有标签点（不考虑图层可见性）。</summary>
+    /// <summary>Lists all label points (ignoring layer visibility).</summary>
     public static IReadOnlyList<MapLabelPoint> LabelPoints(CmapDocument doc)
     {
         if (doc == null) throw new ArgumentNullException(nameof(doc));
@@ -141,7 +141,7 @@ public static class MapDrawList
         bool picture = element.Kind == CmapElementKind.Picture;
         MapChipInfo? chip = catalog.Resolve(element.Image);
 
-        // 缺图时按 meshType 2（地面）处理。
+        // Missing images are treated as meshType 2 (ground).
         int meshType = chip?.MeshType ?? 2;
         int[] grids = (int[])layerGrids.Clone();
         MapLayerRouting.ApplyChipFlags(grids, meshType,
@@ -150,7 +150,7 @@ public static class MapDrawList
 
         if (chip == null)
         {
-            // picture 的 X/Y 是中心，chip 的是左上角。
+            // A picture's X/Y is the center, a chip's is the top-left.
             Rect missing = picture
                 ? new Rect((element.X - element.VisualWidth / 2) * CellPixels, (element.Y - element.VisualHeight / 2) * CellPixels,
                     element.VisualWidth * CellPixels, element.VisualHeight * CellPixels)
@@ -220,10 +220,10 @@ public static class MapDrawList
         foreach (MapChipExtra extra in chip.Extras)
         {
             int part = MapLayerRouting.ExtraPart(extra.Kind);
-            // 与主图同一部分的附加层不画：游戏端用主图替换该层。
+            // Extra layers in the same part as the main image are not drawn: the game replaces that layer with the main image.
             if (part < 0 || part == mainPart) continue;
 
-            // 偏移先翻转再旋转。
+            // Offsets are flipped first, then rotated.
             double dx = element.Flip ? -extra.Dx : extra.Dx;
             double dy = extra.Dy;
             double ex = cx + dx * cos - dy * sin;
@@ -307,8 +307,8 @@ public static class MapDrawList
     }
 
     /// <summary>
-    /// 芯片的中心（旋转后图像的中心）。r 为象限数，flip 先于旋转作用。
-    /// 公式与 CradleLoader/CradleLoader/Map/Internal/TmapWriter.cs 的 CalculateChipDrawPosition 相同。
+    /// Center of the chip (center of the rotated image). r is the quadrant count; flip applies before rotation.
+    /// Same formula as CalculateChipDrawPosition in CradleLoader/CradleLoader/Map/Internal/TmapWriter.cs.
     /// </summary>
     private static void ChipCenter(MapChipInfo chip, double x, double y, int r, bool flip, out double cx, out double cy)
     {

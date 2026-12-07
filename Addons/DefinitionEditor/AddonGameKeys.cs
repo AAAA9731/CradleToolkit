@@ -5,11 +5,11 @@ using CradleLoader.Addons.Authoring;
 namespace CradleToolkit.Addons.DefinitionEditor;
 
 /// <summary>
-/// 游戏在游玩中占用的按键，用来提示技能触发键和游戏重复。动作名和技能组合取自游戏英文文本（en_tx_config 的 Keyconfig_name_*，en_tx_skill 的 Skill_title_*、Skill_manipulate_*），默认键位见游戏的 XX.KEY 类。
+/// Keys the game uses during play, used to warn when a skill trigger key clashes with the game. Action names and skill combinations come from the game's English text (Keyconfig_name_* in en_tx_config; Skill_title_* and Skill_manipulate_* in en_tx_skill); default bindings are in the game's XX.KEY class.
 /// </summary>
 internal static class AddonGameKeys
 {
-    /// <summary>游戏按键在游玩中的作用。方向键只列上：XX.KEY 里跳（JUMP）默认也绑在 upArrow。</summary>
+    /// <summary>What each game button does during play. Of the arrow keys only up is listed: in XX.KEY jump (JUMP) is also bound to upArrow by default.</summary>
     private static readonly (string Button, string Action)[] ButtonActions =
     {
         ("ta", "跳跃"),
@@ -22,7 +22,7 @@ internal static class AddonGameKeys
         ("lsh", "闪避"),
     };
 
-    /// <summary>键盘键在游玩中的作用；默认对应游戏按键的键（Z、方向键等）不在这里，见 <see cref="ButtonActions"/>。</summary>
+    /// <summary>What each keyboard key does during play; keys that map to game buttons by default (Z, arrow keys and so on) are not here, see <see cref="ButtonActions"/>.</summary>
     private static readonly (string Key, string Action)[] KeyActions =
     {
         ("Space", "跑步"),
@@ -35,7 +35,7 @@ internal static class AddonGameKeys
     };
 
     /// <summary>
-    /// 游戏自带技能的按键组合。每个槽位里 <c>|</c> 分隔的任一按键按住即可。只列两个槽位以上的；单槽位的就是一个按键，由 Overlaps 的按键作用列表覆盖。
+    /// Key combinations of the game's built-in skills. In each slot, holding any of the keys separated by <c>|</c> counts. Only skills with two or more slots are listed; a single slot is one key and is covered by the key action list in Overlaps.
     /// </summary>
     private static readonly (string Name, string Note, string[] Slots)[] Skills =
     {
@@ -51,7 +51,7 @@ internal static class AddonGameKeys
     };
 
     /// <summary>
-    /// 触发键和游戏重复的提示，如 <c>⚠ Same keys as the game's Attack (Z), ...</c>；不重复或写法不对时返回空串。
+    /// Warning when the trigger key clashes with the game, such as <c>⚠ Same keys as the game's Attack (Z), ...</c>; empty when there is no clash or the notation is wrong.
     /// </summary>
     public static string Overlaps(string spec)
     {
@@ -60,7 +60,7 @@ internal static class AddonGameKeys
             return string.Empty;
         }
 
-        // 键盘键按默认键位换成游戏按键（Z 到 z，方向键到 ta/ba/la/ra），Shift 算 lsh。
+        // Map keyboard keys to game buttons by the default bindings (Z to z, arrow keys to ta/ba/la/ra); Shift counts as lsh.
         var pressed = new HashSet<string>(gameButtons);
         foreach (string key in keys)
         {
@@ -78,7 +78,7 @@ internal static class AddonGameKeys
 
         var items = new List<string>();
 
-        // 每个槽位都有一个键在触发键里，才算重复。
+        // A clash only when every slot has one of its keys in the trigger key.
         foreach ((string name, string note, string[] slots) in Skills)
         {
             if (!slots.All(slot => slot.Split('|').Any(button => pressed.Contains(button))))
@@ -90,7 +90,7 @@ internal static class AddonGameKeys
             items.Add(name + " (" + label + (note.Length > 0 ? ", " + note : string.Empty) + ")");
         }
 
-        // 按 GameButtons 的顺序列出游戏按键的作用。
+        // List game button actions in GameButtons order.
         foreach (string button in AddonSkillKeys.GameButtons)
         {
             if (!pressed.Contains(button))
@@ -107,7 +107,7 @@ internal static class AddonGameKeys
             }
         }
 
-        // 已映射到游戏按键的键在上面列过，这里只列其它键。
+        // Keys mapped to game buttons were listed above; only other keys here.
         foreach (string key in keys)
         {
             if (AddonSkillKeys.DefaultGameButton(key).Length > 0)

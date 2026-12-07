@@ -10,16 +10,16 @@ using CradleLoader.Map.Authoring;
 
 namespace CradleToolkit.Map.Editor;
 
-/// <summary>图层面板：列表第 0 行是最上层。显示 / 锁定只存在会话里，key 层是单选。</summary>
+/// <summary>Layers panel: row 0 of the list is the top layer. Show / lock live only in the session; the key layer is single-choice.</summary>
 public partial class MapLayersPanel : UserControl
 {
     private MapEditSession? _session;
     private List<LayerRow> _rows = new List<LayerRow>();
 
-    /// <summary>刷新列表时置位，避免 SelectionChanged 把同步过来的选中再写回 CurrentLayer。</summary>
+    /// <summary>Set while refreshing the list so SelectionChanged doesn't write the synced selection back to CurrentLayer.</summary>
     private bool _syncing;
 
-    /// <summary>正在改名的行；为 null 表示没有在编辑。</summary>
+    /// <summary>The row being renamed; null when not editing.</summary>
     private LayerRow? _editing;
 
     public MapLayersPanel()
@@ -43,7 +43,7 @@ public partial class MapLayersPanel : UserControl
 
     private void OnSessionChanged(object? sender, MapChangedEventArgs e) => Refresh();
 
-    /// <summary>行数变了才换 ItemsSource；否则只原地更新属性，正在改名的行不会被重建丢掉。</summary>
+    /// <summary>Replaces ItemsSource only when the row count changes; otherwise updates properties in place, so a row being renamed isn't rebuilt and lost.</summary>
     private void Refresh()
     {
         MapEditSession? session = _session;
@@ -79,7 +79,7 @@ public partial class MapLayersPanel : UserControl
         }
     }
 
-    /// <summary>按钮和右键菜单共用的可用状态。current 为 -1 表示没有图层。</summary>
+    /// <summary>Availability shared by buttons and the context menu. current = -1 means there are no layers.</summary>
     private void UpdateCommands(MapEditSession? session, int count, int current)
     {
         bool hasSession = session != null;
@@ -124,14 +124,14 @@ public partial class MapLayersPanel : UserControl
             _session.CurrentLayer = index;
     }
 
-    /// <summary>右键先选中被点的行，菜单操作的是当前层。</summary>
+    /// <summary>Right-click selects the clicked row first; the menu acts on the current layer.</summary>
     private void OnLayerListRightButtonDown(object sender, MouseButtonEventArgs e)
     {
         ListBoxItem? item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
         if (item != null) SelectForMenu(LayerList.ItemContainerGenerator.IndexFromContainer(item));
     }
 
-    /// <summary>把菜单的目标行设为当前行（index 越界时不动）。</summary>
+    /// <summary>Makes the menu's target row the current row (no change when index is out of range).</summary>
     private void SelectForMenu(int index)
     {
         if (index >= 0 && index < LayerList.Items.Count && index != LayerList.SelectedIndex) LayerList.SelectedIndex = index;
@@ -177,7 +177,7 @@ public partial class MapLayersPanel : UserControl
         box.SelectAll();
     }
 
-    /// <summary>菜单「Rename」：和双击改名走同一条路径。</summary>
+    /// <summary>Menu "Rename": same path as renaming by double-click.</summary>
     private void BeginRename(int index)
     {
         if (_session == null || index < 0 || index >= _rows.Count) return;
@@ -207,7 +207,7 @@ public partial class MapLayersPanel : UserControl
         if (_editing != null) CommitName((TextBox)sender);
     }
 
-    /// <summary>校验失败时留在编辑态，错误显示在行下面，不提交。</summary>
+    /// <summary>On validation failure, stays in edit mode with the error under the row and doesn't commit.</summary>
     private void CommitName(TextBox box)
     {
         LayerRow? row = _editing;
@@ -246,7 +246,7 @@ public partial class MapLayersPanel : UserControl
 
     private void OnMenuAddBelow(object sender, RoutedEventArgs e) => AddLayerAt((_session?.CurrentLayer ?? -1) + 1);
 
-    /// <summary>复制当前层到它上方，并选中副本（副本的下标就是原层的下标）。</summary>
+    /// <summary>Copies the current layer above itself and selects the copy (the copy's index is the original's index).</summary>
     private void OnMenuDuplicate(object sender, RoutedEventArgs e)
     {
         MapEditSession? session = _session;
@@ -254,7 +254,7 @@ public partial class MapLayersPanel : UserControl
         session.CurrentLayer = session.DuplicateLayer(session.CurrentLayer);
     }
 
-    /// <summary>在 index 处插入新层（index 处原来的层会排到它下面），并选中它。</summary>
+    /// <summary>Inserts a new layer at index (the layer previously at index moves below it) and selects it.</summary>
     private void AddLayerAt(int index)
     {
         MapEditSession? session = _session;
@@ -365,7 +365,7 @@ public partial class MapLayersPanel : UserControl
         return null;
     }
 
-    /// <summary>一行图层的显示数据。属性变化时通知绑定，行对象本身在行数不变时保持不变。</summary>
+    /// <summary>Display data of one layer row. Property changes notify bindings; the row object itself stays the same while the row count doesn't change.</summary>
     private sealed class LayerRow : INotifyPropertyChanged
     {
         private int _index;
@@ -414,7 +414,7 @@ public partial class MapLayersPanel : UserControl
             private set => SetField(ref _isKey, value, nameof(IsKey));
         }
 
-        /// <summary>改名失败时的提示；null 表示没有错误。</summary>
+        /// <summary>Message when renaming fails; null means no error.</summary>
         public string? Error
         {
             get => _error;

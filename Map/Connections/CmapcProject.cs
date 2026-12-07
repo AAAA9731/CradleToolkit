@@ -7,12 +7,12 @@ using CradleLoader.Map.Authoring;
 namespace CradleToolkit.Map.Connections;
 
 /// <summary>
-/// 项目目录和里面的地图、连接图文件。项目目录是最近的含 *.csproj 的祖先目录；扫描时跳过 bin、obj、以点开头的目录，以及带 *.csproj 的子目录（那是别的项目）。
-/// 生成器和连接图编辑器共用，保证两边对"同一个项目"的理解一致。
+/// The project folder and the map and connection graph files in it. The project folder is the nearest ancestor containing *.csproj; scanning skips bin, obj, folders starting with a dot, and subfolders with a *.csproj (those are other projects).
+/// Shared by the generator and the connection graph editor so both agree on what "the same project" is.
 /// </summary>
 internal static class CmapcProject
 {
-    /// <summary>文件所在的项目目录，没有 *.csproj 的祖先时返回 null。</summary>
+    /// <summary>The project folder of the file; null when no ancestor has a *.csproj.</summary>
     public static string? FindDirectory(string filePath)
     {
         string? dir = Path.GetDirectoryName(Path.GetFullPath(filePath));
@@ -26,7 +26,7 @@ internal static class CmapcProject
         return null;
     }
 
-    /// <summary>目录下（递归）扩展名为 <paramref name="extension"/> 的文件，不进入 bin、obj、点开头的目录，也不进入带 *.csproj 的子目录。</summary>
+    /// <summary>Files (recursive) with extension <paramref name="extension"/> in the folder, not entering bin, obj, folders starting with a dot, or subfolders with a *.csproj.</summary>
     public static IEnumerable<string> Files(string root, string extension)
     {
         var pending = new Stack<string>();
@@ -58,14 +58,14 @@ internal static class CmapcProject
 
             foreach (string sub in subdirectories)
             {
-                // 子目录自己有 *.csproj 时是另一个项目，它的文件归它自己，不算进这个项目。根目录不在这里判断。
+                // A subfolder with its own *.csproj is another project; its files belong to it, not this project. The root folder is not checked here.
                 if (!IsSkipped(Path.GetFileName(sub)) && !HasProjectFile(sub))
                     pending.Push(sub);
             }
         }
     }
 
-    /// <summary>项目里的其它 .cmapc（不含 <paramref name="self"/>），按文件名排序。</summary>
+    /// <summary>Other .cmapc files in the project (excluding <paramref name="self"/>), sorted by file name.</summary>
     public static List<string> OtherConnectionFiles(string projectDirectory, string self)
         => Files(projectDirectory, CmapcDocument.Extension)
             .Where(f => !SamePath(f, self))

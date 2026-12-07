@@ -13,22 +13,22 @@ using CradleToolkit.Map.Connections;
 namespace CradleToolkit.Map.Editor.Elements;
 
 /// <summary>
-/// 读 cmap 所在项目编译出的 DLL 元数据，列出模组登记的原件（<c>CLMapElement</c> 特性）。
-/// 只读元数据，不加载程序集。结果按 DLL 路径、修改时间和大小缓存。
+/// Reads the metadata of the DLL built from the cmap's project and lists the elements the mod registered (<c>CLMapElement</c> attribute).
+/// Reads metadata only, without loading the assembly. Results are cached by DLL path, modification time and size.
 /// </summary>
 public static class ModElementScanner
 {
     private const string ElementAttribute = "CradleLoader.Map.Elements.CLMapElementAttribute";
     private const string ParamAttribute = "CradleLoader.Map.Elements.CLElementParamAttribute";
 
-    /// <summary>没有 DLL 时的提示。</summary>
+    /// <summary>Notice when there is no DLL.</summary>
     public const string NoBuildNotice = "编译项目后即可列出它的自定义元素。";
 
     private static readonly Dictionary<string, CacheEntry> Cache = new Dictionary<string, CacheEntry>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// 扫描 <paramref name="cmapPath"/> 所在项目。不在项目里（或路径为 null）时返回空结果、没有提示。
-    /// 读失败（文件被占用、格式不对等）时返回空结果，提示里写出原因。
+    /// Scans the project <paramref name="cmapPath"/> is in. Returns an empty result with no notice when not in a project (or the path is null).
+    /// Returns an empty result with the reason in the notice when reading fails (file in use, wrong format and so on).
     /// </summary>
     public static ModElementScanResult Scan(string? cmapPath)
     {
@@ -61,7 +61,7 @@ public static class ModElementScanner
         }
     }
 
-    /// <summary>项目里 *.csproj 的 AssemblyName；没写就用文件名（不含扩展名）。</summary>
+    /// <summary>AssemblyName from the project's *.csproj; the file name (without extension) when not set.</summary>
     private static string AssemblyNameOf(string projectDirectory)
     {
         string csproj = Directory.EnumerateFiles(projectDirectory, "*.csproj")
@@ -72,7 +72,7 @@ public static class ModElementScanner
         return string.IsNullOrEmpty(name) ? Path.GetFileNameWithoutExtension(csproj) ?? csproj : name!;
     }
 
-    /// <summary>bin 下（含子目录）所有 &lt;AssemblyName&gt;.dll 里修改时间最新的一个。</summary>
+    /// <summary>The most recently modified of all &lt;AssemblyName&gt;.dll under bin (including subfolders).</summary>
     private static string? NewestDll(string binDirectory, string assemblyName)
     {
         if (!Directory.Exists(binDirectory)) return null;
@@ -175,19 +175,19 @@ public static class ModElementScanner
     }
 
     /// <summary>
-    /// 属性的返回类型对应的参数类型：string、int、float（float/double）、bool(0/1)、enum（同程序集的枚举，另给成员名和底层类型的范围）。
-    /// 其它类型返回 null。只识别基本签名元素，不解析泛型和数组。
+    /// Parameter type for a property's return type: string, int, float (float/double), bool(0/1), enum (an enum in the same assembly, with member names and the underlying type's range).
+    /// null for other types. Recognizes only basic signature elements; generics and arrays are not parsed.
     /// </summary>
     private static (string? Type, MapEnumValues? Enum) ParamType(MetadataReader reader, MethodDefinition getter)
     {
         BlobReader blob = reader.GetBlobReader(getter.Signature);
-        blob.ReadByte();                 // 调用约定（HASTHIS）
-        blob.ReadCompressedInteger();    // 参数个数，getter 为 0
+        blob.ReadByte();                 // calling convention (HASTHIS)
+        blob.ReadCompressedInteger();    // parameter count, 0 for a getter
         byte element;
         do
         {
             element = blob.ReadByte();
-            if (element == 0x1F || element == 0x20) blob.ReadCompressedInteger(); // 自定义修饰符，跳过
+            if (element == 0x1F || element == 0x20) blob.ReadCompressedInteger(); // custom modifier, skipped
         }
         while (element == 0x1F || element == 0x20);
 
@@ -198,7 +198,7 @@ public static class ModElementScanner
             case 0x0C:                            // R4
             case 0x0D: return ("float", null);    // R8
             case 0x02: return ("bool(0/1)", null); // BOOLEAN
-            case 0x11:                            // VALUETYPE，枚举通常是这个
+            case 0x11:                            // VALUETYPE, usually the case for enums
             {
                 int coded = blob.ReadCompressedInteger();
                 if ((coded & 3) != 0) return (null, null);
@@ -221,8 +221,8 @@ public static class ModElementScanner
     }
 
     /// <summary>
-    /// 枚举底层类型的取值范围，读实例字段 value__ 的签名。运行时 Enum.Parse 收超出这个范围的数字会抛 OverflowException、保留默认值，
-    /// 所以编辑器要按同样的范围拦。读不出时返回 null（当作不支持的类型）。
+    /// Value range of the enum's underlying type, read from the signature of the instance field value__. The runtime Enum.Parse throws OverflowException for numbers outside this range and keeps the default,
+    /// so the editor blocks by the same range. null when it can't be read (treated as an unsupported type).
     /// </summary>
     private static (decimal Min, decimal Max)? EnumRange(MetadataReader reader, TypeDefinition type)
     {
@@ -248,7 +248,7 @@ public static class ModElementScanner
         return null;
     }
 
-    /// <summary>枚举的字面量成员名，按声明顺序。</summary>
+    /// <summary>Literal member names of the enum, in declaration order.</summary>
     private static List<string> EnumMembers(MetadataReader reader, TypeDefinition type)
     {
         var names = new List<string>();
@@ -270,7 +270,7 @@ public static class ModElementScanner
         return null;
     }
 
-    /// <summary>特性构造函数所在类型的全名。本程序集里的特性是 MethodDefinition，引用的是 MemberReference。</summary>
+    /// <summary>Full name of the type declaring the attribute constructor. Attributes in this assembly are MethodDefinition; referenced ones are MemberReference.</summary>
     private static string? TypeNameOf(MetadataReader reader, EntityHandle constructor)
     {
         EntityHandle parent;
@@ -296,7 +296,7 @@ public static class ModElementScanner
 
     private static string Qualified(string ns, string name) => ns.Length == 0 ? name : ns + "." + name;
 
-    /// <summary>具名参数的字符串值（只取字符串）。</summary>
+    /// <summary>String value of a named argument (strings only).</summary>
     private static string? Named(CustomAttributeValue<string> args, string name)
     {
         foreach (CustomAttributeNamedArgument<string> named in args.NamedArguments)
@@ -307,7 +307,7 @@ public static class ModElementScanner
     }
 
     /// <summary>
-    /// 特性参数的类型解析。只需要字符串和基本类型的值，枚举参数按 int 读。
+    /// Type resolution for attribute arguments. Only strings and primitive values are needed; enum arguments are read as int.
     /// </summary>
     private sealed class ArgumentTypes : ICustomAttributeTypeProvider<string>
     {
@@ -355,7 +355,7 @@ public static class ModElementScanner
     }
 }
 
-/// <summary>一次扫描的结果。Notice 非 null 时面板顶上显示这句话。</summary>
+/// <summary>Result of one scan. When Notice is not null, the panel shows it at the top.</summary>
 public sealed class ModElementScanResult
 {
     public static readonly ModElementScanResult Empty = new ModElementScanResult(Array.Empty<MapElementKind>(), null, null, null);
@@ -368,15 +368,15 @@ public sealed class ModElementScanResult
         DllPath = dllPath;
     }
 
-    /// <summary>模组登记的原件，没有时为空。</summary>
+    /// <summary>Elements registered by the mod; empty when none.</summary>
     public IReadOnlyList<MapElementKind> Kinds { get; }
 
-    /// <summary>给用户看的提示（没编译、读失败、跳过了某个参数）；没有时为 null。</summary>
+    /// <summary>Notice for the user (not built, read failed, skipped a parameter); null when none.</summary>
     public string? Notice { get; }
 
-    /// <summary>项目目录；不在项目里时为 null。</summary>
+    /// <summary>Project folder; null when not in a project.</summary>
     public string? ProjectDirectory { get; }
 
-    /// <summary>读的 DLL；没有 DLL 时为 null。</summary>
+    /// <summary>The DLL read; null when there is no DLL.</summary>
     public string? DllPath { get; }
 }

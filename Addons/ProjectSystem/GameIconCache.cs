@@ -20,25 +20,25 @@ using Newtonsoft.Json.Linq;
 namespace CradleToolkit.Addons.ProjectSystem;
 
 /// <summary>
-/// 游戏自带的原版图标：物品图标（MTR.AItemIcon 的编号）和插件的 enhancer 图标（帧名）。
-/// 由 MapAssetExtractor.exe icons 从玩家自己的游戏里提到 %LOCALAPPDATA%\CradleToolkit\GameIcons\&lt;键&gt;，
-/// 编辑器只读这份缓存，不碰游戏的资源文件。格式见 icons.json（format 1）。
+/// The game's own vanilla icons: item icons (MTR.AItemIcon indices) and plugin enhancer icons (frame names).
+/// Extracted by MapAssetExtractor.exe icons from the player's own game into %LOCALAPPDATA%\CradleToolkit\GameIcons\&lt;key&gt;;
+/// the editor reads only this cache and never touches the game's resource files. Format: see icons.json (format 1).
 /// </summary>
 internal static class GameIconCache
 {
-    // icons.json 的格式号，和提取程序一起改；也算进缓存键，格式变了旧缓存自动作废。
+    // icons.json format number, changed together with the extractor; it is part of the cache key, so a format change invalidates old caches.
     const int FormatVersion = 1;
     const string IndexFileName = "icons.json";
 
-    // runs 和 loaded 只在 gate 下读写；gate 里不做磁盘读取，免得界面线程进 Join 时等着。
+    // runs and loaded are read and written only under gate; no disk reads happen inside gate, so the UI thread does not wait when it enters Join.
     static readonly object gate = new object();
     static readonly Dictionary<string, ExtractionRun> runs = new Dictionary<string, ExtractionRun>(StringComparer.OrdinalIgnoreCase);
     static readonly Dictionary<string, GameIconSet> loaded = new Dictionary<string, GameIconSet>(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>测试用：不为 null 时直接当缓存根目录，不算键。</summary>
+    /// <summary>For tests: when not null, used directly as the cache root without computing a key.</summary>
     internal static string? CacheRootOverride = null;
 
-    /// <summary>定义文件所在项目对应的游戏目录；找不到，或目录里没有 _icons.pxls.dat 时返回 null。</summary>
+    /// <summary>Game folder for the definition file's project; null when not found or when the folder has no _icons.pxls.dat.</summary>
     public static string? FindGameDirectory(string definitionPath)
     {
         try
@@ -52,12 +52,12 @@ internal static class GameIconCache
         }
     }
 
-    // 只有 _icons.pxls.dat 存在才算游戏目录：项目配的目录可能是空的或者搬走了，不能拿它去提取。
+    // Only a folder with _icons.pxls.dat counts as the game folder: the configured folder may be empty or moved and must not be used for extraction.
     static bool IsGameDirectory(string directory)
         => File.Exists(Path.Combine(directory, "AliceInCradle_Data", "StreamingAssets", "Pxl", "_icons.pxls.dat"));
 
     /// <summary>
-    /// 游戏目录对应的缓存根目录。键是游戏两个文件的长度和修改时间加格式号的 SHA1 前 16 位，游戏更新后键变，自动重新提取。
+    /// Cache root for a game folder. The key is the first 16 hex digits of the SHA1 of the two game files' lengths and modification times plus the format number; a game update changes the key and triggers a new extraction.
     /// </summary>
     public static string RootFor(string gameDirectory)
     {
@@ -75,7 +75,7 @@ internal static class GameIconCache
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CradleToolkit", "GameIcons", hex.Substring(0, 16));
     }
 
-    // 文件不存在时记 0:0（resources.assets 在某些安装里可能没有）。
+    // A missing file counts as 0:0 (resources.assets may be absent in some installs).
     static string Stamp(string file)
     {
         var info = new FileInfo(file);
@@ -84,12 +84,12 @@ internal static class GameIconCache
             : "0:0";
     }
 
-    /// <summary>缓存已提取完成（根目录下有 icons.json）。不会启动提取。</summary>
+    /// <summary>The cache has been extracted (icons.json exists in the root). Does not start extraction.</summary>
     public static bool IsReady(string gameDirectory) => File.Exists(Path.Combine(RootFor(gameDirectory), IndexFileName));
 
     /// <summary>
-    /// 返回游戏图标。没有 icons.json 时在后台运行提取程序，同一根目录同时只跑一次。
-    /// 取消时如果已经没有调用方在等，就结束提取程序。提取程序失败时抛 InvalidOperationException，消息带标准错误的最后几行。
+    /// Returns the game icons. Without icons.json, runs the extractor in the background, at most once at a time per root.
+    /// On cancellation, ends the extractor if no caller is still waiting. Throws InvalidOperationException when the extractor fails, with the last lines of standard error in the message.
     /// </summary>
     public static async Task<GameIconSet> EnsureAsync(string gameDirectory, CancellationToken ct)
     {
@@ -103,7 +103,7 @@ internal static class GameIconCache
         return await Task.Run(() => Load(root), CancellationToken.None).ConfigureAwait(false);
     }
 
-    /// <summary>读缓存根目录下的 icons.json 和图片。同一根目录读过一次就留在内存里。format 不是 1 或格式不对时抛 InvalidDataException。</summary>
+    /// <summary>Reads icons.json and the images under the cache root. Once read, a root stays in memory. Throws InvalidDataException when format is not 1 or the format is wrong.</summary>
     public static GameIconSet Load(string root)
     {
         lock (gate)
@@ -114,7 +114,7 @@ internal static class GameIconCache
             }
         }
 
-        // 磁盘读取在 gate 外做；两个线程同时读同一份时各读一次，先存进去的那份为准。
+        // Disk reads happen outside gate; if two threads read the same root at once, each reads once and the first one stored wins.
         GameIconSet set = Parse(root);
         lock (gate)
         {
@@ -128,15 +128,15 @@ internal static class GameIconCache
         }
     }
 
-    // VSTHRD003 的几处 await 都是本进程里的 TaskCompletionSource 或后台提取任务，都在线程池上续接（ConfigureAwait(false)），
-    // 不会回到界面线程去等它；MapAssetCache 的同类写法也是这样。
+    // The VSTHRD003 awaits are all on TaskCompletionSources or background extraction tasks in this process, continuing on the thread pool (ConfigureAwait(false)),
+    // and never wait on the UI thread; MapAssetCache uses the same pattern.
 #pragma warning disable VSTHRD003
     static async Task ExtractAsync(string gameDirectory, string root, CancellationToken ct)
     {
         ExtractionRun run = Join(gameDirectory, root, out bool start);
         if (start)
         {
-            // 进程在线程池上启动，不占调用方（界面线程）的时间。RunAsync 的异常都已接住并交给 Completion。
+            // The process starts on the thread pool and does not take the caller's (UI thread's) time. RunAsync's exceptions are all caught and passed to Completion.
             _ = Task.Run(() => RunAsync(run));
         }
 
@@ -150,7 +150,7 @@ internal static class GameIconCache
         }
     }
 
-    // 登记一次调用。同一根目录有等待中的运行就加入；没有等待者的旧运行（已取消、进程还没退出）不再接受，新运行排在它后面。
+    // Registers one call. Joins a pending run for the same root if any; an old run with no waiters (cancelled, process not yet exited) takes no new callers, and a new run queues behind it.
     static ExtractionRun Join(string gameDirectory, string root, out bool start)
     {
         lock (gate)
@@ -162,7 +162,7 @@ internal static class GameIconCache
                 return existing;
             }
 
-            // 新运行等旧运行的进程结束后才启动，免得两个进程同时写一个目录。
+            // A new run starts only after the old run's process exits, so two processes never write the same folder at once.
             var run = new ExtractionRun(gameDirectory, root) { Callers = 1, Previous = existing };
             runs[root] = run;
             start = true;
@@ -170,7 +170,7 @@ internal static class GameIconCache
         }
     }
 
-    // 调用方离开（成功、出错或取消）。没有等待者、而且运行还没完成，就取消它，也就是结束提取程序。
+    // The caller leaves (success, error or cancellation). If there are no waiters and the run has not finished, cancel it, which ends the extractor.
     static void Leave(ExtractionRun run)
     {
         bool cancel;
@@ -180,7 +180,7 @@ internal static class GameIconCache
             cancel = run.Callers == 0 && !run.Completion.Task.IsCompleted;
         }
 
-        // 取消会同步杀进程（taskkill 最多等 5 秒），放到线程池上，免得卡住界面线程。
+        // Cancelling kills the process synchronously (taskkill waits up to 5 seconds), so do it on the thread pool to avoid blocking the UI thread.
         if (cancel)
         {
             _ = Task.Run(() => run.Cts.Cancel());
@@ -222,7 +222,7 @@ internal static class GameIconCache
                 throw new InvalidOperationException("找不到 MapAssetExtractor.exe：" + exe);
             }
 
-            // 只建上一级：输出目录本身由提取程序建，和 MapAssetCache 的约定一样。
+            // Create only the parent: the output folder itself is created by the extractor, the same convention as MapAssetCache.
             Directory.CreateDirectory(Path.GetDirectoryName(run.Root)!);
             (int exitCode, string stderr) = await RunExtractorAsync(run, exe).ConfigureAwait(false);
             if (exitCode != 0)
@@ -266,7 +266,7 @@ internal static class GameIconCache
         run.Ended.TrySetResult(true);
     }
 
-    // 不弹窗口，输出和错误都重定向；标准输出只为读完，免得管道写满后提取程序卡住。
+    // No window; output and errors are redirected. Standard output is read only to drain it, so the extractor does not hang when the pipe fills.
     static async Task<(int ExitCode, string Stderr)> RunExtractorAsync(ExtractionRun run, string exe)
     {
         var startInfo = new ProcessStartInfo
@@ -306,7 +306,7 @@ internal static class GameIconCache
             await exited.Task.ConfigureAwait(false);
         }
 
-        // 无参 WaitForExit 会等异步读取的标准错误读完。
+        // Parameterless WaitForExit waits until the asynchronously read standard error is fully read.
         process.WaitForExit();
         run.Cts.Token.ThrowIfCancellationRequested();
         lock (stderr)
@@ -315,7 +315,7 @@ internal static class GameIconCache
         }
     }
 
-    // 用 taskkill /T 结束整个进程树（net472 的 Process.Kill 没有 entireProcessTree）；taskkill 不行就只结束本进程。
+    // End the whole process tree with taskkill /T (Process.Kill in net472 has no entireProcessTree); if taskkill fails, end only this process.
     static void KillTree(Process process)
     {
         try
@@ -339,14 +339,14 @@ internal static class GameIconCache
         }
         catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
         {
-            // 进程已经退出或已被释放，或者 taskkill 不可用：没有别的办法，忽略。
+            // The process already exited or was disposed, or taskkill is unavailable: nothing else to do, ignore.
         }
     }
 
-    /// <summary>按 Windows 命令行规则加引号。末尾的反斜杠要加倍，否则会吃掉结束引号（如 D:\）。</summary>
+    /// <summary>Quotes by Windows command-line rules. Trailing backslashes must be doubled, otherwise they swallow the closing quote (such as D:\).</summary>
     static string Quote(string arg) => "\"" + Regex.Replace(arg, @"(\\+)$", "$1$1") + "\"";
 
-    // 错误消息只带标准错误的最后几行，免得把整段输出塞进弹出框。
+    // The error message carries only the last lines of standard error, so the whole output does not land in the popup.
     static string Tail(string stderr)
     {
         string[] lines = stderr.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries);
@@ -402,7 +402,7 @@ internal static class GameIconCache
         return new GameIconSet(root, items, enhancers);
     }
 
-    // 图片读成冻结的 BitmapImage：OnLoad 解码完就放开文件，不锁住缓存里的 png；冻结后可以跨线程用。文件缺失或解码失败都当没有图。
+    // Images are read as frozen BitmapImages: OnLoad releases the file after decoding, so cached pngs are not locked; frozen images can be used across threads. A missing file or decode failure counts as no image.
     static ImageSource? LoadImage(string root, string? file)
     {
         if (file == null || file.Length == 0)
@@ -429,7 +429,7 @@ internal static class GameIconCache
         }
         catch (Exception ex)
         {
-            // 解码器的异常类型不统一（IO、NotSupported 等），一张坏图不能让整个图标表打不开。
+            // Decoder exception types vary (IO, NotSupported and so on); one bad image must not stop the whole icon table from opening.
             Trace.TraceWarning("GameIconCache: cannot load " + path + ": " + ex.Message);
             return null;
         }
@@ -469,7 +469,7 @@ internal static class GameIconCache
     static string RequiredString(JObject o, string name, string file)
         => ReadString(o, name) ?? throw new InvalidDataException("icons.json：'" + name + "' 缺失：" + file);
 
-    /// <summary>一次提取运行，同一根目录的调用方共享。</summary>
+    /// <summary>One extraction run, shared by callers for the same root.</summary>
     sealed class ExtractionRun
     {
         public ExtractionRun(string gameDirectory, string root)
@@ -487,21 +487,21 @@ internal static class GameIconCache
 
         public CancellationTokenSource Cts { get; }
 
-        /// <summary>提取结果：根目录，或异常，或取消。</summary>
+        /// <summary>Extraction result: the root, an exception, or cancellation.</summary>
         public TaskCompletionSource<string> Completion { get; }
 
-        /// <summary>提取程序进程结束并从登记表移除后完成。</summary>
+        /// <summary>Completes after the extractor process ends and the run is removed from the registry.</summary>
         public TaskCompletionSource<bool> Ended { get; }
 
-        /// <summary>同一根目录上一次被取消、进程可能还没退出的运行；本运行要等它结束。</summary>
+        /// <summary>The previous cancelled run for the same root whose process may not have exited yet; this run waits for it to end.</summary>
         public ExtractionRun? Previous { get; set; }
 
-        /// <summary>等待结果的调用方数，只在 gate 下读写。</summary>
+        /// <summary>Number of callers waiting for the result; read and written only under gate.</summary>
         public int Callers { get; set; }
     }
 }
 
-/// <summary>一份已加载的原版图标：物品按编号，插件按帧名。</summary>
+/// <summary>A loaded set of vanilla icons: items by index, plugins by frame name.</summary>
 internal sealed class GameIconSet
 {
     readonly Dictionary<int, GameItemIcon> items = new Dictionary<int, GameItemIcon>();
@@ -512,7 +512,7 @@ internal sealed class GameIconSet
         Root = root;
         Items = itemIcons;
         Enhancers = enhancerIcons;
-        // 编号、帧名重复时只认第一个，和提取程序每个编号一项的约定一致。
+        // Duplicate indices or frame names: only the first counts, matching the extractor's one-entry-per-index convention.
         foreach (GameItemIcon item in itemIcons)
         {
             if (!items.ContainsKey(item.Index))
@@ -530,7 +530,7 @@ internal sealed class GameIconSet
         }
     }
 
-    /// <summary>缓存根目录。</summary>
+    /// <summary>Cache root.</summary>
     public string Root { get; }
 
     public IReadOnlyList<GameItemIcon> Items { get; }
@@ -542,12 +542,12 @@ internal sealed class GameIconSet
     public GameEnhancerIcon? FindEnhancer(string name) => enhancers.TryGetValue(name, out GameEnhancerIcon? enhancer) ? enhancer : null;
 
     /// <summary>
-    /// 使用者的显示名：优先简体中文（zh-cn），没有再按当前界面语言挑 names 里的一个，没有就英文，再没有就随便一个，都没有用 key。
-    /// 繁体中文（zh-Hant、zh-TW、zh-HK、zh-MO）用 zh-tc，其它中文用 zh-cn，和 icons.json 的语言键一致。
+    /// Display name of a user: prefers Simplified Chinese (zh-cn), otherwise picks one from names by the current UI language, falling back to English, then any, then the key.
+    /// Traditional Chinese (zh-Hant, zh-TW, zh-HK, zh-MO) uses zh-tc and other Chinese uses zh-cn, matching the language keys in icons.json.
     /// </summary>
     public static string DisplayName(GameIconUsage usage)
     {
-        // Named 和下面的 FirstOrDefault 都已经排掉空白的名字，所以这里的 name 要么是有内容的，要么是 null。
+        // Named and the FirstOrDefault below already exclude blank names, so name here is either non-empty or null.
         string? name = Named(usage, "zh-cn") ?? Named(usage, LanguageKey(CultureInfo.CurrentUICulture))
             ?? Named(usage, "en")
             ?? usage.Names.Values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
@@ -572,7 +572,7 @@ internal sealed class GameIconSet
         }
     }
 
-    // .NET Framework 下繁体中文的名字是 zh-CHT，新版本是 zh-Hant；地区是台湾、香港、澳门也算繁体。
+    // On .NET Framework the Traditional Chinese name is zh-CHT; on newer versions it is zh-Hant. Taiwan, Hong Kong and Macau regions also count as Traditional.
     static bool IsTraditional(CultureInfo culture)
     {
         string name = culture.Name;
@@ -584,7 +584,7 @@ internal sealed class GameIconSet
     }
 }
 
-/// <summary>一个物品编号的原版图标。没有图（file 为 null）时 Image 为 null，选择器里不显示。</summary>
+/// <summary>Vanilla icon for one item index. Image is null when there is no image (file is null), and it is not shown in the picker.</summary>
 internal sealed class GameItemIcon
 {
     public GameItemIcon(int index, ImageSource? image, int width, int height, IReadOnlyList<GameIconUsage> usedBy)
@@ -604,11 +604,11 @@ internal sealed class GameItemIcon
 
     public int Height { get; }
 
-    /// <summary>用这个编号的物品（没人用时为空）。</summary>
+    /// <summary>Items using this index (empty when unused).</summary>
     public IReadOnlyList<GameIconUsage> UsedBy { get; }
 }
 
-/// <summary>插件的 enhancer 图标：按帧名。</summary>
+/// <summary>A plugin enhancer icon, by frame name.</summary>
 internal sealed class GameEnhancerIcon
 {
     public GameEnhancerIcon(string name, ImageSource? image, int width, int height)
@@ -628,7 +628,7 @@ internal sealed class GameEnhancerIcon
     public int Height { get; }
 }
 
-/// <summary>用到某个图标的一个物品或技能：key 是它的标识，Names 是各语言的名字（语言键见 <see cref="GameIconSet.DisplayName"/>）。</summary>
+/// <summary>One item or skill using an icon: key is its identifier, Names are its names per language (language keys: see <see cref="GameIconSet.DisplayName"/>).</summary>
 internal sealed class GameIconUsage
 {
     public GameIconUsage(string key, IReadOnlyDictionary<string, string> names)

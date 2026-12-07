@@ -18,7 +18,7 @@ using Microsoft.VisualStudio.Shell;
 
 namespace CradleToolkit.Magic.DefinitionEditor;
 
-/// <summary>右栏自定义静态属性的一行。</summary>
+/// <summary>One row of custom static properties in the right column.</summary>
 public partial class MagicPropertyRowViewModel : ObservableObject
 {
     [ObservableProperty]
@@ -32,8 +32,8 @@ public partial class MagicPropertyRowViewModel : ObservableObject
     private MagicPropertyType type = MagicPropertyType.Int;
 
     /// <summary>
-    /// 改型时按新类型重置 Value：留着旧类型的文本只会变成一个填坏了的格子。
-    /// 先写 Value 再通知 Type，撤消记录里只多出一步。
+    /// Changing the type resets Value for the new type: keeping text from the old type would only leave a broken cell.
+    /// Value is written before Type is notified, so undo gets only one extra step.
     /// </summary>
     public MagicPropertyType Type
     {
@@ -52,7 +52,7 @@ public partial class MagicPropertyRowViewModel : ObservableObject
         }
     }
 
-    /// <summary>名字直接变成生成代码里的属性名，所以必须是合法 C# 标识符。</summary>
+    /// <summary>The name becomes the property name in generated code, so it must be a valid C# identifier.</summary>
     public bool NeedsName => !MagicIdentifier.IsValidName(Name);
 
     public bool NeedsValue => !MagicCustomPropertyRules.IsValidValue(Type, Value);
@@ -67,9 +67,9 @@ public partial class MagicPropertyRowViewModel : ObservableObject
 }
 
 /// <summary>
-/// <c>.cmagic</c> 定义编辑器的数据模型：字段 ↔ 定义文档，每个字段下面的错误和提示、顶部预览都在这里算。
-/// 打开文件、跳到 RunAsync 这类要碰 VS 的事由控件做（<see cref="CmagicEditorControl"/>）。
-/// 数字字段保留编辑中的文本，写文档时才解析；填坏的字段只标红，存盘由 <see cref="SaveProblem"/> 拦住。
+/// Data model of the <c>.cmagic</c> definition editor: fields ↔ definition document; the errors and hints under each field and the preview at the top are computed here.
+/// Things that need VS, such as opening files and jumping to RunAsync, are done by the control (<see cref="CmagicEditorControl"/>).
+/// Numeric fields keep the text being edited and are parsed when writing the document; invalid fields are only marked red, and saving is blocked by <see cref="SaveProblem"/>.
 /// </summary>
 public partial class CmagicEditorViewModel : ObservableObject
 {
@@ -79,24 +79,24 @@ public partial class CmagicEditorViewModel : ObservableObject
     private const float FramesPerSecond = 60f;
     private const int MaxUndoSteps = 200;
 
-    // 这些属性变了不算改动，也不进撤消记录。
+    // Changes to these properties don't count as edits and don't go into undo.
     private static readonly HashSet<string> Untracked = new HashSet<string>(StringComparer.Ordinal)
     {
         nameof(IsDirty), nameof(StatusMessage), nameof(IsReadOnly), nameof(IsEditable),
         nameof(FilePath), nameof(ClassName), nameof(CodeFileName),
     };
 
-    private ClangKeyCatalog? texts; // 文件路径定了才有
+    private ClangKeyCatalog? texts; // set once the file path is known
     private CradleResourceCatalog? images;
     private string filePath = string.Empty;
     private int suspend;
 
-    // 撤消、重做：每一步是整份文档的 XML 文本；同一属性一秒内接着改，合成一步。
+    // Undo/redo: each step is the whole document's XML text; consecutive edits of the same property within one second merge into one step.
     private readonly List<string> undoStack = new List<string>();
     private readonly List<string> redoStack = new List<string>();
-    private string current = string.Empty; // 当前状态的快照
-    private string saved = string.Empty; // 上次读入或存盘时的快照
-    private string? lastProperty; // 上一次记录的改动属性；为 null 的改动不合并
+    private string current = string.Empty; // snapshot of the current state
+    private string saved = string.Empty; // snapshot at last load or save
+    private string? lastProperty; // property of the last recorded edit; edits with null are not merged
     private DateTime lastChange;
 
     [ObservableProperty] private string id = string.Empty;
@@ -104,7 +104,7 @@ public partial class CmagicEditorViewModel : ObservableObject
     [ObservableProperty] private string description = string.Empty;
     [ObservableProperty] private string icon = string.Empty;
 
-    // 数字字段保存编辑中的文本，取值与校验见 ...Error 属性。
+    // Numeric fields store the text being edited; parsing and validation are in the ...Error properties.
     [ObservableProperty] private string mpCost = "0";
     [ObservableProperty] private string castTime = "0";
     [ObservableProperty] private string prepareTime = "0";
@@ -121,7 +121,7 @@ public partial class CmagicEditorViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsEditable))]
     private bool isReadOnly;
 
-    /// <summary>顶部横幅：只在文件读不下去时有内容。</summary>
+    /// <summary>Top banner: has content only when the file cannot be read.</summary>
     [ObservableProperty] private string statusMessage = string.Empty;
 
     public CmagicEditorViewModel()
@@ -134,17 +134,17 @@ public partial class CmagicEditorViewModel : ObservableObject
 
     public bool IsEditable => !IsReadOnly;
 
-    /// <summary>文件基名，也是生成的类名。</summary>
+    /// <summary>File base name, also the generated class name.</summary>
     public string ClassName => MagicFileGroup.ClassNameOf(filePath);
 
-    /// <summary>代码文件名，如 <c>Fireball.cmagic.cs</c>。</summary>
+    /// <summary>Code file name, such as <c>Fireball.cmagic.cs</c>.</summary>
     public string CodeFileName => Path.GetFileName(MagicFileGroup.CodeBehindPathOf(filePath));
 
     public ObservableCollection<MagicPropertyRowViewModel> Properties { get; } = new ObservableCollection<MagicPropertyRowViewModel>();
 
-    // ==================== 名字、图标 ====================
+    // ==================== Name, icon ====================
 
-    /// <summary>Id 进注册表，还决定存档里分配的数字 Id，所以必须是至少两段的点分名。</summary>
+    /// <summary>The Id goes into the registry and determines the numeric Id assigned in saves, so it must be a dotted name with at least two parts.</summary>
     public string IdError => MagicIdentifier.IsValidMagicId(Trim(Id))
         ? string.Empty
         : "请用至少两段、用点分隔的名字，例如 mymod.fireball。";
@@ -171,7 +171,7 @@ public partial class CmagicEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>Icon 写的名字在 Res 里对上的所有图（不同命名空间可能同名）。</summary>
+    /// <summary>All images in Res matching the name in Icon (different namespaces can have the same name).</summary>
     private IReadOnlyList<CradleImageResource> IconMatches =>
         images == null ? Array.Empty<CradleImageResource>() : AddonIcons.Matches(images, Icon);
 
@@ -191,7 +191,7 @@ public partial class CmagicEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>Icon 是 Res 里的图时，字段下面那一行：图在哪。</summary>
+    /// <summary>When Icon is a Res image, the line under the field: where the image is.</summary>
     public string IconResolved
     {
         get
@@ -205,7 +205,7 @@ public partial class CmagicEditorViewModel : ObservableObject
 
     public bool HasIconThumbnail => IconThumbnail != null;
 
-    // ==================== 数字 ====================
+    // ==================== Numbers ====================
 
     public string MpCostError => TryWhole(MpCost, out _) ? string.Empty : WholeError;
 
@@ -225,7 +225,7 @@ public partial class CmagicEditorViewModel : ObservableObject
 
     public string NeutralCrystalizeRatioError => TryRatio(NeutralCrystalizeRatio, out _) ? string.Empty : RatioError;
 
-    /// <summary>读得出时，字段下面的换算：帧数和秒数。</summary>
+    /// <summary>When readable, the conversion under the field: frames and seconds.</summary>
     public string CastTimeHint => TryNumber(CastTime, out float frames)
         ? MagicPropertyValue.FormatFloat(frames) + " 帧 ≈ " + Seconds(frames) + " 秒"
         : string.Empty;
@@ -236,17 +236,17 @@ public partial class CmagicEditorViewModel : ObservableObject
         ManaDrainLockError, ProjectilePowerError, ShotgunRatioError, SuperArmorTiredTimeError,
     }.Any(error => error.Length > 0);
 
-    // ==================== 自定义属性 ====================
+    // ==================== Custom properties ====================
 
     /// <summary>
-    /// 表格的错误：名字不是合法标识符、名字重复、名字与生成的成员或类名同名、值和类型对不上。没有问题时为空串。
-    /// 每一类只列出有问题的行。
+    /// Grid errors: invalid identifier, duplicate name, name matching a generated member or the class name, value not matching the type. Empty string when there are no problems.
+    /// Each kind lists only the rows with problems.
     /// </summary>
     public string CustomPropertiesError
     {
         get
         {
-            // 规则和生成器共用（MagicCustomPropertyRules），这里只负责把问题按种类归组成文字。
+            // Rules are shared with the generator (MagicCustomPropertyRules); this only groups problems into text by kind.
             List<MagicPropertyIssue> issues = CustomPropertyIssues();
             var parts = new List<string>();
 
@@ -297,20 +297,20 @@ public partial class CmagicEditorViewModel : ObservableObject
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
-    /// <summary>表格下面的说明；类名取自文件名。</summary>
+    /// <summary>Note under the grid; the class name comes from the file name.</summary>
     public string CustomPropertiesHint =>
         "你的代码会以 " + ClassNameForText + " 的形式读取静态值，例如 " + ClassNameForText
         + ".Damage。行的顺序就是生成的类里的顺序。";
 
-    // ==================== 代码 ====================
+    // ==================== Code ====================
 
     public string CodeHint =>
         "RunAsync 每次施法运行一次。魔法会在它的 Task 运行期间持续，并在 Task 结束、被取消或抛出异常时结束。 "
         + "当你的代码调用 MagicAPI.Grant(" + ClassNameForText + ".Id) 时，玩家会学会这个魔法。";
 
-    // ==================== 预览 ====================
+    // ==================== Preview ====================
 
-    /// <summary>标题：名字（&amp;&amp;key 时用查到的文字）；名字为空时用 Id。</summary>
+    /// <summary>Title: the name (the looked-up text for &amp;&amp;key); the Id when the name is empty.</summary>
     public string PreviewTitle
     {
         get
@@ -329,7 +329,7 @@ public partial class CmagicEditorViewModel : ObservableObject
 
     public bool HasPreviewDescription => PreviewDescription.Length > 0;
 
-    /// <summary>Magic · MP · 咏唱帧数和秒数；读不出来的那一项省略。</summary>
+    /// <summary>Magic · MP · cast frames and seconds; unreadable items are omitted.</summary>
     public string PreviewDetails
     {
         get
@@ -349,9 +349,9 @@ public partial class CmagicEditorViewModel : ObservableObject
         }
     }
 
-    // ==================== 存盘拦截 ====================
+    // ==================== Save blocking ====================
 
-    /// <summary>有数字没写对或自定义属性有问题，存盘会被挡住：返回要给用户看的原因；没有问题时为空串。</summary>
+    /// <summary>Saving is blocked when a number is invalid or a custom property has a problem: returns the reason to show the user; empty string when there are no problems.</summary>
     public string SaveProblem
     {
         get
@@ -365,17 +365,17 @@ public partial class CmagicEditorViewModel : ObservableObject
         }
     }
 
-    // ==================== 读 ====================
+    // ==================== Read ====================
 
     /// <summary>
-    /// 读文件。首次打开时读不下去就设为只读，不覆盖作者的文件；外部重载（<paramref name="isReload"/>）时读不下去就原样抛出，
-    /// 不改任何字段，由 <c>CradleDocumentPane.ReloadFromDisk</c> 提示并保留编辑器里的版本。
+    /// Reads the file. On first open, an unreadable file makes the editor read-only so the author's file is not overwritten; on external reload (<paramref name="isReload"/>) it rethrows,
+    /// changes no fields, and <c>CradleDocumentPane.ReloadFromDisk</c> notifies and keeps the editor's version.
     /// </summary>
     public void LoadFromFile(string path, bool isReload = false)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        // 重载先在局部变量里读完、解析完；失败直接抛出，此时还没碰任何字段。
+        // A reload is read and parsed into locals first; on failure it throws before any field is touched.
         MagicDefinitionDocument? reloaded = isReload
             ? MagicDefinitionDocument.Parse(ReadXml(path))
             : null;
@@ -390,14 +390,14 @@ public partial class CmagicEditorViewModel : ObservableObject
                 IsReadOnly = false;
                 StatusMessage = string.Empty;
             }
-            // 读不下去（格式错误、IO 错误）：设为只读，原因放进 StatusMessage，不用空模板顶掉作者的文件。
+            // Unreadable (bad format, IO error): set read-only, put the reason in StatusMessage, and don't replace the author's file with an empty template.
             catch (Exception ex) when (ex is MagicFormatException || ex is IOException || ex is UnauthorizedAccessException)
             {
                 IsReadOnly = true;
                 StatusMessage = ex.Message;
             }
 
-            // 读进来的内容是撤消的起点；只读的不记。
+            // The loaded content is the starting point of undo; not recorded when read-only.
             undoStack.Clear();
             redoStack.Clear();
             lastProperty = null;
@@ -447,7 +447,7 @@ public partial class CmagicEditorViewModel : ObservableObject
         {
             var row = new MagicPropertyRowViewModel { Name = property.Name };
 
-            // 先设类型会重置 Value，所以顺序固定为"类型 → 值"。
+            // Setting the type resets Value, so the order is always "type, then value".
             row.Type = property.Type;
             row.Value = property.Value;
             AttachRow(row);
@@ -455,9 +455,9 @@ public partial class CmagicEditorViewModel : ObservableObject
         }
     }
 
-    // ==================== 写 ====================
+    // ==================== Write ====================
 
-    /// <summary>存盘。有问题的字段由 <see cref="SaveProblem"/> 挡住，调用方应先检查。</summary>
+    /// <summary>Saves. Invalid fields are blocked by <see cref="SaveProblem"/>; callers should check it first.</summary>
     public void SaveToFile(string path)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -473,7 +473,7 @@ public partial class CmagicEditorViewModel : ObservableObject
         IsDirty = current != saved;
     }
 
-    /// <summary>当前编辑值对应的文档。读不出的数字按 0 处理，存盘前由 <see cref="SaveProblem"/> 挡住。</summary>
+    /// <summary>The document for the current edit values. Unreadable numbers count as 0; saving is blocked by <see cref="SaveProblem"/> first.</summary>
     public MagicDefinitionDocument ToDocument()
     {
         var document = new MagicDefinitionDocument
@@ -509,7 +509,7 @@ public partial class CmagicEditorViewModel : ObservableObject
 
     private string Snapshot() => ToDocument().ToXml();
 
-    // ==================== 编辑 ====================
+    // ==================== Editing ====================
 
     public void AddProperty()
     {
@@ -529,7 +529,7 @@ public partial class CmagicEditorViewModel : ObservableObject
         Properties.Remove(row);
     }
 
-    /// <summary>行顺序就是生成的属性顺序，上移下移会改变生成代码。</summary>
+    /// <summary>Row order is the generated property order; moving rows up or down changes the generated code.</summary>
     public void MoveProperty(MagicPropertyRowViewModel row, int delta)
     {
         int index = Properties.IndexOf(row);
@@ -542,13 +542,13 @@ public partial class CmagicEditorViewModel : ObservableObject
         Properties.Move(index, target);
     }
 
-    // ==================== 撤消、重做 ====================
+    // ==================== Undo, redo ====================
 
     public bool CanUndo => undoStack.Count > 0 && !IsReadOnly;
 
     public bool CanRedo => redoStack.Count > 0 && !IsReadOnly;
 
-    /// <summary>撤消一步：当前状态进重做栈，恢复撤消栈顶的快照。</summary>
+    /// <summary>Undoes one step: the current state goes onto the redo stack and the top of the undo stack is restored.</summary>
     public void Undo()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -563,7 +563,7 @@ public partial class CmagicEditorViewModel : ObservableObject
         Restore(text);
     }
 
-    /// <summary>重做一步，和 <see cref="Undo"/> 对称。</summary>
+    /// <summary>Redoes one step; the mirror of <see cref="Undo"/>.</summary>
     public void Redo()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -578,7 +578,7 @@ public partial class CmagicEditorViewModel : ObservableObject
         Restore(text);
     }
 
-    /// <summary>把快照文本读回字段；不记撤消，脏标记按和存盘时的快照比。</summary>
+    /// <summary>Reads a snapshot back into the fields; not recorded in undo, and the dirty flag compares against the saved snapshot.</summary>
     private void Restore(string text)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -598,9 +598,9 @@ public partial class CmagicEditorViewModel : ObservableObject
         RefreshAll();
     }
 
-    // ==================== 路径 ====================
+    // ==================== Paths ====================
 
-    /// <summary>路径变了（另存为、改名）之后，重新找 .clang 和 Res 图片清单，并刷新类名相关的文字。</summary>
+    /// <summary>After the path changes (Save As, rename), looks up the .clang and Res image list again and refreshes the class-name text.</summary>
     public void SetPath(string path)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -613,7 +613,7 @@ public partial class CmagicEditorViewModel : ObservableObject
         RefreshAll();
     }
 
-    // ==================== 改动跟踪 ====================
+    // ==================== Change tracking ====================
 
     private void OnAnyPropertyChanged(object? sender, PropertyChangedEventArgs args)
     {
@@ -626,7 +626,7 @@ public partial class CmagicEditorViewModel : ObservableObject
         TrackChange(property);
     }
 
-    /// <summary>自定义属性行的改动（名字、类型、值）记进撤消。派生的 NeedsName、NeedsValue 不记。</summary>
+    /// <summary>Records edits to custom property rows (name, type, value) in undo. The derived NeedsName and NeedsValue are not recorded.</summary>
     private void OnRowChanged(object? sender, PropertyChangedEventArgs args)
     {
         string? property = args.PropertyName;
@@ -639,8 +639,8 @@ public partial class CmagicEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 文档有改动时记一步撤消，脏标记按和存盘时的快照比较。
-    /// key 为 null 表示不和上一步合并（增删、移动行）。
+    /// Records an undo step when the document changed; the dirty flag compares against the saved snapshot.
+    /// A null key means don't merge with the previous step (adding, removing, moving rows).
     /// </summary>
     private void TrackChange(string? key)
     {
@@ -649,7 +649,7 @@ public partial class CmagicEditorViewModel : ObservableObject
             string now = Snapshot();
             if (now != current)
             {
-                // 同一属性一秒内接着改（打字），合成一步撤消，不压栈。
+                // Consecutive edits of the same property within one second (typing) merge into one undo step instead of pushing.
                 bool merge = key != null && key == lastProperty && DateTime.UtcNow - lastChange < TimeSpan.FromSeconds(1);
                 if (!merge)
                 {
@@ -676,7 +676,7 @@ public partial class CmagicEditorViewModel : ObservableObject
 
     private void DetachRow(MagicPropertyRowViewModel row) => row.PropertyChanged -= OnRowChanged;
 
-    /// <summary>派生的文字、错误和预览：跟着文档改动刷新，不记撤消。</summary>
+    /// <summary>Derived text, errors and preview: refreshed with document changes, not recorded in undo.</summary>
     private static bool IsDerived(string property) =>
         property.EndsWith("Error", StringComparison.Ordinal)
         || property.EndsWith("Resolved", StringComparison.Ordinal)
@@ -688,7 +688,7 @@ public partial class CmagicEditorViewModel : ObservableObject
         || property.StartsWith("HasIcon", StringComparison.Ordinal)
         || property.StartsWith("Can", StringComparison.Ordinal);
 
-    /// <summary>派生属性一起刷新；量很小，不必逐个追依赖。</summary>
+    /// <summary>Refreshes all derived properties together; there are few, so dependencies are not tracked one by one.</summary>
     private void RefreshAll()
     {
         foreach (string property in new[]
@@ -706,7 +706,7 @@ public partial class CmagicEditorViewModel : ObservableObject
         }
     }
 
-    // ==================== 辅助 ====================
+    // ==================== Helpers ====================
 
     private string ClassNameForText => ClassName.Length > 0 ? ClassName : "ClassName";
 

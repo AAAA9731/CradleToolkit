@@ -10,10 +10,10 @@ using CradleToolkit.Res;
 namespace CradleToolkit.Cui.CuiVisualEditor
 {
     /// <summary>
-    /// CUI <c>Image</c> 能引用的图片资源：项目里打了 <c>[CLResourceFolder]</c> 的 static 类中、打了 <c>[CLResource]</c> 的 <c>MImage</c> static 字段。
+    /// Image resources a CUI <c>Image</c> can reference: <c>MImage</c> static fields with <c>[CLResource]</c> in static classes with <c>[CLResourceFolder]</c> in the project.
     /// <para>
-    /// <see cref="Reference"/> 存进 <c>.cui</c>，生成代码原样写出（加 <c>global::</c>）。运行时 CradleLoader.Res 的 <c>AutoBindScanner</c>
-    /// 已经把图片填进这个字段，CUI 读出来交给 <c>DsnDataImg.MI</c>。
+    /// <see cref="Reference"/> is stored in the <c>.cui</c> and written out unchanged by generated code (with <c>global::</c>). At runtime CradleLoader.Res's <c>AutoBindScanner</c>
+    /// has already filled the image into this field, and CUI reads it and hands it to <c>DsnDataImg.MI</c>.
     /// </para>
     /// </summary>
     public sealed class CradleImageResource
@@ -23,22 +23,22 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private bool _fullImageLoaded;
         private BitmapSource _fullImage;
 
-        /// <summary>C# 字段引用，如 <c>MyMod.Res.testImage</c>（没有命名空间时是 <c>Res.testImage</c>）。</summary>
+        /// <summary>C# field reference, such as <c>MyMod.Res.testImage</c> (<c>Res.testImage</c> without a namespace).</summary>
         public string Reference { get; }
 
-        /// <summary>下拉里显示的短名，如 <c>Res.testImage</c>（去掉命名空间）。</summary>
+        /// <summary>Short name shown in the dropdown, such as <c>Res.testImage</c> (namespace removed).</summary>
         public string DisplayName { get; }
 
-        /// <summary><c>[CLResourceFolder]</c> 里写的文件夹（相对 dll 目录；编辑器按项目目录找）。</summary>
+        /// <summary>Folder written in <c>[CLResourceFolder]</c> (relative to the dll folder; the editor looks under the project folder).</summary>
         public string Folder { get; }
 
-        /// <summary><c>[CLResource]</c> 里写的挂载相对路径（通常不带扩展名）。</summary>
+        /// <summary>Relative mount path written in <c>[CLResource]</c> (usually without extension).</summary>
         public string ResourcePath { get; }
 
-        /// <summary>磁盘上找到的图片文件的绝对路径；找不到时为 null（引用照样能用，只是没有预览）。</summary>
+        /// <summary>Absolute path of the image file found on disk; null when not found (the reference still works, just without a preview).</summary>
         public string FilePath { get; }
 
-        /// <summary>下拉里的副标题：<c>文件夹/路径</c>，找不到文件时加一句说明。</summary>
+        /// <summary>Subtitle in the dropdown: <c>folder/path</c>, plus a note when the file is not found.</summary>
         public string Detail { get; }
 
         private readonly string _searchText;
@@ -51,7 +51,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             ResourcePath = resourcePath ?? "";
             FilePath = filePath;
 
-            // 特性里 "sub\inner" 和 "sub/inner" 都行，显示时统一成 '/'。
+            // The attribute accepts both "sub\inner" and "sub/inner"; display normalizes to '/'.
             string displayPath = ResourcePath.Replace('\\', '/');
             string mountPath = string.IsNullOrEmpty(Folder)
                 ? displayPath
@@ -60,7 +60,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             _searchText = (reference + " " + mountPath).ToLowerInvariant();
         }
 
-        /// <summary>下拉里的小图（按 32px 解码）；文件不存在或解码失败时为 null。</summary>
+        /// <summary>Small image for the dropdown (decoded at 32px); null when the file does not exist or fails to decode.</summary>
         public ImageSource Thumbnail
         {
             get
@@ -74,7 +74,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        /// <summary>预览用的原尺寸图（<see cref="BitmapSource"/>，按 Uv 裁剪要用 <see cref="CroppedBitmap"/>）；文件不存在或解码失败时为 null。</summary>
+        /// <summary>Full-size image for the preview (<see cref="BitmapSource"/>; cropping by Uv needs <see cref="CroppedBitmap"/>); null when the file does not exist or fails to decode.</summary>
         public BitmapSource FullImage
         {
             get
@@ -88,7 +88,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        /// <summary>搜索：每个词都要出现在字段引用或挂载路径里（不分顺序）；没有词时都算匹配。</summary>
+        /// <summary>Search: every word must appear in the field reference or mount path (in any order); with no words, everything matches.</summary>
         public bool Matches(string[] terms)
         {
             if (terms == null)
@@ -106,7 +106,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return true;
         }
 
-        // OnLoad：解码完就放开文件，不锁住项目里的图片；Freeze 后可以跨线程用、长期缓存。
+        // OnLoad: release the file once decoded so project images are not locked; after Freeze it can be used across threads and cached long-term.
         private BitmapSource Load(int decodePixelWidth)
         {
             if (string.IsNullOrEmpty(FilePath) || !File.Exists(FilePath))
@@ -131,29 +131,29 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
             catch
             {
-                // 图片坏了或格式不认（比如 0 字节的占位文件）时没有预览，引用照样能用。
+                // A broken or unsupported image (such as a 0-byte placeholder) has no preview, but the reference still works.
                 return null;
             }
         }
     }
 
     /// <summary>
-    /// 项目里的图片资源清单（编辑器用）：扫 <c>.cui</c> 所在项目的全部 <c>.cs</c>，找出 <see cref="CradleImageResource"/> 那样的字段，
-    /// 给 Image 的资源下拉框和预览用。
+    /// Image resource list for the project (for the editor): scans all <c>.cs</c> files in the project of the <c>.cui</c> for fields like <see cref="CradleImageResource"/>,
+    /// for the Image resource dropdown and the preview.
     /// <para>
-    /// 用文本扫描，不用 Roslyn：只要找特性和字段，不值得把 Microsoft.CodeAnalysis 打进 VSIX。解析失败时只是没有预览，不影响编辑。
-    /// 图片在运行时由 <c>AutoBindScanner</c> 填进字段，这里找文件夹只影响预览。
+    /// Uses text scanning, not Roslyn: finding attributes and fields does not justify packing Microsoft.CodeAnalysis into the VSIX. A parse failure only loses the preview and does not affect editing.
+    /// At runtime <c>AutoBindScanner</c> fills images into the fields; finding the folder here only affects the preview.
     /// </para>
     /// </summary>
     internal sealed class CradleResourceCatalog
     {
-        // 按项目根目录缓存，同一个项目的编辑器共用一份扫描结果和一个监视器，VS 关掉前一直留着。
+        // Cached per project root: editors of the same project share one scan result and one watcher, kept until VS closes.
         private static readonly Dictionary<string, CradleResourceCatalog> Cache =
             new Dictionary<string, CradleResourceCatalog>(StringComparer.OrdinalIgnoreCase);
 
         private static readonly CradleResourceCatalog EmptyCatalog = new CradleResourceCatalog(null);
 
-        // 和运行时 ResourceKindExtensions.TextureExtensions 同样的顺序，同名的 png、jpg 都在时预览和游戏里用的是同一个。
+        // Same order as the runtime ResourceKindExtensions.TextureExtensions, so when a png and jpg with the same name both exist, the preview and the game use the same one.
         private static readonly string[] ImageExtensions = { ".png", ".jpg", ".jpeg" };
 
         private readonly string _rootDir;
@@ -163,7 +163,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private string[] _directoryCache;
         private FileSystemWatcher _watcher;
 
-        /// <summary>扫描结果失效（项目里的 <c>.cs</c> 或图片有增删改）时触发，在线程池线程上。</summary>
+        /// <summary>Raised when scan results become stale (a <c>.cs</c> or image in the project was added, deleted or changed), on a thread-pool thread.</summary>
         public event EventHandler Changed;
 
         private CradleResourceCatalog(string rootDir)
@@ -171,7 +171,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             _rootDir = rootDir;
         }
 
-        /// <summary><c>.cui</c> 所在项目的资源清单；路径为空或找不到项目目录时返回空清单。</summary>
+        /// <summary>Resource list for the project of the <c>.cui</c>; returns an empty list when the path is empty or no project folder is found.</summary>
         public static CradleResourceCatalog ForCuiFile(string cuiFilePath)
         {
             string root = CuiProjectLocator.ResolveProjectDir(cuiFilePath);
@@ -191,10 +191,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        /// <summary>按 <see cref="CradleImageResource.DisplayName"/> 排好序的全部图片资源。</summary>
+        /// <summary>All image resources sorted by <see cref="CradleImageResource.DisplayName"/>.</summary>
         public IReadOnlyList<CradleImageResource> Images => EnsureScanned().Images;
 
-        /// <summary>按字段引用（<c>.cui</c> 里存的字符串）找条目。找不到（字段改名或删了）时返回 false，调用方提示出来，不清掉填的值。</summary>
+        /// <summary>Finds an entry by field reference (the string stored in the <c>.cui</c>). Returns false when not found (field renamed or deleted); the caller shows it without clearing the value.</summary>
         public bool TryGet(string reference, out CradleImageResource resource)
         {
             resource = null;
@@ -216,7 +216,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     _byReference = new Dictionary<string, CradleImageResource>(StringComparer.Ordinal);
                     foreach (CradleImageResource image in _images)
                     {
-                        // 同一个引用出现两次（比如 #if 两个分支各写一份）时留先扫到的。
+                        // When the same reference appears twice (for example once in each #if branch), the first one scanned wins.
                         if (!_byReference.ContainsKey(image.Reference))
                         {
                             _byReference[image.Reference] = image;
@@ -231,7 +231,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private List<CradleImageResource> Scan()
         {
             var result = new List<CradleImageResource>();
-            // 资源目录可能刚建或挪过，每次重扫都重新列目录。
+            // The resource folder may have just been created or moved, so list folders again on every rescan.
             _directoryCache = null;
 
             string[] files;
@@ -257,7 +257,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 }
                 catch
                 {
-                    // 读不了或解析出错的文件跳过。
+                    // Files that cannot be read or fail to parse are skipped.
                 }
             }
 
@@ -266,8 +266,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 扫一个 <c>.cs</c>，挑出 CUI <c>Image</c> 能引用的字段（解析用 <see cref="CSharpResourceScanner"/>）：
-        /// 类型是 <c>MImage</c>，同程序集的生成代码能访问，所在类打了文件夹特性（没打时 AutoBindScanner 不会填）。
+        /// Scans one <c>.cs</c> file for fields a CUI <c>Image</c> can reference (parsed with <see cref="CSharpResourceScanner"/>):
+        /// of type <c>MImage</c>, accessible to generated code in the same assembly, in a class with the folder attribute (without it, AutoBindScanner does not fill it).
         /// </summary>
         private void ScanFile(string text, List<CradleImageResource> result)
         {
@@ -294,8 +294,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
 
         /// <summary>
-        /// 找预览用的图片文件：先找"项目目录\文件夹"（插件：生成时拷到 dll 旁边），再找"项目目录\Res\文件夹"（模组包），
-        /// 再在项目里找末尾同名的目录。都没有时返回 null。
+        /// Finds the image file for the preview: first "project folder\folder" (plugins: copied next to the dll at build), then "project folder\Res\folder" (mod packages),
+        /// then folders in the project whose name ends the same. Returns null when none is found.
         /// </summary>
         private string ResolveImageFile(string folder, string resourcePath)
         {
@@ -314,7 +314,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 return direct;
             }
 
-            // 模组项目（CradleLoader Mod 模板）的素材放在 Res\ 下：[CLResourceFolder("pics")] 指 Res\pics。
+            // Resources of mod projects (CradleLoader Mod template) are under Res\: [CLResourceFolder("pics")] means Res\pics.
             string inRes = ProbeExtensions(SafeCombine(_rootDir, Path.Combine("Res", relative)));
             if (inRes != null)
             {
@@ -349,8 +349,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 最后一步用的项目目录列表，一次扫描只列一遍（好几个资源都找不到时，每个都递归列一遍会慢好几秒）。
-        /// 只在 <see cref="Scan"/> 里用，已经在 <see cref="_gate"/> 里。
+        /// Project folder list for the last step, listed only once per scan (when several resources are not found, listing recursively for each one takes seconds).
+        /// Used only in <see cref="Scan"/>, already inside <see cref="_gate"/>.
         /// </summary>
         private IReadOnlyList<string> AllDirectories()
         {
@@ -380,7 +380,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        /// <summary>路径带扩展名时就找那个文件，否则按候选扩展名依次找，同运行时 <c>DirectoryMount</c>（<c>[CLResource("test")]</c> 对应 test.png）。</summary>
+        /// <summary>When the path has an extension, looks for that file; otherwise tries candidate extensions in turn, same as the runtime <c>DirectoryMount</c> (<c>[CLResource("test")]</c> means test.png).</summary>
         private static string ProbeExtensions(string pathWithoutExtension)
         {
             if (string.IsNullOrEmpty(pathWithoutExtension))
@@ -406,7 +406,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
             catch
             {
-                // 路径非法（超长、含非法字符）当作找不到。
+                // An invalid path (too long, illegal characters) counts as not found.
             }
 
             return null;
@@ -420,8 +420,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 挂文件监视器：回调在线程池线程上，只清掉扫描结果、发 <see cref="Changed"/>，下次取用时重扫。
-        /// 每个项目根目录一个，随缓存留到 VS 关掉（同 <see cref="ClangKeyCatalog"/>）。
+        /// Attaches a file watcher: the callback runs on a thread-pool thread, only clears the scan result and raises <see cref="Changed"/>; the next access rescans.
+        /// One per project root, kept with the cache until VS closes (same as <see cref="ClangKeyCatalog"/>).
         /// </summary>
         private void EnsureWatcher()
         {
@@ -432,7 +432,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
             try
             {
-                // 代码（[CLResource] 声明）和图片文件都要看：FileSystemWatcher 只能设一个通配，在回调里按扩展名筛。
+                // Both code ([CLResource] declarations) and image files matter: FileSystemWatcher allows only one filter, so filter by extension in the callback.
                 _watcher = new FileSystemWatcher(_rootDir)
                 {
                     IncludeSubdirectories = true,
@@ -446,7 +446,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
             catch
             {
-                // 挂不上（路径太长、没权限）时不自动刷新：清单缓存着，这个项目的资源要重启 VS 才重扫。
+                // If it cannot be attached (path too long, no permission), no auto-refresh: the list stays cached, and this project's resources are rescanned only after restarting VS.
                 _watcher = null;
             }
         }
@@ -460,7 +460,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
             if (CuiProjectLocator.IsBuildOutput(_rootDir, e.FullPath))
             {
-                // obj\、bin\ 下的文件不参与扫描，改了不用重扫。
+                // Files under obj\ and bin\ are not scanned, so changes there need no rescan.
                 return;
             }
 

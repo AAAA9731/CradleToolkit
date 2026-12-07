@@ -11,17 +11,17 @@ using CradleLoader.Magic.Authoring;
 namespace CradleToolkit.Magic.Generation;
 
 /// <summary>
-/// <c>.cmagic</c> → <c>.cmagic.g.cs</c> 单文件生成器。
+/// Single-file generator <c>.cmagic</c> → <c>.cmagic.g.cs</c>.
 ///
-/// 三文件一组：<c>ExampleMagic.cmagic</c>（静态参数，编辑器写）、
-/// <c>ExampleMagic.cmagic.g.cs</c>（本生成器写）、<c>ExampleMagic.cmagic.cs</c>（作者写 RunAsync）。
+/// A group of three files: <c>ExampleMagic.cmagic</c> (static parameters, written by the editor),
+/// <c>ExampleMagic.cmagic.g.cs</c> (written by this generator), <c>ExampleMagic.cmagic.cs</c> (the author's RunAsync).
 ///
-/// 失败方式与仓库里其它几个生成器一致：抛异常 → 转成 Error List 里的一条错误（能找到位置就带上）→ 输出失败文本
-/// （<see cref="GeneratorOutput.Failed"/>，编译时报 #error）。没有错误码体系，
-/// 因为 <c>.cmagic</c> 只有十来个字段；真正需要逐行诊断的是作者写的 C#，那是编译器的活。
+/// Fails the same way as the other generators in this repo: throw → one error in the Error List (with location when available) → failure output
+/// (<see cref="GeneratorOutput.Failed"/>, an #error at compile time). There are no error codes
+/// because <c>.cmagic</c> has only about ten fields; line-by-line diagnostics are needed for the author's C#, which is the compiler's job.
 ///
-/// 生成全部在内存完成再交给 VS——半份生成文件带来的一串 CS 错误远比一句"读不了这个文件"难查。
-/// 失败时输出的是失败文本，不会让上一次的 <c>.g.cs</c> 悄悄留着、编译用旧内容。
+/// Everything is generated in memory before handing it to VS: a string of CS errors from half a generated file is much harder to trace than "cannot read this file".
+/// On failure the output is the failure text, so the previous <c>.g.cs</c> does not linger and compile with stale content.
 /// </summary>
 [ComVisible(true)]
 [Guid("f68048c2-8be0-4a86-90e3-ff6cd81ed8be")]
@@ -31,9 +31,9 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
     public const string GeneratorName = "CradleMagicGenerator";
 
     /// <summary>
-    /// Visual Studio 的输出命名规则是"去掉源文件自己的扩展名再拼上 DefaultExtension"，
-    /// 所以这里必须返回 <c>.cmagic.g.cs</c>，<c>ExampleMagic.cmagic</c> 才会输出
-    /// <c>ExampleMagic.cmagic.g.cs</c>（而不是 <c>ExampleMagic.g.cs</c>）。
+    /// Visual Studio names the output "source file without its own extension + DefaultExtension",
+    /// so this must return <c>.cmagic.g.cs</c> for <c>ExampleMagic.cmagic</c> to produce
+    /// <c>ExampleMagic.cmagic.g.cs</c> (not <c>ExampleMagic.g.cs</c>).
     /// </summary>
     public int DefaultExtension(out string pbstrDefaultExtension)
     {
@@ -63,11 +63,11 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
         }
     }
 
-    /// <summary>生成流程。读不下去或名字用不了时抛异常，由调用方转成 Error List 里的一行。</summary>
+    /// <summary>The generation pipeline. Throws when the file is unreadable or the name is unusable; the caller turns it into one Error List line.</summary>
     internal static string Build(string inputFilePath, string inputFileContents, string defaultNamespace)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
-        // 同目录撞名要在解析之前报错：Fire.cmagic 和 Fire.ceffect 生成的类型同名，编译会失败。
+        // Name clashes in the same folder are reported before parsing: Fire.cmagic and Fire.ceffect generate types with the same name and fail to compile.
         GeneratedNameClash.ThrowIfClashing(inputFilePath);
 
         string className = MagicFileGroup.ClassNameOf(inputFilePath);
@@ -85,8 +85,8 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
 
         MagicDefinitionDocument document = MagicDefinitionDocument.Parse(inputFileContents);
 
-        // Id 是唯一一个不能靠默认值兜过去的字段：它要进注册表，还决定分配给玩家存档的数字 Id。
-        // 其余字段填错只是数值不对，Id 填错的魔法根本注册不上，所以这里拦住而不是生成一份废定义。
+        // The Id is the only field that a default cannot cover: it goes into the registry and determines the numeric Id assigned in players' saves.
+        // Other invalid fields only give wrong numbers, but magic with an invalid Id cannot register at all, so it is stopped here instead of generating a useless definition.
         if (!MagicIdentifier.IsValidMagicId(document.Id))
         {
             throw new MagicFormatException(
@@ -94,7 +94,7 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
                 "例如 'mymod.fireball'。");
         }
 
-        // 基本浮点字段写进生成代码时必须是有限数：NaN、无穷写出来是 NaNf、Infinityf，编译不过。
+        // Basic float fields must be finite in generated code: NaN and infinity become NaNf and Infinityf, which do not compile.
         RequireFinite(document.CastTime, "CastTime");
         RequireFinite(document.MpCrystalizeRatio, "MpCrystalizeRatio");
         RequireFinite(document.NeutralCrystalizeRatio, "NeutralCrystalizeRatio");
@@ -103,8 +103,8 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
         RequireFinite(document.ShotgunRatio, "ShotgunRatio");
         RequireFinite(document.SuperArmorTiredTime, "SuperArmorTiredTime");
 
-        // 自定义属性会成为生成类的静态成员：名字不合法、重复、与已有成员同名，或值和类型对不上，都会让生成代码编译不过或悄悄变成 0。
-        // 和编辑器用同一份规则；有问题就报第一条，不生成。
+        // Custom properties become static members of the generated class: an invalid, duplicate or clashing name, or a value not matching the type, makes the generated code fail to compile or silently become 0.
+        // Uses the same rules as the editor; reports the first problem and generates nothing.
         string? propertyProblem = MagicCustomPropertyRules.FirstProblem(document.Properties, className);
         if (propertyProblem != null)
         {
@@ -116,8 +116,8 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
         string codeBehindPath = MagicFileGroup.CodeBehindPathOf(inputFilePath);
         if (!File.Exists(codeBehindPath))
         {
-            // 正常路径上 MagicFileCoordinator 会先把骨架建好；走到这里说明作者把它删了。
-            // 缺了它，生成的那一半 partial 引用不到 RunAsync。
+            // On the normal path MagicFileCoordinator creates the skeleton first; getting here means the author deleted it.
+            // Without it, the generated half of the partial class cannot reference RunAsync.
             throw new MagicFormatException(
                 "缺少 " + Path.GetFileName(codeBehindPath) + "；它必须声明 'partial class " +
                 className + "' 且带有 " + MagicCodeBehindContract.SignatureText + "。");
@@ -140,8 +140,8 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
             : defaultNamespace;
 
     /// <summary>
-    /// Icon 写的是 Res 里一张图的 id 时返回它的全名，生成代码在运行时把图交给 CradleLoader。
-    /// Icon 为空时返回 null；找不到或有几张同名时抛异常。
+    /// When Icon is the id of an image in Res, returns its full name; generated code hands the image to CradleLoader at runtime.
+    /// Returns null when Icon is empty; throws when not found or when several images share the name.
     /// </summary>
     private static string? ResolveIconImage(string inputFilePath, MagicDefinitionDocument document)
     {

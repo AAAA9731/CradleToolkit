@@ -9,7 +9,7 @@ using Newtonsoft.Json.Linq;
 namespace CradleToolkit.Map.Editor.Elements;
 
 /// <summary>
-/// 标记点种类目录。数据是内嵌的 lp-catalog.json（0.30i 反编译统计），第一次访问时解析一次。
+/// Catalog of marker kinds. Data is the embedded lp-catalog.json (statistics from the decompiled 0.30i), parsed once on first access.
 /// </summary>
 public static class MapElementCatalog
 {
@@ -17,11 +17,11 @@ public static class MapElementCatalog
 
     private static readonly Lazy<IReadOnlyList<MapElementKind>> Cache = new Lazy<IReadOnlyList<MapElementKind>>(Load);
 
-    /// <summary>全部种类（目录里的 53 项，含普通 LP；普通 LP 的 <see cref="MapElementKind.IsKeyed"/> 为 false）。</summary>
+    /// <summary>All kinds (the 53 entries in the catalog, including plain LP; plain LP has <see cref="MapElementKind.IsKeyed"/> false).</summary>
     public static IReadOnlyList<MapElementKind> Kinds => Cache.Value;
 
     /// <summary>
-    /// 原版 + 当前 cmap 所在项目的模组原件（模组在前）。没有项目或没编译时只有原版。
+    /// Vanilla plus the mod elements of the project the current cmap is in (mod first). Only vanilla when there is no project or it isn't built.
     /// </summary>
     public static IReadOnlyList<MapElementKind> ForFile(string? cmapPath)
     {
@@ -30,14 +30,14 @@ public static class MapElementCatalog
         return mods.Concat(Kinds).ToList().AsReadOnly();
     }
 
-    /// <summary>key 对应的种类；多个前缀命中时取最长的。普通 LP 返回 null。</summary>
+    /// <summary>The kind for a key; when several prefixes match, the longest wins. null for plain LP.</summary>
     public static MapElementKind? Find(string key)
     {
         if (string.IsNullOrEmpty(key)) return null;
         return Longest(key, Kinds);
     }
 
-    /// <summary>与 <see cref="Find(string)"/> 相同，但先在模组原件里找（模组原件的前缀优先于原版）。</summary>
+    /// <summary>Same as <see cref="Find(string)"/>, but looks in mod elements first (mod element prefixes take precedence over vanilla).</summary>
     public static MapElementKind? Find(string key, string? cmapPath)
     {
         if (string.IsNullOrEmpty(key)) return null;

@@ -54,7 +54,7 @@ public sealed class CresEditorPane : CradleDocumentPane
 
     protected override void OnFilePathChanged(string path) => control.UpdateFilePath(path);
 
-    // 读不出来（只读）时不保存，免得覆盖原文。
+    // Do not save when the file could not be read (read-only), so the original is not overwritten.
     protected override string? SaveBlockedReason() => control.ViewModel.IsReadOnly
         ? $"{Path.GetFileName(FilePath)} 无法读取（{control.ViewModel.StatusMessage}），因此不会保存覆盖它。"
         : null;

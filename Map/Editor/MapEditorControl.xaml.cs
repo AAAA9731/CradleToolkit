@@ -16,7 +16,7 @@ using CradleToolkit.Map.Connections;
 
 namespace CradleToolkit.Map.Editor;
 
-/// <summary>地图编辑器控件：菜单栏、分组工具条、画布右键菜单、素材横幅、三栏面板和状态栏。</summary>
+/// <summary>Map editor control: menu bar, grouped toolbar, canvas context menu, assets banner, three-column panels and status bar.</summary>
 public partial class MapEditorControl : UserControl
 {
     private enum BannerState
@@ -28,7 +28,7 @@ public partial class MapEditorControl : UserControl
         Error,
     }
 
-    /// <summary>菜单项需要的会话状态；不满足时置灰。</summary>
+    /// <summary>Session state a menu item needs; grayed out when not met.</summary>
     private enum Need
     {
         Session,
@@ -55,7 +55,7 @@ public partial class MapEditorControl : UserControl
 
     private readonly Dictionary<MapTool, ToggleButton> _toolButtons = new Dictionary<MapTool, ToggleButton>();
 
-    // 菜单栏和右键菜单里的每一项都登记在这里，SyncControls 统一刷新。
+    // Every item in the menu bar and context menu is registered here, and SyncControls refreshes them together.
     private readonly List<CommandEntry> _commands = new List<CommandEntry>();
 
     private MapEditSession? _session;
@@ -64,7 +64,7 @@ public partial class MapEditorControl : UserControl
     private string? _filePath;
     private string? _gameDirectory;
 
-    // 上次素材目录加载失败（catalog.json 损坏等）。Extract 据此先丢掉坏的 catalog.json，否则 EnsureAsync 会把它又原样返回。
+    // The last asset catalog load failed (corrupt catalog.json and so on). Extract uses this to discard the bad catalog.json first, otherwise EnsureAsync would return it unchanged.
     private bool _catalogLoadFailed;
     private CancellationTokenSource? _extractCts;
     private int _loadVersion;
@@ -91,7 +91,7 @@ public partial class MapEditorControl : UserControl
 
         PreviewKeyDown += OnPreviewKeyDown;
 
-        // 笔画在鼠标松开时结束，松开后延迟刷新，让撤销和重做按钮的状态跟上。
+        // A stroke ends on mouse release; refresh after a delay so the undo and redo buttons catch up.
         PreviewMouseUp += (_, _) => _ = ThreadHelper.JoinableTaskFactory.StartOnIdle(() => SyncControls());
 
         CanvasView.ViewChanged += (_, _) => UpdateZoomText();
@@ -102,36 +102,36 @@ public partial class MapEditorControl : UserControl
         SyncControls();
     }
 
-    /// <summary>当前会话；没有载入时为 null。</summary>
+    /// <summary>Current session; null when nothing is loaded.</summary>
     public MapEditSession? Session => _session;
 
-    /// <summary>会话是否和保存时的状态不同；没有载入时为 false。</summary>
+    /// <summary>Whether the session differs from the saved state; false when nothing is loaded.</summary>
     public bool IsDirty => _session?.IsDirty ?? false;
 
     public bool CanUndo => _session?.CanUndo ?? false;
 
     public bool CanRedo => _session?.CanRedo ?? false;
 
-    /// <summary>会话的脏标记变化时发出。</summary>
+    /// <summary>Raised when the session's dirty flag changes.</summary>
     public event EventHandler? DirtyChanged;
 
-    /// <summary>"保存"命令发出；窗格应改为走 VS 的保存（和 Ctrl+S 一样）。</summary>
+    /// <summary>Raised by the "Save" command; the pane should go through VS's save instead (same as Ctrl+S).</summary>
     public event EventHandler? SaveRequested;
 
     public void Undo() => _session?.Undo();
 
     public void Redo() => _session?.Redo();
 
-    /// <summary>载入 .cmap 并找素材：先查游戏目录和素材缓存，不齐时在横幅里提示。</summary>
+    /// <summary>Loads a .cmap and looks for assets: checks the game folder and asset cache first and shows a hint in the banner when something is missing.</summary>
     public void LoadFile(string path) => LoadFile(path, null);
 
     /// <summary>
-    /// 载入 .cmap。catalogRootOverride 不为 null 时直接用这个素材根目录，不查游戏目录（测试用）。
-    /// 解析失败时抛出异常，之前的会话保持不变。
+    /// Loads a .cmap. When catalogRootOverride is not null, uses that asset root directly without checking the game folder (for tests).
+    /// Throws on parse failure, leaving the previous session unchanged.
     /// </summary>
     internal void LoadFile(string path, string? catalogRootOverride)
     {
-        // 先解析：失败照旧抛出，之前的会话不变。探测放在换会话之前，探测出问题时新会话还没装上，不会出现"装上了又按失败处理"。
+        // Parse first: failure throws as before and the previous session stays. Probing happens before switching sessions, so when probing finds a problem the new session isn't installed yet and never gets "installed, then treated as failed".
         MapEditSession session = MapEditSession.Load(path);
         var probe = catalogRootOverride == null ? ProbeGame(path) : default;
         _loadVersion++;
@@ -164,8 +164,8 @@ public partial class MapEditorControl : UserControl
     }
 
     /// <summary>
-    /// 找游戏目录和素材缓存，只读，不碰控件。配置的目录不可用（被移走或删掉，或不是 AliceInCradle 安装）时
-    /// GameDirectory 为 null，UnusableDirectory 记下配置的路径，横幅里要写明；找不到任何配置时两者都为 null。
+    /// Finds the game folder and asset cache, read-only, without touching controls. When the configured folder is unusable (moved, deleted, or not an AliceInCradle install),
+    /// GameDirectory is null and UnusableDirectory records the configured path for the banner to name; both are null when nothing is configured.
     /// </summary>
     private static (string? GameDirectory, string? CacheRoot, bool CacheReady, string? UnusableDirectory) ProbeGame(string path)
     {
@@ -183,7 +183,7 @@ public partial class MapEditorControl : UserControl
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            // 配置的目录不能用就按没有游戏处理：地图照常能看、能编辑、能保存，只是没有素材。
+            // An unusable configured folder counts as no game: the map can still be viewed, edited and saved, just without assets.
             return (null, null, false, directory);
         }
     }
@@ -191,7 +191,7 @@ public partial class MapEditorControl : UserControl
     private static string NotAGameMessage(string directory)
         => "游戏目录 \"" + directory + "\" 不是 AliceInCradle 安装目录（可能被移动或删除了）。请在 Main.cminfo 里设置它。";
 
-    /// <summary>把会话写到 path。失败（例如地图不合法）时抛出异常，会话不变。</summary>
+    /// <summary>Writes the session to path. Throws on failure (such as an invalid map), leaving the session unchanged.</summary>
     public void SaveFile(string path)
     {
         if (_session == null) throw new InvalidOperationException("没有加载地图。");
@@ -200,7 +200,7 @@ public partial class MapEditorControl : UserControl
     }
 
     /// <summary>
-    /// 改名或另存为之后调：只更新路径相关的显示和模组图片，不重新读文件，会话和撤销历史都不动。
+    /// Called after a rename or Save As: updates only path-related display and mod images, without rereading the file; the session and undo history stay.
     /// </summary>
     public void UpdateFilePath(string path)
     {
@@ -252,7 +252,7 @@ public partial class MapEditorControl : UserControl
         }
     }
 
-    /// <summary>素材就绪或丢失时调用：先更新画布和面板的图像源，再把目录交给会话。</summary>
+    /// <summary>Called when assets become ready or go missing: updates the image sources of the canvas and panels first, then hands the catalog to the session.</summary>
     private void SetCatalog(MapChipCatalog? catalog)
     {
         _catalog = catalog;
@@ -292,7 +292,7 @@ public partial class MapEditorControl : UserControl
 
         try
         {
-            // 上次加载失败说明 catalog.json 可能坏了，先删掉，EnsureAsync 才会真的重新提取。
+            // A failed last load means catalog.json may be corrupt; delete it first so EnsureAsync really extracts again.
             if (_catalogLoadFailed) MapAssetCache.DiscardCatalog(gameDirectory);
             string root = await MapAssetCache.EnsureAsync(gameDirectory, progress, cts.Token);
             if (version == _loadVersion) LoadCatalogFrom(root);
@@ -314,7 +314,7 @@ public partial class MapEditorControl : UserControl
         }
     }
 
-    /// <summary>message 不为 null 时替换默认文字。</summary>
+    /// <summary>Replaces the default text when message is not null.</summary>
     private void ShowBanner(BannerState state, string? message = null)
     {
         Banner.Visibility = state == BannerState.None ? Visibility.Collapsed : Visibility.Visible;
@@ -345,8 +345,8 @@ public partial class MapEditorControl : UserControl
     }
 
     /// <summary>
-    /// 模组图片（<c>res:</c>）按 .cmap 所在项目的 Res 目录解析，表挂在素材目录和面板上；文件不在模组项目里时为 null。
-    /// fresh 为 true（载入文件）时总是新建，丢掉旧的列表和尺寸缓存；否则只在所在项目变了时新建。
+    /// Mod images (<c>res:</c>) resolve against the Res folder of the .cmap's project; the table is attached to the asset catalog and panels; null when the file is not in a mod project.
+    /// When fresh is true (loading a file), always creates a new one, discarding the old list and size caches; otherwise only when the project changed.
     /// </summary>
     private void UpdateModImages(bool fresh)
     {
@@ -375,7 +375,7 @@ public partial class MapEditorControl : UserControl
         }
     }
 
-    // ---- 从原版地图开始 ----
+    // ---- Start from a vanilla map ----
 
     private void NewFromVanilla(MapEditSession session)
     {
@@ -392,7 +392,7 @@ public partial class MapEditorControl : UserControl
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            // 载入之后游戏目录可能被移走了，别让异常一直抛到 VS。
+            // The game folder may have been moved after loading; don't let the exception propagate to VS.
             ShowBanner(BannerState.Error, "无法读取游戏目录：" + ex.Message);
             return;
         }
@@ -430,7 +430,7 @@ public partial class MapEditorControl : UserControl
     }
 
     /// <summary>
-    /// 打开地图的 C# 事件文件 X.cmap.cs（没有就建好骨架）。kind 不为 null 时先保证有这个事件方法（已有就跳过去），再跳到它那一行。
+    /// Opens the map's C# event file X.cmap.cs (creating the skeleton when missing). When kind is not null, first ensures the event method exists (or jumps to it if it does), then jumps to its line.
     /// </summary>
     private void OpenMapEvents(MapEventKind? kind, string? labelKey)
     {
@@ -438,7 +438,7 @@ public partial class MapEditorControl : UserControl
         if (_filePath == null) return;
         try
         {
-            // 已有事件是不是绑在同一个标记点上，按编辑器里当前的地图（含没存的改动）判断。
+            // Whether an existing event binds to the same marker is decided by the map currently in the editor (including unsaved changes).
             CmapDocument? document = _session?.Document;
             Func<string, string?>? canonical = document == null ? null : label => MapCodeBehind.CanonicalLabel(document, label);
             (string path, int line) = MapCodeBehind.Ensure(_filePath, kind, labelKey, canonical);
@@ -450,7 +450,7 @@ public partial class MapEditorControl : UserControl
         }
     }
 
-    // ---- 菜单与右键菜单 ----
+    // ---- Menus and context menu ----
 
     private void BuildMenus()
     {
@@ -512,7 +512,7 @@ public partial class MapEditorControl : UserControl
         return item;
     }
 
-    /// <summary>创建一个菜单项并登记；isChecked 不为 null 时是可勾选项，勾选状态由它决定。</summary>
+    /// <summary>Creates and registers a menu item; when isChecked is not null, it is checkable and its check state comes from it.</summary>
     private MenuItem Command(string header, string gesture, Need need, Action<MapEditSession> run, Func<MapEditSession, bool>? isChecked = null)
     {
         var item = new MenuItem
@@ -539,7 +539,7 @@ public partial class MapEditorControl : UserControl
         s.Select(s.Document.Layers[index].Elements.Select(e => new MapElementRef(index, e)).ToList());
     }
 
-    /// <summary>粘贴到光标所在的格（还没有光标记录时在 (0, 0)）。剪贴板由画布的 Ctrl+C 填入；当前层锁定时什么都不做。</summary>
+    /// <summary>Pastes at the cursor cell ((0, 0) when there is no cursor record yet). The clipboard is filled by the canvas's Ctrl+C; does nothing when the current layer is locked.</summary>
     private void Paste(MapEditSession s)
     {
         Point cell = _lastCursorCell ?? new Point(0, 0);
@@ -554,7 +554,7 @@ public partial class MapEditorControl : UserControl
         UpdateCursorText(cell);
     }
 
-    /// <summary>刷新菜单项、工具条按钮和开关的状态（可用性和勾选）。</summary>
+    /// <summary>Refreshes the state (availability and checks) of menu items, toolbar buttons and toggles.</summary>
     private void SyncControls()
     {
         MapEditSession? s = _session;
@@ -583,11 +583,11 @@ public partial class MapEditorControl : UserControl
         }
     }
 
-    // ---- 快捷键 ----
+    // ---- Shortcuts ----
 
     /// <summary>
-    /// 控件级快捷键（隧道阶段，画布之前处理）：Ctrl+Shift+G/L/I/C 切换显示，Ctrl+0 适应窗口，Ctrl+A 选中当前层。
-    /// V/B/U/E/I/L、R、F、Del、Esc 由画布处理；Ctrl+Z/Y/S 由 VS 处理。输入框有焦点时不处理。
+    /// Control-level shortcuts (tunneling, handled before the canvas): Ctrl+Shift+G/L/I/C toggle display, Ctrl+0 fits the window, Ctrl+A selects the current layer.
+    /// V/B/U/E/I/L, R, F, Del, Esc are handled by the canvas; Ctrl+Z/Y/S by VS. Not handled when an input box has focus.
     /// </summary>
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -633,8 +633,8 @@ public partial class MapEditorControl : UserControl
     }
 
     /// <summary>
-    /// VS 的编辑命令：删除、复制、剪切交给画布；粘贴和全选在这里做，粘贴和 Ctrl+V 用同一段代码（光标位置取控件记录的那格）。
-    /// <paramref name="execute"/> 为 false 时只报告现在能不能做。
+    /// VS's edit commands: delete, copy, cut go to the canvas; paste and select all are done here, and paste shares code with Ctrl+V (cursor position from the cell the control recorded).
+    /// When <paramref name="execute"/> is false, only reports whether it can be done now.
     /// </summary>
     public bool EditCommand(CradleEditCommand command, bool execute)
     {
@@ -662,7 +662,7 @@ public partial class MapEditorControl : UserControl
         }
     }
 
-    // ---- 标题、状态栏 ----
+    // ---- Title, status bar ----
 
     private void UpdateHeader()
     {
@@ -698,7 +698,7 @@ public partial class MapEditorControl : UserControl
         BrushText.Text = "画笔：" + brush + "，旋转 " + s.BrushRotation * 90 + (s.BrushFlip ? "，已翻转" : "");
     }
 
-    // ---- 工具条按钮 ----
+    // ---- Toolbar buttons ----
 
     private void ToolButton_Click(object sender, RoutedEventArgs e)
     {

@@ -7,13 +7,13 @@ using EnvDTE;
 namespace CradleToolkit.Mod;
 
 /// <summary>
-/// 读项目根目录 <c>Main.cminfo</c> 里的模组 Id，给新建的内容加前缀用（.cmap 的 key、.ceffect 的分节名）。
-/// 前缀统一取模组 Id，不取项目名，也不取根命名空间；新建时写进文件，不在运行时拼。
+/// Reads the mod Id from <c>Main.cminfo</c> at the project root, used to prefix new content (.cmap keys, .ceffect section names).
+/// The prefix is always the mod Id, not the project name or root namespace; it is written into the file on creation, not built at runtime.
 /// </summary>
 internal static class ModIdReader
 {
     /// <summary>
-    /// 读 <paramref name="projectDirectory"/> 下 Main.cminfo 的 Id。文件不在、读不了、Id 为空或不合法时返回 null。
+    /// Reads the Id from Main.cminfo under <paramref name="projectDirectory"/>. Returns null when the file is missing or unreadable, or the Id is empty or invalid.
     /// </summary>
     public static string? Read(string? projectDirectory)
     {
@@ -33,7 +33,7 @@ internal static class ModIdReader
         }
     }
 
-    /// <summary>读刚新建的项所在项目的模组 Id（项目根目录的 Main.cminfo）。项目不是文件系统上的项目或读不到时返回 null。</summary>
+    /// <summary>Reads the mod Id of the project holding a newly created item (Main.cminfo at the project root). Returns null when the project is not on the file system or cannot be read.</summary>
     public static string? ReadFor(ProjectItem item)
     {
         string? projectFile;
@@ -49,6 +49,6 @@ internal static class ModIdReader
         return string.IsNullOrEmpty(projectFile) ? null : Read(Path.GetDirectoryName(projectFile));
     }
 
-    /// <summary>模组 Id 变成前缀：字母和数字保留，其余字符（点、横线等）换成 '_'，例如 <c>my.mod</c> 变成 <c>my_mod</c>。结果只含 [A-Za-z0-9_]。</summary>
+    /// <summary>Turns a mod Id into a prefix: letters and digits are kept, other characters (dots, hyphens, etc.) become '_', e.g. <c>my.mod</c> becomes <c>my_mod</c>. The result contains only [A-Za-z0-9_].</summary>
     public static string ToPrefix(string id) => Regex.Replace(id.Trim(), "[^A-Za-z0-9]", "_");
 }

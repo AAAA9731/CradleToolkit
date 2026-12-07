@@ -5,8 +5,8 @@
              xmlns:editors="clr-namespace:CradleToolkit.Editors"
              Width="288" Height="348"
              Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.CommandBarTextActiveBrushKey}}">
-    <!-- 外观和右键菜单一样（CradleMenuPopupTemplate：圆角、阴影，右下各留 8 px 给阴影），所在的 Popup 要 AllowsTransparency。
-         样式按 key 用 DynamicResource 取：这个控件放在合并了 CradleTheme 的 .cai 编辑器里，自己不再合并一份。 -->
+    <!-- Looks like the context menu (CradleMenuPopupTemplate: rounded corners, shadow, 8 px left at the right and bottom for the shadow); its Popup needs AllowsTransparency.
+         Styles are fetched by key with DynamicResource: this control sits in the .cai editor, which merges CradleTheme, so it does not merge its own copy. -->
     <ContentControl Template="{DynamicResource CradleMenuPopupTemplate}" Focusable="False">
         <DockPanel>
             <Grid DockPanel.Dock="Top" Margin="4,4,4,6">

@@ -12,7 +12,7 @@ using System.Windows.Threading;
 
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
-/// <summary>属性面板 Navigation 段下拉框的一项：写进 NaviUp/Down/Left/Right 的值和显示的文字。</summary>
+/// <summary>One item in the dropdowns of the property panel's Navigation section: the value written to NaviUp/Down/Left/Right and the text shown.</summary>
 public sealed class CuiNavigationChoice
 {
     public CuiNavigationChoice(string value, string label)
@@ -28,9 +28,9 @@ public sealed class CuiNavigationChoice
 }
 
 /// <summary>
-/// 导航视图（Nodify）：画布里每个能导航的元素一个节点，摆在元素原位，四边各一个连接点；线是按方向键以后到哪
-/// （实线是手动连的，虚线是自动找的）。从连接点拖到另一个元素上连线，右键连接点设"不导航"或退回自动。
-/// 只在导航视图打开时跟着元素的改动重算。
+/// Navigation view (Nodify): one node per navigable element in a canvas, placed where the element is, with a connector on each side; lines show where each arrow key leads
+/// (solid lines are manual links, dashed lines are automatic). Drag from a connector onto another element to link; right-click a connector to set "Stop here" or go back to automatic.
+/// Recomputed on element changes only while the navigation view is open.
 /// </summary>
 public sealed partial class CuiNavigationViewModel : ObservableObject
 {
@@ -54,25 +54,25 @@ public sealed partial class CuiNavigationViewModel : ObservableObject
 
     public CuiNavPendingLink PendingLink { get; }
 
-    /// <summary>正在编辑的窗口：画在节点底下（窗口左上角在图的 (0, 0)），视图打开时按它的大小摆视口。</summary>
+    /// <summary>The window being edited: drawn under the nodes (window top-left at (0, 0) in the graph); the viewport is fitted to its size when the view opens.</summary>
     public CuiElement? Root => owner.RootElement;
 
-    /// <summary>.cui 的路径：底下的窗口预览按它找项目里的本地化文本。</summary>
+    /// <summary>Path of the .cui: the window preview underneath uses it to find localized text in the project.</summary>
     public string? FilePath => owner.FilePath;
 
-    /// <summary>画自动找的线（虚线）。关掉时只看手动连的。</summary>
+    /// <summary>Draw automatic links (dashed). When off, only manual links are shown.</summary>
     [ObservableProperty]
     private bool _showAutomatic = true;
 
-    /// <summary>上一步操作的提示（比如连不上的原因）。</summary>
+    /// <summary>Hint from the last action (for example why a link failed).</summary>
     [ObservableProperty]
     private string _message = "";
 
-    /// <summary>写错的手动导航（生成代码时会报错），一行一条。</summary>
+    /// <summary>Invalid manual navigation (a generation error), one per line.</summary>
     [ObservableProperty]
     private string _problems = "";
 
-    /// <summary>窗口里有没有画布（按位置布局，或者放了画布）；没有时导航视图显示说明。</summary>
+    /// <summary>Whether the window has a canvas (positioned layout, or a canvas placed in it); when not, the navigation view shows an explanation.</summary>
     [ObservableProperty]
     private bool _hasCanvas;
 
@@ -91,14 +91,14 @@ public sealed partial class CuiNavigationViewModel : ObservableObject
 
     partial void OnShowAutomaticChanged(bool value) => Rebuild();
 
-    // 点了导航视图里的节点：属性面板跟着显示那个元素。
+    // A node clicked in the navigation view: the property panel shows that element.
     partial void OnSelectedNodeChanged(CuiNavNodeViewModel? value)
     {
         if (!syncingSelection && value != null && owner.SelectedElement != value.Element)
             owner.SelectedElement = value.Element;
     }
 
-    /// <summary>按现在的元素重新算节点和线（导航视图打开时，元素一改就排一次）。</summary>
+    /// <summary>Recomputes nodes and lines from the current elements (while the navigation view is open, runs whenever an element changes).</summary>
     public void Rebuild()
     {
         rebuildQueued = false;
@@ -159,7 +159,7 @@ public sealed partial class CuiNavigationViewModel : ObservableObject
             owner.RemoveNavigationLink(link.From.Element, link.Direction, link.To.Element);
     }
 
-    /// <summary>选中的线是手动连的就去掉（导航视图里按 Delete）。</summary>
+    /// <summary>Removes the selected line if it is a manual link (Delete in the navigation view).</summary>
     public void RemoveSelectedLink()
     {
         if (SelectedLink != null)
@@ -200,7 +200,7 @@ public sealed partial class CuiNavigationViewModel : ObservableObject
         }
     }
 
-    // 跟着元素的改动重算：盯住窗口和它下面的每个元素（元素是平铺在窗口下的）。
+    // Recompute on element changes: watch the window and every element under it (elements are flat under the window).
     private void Watch(CuiElement? root)
     {
         if (watchedRoot != null)
@@ -237,7 +237,7 @@ public sealed partial class CuiNavigationViewModel : ObservableObject
 
         if (e.Action == NotifyCollectionChangedAction.Reset && watchedRoot != null)
         {
-            // 清空时拿不到旧的元素：整个重新盯一遍。
+            // Old elements are not available on clear: watch everything again.
             Watch(watchedRoot);
         }
 
@@ -246,7 +246,7 @@ public sealed partial class CuiNavigationViewModel : ObservableObject
 
     private void Element_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        // 选中状态不影响导航；其余（位置、大小、名字、导航……）都可能影响。
+        // Selection does not affect navigation; everything else (position, size, name, navigation...) may.
         if (e.PropertyName == nameof(CuiElement.IsSelected) || e.PropertyName == nameof(CuiElement.IsLineSelected))
             return;
         QueueRebuild();
@@ -265,7 +265,7 @@ public sealed partial class CuiNavigationViewModel : ObservableObject
     }
 }
 
-/// <summary>导航视图里的一个节点：盖在一个能导航的元素上，大小、位置和预览里一样。</summary>
+/// <summary>A node in the navigation view: laid over a navigable element, with the same size and position as in the preview.</summary>
 public sealed class CuiNavNodeViewModel
 {
     internal CuiNavNodeViewModel(CuiNavigationViewModel owner, CuiNavigationGraph graph, CuiNavigationGraph.Node node)
@@ -283,18 +283,18 @@ public sealed class CuiNavNodeViewModel
 
     public CuiElement Element { get; }
 
-    /// <summary>直接放着它的画布（画布开头，或按位置布局的窗口）：只能和同一块画布里的连。</summary>
+    /// <summary>The canvas that directly holds it (a canvas start, or a window with positioned layout): it can only link within the same canvas.</summary>
     public CuiElement Canvas { get; }
 
     public string Label { get; }
 
-    /// <summary>左上角在预览里的位置（窗口左上角为原点）。</summary>
+    /// <summary>Top-left position in the preview (origin at the window's top-left).</summary>
     public Point Location { get; }
 
     public double Width { get; }
     public double Height { get; }
 
-    /// <summary>四个连接点，顺序同 <see cref="CuiNavigationPlanner.Directions"/>（左、上、右、下）。</summary>
+    /// <summary>The four connectors, in the order of <see cref="CuiNavigationPlanner.Directions"/> (left, up, right, down).</summary>
     public IReadOnlyList<CuiNavConnectorViewModel> Connectors { get; }
 
     public CuiNavConnectorViewModel Left => Connectors[0];
@@ -302,7 +302,7 @@ public sealed class CuiNavNodeViewModel
     public CuiNavConnectorViewModel Right => Connectors[2];
     public CuiNavConnectorViewModel Down => Connectors[3];
 
-    /// <summary>某一边的中点（连接点、线的端点），预览坐标。</summary>
+    /// <summary>Midpoint of one side (connector, line end), in preview coordinates.</summary>
     internal Point SidePoint(string direction) => direction switch
     {
         "Left" => new Point(Location.X, Location.Y + Height / 2),
@@ -312,7 +312,7 @@ public sealed class CuiNavNodeViewModel
     };
 }
 
-/// <summary>节点一边的连接点：这个方向按键以后到哪（手动、自动、不导航、没有），右键菜单改它。</summary>
+/// <summary>Connector on one side of a node: where this arrow key leads (manual, automatic, stop here, none); changed via the context menu.</summary>
 public sealed class CuiNavConnectorViewModel
 {
     internal CuiNavConnectorViewModel(CuiNavigationViewModel owner, CuiNavNodeViewModel node, string direction, CuiNavigationGraph.Target target)
@@ -334,13 +334,13 @@ public sealed class CuiNavConnectorViewModel
 
     public CuiNavNodeViewModel Node { get; }
 
-    /// <summary>Left、Up、Right、Down。</summary>
+    /// <summary>Left, Up, Right, Down.</summary>
     public string Direction { get; }
 
-    /// <summary>Manual、Auto、Blocked、Empty（<see cref="CuiNavigationGraph.TargetKind"/>），连接点按它上色。</summary>
+    /// <summary>Manual, Auto, Blocked, Empty (<see cref="CuiNavigationGraph.TargetKind"/>); the connector is colored by it.</summary>
     public string State { get; }
 
-    // Nodify 只对 IsConnected 的连接点响应 Alt+点击（断开），不导航的也算，Alt+点击才能退回自动。
+    // Nodify responds to Alt+click (disconnect) only on connectors with IsConnected; "Stop here" counts too, so Alt+click can return it to automatic.
     public bool IsConnected => State != nameof(CuiNavigationGraph.TargetKind.Empty);
 
     public string ToolTip { get; }
@@ -349,7 +349,7 @@ public sealed class CuiNavConnectorViewModel
     public ICommand AutomaticCommand { get; }
 }
 
-/// <summary>一条线：<see cref="From"/> 按 <see cref="Direction"/> 到 <see cref="To"/>；双向时两头都有箭头。</summary>
+/// <summary>A line: <see cref="From"/> leads to <see cref="To"/> by <see cref="Direction"/>; two-way lines have arrows at both ends.</summary>
 public sealed class CuiNavLinkViewModel
 {
     internal CuiNavLinkViewModel(CuiNavigationViewModel owner, CuiNavNodeViewModel from, string direction, CuiNavNodeViewModel to, bool manual, bool twoWay)
@@ -378,11 +378,11 @@ public sealed class CuiNavLinkViewModel
     public Point Target { get; }
     public string ToolTip { get; }
 
-    /// <summary>去掉这条手动连线（自动的去不掉，要改就在连接点上设"不导航"或连到别处）。</summary>
+    /// <summary>Removes this manual link (automatic ones cannot be removed; to change one, set "Stop here" on the connector or link it elsewhere).</summary>
     public ICommand RemoveCommand { get; }
 }
 
-/// <summary>正在拖的线：从一个连接点开始，放到另一个元素（它的连接点或者它本身）上时连起来。</summary>
+/// <summary>The wire being dragged: starts at one connector and links when dropped on another element (its connector or the element itself).</summary>
 public sealed class CuiNavPendingLink : ObservableObject
 {
     private CuiNavConnectorViewModel? source;

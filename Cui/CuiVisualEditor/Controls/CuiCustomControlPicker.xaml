@@ -4,8 +4,8 @@
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
              xmlns:editors="clr-namespace:CradleToolkit.Editors"
              Focusable="False">
-    <!-- 外观都用 CradleTheme 的样式，按 key 用 DynamicResource 取：
-         这个控件放在合并了 CradleTheme 的编辑器里，自己不再合并一份。 -->
+    <!-- All styles come from CradleTheme, looked up by key with DynamicResource:
+         this control sits in an editor that merges CradleTheme, so it does not merge its own copy. -->
 
     <Grid>
         <Grid.ColumnDefinitions>
@@ -13,7 +13,7 @@
             <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
 
-        <!-- 收起状态：当前选中的后端类型全名；点开展开搜索列表。 -->
+        <!-- Collapsed: full name of the selected backend type; click to open the search list. -->
         <Button x:Name="OpenButton" Grid.Column="0" Click="OpenButton_Click"
                 Style="{DynamicResource CradlePickerButtonStyle}"
                 ToolTip="选择一个实现了 CradleLoader.UI.ICuiCustomControl 的类">
@@ -41,7 +41,7 @@
             <Border Style="{DynamicResource CradlePopupBorderStyle}"
                     MinWidth="{Binding ActualWidth, ElementName=OpenButton}" MaxWidth="380">
                 <DockPanel>
-                    <!-- 搜索框：显示名（含嵌套链）参与匹配，空格分隔的多个词是"全都要命中"。 -->
+                    <!-- Search box: the display name (with nesting chain) is matched; several space-separated words must "all match". -->
                     <TextBox x:Name="SearchBox" DockPanel.Dock="Top" Margin="6" Style="{DynamicResource CradleTextBoxStyle}"
                              TextChanged="SearchBox_TextChanged" PreviewKeyDown="SearchBox_PreviewKeyDown"/>
 

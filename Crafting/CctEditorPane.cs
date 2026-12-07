@@ -5,7 +5,7 @@ using Microsoft.VisualStudio.Shell;
 
 namespace CradleToolkit.Crafting;
 
-/// <summary>.cct 的文档窗格：保存、脏标记、撤销重做和外部改动提示都由 <see cref="CradleDocumentPane"/> 处理。</summary>
+/// <summary>Document pane for .cct: saving, the dirty marker, undo/redo and external change prompts are handled by <see cref="CradleDocumentPane"/>.</summary>
 [ComVisible(true)]
 [Guid("a3d8f1e6-5b2c-4e7a-8d90-14c6b7f2e5a8")]
 public sealed class CctEditorPane : CradleDocumentPane
@@ -45,7 +45,7 @@ public sealed class CctEditorPane : CradleDocumentPane
 
     protected override void OnFilePathChanged(string path) => control.UpdateFilePath(path);
 
-    // 打开时读不懂的文件只读，不存，免得覆盖原文。
+    // A file that could not be read when opened is read-only and not saved, so the original is not overwritten.
     protected override string? SaveBlockedReason() => control.ViewModel.IsReadOnly
         ? $"{Path.GetFileName(FilePath)} 无法读取（{control.ViewModel.StatusMessage}），因此不会保存覆盖它。"
         : null;

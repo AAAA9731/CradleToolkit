@@ -9,7 +9,7 @@ using CradleToolkit.Map.Rendering;
 
 namespace CradleToolkit.Map.Editor;
 
-/// <summary>画布绘制：地图、网格、标记点、选择和悬停框、笔刷预览、拖动形状。</summary>
+/// <summary>Canvas drawing: map, grid, markers, selection and hover boxes, brush preview, drag shapes.</summary>
 public sealed partial class MapCanvas
 {
     private static readonly Brush CanvasBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x2B, 0x2B, 0x2E)));
@@ -60,7 +60,7 @@ public sealed partial class MapCanvas
         if (collision != null) DrawCollisionReadout(dc, collision);
     }
 
-    /// <summary>每格一条线；缩放小于 0.5 时每 4 格一条。只画地图内、视野内的部分。</summary>
+    /// <summary>One line per cell; one per 4 cells when zoom is below 0.5. Draws only the part inside the map and the view.</summary>
     private void DrawGrid(DrawingContext dc, Rect mapRect, Rect view)
     {
         double step = CellPixels * (_zoom >= 0.5 ? 1 : 4);
@@ -92,8 +92,8 @@ public sealed partial class MapCanvas
     }
 
     /// <summary>
-    /// 笔刷预览：用绘制列表同一套位置公式画半透明的芯片，外框是占用格网。
-    /// 当前层锁定时整体画成红色，放置会被拒绝。
+    /// Brush preview: draws translucent chips with the same position formula as the draw list, outlined by the occupied grid.
+    /// When the current layer is locked, everything is drawn red and placement will be refused.
     /// </summary>
     private void DrawBrushPreview(DrawingContext dc, MapEditSession session, Rect view, MapChipCatalog? catalog)
     {
@@ -121,13 +121,13 @@ public sealed partial class MapCanvas
         dc.DrawRectangle(locked ? LockedFill : null, MakePen(locked ? LockedBrush : PreviewBrush, 1 / _zoom), footprint);
     }
 
-    /// <summary>用一个只含该芯片的临时文档生成绘制项，位置和放置后的结果完全一致。</summary>
+    /// <summary>Generates draw items from a temporary document containing only this chip, so the position matches the placed result exactly.</summary>
     private static IReadOnlyList<MapDrawItem> PreviewItems(MapChipCatalog catalog, MapChipInfo chip, int x, int y, int rotation, bool flip)
     {
         CmapDocument doc = CmapDocument.CreateDefault();
         if (chip.IsModImage)
         {
-            // 模组图片是 picture 元素：X/Y 是中心，Rotation 是度数，和 MapEditSession.PlacePicture 一致。
+            // Mod images are picture elements: X/Y is the center and Rotation is in degrees, same as MapEditSession.PlacePicture.
             int rot = ((rotation % 4) + 4) % 4;
             (float centerX, float centerY) = MapEditSession.PictureCenter(chip, x, y, rot);
             doc.Layers[0].Elements.Add(new CmapElement
@@ -159,7 +159,7 @@ public sealed partial class MapCanvas
         return MapDrawList.Build(doc, catalog, null).Where(i => i.Kind != MapDrawKind.Background).ToList();
     }
 
-    /// <summary>拖动中的矩形：框选、填充范围、标记点范围。</summary>
+    /// <summary>Rectangle being dragged: box selection, fill area, marker area.</summary>
     private void DrawDragShape(DrawingContext dc)
     {
         Rect area;
@@ -182,7 +182,7 @@ public sealed partial class MapCanvas
         dc.DrawRectangle(RubberFill, MakePen(RubberBrush, 1 / _zoom), area);
     }
 
-    /// <summary>元素的显示范围；宽或高为 0 的标记点用 6 像素方块。</summary>
+    /// <summary>Display bounds of an element; markers with zero width or height use 6-pixel squares.</summary>
     private Rect DisplayBounds(MapElementRef r) => HitBox(BoundsOf(r), 3 / _zoom);
 
     private static Pen MakePen(Brush brush, double thickness) => Frozen(new Pen(brush, thickness));

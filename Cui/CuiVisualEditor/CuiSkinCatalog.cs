@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
-/// <summary>按钮皮肤在编辑器里怎么画；运行时用的是原版的皮肤类，这里只是近似。</summary>
+/// <summary>How a button skin is drawn in the editor; at runtime the game's skin classes are used, so this is only an approximation.</summary>
 internal enum CuiSkinKind
 {
     Normal,
@@ -24,7 +24,7 @@ internal enum CuiSkinKind
     Icon,
 }
 
-/// <summary>一种原版按钮皮肤：Skin 里填的字符串、面板里显示的名字、预览画法、文字是否居中。</summary>
+/// <summary>A game button skin: the string written in Skin, the name shown in the panel, how the preview draws it, and whether text is centered.</summary>
 internal sealed class CuiSkin
 {
     public CuiSkin(string key, string displayName, CuiSkinKind kind, bool centered = false)
@@ -42,8 +42,8 @@ internal sealed class CuiSkin
 }
 
 /// <summary>
-/// 原版按钮皮肤：.cui 的 Button 生成 <c>designer.addButton</c>，建的是 <c>nel.aBtnNel</c>，皮肤按字符串在
-/// <c>aBtnNel.makeButtonSkin</c> 里选，那里没有的再交给 <c>XX.aBtn.makeButtonSkin</c>。这里列的都是两处真有的键。
+/// Game button skins: a .cui Button generates <c>designer.addButton</c>, which creates a <c>nel.aBtnNel</c>; the skin is chosen by string in
+/// <c>aBtnNel.makeButtonSkin</c>, and what is not there goes to <c>XX.aBtn.makeButtonSkin</c>. Every key listed here really exists in one of the two.
 /// </summary>
 internal static class CuiSkinCatalog
 {
@@ -74,8 +74,8 @@ internal static class CuiSkinCatalog
     };
 
     /// <summary>
-    /// Width、Height 填 0 时原版皮肤自己定的大小（反编译各皮肤类的构造函数：宽高不大于 0 时用的默认值）。
-    /// 普通按钮 190×32，行类 300×20，勾选框、单选点 140×14，小按钮 28×28，小链接 20×20，链接 140×20，弹出选择 130×130。
+    /// Size each game skin uses when Width and Height are 0 (decompiled from each skin class's constructor: the defaults when width and height are 0 or below).
+    /// Normal buttons 190×32, rows 300×20, check boxes and radio dots 140×14, mini buttons 28×28, mini links 20×20, links 140×20, popup pickers 130×130.
     /// </summary>
     public static (double Width, double Height) DefaultSize(string key)
     {
@@ -104,7 +104,7 @@ internal static class CuiSkinCatalog
         return map;
     }
 
-    /// <summary>皮肤键对应的条目；不在表里的按前缀猜一个画法（<c>row_xxx</c> 当行、<c>mini_xxx</c> 当小按钮……）。</summary>
+    /// <summary>Entry for a skin key; for keys not in the table, guesses a drawing style by prefix (<c>row_xxx</c> as a row, <c>mini_xxx</c> as a mini button...).</summary>
     public static CuiSkin Find(string key)
     {
         key = (key ?? "").Trim();

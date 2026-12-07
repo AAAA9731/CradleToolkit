@@ -7,23 +7,23 @@ using System.Windows;
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
 /// <summary>
-/// 编辑器里画布的几何：元素在哪块画布里、画布能放东西的大小、元素在画布里占的区域和锚点偏移之间的换算、网格。
-/// 位置都是画布里的像素坐标（原点在画布左上角，y 向下），和运行时 CuiCanvas 一致。
+/// Canvas geometry in the editor: which canvas an element is in, the usable size of a canvas, conversion between an element's area in the canvas and its anchor offset, and the grid.
+/// Positions are all pixel coordinates in the canvas (origin at the canvas's top-left, y down), same as the runtime CuiCanvas.
 /// </summary>
 internal static class CuiCanvasGeometry
 {
-    /// <summary>拖动、改尺寸时吸附的网格，像素。</summary>
+    /// <summary>Grid snapped to when dragging or resizing, in pixels.</summary>
     internal const double Grid = 8;
 
-    /// <summary>离别的元素或画布的边、中线这么近时吸附过去并画参考线，像素。</summary>
+    /// <summary>Within this distance of another element's or the canvas's edge or center line, snap to it and draw a guide line, in pixels.</summary>
     internal const double GuideSnap = 5;
 
-    /// <summary>改尺寸时最小的宽高。</summary>
+    /// <summary>Minimum width and height when resizing.</summary>
     internal const double MinSize = 8;
 
     /// <summary>
-    /// 窗口内容区（相对窗口左上角）：原版 UiBoxDesigner 四周留 20×30（margin_in_lr/_tb；Designer 基类是 28×11，编辑器统一按最常见的 UiBoxDesigner 算）；可滚动的窗口滚动区再往里 18×10（Designer.scrolling_margin_in_lr / _tb），
-    /// 右边还要给滚动条留 16（Designer.fineRow：行宽 = inw - 16）。游戏里实测 480 宽的可滚动窗口行宽 388。
+    /// Window content area (relative to the window's top-left): the game's UiBoxDesigner leaves 20×30 around (margin_in_lr/_tb; the Designer base class uses 28×11, and the editor always uses the most common UiBoxDesigner values); a scrollable window's scroll area is a further 18×10 inside (Designer.scrolling_margin_in_lr / _tb),
+    /// and 16 more is left on the right for the scroll bar (Designer.fineRow: row width = inw - 16). Measured in game, a scrollable window 480 wide has rows 388 wide.
     /// </summary>
     internal static Rect WindowContent(CuiElement window)
     {
@@ -36,8 +36,8 @@ internal static class CuiCanvasGeometry
     }
 
     /// <summary>
-    /// 直接包含 <paramref name="element"/> 的画布：画布开头；窗口按位置布局（Layout=Canvas）时直接放在窗口里的元素返回窗口本身。
-    /// 它不是直接放在画布里（流式的窗口里、面板里、列表区里）时为 null。
+    /// The canvas that directly contains <paramref name="element"/>: a canvas start; for elements placed directly in a window with positioned layout (Layout=Canvas), the window itself.
+    /// Null when it is not directly in a canvas (in a flow window, a panel or a list area).
     /// </summary>
     internal static CuiElement? CanvasOf(CuiElement? root, CuiElement? element)
     {
@@ -48,7 +48,7 @@ internal static class CuiCanvasGeometry
         return index < 0 ? null : CanvasAt(root, index);
     }
 
-    /// <summary>插在 <paramref name="root"/> 的第 <paramref name="index"/> 个位置的元素会直接放在哪块画布里；不在画布里时为 null。同 <see cref="CanvasOf"/>。</summary>
+    /// <summary>Which canvas an element inserted at position <paramref name="index"/> of <paramref name="root"/> would be directly in; null when not in a canvas. Same as <see cref="CanvasOf"/>.</summary>
     internal static CuiElement? CanvasAt(CuiElement root, int index)
     {
         var open = new Stack<CuiElement>();
@@ -66,7 +66,7 @@ internal static class CuiCanvasGeometry
         return open.Peek().ElementType == CuiElementType.CanvasBegin ? open.Peek() : null;
     }
 
-    /// <summary>直接放在 <paramref name="canvas"/>（画布开头，或按位置布局的窗口）里的元素，按文档顺序；不含结尾标记。</summary>
+    /// <summary>Elements placed directly in <paramref name="canvas"/> (a canvas start, or a window with positioned layout), in document order; excludes the end marker.</summary>
     internal static List<CuiElement> DirectChildren(CuiElement root, CuiElement canvas)
     {
         var result = new List<CuiElement>();
@@ -91,13 +91,13 @@ internal static class CuiCanvasGeometry
     }
 
     /// <summary>
-    /// 一组里相邻两个之间最大的间隔（像素）：原版一行里元素间隔 14、行间隔 18，所以流式转过来的一排页签、一列勾选框都连得上；网格上隔两格（16）也算。
+    /// Largest gap (pixels) between two neighbors in a group: in the game, elements in a row are 14 apart and rows are 18 apart, so a row of tabs or a column of check boxes converted from flow layout stays connected; two grid cells (16) also count.
     /// </summary>
     internal const double GroupGap = 20;
 
     /// <summary>
-    /// 能和同类连成一组的按钮：页签、勾选框、单选点（看皮肤）。一排页签、一列勾选框一看就是一组，在画布里拖的时候一起动。
-    /// 别的元素返回 null（单选组、多选组、按钮组本来就是一个元素，整个一起动）。
+    /// Buttons that can join others of the same kind into a group: tabs, check boxes and radio dots (by skin). A row of tabs or a column of check boxes is clearly a group and moves together when dragged in a canvas.
+    /// Returns null for other elements (radio groups, multi-check groups and button groups are already one element and move as a whole).
     /// </summary>
     private static string? GroupKind(CuiElement element)
     {
@@ -113,8 +113,8 @@ internal static class CuiCanvasGeometry
     }
 
     /// <summary>
-    /// 和 <paramref name="element"/> 连成一组的元素，按文档顺序，包括它自己：同一块画布里同一类（<see cref="GroupKind"/>）的按钮，
-    /// 两两挨着（<see cref="Adjacent"/>）一个接一个连起来的都算。不成组（不在画布里、不是这几类、旁边没有挨着的）时只有它自己。
+    /// Elements grouped with <paramref name="element"/>, in document order, including itself: buttons of the same kind (<see cref="GroupKind"/>) in the same canvas
+    /// that are chained one after another by touching pairs (<see cref="Adjacent"/>). When not grouped (not in a canvas, not one of these kinds, nothing touching), only itself.
     /// </summary>
     internal static List<CuiElement> GroupOf(CuiElement? root, CuiElement? element)
     {
@@ -134,7 +134,7 @@ internal static class CuiCanvasGeometry
                 candidates.Add((c, RectIn(c, size)));
         }
 
-        // 从它自己开始一圈一圈往外找挨着的。
+        // Search outward ring by ring from the element itself for touching ones.
         var inGroup = new HashSet<CuiElement> { element };
         var pending = new Queue<Rect>();
         pending.Enqueue(RectIn(element, size));
@@ -155,8 +155,8 @@ internal static class CuiCanvasGeometry
     }
 
     /// <summary>
-    /// 横着挨着（上下重叠至少矮的那个的一半，左右间隔 0 到 <see cref="GroupGap"/>）或竖着挨着（左右重叠至少窄的那个的一半，上下间隔 0 到 GroupGap）。
-    /// 叠在一起的不算：刚加进画布的元素都在左上角，叠在别的上面时要能单独拖开。
+    /// Touching horizontally (vertical overlap at least half of the shorter one, horizontal gap 0 to <see cref="GroupGap"/>) or vertically (horizontal overlap at least half of the narrower one, vertical gap 0 to GroupGap).
+    /// Overlapping ones do not count: elements just added to a canvas are all at the top-left, and one sitting on another must be draggable on its own.
     /// </summary>
     private static bool Adjacent(Rect a, Rect b)
     {
@@ -167,7 +167,7 @@ internal static class CuiCanvasGeometry
         return inRow || inColumn;
     }
 
-    /// <summary>画布里能放东西的宽高：可滚动的画布扣掉 16 像素的滚动条（同运行时）；按位置布局的窗口是它的内容区。</summary>
+    /// <summary>Usable width and height of a canvas: a scrollable canvas loses 16 pixels to the scroll bar (same as the runtime); for a window with positioned layout, its content area.</summary>
     internal static Size InnerSize(CuiElement canvas)
     {
         if (canvas.ElementType == CuiElementType.Window)
@@ -175,7 +175,7 @@ internal static class CuiCanvasGeometry
         return new Size(Math.Max(0, Math.Max(1, canvas.Width) - (canvas.Scroll ? CuiLineLayout.ScrollBarWidth : 0)), Math.Max(1, canvas.Height));
     }
 
-    /// <summary>元素在画布里占的大小（同 CuiLineLayout：画布里 FullWidth 是从 X 到画布右边）。</summary>
+    /// <summary>Size an element takes in a canvas (same as CuiLineLayout: in a canvas, FullWidth runs from X to the canvas's right edge).</summary>
     internal static Size SizeIn(CuiElement element, Size canvas)
     {
         if (CuiElement.IsRegionBegin(element.ElementType))
@@ -187,7 +187,7 @@ internal static class CuiCanvasGeometry
         return new Size(Math.Max(0, w), Math.Max(0, h));
     }
 
-    /// <summary>元素按它现在的 X、Y、Anchor 在画布里占的区域。</summary>
+    /// <summary>Area an element takes in the canvas at its current X, Y and Anchor.</summary>
     internal static Rect RectIn(CuiElement element, Size canvas)
     {
         Size size = SizeIn(element, canvas);
@@ -195,7 +195,7 @@ internal static class CuiCanvasGeometry
         return new Rect(at, size);
     }
 
-    /// <summary>反过来：元素在画布里占 <paramref name="rect"/> 时，在 <paramref name="anchor"/> 锚点下的 X、Y。</summary>
+    /// <summary>The reverse: the X and Y under the <paramref name="anchor"/> anchor when the element takes <paramref name="rect"/> in the canvas.</summary>
     internal static Point OffsetFor(CuiAnchor anchor, Rect rect, Size canvas)
     {
         double x = anchor switch
@@ -213,13 +213,13 @@ internal static class CuiCanvasGeometry
         return new Point(x, y);
     }
 
-    /// <summary>把元素放到画布里的 <paramref name="rect"/>：按它的锚点换算 X、Y（取整到像素）；<paramref name="resize"/> 时连宽高一起改。</summary>
+    /// <summary>Places the element at <paramref name="rect"/> in the canvas: converts X and Y by its anchor (rounded to pixels); with <paramref name="resize"/>, also changes width and height.</summary>
     internal static void Apply(CuiElement element, Rect rect, Size canvas, bool resize)
     {
         if (resize)
         {
-            // rect 是占的大小（输入框带标签、自动尺寸的文字按内容算），写回去的是声明的 Width/Height：
-            // 没拖的那根轴不动；自动尺寸（0）的轴被拖时改成固定值；其余按"占的 - 声明的"差值换算。
+            // rect is the size taken (an input box with its label, or auto-sized text by content), but what is written back is the declared Width/Height:
+            // an axis not dragged stays as is; an auto-sized (0) axis becomes fixed when dragged; otherwise convert by the difference "taken - declared".
             Size effective = SizeIn(element, canvas);
             element.Width = Resized(element.Width, effective.Width, rect.Width);
             element.Height = Resized(element.Height, effective.Height, rect.Height);
@@ -241,7 +241,7 @@ internal static class CuiCanvasGeometry
     }
 
     /// <summary>
-    /// 能拖边改尺寸的：尺寸就是 Width×Height 的元素。单选、多选、按钮组、滑条、数字转轮的大小由每项的宽高和列数等算出来，搜索栏占满一行，只能挪不能拉。
+    /// Resizable by dragging edges: elements whose size is Width×Height. Radio, multi-check, button groups, sliders and number counters get their size from per-item size and column count, and the search bar fills its row, so they can only be moved, not resized.
     /// </summary>
     internal static bool CanResize(CuiElement element) => element.ElementType switch
     {
@@ -251,6 +251,6 @@ internal static class CuiCanvasGeometry
         _ => false,
     };
 
-    /// <summary>按网格取整：<paramref name="value"/> 吸到最近的网格线。</summary>
+    /// <summary>Rounds to the grid: snaps <paramref name="value"/> to the nearest grid line.</summary>
     internal static double SnapToGrid(double value) => Math.Round(value / Grid) * Grid;
 }

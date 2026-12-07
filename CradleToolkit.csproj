@@ -24,7 +24,7 @@
 		<ProjectCapability Include="CreateVsixContainer" />
 	</ItemGroup>
 
-	<!-- Tools\ 下是独立的辅助程序项目（各有自己的 csproj），不编进扩展本身。 -->
+	<!-- Tools\ holds standalone helper projects (each with its own csproj), not compiled into the extension itself. -->
 	<ItemGroup>
 		<Compile Remove="Tools\**" />
 		<None Remove="Tools\**" />
@@ -33,8 +33,8 @@
 	</ItemGroup>
 
 	<!--
-    MapAssetExtractor（Tools\MapAssetExtractor，独立的 exe）不作为引用程序集打进扩展（ReferenceOutputAssembly="false"），
-    它的输出由下面的 CopyMapAssetExtractor 复制到 $(OutDir)MapAssetExtractor\，VSIX 里放在同名子目录。
+    MapAssetExtractor (Tools\MapAssetExtractor, a standalone exe) is not packed into the extension as a referenced assembly (ReferenceOutputAssembly="false");
+    its output is copied by CopyMapAssetExtractor below to $(OutDir)MapAssetExtractor\ and placed in a subfolder of the same name in the VSIX.
   -->
 	<ItemGroup>
 		<ProjectReference Include="Tools\MapAssetExtractor\MapAssetExtractor.csproj" ReferenceOutputAssembly="false" OutputItemType="MapAssetExtractorOutput" />
@@ -48,7 +48,7 @@
 		<PackageReference Include="EnvDTE" Version="17.*" />
 		<PackageReference Include="EnvDTE80" Version="17.*" />
 		<PackageReference Include="Nodify" Version="7.3.0" />
-		<!-- .cmagic.cs 补桩用 Roslyn 语法树定位插入点（MagicCodeBehindSync）；运行时用 VS 自带的 Roslyn，只取编译资产。 -->
+		<!-- Filling in .cmagic.cs stubs uses the Roslyn syntax tree to find the insertion point (MagicCodeBehindSync); at runtime VS's own Roslyn is used, so only compile assets are taken. -->
 		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" ExcludeAssets="runtime" />
 	</ItemGroup>
 
@@ -71,7 +71,7 @@
 		<EmbeddedResource Include="Addons\Templates\StaffTemplate.guide.png" LogicalName="CradleToolkit.Addons.Templates.StaffTemplate.guide.png" />
 		<EmbeddedResource Include="Map\Editor\Elements\lp-catalog.json" LogicalName="CradleToolkit.Map.Editor.Elements.lp-catalog.json" />
 		<EmbeddedResource Include="$(CradleLoaderDir)\AI\Defaults\*.cai" LogicalName="CradleToolkit.BuiltInBehaviors.%(Filename)%(Extension)" />
-		<!-- SDK 默认已经把 *.resx 当 EmbeddedResource 收进来，这里用 Update 改它的元数据，不能再 Include（会报 NETSDK1022 重复项）。 -->
+		<!-- The SDK already collects *.resx as EmbeddedResource by default; Update changes its metadata here. Do not Include it again (that reports NETSDK1022 duplicate items). -->
 		<EmbeddedResource Update="VSPackage.resx">
 			<MergeWithCTO>true</MergeWithCTO>
 			<ManifestResourceName>VSPackage</ManifestResourceName>
@@ -79,19 +79,19 @@
 	</ItemGroup>
 
 	<!--
-    从 CradleLoader（$(CradleLoaderDir)，见 Directory.Build.props）链接过来编译的源文件：编辑器存盘与游戏读取是同一份代码，
-    格式改动不会两边对不上。这些文件只用 BCL（AI 的另加 Newtonsoft.Json，由 Microsoft.VisualStudio.SDK 带来，运行时用 VS 自带的），
-    不引用 Unity、BepInEx 或原版程序集。
+    Source files linked from CradleLoader ($(CradleLoaderDir), see Directory.Build.props) and compiled here: the editors save with the same code the game reads with,
+    so format changes cannot drift apart. These files use only the BCL (AI also uses Newtonsoft.Json, brought in by Microsoft.VisualStudio.SDK; at runtime VS's own copy is used),
+    and do not reference Unity, BepInEx or game assemblies.
   -->
 	<ItemGroup>
 		<Compile Include="$(CradleLoaderDir)\Localization\Authoring\LocalizedString.cs" Link="Shared\LocalizedString.cs" />
 		<Compile Include="$(CradleLoaderDir)\Map\Authoring\CmapDocument.cs" Link="Map\Shared\CmapDocument.cs" />
-		<!-- 模组原件预览用的 .pxls 解析器，与 MapAssetExtractor 共用同一份源码（不引用那个 exe）。 -->
+		<!-- .pxls parser for mod map element previews; shares the same source with MapAssetExtractor (does not reference that exe). -->
 		<Compile Include="Tools\MapAssetExtractor\PxlFile.cs" Link="Map\Editor\Elements\Pxl\PxlFile.cs" />
 		<Compile Include="Tools\MapAssetExtractor\BigEndianReader.cs" Link="Map\Editor\Elements\Pxl\BigEndianReader.cs" />
 		<Compile Include="$(CradleLoaderDir)\Map\Authoring\CmapcDocument.cs" Link="Map\Shared\CmapcDocument.cs" />
 		<Compile Include="$(CradleLoaderDir)\Map\Authoring\MapFormat.cs" Link="Map\Shared\MapFormat.cs" />
-		<!-- 原版 TMAP → .cmap 转换器（地图编辑器的 "New from vanilla map"），源码在 CradleLoader/tools/AicTmapToCmap，那边按隐式 using 写，下面的 Using 补上。 -->
+		<!-- Vanilla TMAP → .cmap converter ("New from vanilla map" in the map editor); the source is in CradleLoader/tools/AicTmapToCmap, written with implicit usings, which the Using items below supply. -->
 		<Compile Include="$(CradleLoaderDir)\..\tools\AicTmapToCmap\TmapConverter.cs" Link="Map\Shared\AicTmapToCmap\TmapConverter.cs" />
 		<Compile Include="$(CradleLoaderDir)\..\tools\AicTmapToCmap\ChipCatalog.cs" Link="Map\Shared\AicTmapToCmap\ChipCatalog.cs" />
 		<Compile Include="$(CradleLoaderDir)\..\tools\AicTmapToCmap\BinaryReaderBE.cs" Link="Map\Shared\AicTmapToCmap\BinaryReaderBE.cs" />
@@ -110,8 +110,8 @@
 	</ItemGroup>
 
 	<!--
-    模板：VSIX 里按 VS 自己扩展包的布局放（<语言>\<分类>\<模板文件夹>\），"添加新项"里归在 Visual C# 下的 CradleLoader 分类，
-    "新建项目"里是 CradleLoader Mod。构建时 VSSDK 自动生成 .vstman 清单。模板里的 .cs 不参与本项目编译。
+    Templates: laid out in the VSIX like VS's own extension packages (<language>\<category>\<template folder>\); in "Add New Item" they are in the CradleLoader category under Visual C#,
+    and in "New Project" they are CradleLoader Mod. VSSDK generates the .vstman manifest at build time. The .cs files in templates are not compiled in this project.
   -->
 	<ItemGroup>
 		<Compile Remove="ItemTemplates\**\*.cs;ProjectTemplates\**\*.cs" />
@@ -126,8 +126,8 @@
 	</ItemGroup>
 
 	<!--
-    关键：把 PackageReference 解析出来的 copy-local 程序集打进 VSIX。
-    你原来的 Content Include="$(OutputPath)Nodify.dll" 经常拿不到文件。
+    Key point: pack the copy-local assemblies resolved from PackageReference into the VSIX.
+    The earlier Content Include="$(OutputPath)Nodify.dll" often failed to find the file.
   -->
 	<PropertyGroup>
 		<GetVsixSourceItemsDependsOn>$(GetVsixSourceItemsDependsOn);IncludePackageReferenceAssembliesInVsix;IncludeMapAssetExtractorInVsix</GetVsixSourceItemsDependsOn>
@@ -135,25 +135,25 @@
 
 	<Target Name="IncludePackageReferenceAssembliesInVsix" DependsOnTargets="ResolveReferences">
 		<!--
-      直接扫 $(OutputPath) 里实际产出的 dll，不再筛 @(ReferencePath) 的 CopyLocal 元数据。
-      已用诊断 target 核实过：CopyLocalLockFileAssemblies=true 让 SDK 正确把 System.Buffers/
+      Scan the dlls actually produced in $(OutputPath) instead of filtering @(ReferencePath) by its CopyLocal metadata.
+      Verified with a diagnostic target: CopyLocalLockFileAssemblies=true makes the SDK correctly copy the six BCL compatibility shims System.Buffers/
       System.Memory/System.Numerics.Vectors/System.Runtime.CompilerServices.Unsafe/
-      System.Threading.Tasks.Extensions/Microsoft.Bcl.AsyncInterfaces 这六个 BCL 兼容 shim
-      拷进了 bin\——但它们在 ResolveReferences 阶段的 @(ReferencePath) 上却是
-      CopyLocal=false（原因不明，大概率是 NuGet 资产去重逻辑对这批"传递依赖版本已被更高版本
-      覆盖"的程序集提前打了标）。按 CopyLocal 筛选的旧写法因此漏掉这六个，装到一台没有这些
-      shim 的干净 VS 上，第一次用到 CommunityToolkit.Mvvm/Nodify 就会 FileNotFoundException。
-      扫 $(OutputPath) 才是 ground truth：SDK 真的把它拷到那里了，就该带进 VSIX；
-      多带一份不会有坏处——宿主进程如果已经有同名程序集，CLR 绑定就近解析，不会撞车。
+      System.Threading.Tasks.Extensions/Microsoft.Bcl.AsyncInterfaces
+      into bin\, but on @(ReferencePath) during ResolveReferences they are
+      CopyLocal=false (cause unknown; most likely NuGet asset deduplication marks these assemblies early because "the transitive dependency version is
+      overridden by a higher version"). The old CopyLocal filter therefore missed these six, and on a clean VS without these
+      shims the first use of CommunityToolkit.Mvvm/Nodify throws FileNotFoundException.
+      Scanning $(OutputPath) is the ground truth: if the SDK really copied it there, it belongs in the VSIX;
+      carrying an extra copy does no harm, since if the host process already has an assembly of the same name, CLR binding resolves the nearest one without conflict.
     -->
 		<ItemGroup>
 			<VsixOutputDll Include="$(OutputPath)*.dll" Exclude="$(OutputPath)$(AssemblyName).dll" />
-			<!-- 只打第三方，不打 VS SDK/宿主进程自带的那堆（PresentationCore 等 WPF 核心程序集、
-           EnvDTE 系列、Microsoft.VisualStudio.*、Microsoft.Build.* 都由 devenv.exe 自己提供，
-           重复打包只会增大体积，个别情况下还可能因为版本不一致触发装配冲突）。 -->
+			<!-- Only third-party assemblies are packed, not the ones the VS SDK / host process already ships (WPF core assemblies such as PresentationCore,
+           the EnvDTE family, Microsoft.VisualStudio.* and Microsoft.Build.* are all provided by devenv.exe;
+           packing them again only adds size, and in some cases a version mismatch can cause assembly binding conflicts). -->
 			<!--
-        Microsoft.CodeAnalysis*（含它拖来的 System.Collections.Immutable /
-        System.Reflection.Metadata）同样由宿主提供，必须排除。
+        Microsoft.CodeAnalysis* (including the System.Collections.Immutable /
+        System.Reflection.Metadata it pulls in) is also provided by the host and must be excluded.
 
       -->
 			<VSIXSourceItem Include="@(VsixOutputDll)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('Microsoft.VisualStudio')) == false
@@ -174,7 +174,7 @@
 		</ItemGroup>
 	</Target>
 
-	<!-- 提取程序的 exe、exe.config 和 dll 复制到 $(OutDir)MapAssetExtractor\。 -->
+	<!-- Copy the extractor's exe, exe.config and dlls to $(OutDir)MapAssetExtractor\. -->
 	<Target Name="CopyMapAssetExtractor" AfterTargets="Build" Condition="'@(MapAssetExtractorOutput)' != ''">
 		<PropertyGroup>
 			<MapAssetExtractorOutDir>@(MapAssetExtractorOutput->'%(RootDir)%(Directory)')</MapAssetExtractorOutDir>
@@ -185,7 +185,7 @@
 		<Copy SourceFiles="@(MapAssetExtractorFile)" DestinationFolder="$(OutDir)MapAssetExtractor" SkipUnchangedFiles="true" />
 	</Target>
 
-	<!-- VSIX 里 MapAssetExtractor 子目录下的文件，来自 CopyMapAssetExtractor 复制出来的那一份。 -->
+	<!-- Files in the MapAssetExtractor subfolder of the VSIX, taken from the copy made by CopyMapAssetExtractor. -->
 	<Target Name="IncludeMapAssetExtractorInVsix" DependsOnTargets="CopyMapAssetExtractor" Condition="'@(MapAssetExtractorOutput)' != ''">
 		<ItemGroup>
 			<VSIXSourceItem Include="$(OutDir)MapAssetExtractor\*.exe;$(OutDir)MapAssetExtractor\*.exe.config;$(OutDir)MapAssetExtractor\*.dll">

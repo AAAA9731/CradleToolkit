@@ -9,17 +9,17 @@ using Microsoft.VisualStudio.PlatformUI;
 namespace CradleToolkit.Lang
 {
     /// <summary>
-    /// 「编辑这一行」对话框：把选中那个 Key 的全部文案（Key/说明/中性值 + 每门启用语言）摊开在
-    /// 一个窗口里改。
+    /// "Edit row" dialog: spreads all text of the selected Key (Key/description/neutral value + each enabled language) into
+    /// one window for editing.
     /// <para>
-    /// 之所以是"整行"而不是"当前那一格"：表格是整行选中的，光标在哪一格用户看不见，按格子走的话
-    /// 点按钮那一下还会因为焦点离开表格而丢掉目标。按行走跟用户看到的选中状态一致，也顺手解决了
-    /// 一个 Key 要在好几门语言之间来回挪的麻烦。
+    /// Why the "whole row" instead of the "current cell": the table selects whole rows and the user cannot see which cell has the cursor; going by cell,
+    /// clicking the button would also lose the target as focus leaves the table. Going by row matches the selection the user sees, and also removes
+    /// the hassle of moving between several languages for one Key.
     /// </para>
     /// </summary>
     public partial class ClangEntryEditorDialog : DialogWindow
     {
-        /// <summary>一门语言一个可编辑框；<see cref="Value"/> 由 TextBox 双向绑定写回。</summary>
+        /// <summary>One editable box per language; <see cref="Value"/> is written back by the TextBox's two-way binding.</summary>
         public sealed class LanguageField
         {
             internal LanguageField(string code, string label, string value)
@@ -37,9 +37,9 @@ namespace CradleToolkit.Lang
         readonly Func<string, bool> keyTakenByOthers;
         readonly ObservableCollection<LanguageField> fields = new();
 
-        /// <param name="row">要编辑的行，只读取初始值；改动由调用方在对话框确定后写回。</param>
-        /// <param name="languages">当前文档里的全部语言（停用的会被过滤掉，只列启用的）。</param>
-        /// <param name="keyTakenByOthers">这个 Key 是否已经被"别的行"占了，用来实时校验重名。</param>
+        /// <param name="row">Row to edit; only its initial values are read, and the caller writes changes back after the dialog is confirmed.</param>
+        /// <param name="languages">All languages in the current document (disabled ones are filtered out; only enabled ones are listed).</param>
+        /// <param name="keyTakenByOthers">Whether this Key is already taken by "another row", for live duplicate validation.</param>
         public ClangEntryEditorDialog(
             ClangRowViewModel row,
             IEnumerable<ClangLanguageViewModel> languages,
@@ -80,7 +80,7 @@ namespace CradleToolkit.Lang
 
         public string NeutralValue { get; private set; } = "";
 
-        /// <summary>确定之后每门语言的新文案，按语言代码取。</summary>
+        /// <summary>New text for each language after confirming, looked up by language code.</summary>
         public IReadOnlyList<LanguageField> LanguageValues => fields;
 
         void KeyBox_TextChanged(object sender, TextChangedEventArgs e)

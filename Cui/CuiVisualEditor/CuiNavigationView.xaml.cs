@@ -6,16 +6,16 @@ using System.Windows.Threading;
 
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
-/// <summary>导航视图：见 <see cref="CuiNavigationViewModel"/>。数据上下文是编辑器视图模型的 Navigation。</summary>
+/// <summary>Navigation view: see <see cref="CuiNavigationViewModel"/>. The data context is the editor view model's Navigation.</summary>
 public partial class CuiNavigationView : UserControl
 {
-    // 布局预览四周的留白：左右 44、上下 20。
+    // Padding around the layout preview: 44 left and right, 20 top and bottom.
     private const double MarginX = 44, MarginY = 20;
 
     public CuiNavigationView()
     {
         InitializeComponent();
-        // 切过来时窗口摆得和布局预览一样：放得下就居中，放不下就靠左上留白。刚显示时还没排版，等排完再摆。
+        // When switching here, place the window as in the layout preview: centered if it fits, otherwise at the top-left padding. Layout has not run when first shown, so place it afterwards.
         IsVisibleChanged += (_, e) =>
         {
             if ((bool)e.NewValue)
@@ -34,7 +34,7 @@ public partial class CuiNavigationView : UserControl
             viewHeight > height + MarginY * 2 ? -(viewHeight - height) / 2 : -MarginY);
     }
 
-    // 选中一条手动连的线按 Delete 去掉它。
+    // Select a manual link and press Delete to remove it.
     private void Editor_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if ((e.Key == Key.Delete || e.Key == Key.Back) && DataContext is CuiNavigationViewModel navigation && navigation.SelectedLink != null)

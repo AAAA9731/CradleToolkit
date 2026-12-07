@@ -12,14 +12,14 @@ using System.Windows.Threading;
 
 namespace CradleToolkit.Lang
 {
-    /// <summary>.clang 表格：行 = Key，列 = Key/说明/中性值 + 按启用语言动态出现的列，一份 .clang 文件对应一张表。</summary>
+    /// <summary>.clang table: rows = Keys, columns = Key/description/neutral value + one column per enabled language, added dynamically; one .clang file is one table.</summary>
     public partial class ClangEditorControl : UserControl
     {
         public ClangEditorViewModel ViewModel { get; } = new();
         string filePath;
 
-        // DataGridColumn 没有 Tag 属性（不是 FrameworkElement），标记不了"这是动态语言列"，
-        // 自己维护一份列表来跟踪由 RebuildLanguageColumns 加进去的列，方便下次重建时精确摘除。
+        // DataGridColumn has no Tag property (it is not a FrameworkElement) to mark "this is a dynamic language column",
+        // so keep a list of the columns added by RebuildLanguageColumns, to remove exactly those on the next rebuild.
         readonly List<DataGridColumn> languageColumns = new();
 
         string searchText = "";
@@ -32,14 +32,14 @@ namespace CradleToolkit.Lang
             ViewModel.Languages.CollectionChanged += Languages_CollectionChanged;
         }
 
-        /// <summary>工具栏上的"保存"：由 <see cref="ClangEditorPane"/> 交给 VS 保存，和 Ctrl+S 一样。</summary>
+        /// <summary>The toolbar's Save: <see cref="ClangEditorPane"/> hands it to VS to save, same as Ctrl+S.</summary>
         public event EventHandler? SaveRequested;
 
         /// <summary>
-        /// 这个控件承载在 VS 的文档窗格里，视觉树上没有真正的 Window 祖先，
-        /// 不给 owner 的文件对话框会撞上 Windows 的前台激活保护（窗口建出来了却只在任务栏闪，
-        /// 看起来像"点了没反应"）。用承载它的 HwndSource 句柄造一个不可见的占位 Window 当 owner，
-        /// EnsureHandle() 就够了，不需要真的 Show()。
+        /// This control is hosted in a VS document pane and has no real Window ancestor in the visual tree;
+        /// a file dialog without an owner runs into Windows' foreground activation protection (the window is created but only flashes in the taskbar,
+        /// looking like "clicking does nothing"). An invisible placeholder Window built from the hosting HwndSource handle serves as owner;
+        /// EnsureHandle() is enough, no real Show() needed.
         /// </summary>
         bool? ShowFileDialog(CommonDialog dialog)
         {
@@ -64,7 +64,7 @@ namespace CradleToolkit.Lang
             return owner;
         }
 
-        /// <summary>读文件（<paramref name="isReload"/> 含义同 <see cref="ClangEditorViewModel.LoadFromFile"/>）。重新载入失败时抛出，编辑器保持原样。</summary>
+        /// <summary>Reads the file (<paramref name="isReload"/> as in <see cref="ClangEditorViewModel.LoadFromFile"/>). Throws when a reload fails, leaving the editor unchanged.</summary>
         public void LoadFromFile(string path, bool isReload)
         {
             ViewModel.LoadFromFile(path, isReload);
@@ -73,8 +73,8 @@ namespace CradleToolkit.Lang
         }
 
         /// <summary>
-        /// 存盘（VS 保存时由 <see cref="ClangEditorPane"/> 调）。代码生成不在这里跑：包里的"保存时生成"（CradleToolkitPackage.OnDocumentSaved）
-        /// 已经对 .clang 统一处理，这里再跑一次只会生成两遍。
+        /// Saves (called by <see cref="ClangEditorPane"/> when VS saves). Code generation does not run here: the package's "generate on save" (CradleToolkitPackage.OnDocumentSaved)
+        /// already handles .clang, and running it here too would generate twice.
         /// </summary>
         public void SaveToFile(string path)
         {
@@ -84,8 +84,8 @@ namespace CradleToolkit.Lang
         }
 
         /// <summary>
-        /// 文件改名、另存为之后调：导出 CSV 的默认文件名按这个路径走，不更新的话会沿用旧名字。
-        /// 只换路径，不重新读文件。
+        /// Called after a rename or Save As: the default CSV export file name follows this path and would keep the old name otherwise.
+        /// Only changes the path; does not reread the file.
         /// </summary>
         public void UpdateFilePath(string path)
         {
@@ -100,7 +100,7 @@ namespace CradleToolkit.Lang
             ClangRowViewModel row = ViewModel.AddKey(dialog.Key, dialog.Comment, dialog.NeutralValue);
             if (row == null) return;
 
-            // 搜索开着而且新行不匹配的话，加完会"看不见"，这时候把搜索清掉更符合预期。
+            // If search is on and the new row does not match, it would be "invisible" after adding; clearing the search is what the user expects.
             if (searchText.Length > 0 && !row.Matches(searchText))
             {
                 SearchBox.Text = "";
@@ -133,12 +133,12 @@ namespace CradleToolkit.Lang
             }
         }
 
-        /// <summary>撤销、重做：由 <see cref="ClangEditorPane"/> 从 VS 的 Ctrl+Z、Ctrl+Y 和编辑菜单调过来。</summary>
+        /// <summary>Undo and redo: called by <see cref="ClangEditorPane"/> from VS's Ctrl+Z, Ctrl+Y and the Edit menu.</summary>
         public void Undo() => RunUndoStep(ViewModel.Undo);
 
         public void Redo() => RunUndoStep(ViewModel.Redo);
 
-        // 撤销会换掉表格里的行对象，选中的行按 Key 找回来。
+        // Undo replaces the row objects in the table; the selected row is found again by Key.
         void RunUndoStep(Action step)
         {
             KeyGrid.CommitEdit(DataGridEditingUnit.Row, true);
@@ -157,12 +157,12 @@ namespace CradleToolkit.Lang
         }
 
         /// <summary>
-        /// 把选中这一行的全部文案摊到一个窗口里改。按"行"而不是按"当前那一格"：表格是整行选中的，
-        /// 当前格在哪儿用户看不见；而且点工具栏那一下焦点会离开表格，按格子走的话目标就丢了。
+        /// Spreads all text of the selected row into one window for editing. By row rather than by "current cell": the table selects whole rows,
+        /// so the user cannot see the current cell; and clicking the toolbar moves focus out of the table, so a cell-based target would be lost.
         /// </summary>
         void EditRow_Click(object sender, RoutedEventArgs e)
         {
-            // 正在编辑的那一格先提交，免得对话框读到的是改之前的旧值。
+            // Commit the cell being edited first, so the dialog does not read the old value.
             KeyGrid.CommitEdit(DataGridEditingUnit.Row, true);
 
             if (KeyGrid.SelectedItem is not ClangRowViewModel row)
@@ -178,8 +178,8 @@ namespace CradleToolkit.Lang
 
             if (dialog.ShowModal() != true) return;
 
-            // 对话框里已经实时校验过重名了，这里再挡一次纯属兜底：万一没改成，其余文案照样落地，
-            // 不要因为一个 Key 把用户刚敲的一堆译文丢掉。整行的改动算一步撤销。
+            // The dialog already validated duplicates live; this check is only a fallback: if the rename fails, the rest of the text still lands,
+            // so one Key does not throw away all the translations the user just typed. The whole row's change is one undo step.
             bool keyKept;
             using (ViewModel.BeginGroup())
             {
@@ -293,9 +293,9 @@ namespace CradleToolkit.Lang
         }
 
         /// <summary>
-        /// 表格里直接改 Key 的检查（规则同"编辑这一行"的 RenameKey）：空或和别的行重名就取消这次编辑，弹框说明。
-        /// Key 列只在提交时才写回数据，所以这里把输入框改回原来的 Key，提交的就是原值。弹框放到编辑结束之后再弹，
-        /// 免得在 CellEditEnding 里弹框，焦点一转移输入框会再提交一次。
+        /// Check for editing a Key directly in the table (same rules as RenameKey in "Edit row"): when empty or duplicating another row, cancels the edit and shows a dialog.
+        /// The Key column writes back only on commit, so the input box is reset to the original Key here and the original value is committed. The dialog shows after the edit ends,
+        /// not inside CellEditEnding, where the focus change would make the input box commit again.
         /// </summary>
         void KeyGrid_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
         {
@@ -310,7 +310,7 @@ namespace CradleToolkit.Lang
 
             box.Text = row.Key;
             string message = problem + " 已取消这次改动。";
-#pragma warning disable VSTHRD001, VSTHRD110 // 要的就是"排到编辑结束之后、低优先级"，不等结果
+#pragma warning disable VSTHRD001, VSTHRD110 // Intentionally queued after the edit ends at low priority; the result is not awaited
             Dispatcher.BeginInvoke(new Action(() =>
                 MessageBox.Show(message, "CLang 编辑器", MessageBoxButton.OK, MessageBoxImage.Warning)), DispatcherPriority.Background);
 #pragma warning restore VSTHRD001, VSTHRD110
@@ -320,7 +320,7 @@ namespace CradleToolkit.Lang
         {
             searchText = SearchBox.Text?.Trim() ?? "";
 
-            // 有单元格正在编辑时改 Filter 会抛（集合视图不允许在编辑事务中改筛选），先提交掉。
+            // Changing Filter while a cell is being edited throws (the collection view does not allow filtering during an edit transaction); commit first.
             KeyGrid.CommitEdit(DataGridEditingUnit.Row, true);
 
             ICollectionView view = CollectionViewSource.GetDefaultView(ViewModel.Rows);
@@ -362,10 +362,10 @@ namespace CradleToolkit.Lang
         }
 
         /// <summary>
-        /// 按 <see cref="ClangEditorViewModel.Languages"/> 里启用的语言重建 DataGrid 的动态列，
-        /// 固定列（Key/说明/中性值）不动。列用索引器绑定（<see cref="ClangRowViewModel.this[string]"/>），
-        /// <c>Binding Path="[langCode]"</c> 是 WPF 绑定动态字典型属性的标准写法；显示/编辑外观和
-        /// 中性值列共用同一套样式——所有文案都是可换行文本，没有例外。
+        /// Rebuilds the DataGrid's dynamic columns from the enabled languages in <see cref="ClangEditorViewModel.Languages"/>;
+        /// the fixed columns (Key/description/neutral value) stay. Columns bind through the indexer (<see cref="ClangRowViewModel.this[string]"/>);
+        /// <c>Binding Path="[langCode]"</c> is the standard WPF way to bind dynamic dictionary-like properties. Display and edit styles are
+        /// shared with the neutral value column: all text is wrapping text, no exceptions.
         /// </summary>
         void RebuildLanguageColumns()
         {

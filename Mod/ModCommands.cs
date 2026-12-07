@@ -12,9 +12,9 @@ using Task = System.Threading.Tasks.Task;
 namespace CradleToolkit.Mod;
 
 /// <summary>
-/// 模组项目的两个命令：打开 Main.cminfo 的编辑页，以及 Export .cmod。各有两处入口：项目右键菜单（只在模组项目上显示），
-/// 以及菜单栏的 CradleToolkit 菜单（作用于选中的模组项目；没选中时解决方案里只有一个模组项目就用它）。
-/// 另外，新建的模组项目还不知道游戏在哪时直接打开它的编辑页。
+/// The two mod project commands: open the Main.cminfo editor page, and Export .cmod. Each has two entry points: the project context menu (shown only on mod projects)
+/// and the CradleToolkit menu on the menu bar (acts on the selected mod project; with nothing selected, uses the only mod project in the solution).
+/// Also, a new mod project that does not know where the game is opens its editor page right away.
 /// </summary>
 internal static class ModCommands
 {
@@ -24,10 +24,10 @@ internal static class ModCommands
     public const int SettingsContextId = 0x0112;
     public const int ExportContextId = 0x0113;
 
-    // DTE 的事件对象要一直留着引用，被回收后事件就不再触发。
+    // Keep references to DTE event objects; once collected, the events stop firing.
     static SolutionEvents? solutionEvents;
 
-    // 每个项目每次启动 VS 最多自动弹一次。
+    // At most one automatic popup per project per VS session.
     static readonly HashSet<string> prompted = new(StringComparer.OrdinalIgnoreCase);
 
     public static async Task InitializeAsync(AsyncPackage package)
@@ -46,8 +46,8 @@ internal static class ModCommands
             solutionEvents = dte.Events.SolutionEvents;
             solutionEvents.ProjectAdded += project => PromptIfNeeded(package, ModProject.From(project), justAdded: true);
 
-            // 没开解决方案时新建项目，本包要等解决方案建好才加载，那时 ProjectAdded 已经错过了；
-            // 加载时把刚从模板建出来的模组项目（Main.cminfo 是几分钟内创建的）补问一次。
+            // When a project is created with no solution open, this package loads only after the solution is created, by which time ProjectAdded has been missed;
+            // on load, ask once more for mod projects just created from the template (Main.cminfo created within the last few minutes).
             foreach (ModProject mod in ModProject.All(dte))
             {
                 PromptIfNeeded(package, mod, justAdded: false);
@@ -115,8 +115,8 @@ internal static class ModCommands
     }
 
     /// <summary>
-    /// 新建（或加进解决方案）的模组项目还不知道游戏在哪时，直接打开它的编辑页，免得第一次编译就报错。
-    /// justAdded 为 false 时只认刚从模板建出来的项目，打开已有的项目不弹。
+    /// When a new (or newly added) mod project does not know where the game is, opens its editor page right away so the first build does not fail.
+    /// When justAdded is false, only projects just created from the template count; opening an existing project shows nothing.
     /// </summary>
     static void PromptIfNeeded(AsyncPackage package, ModProject? mod, bool justAdded)
     {
@@ -131,8 +131,8 @@ internal static class ModCommands
         }
 
         prompted.Add(mod.ProjectFile);
-        // 模板的 Id 取自项目名，项目名带中文等非 ASCII 字符时 Id 不合法，第一次编译就会失败；
-        // 这时换成合法的默认 Id，并且一定打开编辑页让作者看到新 Id，不管游戏目录有没有找到。
+        // The template's Id comes from the project name; when the name has non-ASCII characters (e.g. Chinese) the Id is invalid and the first build fails;
+        // then switch to a valid default Id and always open the editor page so the author sees the new Id, whether or not the game folder was found.
         bool repairedId = RepairFreshId(mod);
         mod.EnsureResFolder();
         if (!repairedId && mod.ResolveGameDir(out _, out _) != null)
@@ -144,7 +144,7 @@ internal static class ModCommands
         {
             try
             {
-                // 等模板把文件打开、项目加载完再弹。
+                // Wait until the template has opened its files and the project has loaded before showing the page.
                 await Task.Delay(1000, package.DisposalToken);
                 await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
                 OpenInfo(package, mod);
@@ -155,7 +155,7 @@ internal static class ModCommands
         });
     }
 
-    /// <summary>Main.cminfo 的 Id 不合法时换成 <see cref="ModRules.SuggestId"/> 的结果并存回去；换了返回 true。读不了或存不了时不动文件，返回 false。</summary>
+    /// <summary>Replaces an invalid Id in Main.cminfo with the result of <see cref="ModRules.SuggestId"/> and saves it; returns true when replaced. Leaves the file alone and returns false when it cannot be read or saved.</summary>
     static bool RepairFreshId(ModProject mod)
     {
         ModAbout? about;
@@ -186,7 +186,7 @@ internal static class ModCommands
         return true;
     }
 
-    /// <summary>打开 Main.cminfo 的编辑页；文件不在（比如被删了）就问要不要生成。</summary>
+    /// <summary>Opens the Main.cminfo editor page; when the file is missing (e.g. deleted), asks whether to create it.</summary>
     internal static void OpenInfo(AsyncPackage package, ModProject project)
     {
         ThreadHelper.ThrowIfNotOnUIThread();

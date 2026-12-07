@@ -35,7 +35,7 @@
             <TextBox x:Name="CommentBox" Style="{StaticResource CradleTextBoxStyle}"/>
         </StackPanel>
 
-        <!-- 中性值 + 每门启用的语言各一个大框，一行的全部文案摊在一起改，不用在窄格子里挪。 -->
+        <!-- Neutral value + one large box per enabled language, so all text of a row is edited together instead of in narrow cells. -->
         <ScrollViewer Grid.Row="2" Margin="0,14,-8,0" Padding="0,0,8,0"
                       VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
@@ -71,7 +71,7 @@
             <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleCaptionStyle}"
                        Text="在框里按 Enter 会换行，原样保存"/>
             <Button DockPanel.Dock="Right" Content="取消" Style="{StaticResource CradleDialogButtonStyle}" IsCancel="True"/>
-            <!-- 各文案框都是 AcceptsReturn，回车会被它们自己吃掉当换行，所以设成默认按钮不会误触发。 -->
+            <!-- All text boxes are AcceptsReturn and consume Enter as a line break, so making this the default button cannot trigger it by accident. -->
             <Button DockPanel.Dock="Right" x:Name="OkButton" Content="确定" Style="{StaticResource CradleDialogButtonStyle}"
                     IsDefault="True" Margin="0,0,8,0" Click="Ok_Click"/>
         </DockPanel>

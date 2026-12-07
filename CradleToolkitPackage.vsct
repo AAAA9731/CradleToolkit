@@ -5,7 +5,7 @@
 
 	<Commands package="guidCradleToolkitPackage">
 		<Menus>
-			<!-- 菜单栏上的 CradleToolkit 菜单 -->
+			<!-- CradleToolkit menu on the menu bar -->
 			<Menu guid="guidCradleToolkitPackageCmdSet" id="CradleToolkitMenu" priority="0x0700" type="Menu">
 				<Parent guid="guidSHLMainMenu" id="IDG_VS_MM_TOOLS"/>
 				<Strings>
@@ -16,11 +16,11 @@
 		</Menus>
 
 		<Groups>
-			<!-- 菜单栏里的模组命令：作用于选中的模组项目。 -->
+			<!-- Mod commands on the menu bar: act on the selected mod project. -->
 			<Group guid="guidCradleToolkitPackageCmdSet" id="ModMenuGroupId" priority="0x0200">
 				<Parent guid="guidCradleToolkitPackageCmdSet" id="CradleToolkitMenu"/>
 			</Group>
-			<!-- 项目右键菜单里的模组命令：只在模组项目（有 Main.cminfo 或 CradleMod.targets）上显示。 -->
+			<!-- Mod commands on the project context menu: shown only on mod projects (with Main.cminfo or CradleMod.targets). -->
 			<Group guid="guidCradleToolkitPackageCmdSet" id="ProjectContextGroupId" priority="0x0800">
 				<Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_PROJNODE"/>
 			</Group>

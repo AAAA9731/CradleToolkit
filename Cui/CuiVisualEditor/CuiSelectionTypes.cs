@@ -3,23 +3,23 @@ using System.Collections.Generic;
 
 namespace CradleToolkit.Cui.CuiVisualEditor
 {
-    /// <summary>流式里用方向键挪选中的元素，见 <see cref="CuiVisualEditorViewModel.MoveSelectionInFlow"/>。</summary>
+    /// <summary>Moving selected elements with arrow keys in flow layout; see <see cref="CuiVisualEditorViewModel.MoveSelectionInFlow"/>.</summary>
     public enum CuiFlowMove
     {
-        /// <summary>和前一个单位换位置（←）。</summary>
+        /// <summary>Swap places with the previous unit (←).</summary>
         Earlier,
 
-        /// <summary>和后一个单位换位置（→）。</summary>
+        /// <summary>Swap places with the next unit (→).</summary>
         Later,
 
-        /// <summary>挪到上一行末尾（↑）。</summary>
+        /// <summary>Move to the end of the previous row (↑).</summary>
         LineUp,
 
-        /// <summary>挪到下一行开头（↓）。</summary>
+        /// <summary>Move to the start of the next row (↓).</summary>
         LineDown,
     }
 
-    /// <summary>预览里框选完：框到的元素（按文档顺序）。<see cref="Additive"/> 为 true（按住 Ctrl 框）时加进现有选择，否则换掉现有选择。</summary>
+    /// <summary>Marquee finished in the preview: the elements inside (in document order). When <see cref="Additive"/> is true (Ctrl held), they are added to the current selection; otherwise they replace it.</summary>
     public sealed class CuiSelectionRequestEventArgs : EventArgs
     {
         public CuiSelectionRequestEventArgs(IReadOnlyList<CuiElement> elements, bool additive)

@@ -26,7 +26,7 @@
             <SolidColorBrush x:Key="CaiSubTreeBrush" Color="#3AA6A6"/>
             <SolidColorBrush x:Key="CaiUnknownBrush" Color="#E5534B"/>
 
-            <!-- 节点：固定 200x64。Tag="cai-node" 供代码后置做命中测试。 -->
+            <!-- Node: fixed 200x64. Tag="cai-node" lets the code-behind hit-test. -->
             <DataTemplate x:Key="CaiNodeTemplate" DataType="{x:Type local:CaiNodeViewModel}">
                 <Grid Tag="cai-node" Width="200" Height="64" Background="Transparent"
                       ContextMenuOpening="NodeGrid_ContextMenuOpening">
@@ -57,7 +57,7 @@
                         </Border.Style>
                     </Border>
 
-                    <!-- 左侧色条表示种类。 -->
+                    <!-- The color bar on the left shows the kind. -->
                     <Border CornerRadius="6,0,0,6" Width="6" HorizontalAlignment="Left">
                         <Border.Style>
                             <Style TargetType="Border">
@@ -97,7 +97,7 @@
                                    FontFamily="Consolas" TextTrimming="CharacterEllipsis" VerticalAlignment="Bottom"/>
                     </Grid>
 
-                    <!-- 兄弟序号，从左到右。根没有序号。底色用不透明的中灰：半透明灰在浅色主题的节点上太淡，白字看不清。 -->
+                    <!-- Sibling index, left to right. The root has none. Opaque mid-gray background: semi-transparent gray is too faint on nodes in the light theme and the white text is hard to read. -->
                     <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,6,0,0"
                             Width="16" Height="16" CornerRadius="8" Background="#FF767676">
                         <Border.Style>
@@ -113,7 +113,7 @@
                                    HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White"/>
                     </Border>
 
-                    <!-- 错误（红）和警告（黄）标记，悬停显示原因。 -->
+                    <!-- Error (red) and warning (yellow) markers; hover shows the reason. -->
                     <Border x:Name="Marker" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,8,0"
                             Width="16" Height="16" CornerRadius="8">
                         <Border.Style>
@@ -137,7 +137,7 @@
                                    VerticalAlignment="Center" Foreground="White"/>
                     </Border>
 
-                    <!-- 折叠的子树：显示隐藏的子孙数。点下方输出点展开。 -->
+                    <!-- Collapsed subtree: shows the number of hidden descendants. Click the output point below to expand. -->
                     <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,6"
                             CornerRadius="4" Padding="4,0" Background="{StaticResource CaiAccentBrush}">
                         <Border.Style>
@@ -153,7 +153,7 @@
                         <TextBlock Text="{Binding HiddenCount, StringFormat='+{0}'}" FontSize="10" Foreground="White"/>
                     </Border>
 
-                    <!-- 上边中心的输入点。根没有。 -->
+                    <!-- Input point at the top center. The root has none. -->
                     <Ellipse Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-5,0,0"
                              StrokeThickness="1.5"
                              Fill="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowContentGridBrushKey}}"
@@ -169,7 +169,7 @@
                         </Ellipse.Style>
                     </Ellipse>
 
-                    <!-- 下边中心的输出点。只有组合和装饰节点有；有子节点时实心。点一下折叠或展开。 -->
+                    <!-- Output point at the bottom center. Only composite and decorator nodes have it; filled when there are children. Click to collapse or expand. -->
                     <Ellipse Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,-5"
                              StrokeThickness="1.5" Cursor="Hand"
                              Tag="cai-output"
@@ -189,7 +189,7 @@
                         </Ellipse.Style>
                     </Ellipse>
 
-                    <!-- 拖放插入位置：左边或右边的竖条。 -->
+                    <!-- Drop insertion position: a vertical bar on the left or right. -->
                     <Rectangle Width="4" HorizontalAlignment="Left" Margin="-8,8,0,8" RadiusX="2" RadiusY="2"
                                Fill="{StaticResource CaiAcceptBrush}">
                         <Rectangle.Style>
@@ -219,7 +219,7 @@
                 </Grid>
             </DataTemplate>
 
-            <!-- 检查器里的一个端口。文本在失去焦点或按 Enter 时提交；下拉和勾选立即提交。 -->
+            <!-- A port in the inspector. Text commits on losing focus or Enter; combo boxes and checkboxes commit immediately. -->
             <DataTemplate x:Key="CaiPortRowTemplate" DataType="{x:Type local:CaiPortRowViewModel}">
                 <StackPanel Margin="0,0,0,10">
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,3">
@@ -374,7 +374,7 @@
                 </StackPanel>
             </DataTemplate>
 
-            <!-- 行为参数表的一行：key、类型、默认值、说明。 -->
+            <!-- A row of the behavior parameter table: key, type, default, description. -->
             <DataTemplate x:Key="CaiParameterRowTemplate" DataType="{x:Type local:CaiParameterRowViewModel}">
                 <Grid Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
@@ -420,7 +420,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 工具条 -->
+        <!-- Toolbar -->
         <Border Grid.Row="0" Style="{StaticResource CradleToolbarStyle}">
             <StackPanel Orientation="Horizontal">
                 <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Undo_Click" ToolTip="撤消（Ctrl+Z）">
@@ -455,7 +455,7 @@
                     </StackPanel>
                 </Button>
                 <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
-                <!-- 不能存时按钮变灰，悬停显示原因（SaveBlockedReason）。 -->
+                <!-- The button is grayed out when saving is not possible; hover shows the reason (SaveBlockedReason). -->
                 <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Save_Click"
                         IsEnabled="{Binding CanSave}" ToolTip="{Binding SaveBlockedReason}" ToolTipService.ShowOnDisabled="True">
                     <StackPanel Orientation="Horizontal">
@@ -475,7 +475,7 @@
                 <ColumnDefinition Width="300"/>
             </Grid.ColumnDefinitions>
 
-            <!-- 节点目录，按种类分组 -->
+            <!-- Node catalog, grouped by kind -->
             <DockPanel Grid.Column="0">
                 <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
                     <TextBlock Text="节点面板" Style="{StaticResource CradlePanelTitleStyle}"/>
@@ -523,7 +523,7 @@
             </DockPanel>
             <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch"/>
 
-            <!-- 画布：Nodify 负责平移、缩放、选择和连线。节点位置由 CaiEditorControl.xaml.cs 拖动，Shift+拖动是改挂。 -->
+            <!-- Canvas: Nodify handles pan, zoom, selection and wiring. Node positions are dragged by CaiEditorControl.xaml.cs; Shift+drag reattaches. -->
             <Grid Grid.Column="2">
                 <nodify:NodifyEditor x:Name="Editor" InputMethod.IsInputMethodEnabled="False"
                                      ItemsSource="{Binding Nodes}"
@@ -543,7 +543,7 @@
                                      ContextMenuOpening="Editor_ContextMenuOpening">
                     <nodify:NodifyEditor.ConnectionTemplate>
                         <DataTemplate DataType="{x:Type local:CaiConnectionViewModel}">
-                            <!-- 父节点底边中心到子节点顶边中心的直角折线，末端箭头朝下。 -->
+                            <!-- Right-angle polyline from the parent's bottom center to the child's top center, arrow pointing down at the end. -->
                             <nodify:StepConnection Source="{Binding Source}" Target="{Binding Target}"
                                                    SourcePosition="Bottom" TargetPosition="Top"
                                                    SourceOrientation="Vertical" TargetOrientation="Vertical"
@@ -591,7 +591,7 @@
 
             <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch"/>
 
-            <!-- 检查器：选中节点的名称、说明、端口；下面是行为参数表。 -->
+            <!-- Inspector: name, description and ports of the selected node; behavior parameter table below. -->
             <DockPanel Grid.Column="4">
                 <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
                     <TextBlock Text="属性" Style="{StaticResource CradlePanelTitleStyle}"/>
@@ -653,7 +653,7 @@
             </DockPanel>
         </Grid>
 
-        <!-- 诊断：点一行选中对应节点 -->
+        <!-- Diagnostics: click a row to select its node -->
         <DockPanel Grid.Row="2" Height="140">
             <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}" BorderThickness="0,1,0,1">
                 <TextBlock Style="{StaticResource CradlePanelTitleStyle}" Text="{Binding ErrorCount, StringFormat='诊断：{0} 个错误'}"/>
@@ -662,7 +662,7 @@
                      SelectionChanged="Diagnostics_SelectionChanged"/>
         </DockPanel>
 
-        <!-- 状态栏：左边是上一步的结果（出错时红字，见 Report），右边是操作提示。 -->
+        <!-- Status bar: result of the last action on the left (red on error, see Report), operation hints on the right. -->
         <Border Grid.Row="3" Style="{StaticResource CradleStatusBarStyle}">
             <DockPanel>
                 <TextBlock x:Name="StatusBlock" DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding Status}" MaxWidth="520"/>

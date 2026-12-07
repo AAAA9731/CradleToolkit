@@ -2,7 +2,7 @@ using System.Windows.Media;
 
 namespace CradleToolkit.Crafting;
 
-/// <summary>选择列表里的一项：key 是要写进文件的值，Name 是给人看的名字。</summary>
+/// <summary>An entry in a pick list: key is the value written to the file, Name is the name shown to people.</summary>
 internal sealed class CctPickEntry
 {
     public CctPickEntry(string key, string name, string detail, ImageSource? image = null, bool isMod = false)
@@ -18,14 +18,14 @@ internal sealed class CctPickEntry
 
     public string Name { get; }
 
-    /// <summary>第二行的小字：物品的编号、"mod"、类别的 key 等。</summary>
+    /// <summary>Small text on the second line: the item's index, "mod", the category key, etc.</summary>
     public string Detail { get; }
 
     public ImageSource? Image { get; }
 
-    /// <summary>本项目的物品（.citem），列表里标 mod。</summary>
+    /// <summary>An item from this project (.citem), marked mod in the list.</summary>
     public bool IsMod { get; }
 
-    /// <summary>搜索用的文字：key 和名字都能搜。</summary>
+    /// <summary>Text to search: both key and name are searchable.</summary>
     public string SearchText => Key + " " + Name;
 }

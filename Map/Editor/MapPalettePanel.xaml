@@ -11,7 +11,7 @@
                 <ResourceDictionary Source="pack://application:,,,/CradleToolkit;component/Editors/CradleTheme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- 缩略图格：56×56，最近邻缩放；悬停色与工具条一致。 -->
+            <!-- Thumbnail cell: 56×56, nearest-neighbor scaling; hover color matches the toolbar. -->
             <Style x:Key="ChipCellStyle" TargetType="Button">
                 <Setter Property="Width" Value="56"/>
                 <Setter Property="Height" Value="56"/>
@@ -41,7 +41,7 @@
                 </Setter>
             </Style>
 
-            <!-- 列表项不要选中外观和焦点框：大列表只靠 Button 点击。 -->
+            <!-- List items have no selection look or focus box: the large list relies only on Button clicks. -->
             <Style x:Key="NoSelectItemStyle" TargetType="ListBoxItem">
                 <Setter Property="Padding" Value="0"/>
                 <Setter Property="Margin" Value="0"/>
@@ -56,7 +56,7 @@
                 </Setter>
             </Style>
 
-            <!-- 目录列表项：选中时用树视图的选中色。 -->
+            <!-- Folder list item: uses the tree view's selection color when selected. -->
             <Style x:Key="DirectoryItemStyle" TargetType="ListBoxItem">
                 <Setter Property="Padding" Value="0"/>
                 <Setter Property="Margin" Value="0"/>
@@ -93,8 +93,8 @@
                 <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling"/>
             </Style>
 
-            <!-- 一行 = 一组芯片（每行 _perRow 个，随面板宽度变）。外层 ListBox 按行虚拟化，目录再大也只建可见行的缩略图。 -->
-            <!-- 缩略图右键菜单：ChipList 和 RecentList 共用，点击时 OnCellRightButtonDown 记下目标芯片。 -->
+            <!-- One row = one group of chips (_perRow per row, varies with panel width). The outer ListBox virtualizes by row, so even a huge folder only builds thumbnails for visible rows. -->
+            <!-- Thumbnail context menu: shared by ChipList and RecentList; OnCellRightButtonDown records the target chip on click. -->
             <ContextMenu x:Key="CellMenu">
                 <MenuItem Tag="brush" Header="用作画笔" Click="OnCellMenuUseBrush"/>
                 <MenuItem Tag="copy" Header="复制路径" Click="OnCellMenuCopyPath"/>
@@ -118,7 +118,7 @@
                 </ItemsControl>
             </DataTemplate>
 
-            <!-- 标记点种类的按钮行：整行可点，悬停显示说明和要求。 -->
+            <!-- Button row for a marker kind: the whole row is clickable; hover shows the description and requirements. -->
             <Style x:Key="ElementRowStyle" TargetType="Button">
                 <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="BorderThickness" Value="0"/>
@@ -142,7 +142,7 @@
                 </Setter>
             </Style>
 
-            <!-- 模组原件的预览图（32×32），没有图时画一个带首字母的色块；原版行不占这一列。 -->
+            <!-- Mod element preview (32×32); without an image, a color block with the initial letter; vanilla rows don't use this column. -->
             <DataTemplate x:Key="ElementRowTemplate">
                 <Button Style="{StaticResource ElementRowStyle}" Click="OnElementRowClick" ToolTip="{Binding Tip}">
                     <Grid>
@@ -169,7 +169,7 @@
                 </Button>
             </DataTemplate>
 
-            <!-- 芯片 / 元素 两个标签：RadioButton 同组，下边线表示当前页。 -->
+            <!-- Chips / Elements tabs: RadioButtons in one group; the bottom line marks the current page. -->
             <Style x:Key="PaletteTabStyle" TargetType="RadioButton">
                 <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
                 <Setter Property="Padding" Value="10,3"/>
@@ -194,7 +194,7 @@
                 </Setter>
             </Style>
 
-            <!-- 不套 CradleTextStyle：它写死了文字色，选中行（亮色主题是蓝底）上就成了深字。文字色跟着行走。 -->
+            <!-- Doesn't use CradleTextStyle: it hard-codes the text color, which turns dark on the selected row (blue background in the light theme). The text color follows the row. -->
             <DataTemplate x:Key="DirectoryTemplate">
                 <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </DataTemplate>
@@ -212,7 +212,7 @@
             <RadioButton x:Name="ElementsTab" GroupName="PaletteTabs" Content="元素" Style="{StaticResource PaletteTabStyle}"/>
         </StackPanel>
 
-        <!-- 芯片页：原来的内容，整个放在第 1 行。 -->
+        <!-- Chips page: the original content, all in row 1. -->
         <Grid x:Name="ChipsView" Grid.Row="1" Margin="0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -226,7 +226,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 搜索：按芯片路径（含目录和名字）包含匹配。右边是导入模组图片的按钮，没有项目时隐藏。 -->
+        <!-- Search: substring match on the chip path (folder and name). On the right is the button for importing mod images, hidden when there is no project. -->
         <Grid Grid.Row="0" Margin="0,2,0,6">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
@@ -274,7 +274,7 @@
                    TextTrimming="CharacterEllipsis" Text="画笔：无"/>
         </Grid>
 
-        <!-- 元素页：标记点种类的目录，按常用分组，其余按原版用量排序。点一行 = 设为标记点模板并切到 L 工具。 -->
+        <!-- Elements page: catalog of marker kinds, grouped by common use, the rest sorted by vanilla usage. Click a row = set it as the marker template and switch to the L tool. -->
         <Grid x:Name="ElementsView" Grid.Row="1" Margin="0" Visibility="Collapsed">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -297,7 +297,7 @@
             </Grid>
 
             <StackPanel Grid.Row="1" Margin="0,0,0,6">
-                <!-- 项目没编译、读失败等提示，列表顶上一行。 -->
+                <!-- Hints such as project not built or read failed, one line above the list. -->
                 <TextBlock x:Name="ModNotice" TextWrapping="Wrap" Style="{StaticResource CradleCaptionStyle}" Visibility="Collapsed"/>
                 <TextBlock x:Name="ElementStatus" TextWrapping="Wrap" Style="{StaticResource CradleCaptionStyle}"/>
             </StackPanel>

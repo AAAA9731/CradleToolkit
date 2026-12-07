@@ -10,7 +10,7 @@ using Microsoft.VisualStudio.PlatformUI;
 
 namespace CradleToolkit.Map.Editor;
 
-/// <summary>选一张原版地图并确定新 key 的对话框。界面全用代码搭，样式取共享主题。</summary>
+/// <summary>Dialog for picking a vanilla map and confirming the new key. The UI is built in code, with styles from the shared theme.</summary>
 internal sealed class VanillaMapDialog : DialogWindow
 {
     private readonly IReadOnlyList<VanillaMaps.Entry> _maps;
@@ -38,7 +38,7 @@ internal sealed class VanillaMapDialog : DialogWindow
         SetResourceReference(BackgroundProperty, EnvironmentColors.ToolWindowBackgroundBrushKey);
         SetResourceReference(ForegroundProperty, EnvironmentColors.ToolWindowTextBrushKey);
 
-        // 和别的对话框一个样子：标题、灰字说明、内容、右下角按钮。
+        // Same look as the other dialogs: title, gray description, content, buttons at the bottom right.
         var root = new DockPanel { Margin = new Thickness(20, 16, 20, 16) };
 
         var title = new TextBlock { Text = "从原版地图新建", Style = CradleTheme.Style("CradleDialogTitleStyle") };
@@ -54,7 +54,7 @@ internal sealed class VanillaMapDialog : DialogWindow
         DockPanel.SetDock(note, Dock.Top);
         root.Children.Add(note);
 
-        // 搜索框：左边放大镜，空着时显示占位字（和 .clang 的搜索框一样）。
+        // Search box: magnifier on the left, placeholder text when empty (same as the .clang search box).
         var searchBox = new Grid { Margin = new Thickness(0, 0, 0, 6) };
         _search.Style = CradleTheme.Style("CradleTextBoxStyle");
         _search.Padding = new Thickness(26, 4, 6, 4);
@@ -106,10 +106,10 @@ internal sealed class VanillaMapDialog : DialogWindow
         Loaded += (_, _) => Keyboard.Focus(_search);
     }
 
-    /// <summary>选中的原版地图；OK 之前为 null。</summary>
+    /// <summary>The selected vanilla map; null before OK.</summary>
     public VanillaMaps.Entry? SelectedMap => _list.SelectedItem as VanillaMaps.Entry;
 
-    /// <summary>用户确认的新 key。</summary>
+    /// <summary>The new key the user confirmed.</summary>
     public string MapKey => _key.Text.Trim();
 
     private void Refilter()
@@ -127,7 +127,7 @@ internal sealed class VanillaMapDialog : DialogWindow
     {
         if (SelectedMap is VanillaMaps.Entry map)
         {
-            // 用户没改过建议值时才跟着换。
+            // Follow along only when the user hasn't changed the suggested value.
             if (_key.Text.Length == 0 || _key.Text == _lastSuggestion)
             {
                 _lastSuggestion = VanillaMaps.SuggestKey(_documentPath, map.Key, _vanillaKeys);

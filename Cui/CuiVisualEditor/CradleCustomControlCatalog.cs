@@ -6,8 +6,8 @@ using CradleToolkit.Res;
 namespace CradleToolkit.Cui.CuiVisualEditor
 {
     /// <summary>
-    /// 项目里实现了 <c>CradleLoader.UI.ICuiCustomControl</c> 的类（编辑器用），给 Custom 的 BackendType 下拉框选，
-    /// 免得手填时漏了命名空间、生成的 <c>new global::Xxx()</c> 编译不过。扫描同 <see cref="CradleResourceCatalog"/>（<see cref="CSharpResourceScanner"/>）。
+    /// Classes in the project that implement <c>CradleLoader.UI.ICuiCustomControl</c> (for the editor), offered in Custom's BackendType dropdown
+    /// so a hand-typed name does not miss its namespace and make the generated <c>new global::Xxx()</c> fail to compile. Scans like <see cref="CradleResourceCatalog"/> (<see cref="CSharpResourceScanner"/>).
     /// </summary>
     internal sealed class CradleCustomControlCatalog
     {
@@ -24,7 +24,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private Dictionary<string, TypeImplementation> _byQualifiedName;
         private FileSystemWatcher _watcher;
 
-        /// <summary>扫描结果失效（有 <c>.cs</c> 被增删改）时触发，在线程池线程上。</summary>
+        /// <summary>Raised when scan results become stale (a <c>.cs</c> was added, deleted or changed), on a thread-pool thread.</summary>
         public event EventHandler Changed;
 
         private CradleCustomControlCatalog(string rootDir)
@@ -32,7 +32,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             _rootDir = rootDir;
         }
 
-        /// <summary><c>.cui</c> 所在项目的类型清单；路径为空或找不到项目目录时返回空清单。</summary>
+        /// <summary>Type list for the project of the <c>.cui</c>; returns an empty list when the path is empty or no project folder is found.</summary>
         public static CradleCustomControlCatalog ForCuiFile(string cuiFilePath)
         {
             string root = CuiProjectLocator.ResolveProjectDir(cuiFilePath);
@@ -52,10 +52,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        /// <summary>按 <see cref="TypeImplementation.DisplayName"/> 排好序的全部后端类型。</summary>
+        /// <summary>All backend types sorted by <see cref="TypeImplementation.DisplayName"/>.</summary>
         public IReadOnlyList<TypeImplementation> Types => EnsureScanned().Types;
 
-        /// <summary>按全名（<c>.cui</c> 里存的字符串）找条目；找不到时返回 false。</summary>
+        /// <summary>Finds an entry by full name (the string stored in the <c>.cui</c>); returns false when not found.</summary>
         public bool TryGet(string qualifiedName, out TypeImplementation type)
         {
             type = null;
@@ -115,7 +115,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 }
                 catch
                 {
-                    // 读不了或解析出错的文件跳过。
+                    // Files that cannot be read or fail to parse are skipped.
                 }
             }
 
@@ -123,7 +123,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return result;
         }
 
-        /// <summary>挂文件监视器，同 <see cref="CradleResourceCatalog"/>。</summary>
+        /// <summary>Attaches a file watcher, same as <see cref="CradleResourceCatalog"/>.</summary>
         private void EnsureWatcher()
         {
             if (_watcher != null || _rootDir == null)

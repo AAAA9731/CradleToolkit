@@ -12,8 +12,8 @@
                 <ResourceDictionary Source="pack://application:,,,/CradleToolkit;component/Editors/CradleTheme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- 一行 = 一个语言，整行就是个 ToggleButton：点哪儿都能选中／取消，不用去瞄那个小方框。
-                 已经加过的语言禁用掉并标"已添加"，比从列表里直接抹掉更好懂。 -->
+            <!-- One row = one language, and the whole row is a ToggleButton: click anywhere to select/deselect, no aiming at the small checkbox.
+                 Languages already added are disabled and marked "Added", which is clearer than removing them from the list. -->
             <Style x:Key="LocaleCardStyle" TargetType="ToggleButton">
                 <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="Cursor" Value="Hand"/>
@@ -32,7 +32,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
 
-                                    <!-- 选中标记：占位固定宽度，勾出现/消失时右边的内容不会跳。 -->
+                                    <!-- Selection mark: fixed-width placeholder, so content on the right does not jump when the check appears/disappears. -->
                                     <Border Grid.Column="0" Width="16" Height="16" CornerRadius="8" Margin="0,0,10,0"
                                             VerticalAlignment="Center" BorderThickness="1"
                                             BorderBrush="{DynamicResource {x:Static platformui:CommonControlsColors.CheckBoxBorderBrushKey}}"
@@ -43,7 +43,7 @@
                                               Stroke="{DynamicResource {x:Static platformui:CommonControlsColors.CheckBoxGlyphBrushKey}}"/>
                                     </Border>
 
-                                    <!-- 游戏语言包里写的两字母简称，当徽标用。 -->
+                                    <!-- Two-letter abbreviation from the game's language pack, used as a badge. -->
                                     <TextBlock Grid.Column="1" Text="{Binding Badge}" FontFamily="Consolas" FontSize="11" FontWeight="Bold"
                                                Opacity="0.75" VerticalAlignment="Center"/>
 
@@ -101,8 +101,8 @@
             </ItemsControl>
         </Border>
 
-        <!-- 游戏的 family 集合不是固定枚举（扫 localization 目录动态建的），玩家装了第三方语言包
-             就会多出别的代码，所以留一个手填入口兜底。 -->
+        <!-- The game's family set is not a fixed enum (built dynamically by scanning the localization folder); players who install third-party language packs
+             get other codes, so a manual entry is kept as a fallback. -->
         <Grid Margin="2,16,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="150"/>

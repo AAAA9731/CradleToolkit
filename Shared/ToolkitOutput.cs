@@ -6,9 +6,9 @@ using Microsoft.VisualStudio.Shell.Interop;
 namespace CradleToolkit;
 
 /// <summary>
-/// "CradleToolkit" 输出窗格和 VS 状态栏：Toolkit 自己做的自动改动、出的错都写在这里，作者在 Output 里看得到。
-/// 不用 Debug.WriteLine 记录：它在 Release 版里整个被编译掉，作者完全看不到。
-/// 任何线程都能调，写的时候切到 UI 线程。
+/// The "CradleToolkit" Output pane and the VS status bar: automatic changes the Toolkit makes and its errors are written here, where the author sees them in Output.
+/// Not logged with Debug.WriteLine: it is compiled out of Release builds and the author never sees it.
+/// Callable from any thread; switches to the UI thread to write.
 /// </summary>
 internal static class ToolkitOutput
 {
@@ -16,13 +16,13 @@ internal static class ToolkitOutput
 
     private static readonly Guid PaneGuid = new("5f3c2a8e-7d41-4b6a-9e2f-1c0b8d7a6e53");
 
-    /// <summary>纯记录：Toolkit 成功做的自动改动（设 Id、建配套 .cs、改类名、改 .csproj 元数据）。</summary>
+    /// <summary>Plain record: automatic changes the Toolkit made successfully (setting Id, creating the companion .cs, renaming classes, changing .csproj metadata).</summary>
     internal static void Info(string message) => Post(string.Empty, message, statusBar: false);
 
-    /// <summary>能自动恢复的问题：之后会再试，或结果不完整但项目还能用。</summary>
+    /// <summary>Problems that recover on their own: retried later, or the result is incomplete but the project still works.</summary>
     internal static void Warning(string message) => Post("[warning] ", message, statusBar: false);
 
-    /// <summary>要作者动手才能好的问题（比如要把 .cai 的 Build Action 改成 Embedded Resource）。写窗格，并在状态栏提示。</summary>
+    /// <summary>Problems the author must fix (e.g. setting the Build Action of a .cai to Embedded Resource). Written to the pane, with a hint in the status bar.</summary>
     internal static void Error(string message) => Post("[error] ", message, statusBar: true);
 
     private static void Post(string prefix, string message, bool statusBar)
@@ -33,7 +33,7 @@ internal static class ToolkitOutput
             return;
         }
 
-        // 不在 UI 线程：切到主线程再写，和 CradleToolkitPackage.RunLater 一样用 JoinableTaskFactory。
+        // Not on the UI thread: switch to the main thread before writing, using JoinableTaskFactory like CradleToolkitPackage.RunLater.
         ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
@@ -67,7 +67,7 @@ internal static class ToolkitOutput
         }
         catch (Exception ex)
         {
-            // 窗格本身写不出去时只能退回调试输出，这是唯一还留着的 Debug.WriteLine。
+            // When the pane itself cannot be written, fall back to debug output; this is the only remaining Debug.WriteLine.
             System.Diagnostics.Debug.WriteLine("CradleToolkit: " + line + " (output pane failed: " + ex.Message + ")");
         }
     }

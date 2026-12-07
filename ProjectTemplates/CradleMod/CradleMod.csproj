@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    CradleLoader 模组。模组信息（Id、版本、名字、依赖……）在项目根目录的 Main.cminfo 里，双击打开编辑；
-    游戏目录等本机设置也在那个页面里改（只对这台电脑有效）。
-    引用游戏、编译后打包 .cmod、部署到游戏的规则见 CradleMod.targets。
+    CradleLoader mod. The mod info (Id, version, name, dependencies, ...) is in Main.cminfo at the project root; double-click to edit it.
+    Local settings such as the game folder are on the same page (they apply to this computer only).
+    Game references, packing the .cmod after build and deploying to the game are in CradleMod.targets.
   -->
 
   <PropertyGroup>
@@ -13,7 +13,7 @@
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
 
-  <!-- 素材放在 Res\ 下，打包时原样放进包的 Res\（.cres 和它生成的代码除外）。用 .cres 列出素材，保存后生成带字段的类。 -->
+  <!-- Resources go under Res\ and are packed as-is into the package's Res\ (except .cres files and their generated code). List resources in a .cres; saving generates a class with fields. -->
   <ItemGroup>
     <Folder Include="Res\" />
   </ItemGroup>

@@ -9,19 +9,19 @@ using System.Xml.Linq;
 
 namespace CradleToolkit.Cui.CuiVisualEditor
 {
-    // 多选、删除、复制粘贴、全选、微调、流式里挪位置。
-    // 选择：_selection 按选中先后排，最后一个是 SelectedElement（属性面板显示它）。
+    // Multi-selection, delete, copy and paste, select all, nudge, moving in flow layout.
+    // Selection: _selection is in selection order, and the last one is SelectedElement (shown in the property panel).
     public partial class CuiVisualEditorViewModel
     {
         private const string NotCuiClipboard = "剪贴板里没有 CUI 元素。";
 
-        // 选中的元素，按选中先后。
+        // Selected elements, in selection order.
         private readonly List<CuiElement> _selection = new List<CuiElement>();
 
-        // 正在整体换选择（ReplaceSelection 设 SelectedElement）时为 true：这时 SelectedElement 的变化不重置选择。
+        // True while the whole selection is being replaced (ReplaceSelection sets SelectedElement): changes to SelectedElement then do not reset the selection.
         private bool _replacingSelection;
 
-        /// <summary>选中的元素，按选中先后；最后一个是 <see cref="SelectedElement"/>。只选了窗口或什么都没选时为空。</summary>
+        /// <summary>Selected elements, in selection order; the last one is <see cref="SelectedElement"/>. Empty when only the window or nothing is selected.</summary>
         public IReadOnlyList<CuiElement> SelectedElements => _selection;
 
         public int SelectionCount => _selection.Count;
@@ -30,7 +30,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         public bool HasMultipleSelection => _selection.Count > 1;
 
-        /// <summary>选了多个时属性面板上方的提示，如 "3 elements selected. Properties below are for Button2."；选了一个或没选时为空。</summary>
+        /// <summary>Hint above the property panel when several are selected, such as "3 elements selected. Properties below are for Button2."; empty when one or none is selected.</summary>
         public string SelectionSummary
         {
             get
@@ -45,7 +45,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        /// <summary>换掉整个选择。<paramref name="primary"/> 在里面时它排最后，即属性面板显示它。</summary>
+        /// <summary>Replaces the whole selection. When <paramref name="primary"/> is among them it goes last, so the property panel shows it.</summary>
         public void SelectElements(IEnumerable<CuiElement> elements, CuiElement? primary = null)
         {
             var list = new List<CuiElement>();
@@ -59,7 +59,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             ReplaceSelection(list);
         }
 
-        /// <summary>加进现有选择（Ctrl+框选）。新加的最后一个成为主选中；没有可加的时选择不变。</summary>
+        /// <summary>Adds to the current selection (Ctrl+marquee). The last one added becomes the primary selection; with nothing to add, the selection is unchanged.</summary>
         public void AddToSelection(IEnumerable<CuiElement> elements)
         {
             var list = new List<CuiElement>(_selection);
@@ -75,7 +75,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 ReplaceSelection(list);
         }
 
-        /// <summary>Ctrl+点：选中的取消选，没选的加到最后（成为主选中）。</summary>
+        /// <summary>Ctrl+click: deselects a selected one, or adds an unselected one at the end (as the primary selection).</summary>
         public void ToggleSelection(CuiElement element)
         {
             if (!IsSelectable(element))
@@ -86,10 +86,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             ReplaceSelection(list);
         }
 
-        /// <summary>清空选择，只选窗口。</summary>
+        /// <summary>Clears the selection, selecting only the window.</summary>
         public void ClearSelection() => ReplaceSelection(new List<CuiElement>());
 
-        /// <summary>选中所有能选的元素（预览里画出来的，按文档顺序；不含结尾标记和行样式标记）。主选中在里面时仍是主选中。</summary>
+        /// <summary>Selects every selectable element (drawn in the preview, in document order; excluding end markers and row style markers). If the primary selection is among them it stays primary.</summary>
         public void SelectAll()
         {
             var list = LaidOutElements();
@@ -98,7 +98,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             ReplaceSelection(list);
         }
 
-        /// <summary>Tab（step 为 1）、Shift+Tab（-1）：选文档顺序里的下一个、上一个，循环。没有选中时取第一个或最后一个。</summary>
+        /// <summary>Tab (step 1) and Shift+Tab (-1): select the next or previous element in document order, wrapping around. With nothing selected, takes the first or last one.</summary>
         public void SelectNext(int step)
         {
             var list = LaidOutElements();
@@ -110,7 +110,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             SelectElements(new[] { list[next] });
         }
 
-        /// <summary>删掉选中的全部元素。成对的开头、结尾连同里面的元素一起删（列表区只删开头、结尾）。</summary>
+        /// <summary>Deletes all selected elements. Paired starts and ends are deleted together with the elements inside (for list areas only the start and end are deleted).</summary>
         public void DeleteSelection()
         {
             if (RootElement == null)
@@ -139,8 +139,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 选中的元素转成剪贴板文本：<c>CuiClipboard</c> 下面的一串元素，按文档顺序。选中的开头连同配对的结尾和里面的元素一起复制。
-        /// 没有可复制的元素时返回 null。
+        /// Converts the selected elements to clipboard text: a series of elements under <c>CuiClipboard</c>, in document order. A selected start is copied together with its paired end and the elements inside.
+        /// Returns null when there is nothing to copy.
         /// </summary>
         public string? CopySelection()
         {
@@ -176,13 +176,13 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return clipboard.ToString();
         }
 
-        /// <summary>剪贴板文本能不能是 CUI 元素：去掉前导空白后以 "&lt;" 开头。</summary>
+        /// <summary>Whether clipboard text could be CUI elements: starts with "&lt;" after leading whitespace is removed.</summary>
         public static bool LooksLikeCuiClipboard(string? text) =>
             text != null && text.TrimStart().StartsWith("<", StringComparison.Ordinal);
 
         /// <summary>
-        /// 粘贴 XML 片段（<see cref="CopySelection"/> 的结果，或 CUI 的 XML 元素）：插在选中的后面，粘贴进来的元素改为选中。
-        /// 成功返回 null；否则返回给用户看的一句英文。
+        /// Pastes an XML fragment (the result of <see cref="CopySelection"/>, or CUI XML elements): inserted after the selection, and the pasted elements become selected.
+        /// Returns null on success; otherwise one English sentence for the user.
         /// </summary>
         public string? PasteXml(string text)
         {
@@ -208,14 +208,14 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                // 剪贴板里可能是任何文本，读不出来的（XML 不对、属性值不对、未知元素……）都当"不是 CUI"。
+                // The clipboard may hold any text; anything unreadable (bad XML, bad attribute values, unknown elements...) counts as "not CUI".
                 return NotCuiClipboard;
             }
             if (items.Count == 0)
                 return NotCuiClipboard;
 
             var children = RootElement.Children;
-            // 插在选中的（开头连同结尾）最后面；没有选中时插在最后。
+            // Insert after the last of the selection (starts together with their ends); with nothing selected, insert at the end.
             int insertAt = children.Count;
             int after = -1;
             foreach (CuiElement e in _selection)
@@ -240,7 +240,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             for (int k = 0; k < items.Count; k++)
                 children.Insert(insertAt + k, items[k]);
 
-            // 和现有元素重名的加 _0、_1……。剪贴板里每个有名字的旧名都记下来，导航指着它们的跟着改。
+            // Names clashing with existing elements get _0, _1... Every old name on the clipboard is recorded so navigation pointing to them follows.
             var renamed = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (CuiElement e in items)
             {
@@ -257,15 +257,15 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 CuiElement? own = CuiCanvasGeometry.CanvasOf(RootElement, e);
                 if (own == null)
                 {
-                    // 流式里不用位置和手动导航，生成时会报错。
+                    // Flow layout does not use positions or manual navigation; generation would report an error.
                     e.X = 0;
                     e.Y = 0;
                     e.Anchor = CuiAnchor.TopLeft;
                     e.NaviUp = e.NaviDown = e.NaviLeft = e.NaviRight = "";
                     continue;
                 }
-                // 手动导航只在同一块画布里解析（见 CuiNavigationPlanner.Plan）。指向的名字既不是这次粘贴的，画布里也没有，
-                // 就是复制来源的失效导航，清掉；None 是有意义的（不让走），保留。
+                // Manual navigation only resolves within the same canvas (see CuiNavigationPlanner.Plan). A target name that is neither among the pasted elements nor in the canvas
+                // is stale navigation from the copy source and is cleared; None is meaningful (blocks movement) and is kept.
                 var namesHere = new HashSet<string>(CuiCanvasGeometry.DirectChildren(RootElement, own).Select(c => (c.Name ?? "").Trim()), StringComparer.Ordinal);
                 foreach (string direction in CuiNavigationPlanner.Directions)
                 {
@@ -281,7 +281,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
             if (canvas != null)
             {
-                // 贴进画布的元素往右下挪一格网格，免得和原来的叠在一起。
+                // Elements pasted into a canvas move one grid cell down-right so they do not sit on top of the originals.
                 Size size = CuiCanvasGeometry.InnerSize(canvas);
                 foreach (CuiElement e in items)
                 {
@@ -301,7 +301,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return null;
         }
 
-        /// <summary>Ctrl+D：复制一份放在选中的后面。</summary>
+        /// <summary>Ctrl+D: duplicates the selection and places it after the selection.</summary>
         public void DuplicateSelection()
         {
             string? xml = CopySelection();
@@ -310,8 +310,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 画布里方向键微调选中的元素，挪 <paramref name="move"/> 像素。每个元素连同它的组（<see cref="CuiCanvasGeometry.GroupOf"/>）一起挪；
-        /// <paramref name="single"/> 时只挪它自己。不在画布里的不动。不吸附（同 <see cref="Nudge"/>）。
+        /// Nudges the selected elements in a canvas with arrow keys by <paramref name="move"/> pixels. Each element moves together with its group (<see cref="CuiCanvasGeometry.GroupOf"/>);
+        /// with <paramref name="single"/>, only itself. Elements outside a canvas do not move. No snapping (same as <see cref="Nudge"/>).
         /// </summary>
         public void NudgeSelection(Vector move, bool single)
         {
@@ -333,7 +333,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (members.Count == 0)
                 return;
 
-            // 挪之前把每个的区域都算好：挪了一个以后再算别的，位置会对不上。
+            // Compute every area before moving: computing others after moving one would give mismatched positions.
             var moves = new List<(CuiElement Element, Size CanvasSize, Rect Area)>();
             foreach (CuiElement m in members)
             {
@@ -357,8 +357,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 流式里方向键挪选中的元素：只在它所在的容器（窗口、流式面板、列表区）里挪，不进不出。直接放在画布里的不动（画布里方向键是微调）。
-        /// 挪动了返回 true。
+        /// Moves selected elements with arrow keys in flow layout: only within their container (window, flow panel, list area), never into or out of it. Elements placed directly in a canvas do not move (arrow keys nudge in a canvas).
+        /// Returns true when something moved.
         /// </summary>
         public bool MoveSelectionInFlow(CuiFlowMove move)
         {
@@ -366,7 +366,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 return false;
             var children = RootElement.Children;
 
-            // 要挪的单位的开头：结尾换成配对的开头，行样式标记不挪，画布里的不挪，去重。
+            // Start of each unit to move: ends are replaced by their paired starts, row style markers do not move, elements in a canvas do not move, duplicates removed.
             var heads = new List<CuiElement>();
             foreach (CuiElement e in _selection)
             {
@@ -388,7 +388,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (heads.Count == 0)
                 return false;
 
-            // 往后挪（Later、LineDown）时从后面的开始挪，往前挪时从前面的开始，免得挪动时互相挡住。
+            // When moving later (Later, LineDown), start from the last one; when moving earlier, from the first one, so they do not block each other.
             var ordered = heads.OrderBy(h => children.IndexOf(h)).ToList();
             if (move == CuiFlowMove.Later || move == CuiFlowMove.LineDown)
                 ordered.Reverse();
@@ -412,7 +412,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (!moved)
                 return false;
 
-            // 换行被清掉的，从选择里去掉。
+            // Remove line breaks that were cleaned up from the selection.
             var remaining = _selection.Where(item => children.Contains(item)).ToList();
             if (remaining.Count != _selection.Count)
                 ReplaceSelection(remaining);
@@ -423,11 +423,11 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return true;
         }
 
-        // 粘贴进画布：画布里没有行，去掉换行和行样式；列表区放不进画布（生成时报错），包进一个流式面板。
+        // Pasting into a canvas: a canvas has no rows, so line breaks and row styles are removed; list areas cannot go into a canvas (a generation error), so they are wrapped in a flow panel.
         private List<CuiElement> FitIntoCanvas(List<CuiElement> items)
         {
             var kept = new List<CuiElement>();
-            // 在贴进来的画布、面板里面的层数；里面的换行、行样式照常保留。
+            // Nesting depth inside a pasted canvas or panel; line breaks and row styles inside are kept as usual.
             int depth = 0;
             for (int k = 0; k < items.Count; k++)
             {
@@ -464,7 +464,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return kept;
         }
 
-        // 文档顺序里能选的元素：预览里画出来的（ComputeWindowLines 的行里的），不含结尾标记和行样式标记。
+        // Selectable elements in document order: those drawn in the preview (in the rows of ComputeWindowLines), excluding end markers and row style markers.
         private List<CuiElement> LaidOutElements()
         {
             var result = new List<CuiElement>();
@@ -488,7 +488,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return result;
         }
 
-        // 整体换选择。elements 可能就是 _selection 本身，先复制一份再改。
+        // Replace the whole selection. elements may be _selection itself, so copy it first.
         private void ReplaceSelection(IEnumerable<CuiElement> elements)
         {
             var next = elements.ToList();
@@ -510,13 +510,13 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 _replacingSelection = false;
             }
 
-            // SelectedElement 的 Changing 会把旧的主选中的 IsSelected 清掉，这里统一补上。
+            // Changing SelectedElement clears IsSelected on the old primary selection, so set it again here for all.
             foreach (CuiElement e in _selection)
                 e.IsSelected = true;
             NotifySelection();
         }
 
-        // SelectedElement 被直接设成别的（不是 ReplaceSelection 设的）：选择只剩它；不能选的（窗口、null、标记）时选择为空。
+        // SelectedElement was set directly to something else (not by ReplaceSelection): the selection becomes only it; when it is not selectable (window, null, marker), the selection is empty.
         private void ResetSelectionTo(CuiElement? value)
         {
             foreach (CuiElement e in _selection)
@@ -530,7 +530,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             NotifySelection();
         }
 
-        // 能选的：直接放在窗口下面的元素。窗口本身和行样式标记不能选。
+        // Selectable: elements directly under the window. The window itself and row style markers cannot be selected.
         private bool IsSelectable(CuiElement? e) =>
             e != null && RootElement != null && e != RootElement && RootElement.Children.Contains(e) && !CuiElement.IsMarker(e.ElementType);
 
@@ -547,7 +547,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         private static bool IsEndType(CuiElementType t) => CuiElement.IsRegionEnd(t) || t == CuiElementType.ListEnd;
 
-        // 开头（画布、面板、列表区）连同配对的结尾，返回结尾的下标；别的元素、找不到配对的结尾时返回 i。
+        // A start (canvas, panel, list area) together with its paired end: returns the index of the end; for other elements, or when no paired end is found, returns i.
         private static int BlockEnd(IList<CuiElement> children, int i)
         {
             CuiElementType t = children[i].ElementType;
@@ -557,7 +557,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return end > i && children[end].ElementType == CuiElement.EndOf(t) ? end : i;
         }
 
-        // 从 index 起跳过行样式标记，返回第一个不是标记的下标（不超过 limit）。
+        // Skips row style markers from index on and returns the first index that is not a marker (no more than limit).
         private static int SkipMarkers(IList<CuiElement> children, int index, int limit)
         {
             while (index < limit && CuiElement.IsMarker(children[index].ElementType))
@@ -565,8 +565,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return index;
         }
 
-        // 找 head（它是容器里的一个单位的开头）挪到哪。挪的是 [from, to]，插到 target 前面（target 按挪之前的下标）。
-        // container 是包住它的画布、面板、列表区的开头，直接在窗口里时为 null。找不到能换的单位时返回 false。
+        // Finds where head (the start of a unit in the container) moves to. [from, to] is moved and inserted before target (target is the index before the move).
+        // container is the start of the enclosing canvas, panel or list area; null when directly in the window. Returns false when there is no unit to swap with.
         private static bool FindFlowMove(IList<CuiElement> children, CuiElement head, CuiFlowMove move, HashSet<CuiElement> heads,
             out CuiElement? container, out int from, out int to, out int target)
         {
@@ -576,7 +576,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (i < 0)
                 return false;
 
-            // 往前找没配上的开头就是容器；找不到是窗口。
+            // Searching back, the first unpaired start is the container; if none is found, it is the window.
             int begin = -1;
             int depth = 0;
             for (int k = i - 1; k >= 0; k--)
@@ -598,7 +598,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (begin >= 0)
                 container = children[begin];
 
-            // 单位：普通元素一个；开头连同结尾（画布、面板、列表区）算一个；行样式标记不算。
+            // Unit: one ordinary element; a start together with its end (canvas, panel, list area) counts as one; row style markers do not count.
             var units = new List<(int Start, int End)>();
             for (int k = begin + 1; k < end; k++)
             {
@@ -621,21 +621,21 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
             if (move == CuiFlowMove.Earlier)
             {
-                // 插到前一个单位的开头前面。前一个也在要挪的里面时这一个不动，保持选中几个的先后。
+                // Insert before the start of the previous unit. When the previous one is also being moved, this one stays put, keeping the order of the selected ones.
                 if (u == 0 || heads.Contains(children[units[u - 1].Start]))
                     return false;
                 target = units[u - 1].Start;
             }
             else if (move == CuiFlowMove.Later)
             {
-                // 插到后一个单位的结尾后面，再跳过紧跟着的行样式标记。
+                // Insert after the end of the next unit, then skip the row style markers right after it.
                 if (u == units.Count - 1 || heads.Contains(children[units[u + 1].Start]))
                     return false;
                 target = SkipMarkers(children, units[u + 1].End + 1, end);
             }
             else if (move == CuiFlowMove.LineUp)
             {
-                // 上一行末尾：插到前面最近的换行前面。
+                // End of the previous row: insert before the nearest preceding line break.
                 int line = -1;
                 for (int j = u - 1; j >= 0 && line < 0; j--)
                 {
@@ -648,7 +648,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
             else
             {
-                // 下一行开头：插到后面最近的换行后面，再跳过紧跟着的行样式标记。
+                // Start of the next row: insert after the nearest following line break, then skip the row style markers right after it.
                 int line = -1;
                 for (int j = u + 1; j < units.Count && line < 0; j++)
                 {
@@ -665,7 +665,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return true;
         }
 
-        // 把 [from, to] 挪到挪之前下标为 target 的位置前面。
+        // Move [from, to] before the position whose pre-move index is target.
         private static void MoveBlock(IList<CuiElement> children, int from, int to, int target)
         {
             var block = new List<CuiElement>();
@@ -679,8 +679,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 children.Insert(target + k, block[k]);
         }
 
-        // 窗口、流式面板里的换行：前面没有东西（容器的第一个单位）或前一个单位也是换行时，预览里不起作用，删掉。
-        // 列表区里的不删：列表区接着外面那一行排。container 为 null 时是窗口。
+        // Line breaks in a window or flow panel: with nothing before (the container's first unit), or when the previous unit is also a line break, it has no effect in the preview, so it is deleted.
+        // Those in list areas are kept: a list area continues the row outside. container is null for the window.
         private static void RemoveIneffectiveLineBreaks(IList<CuiElement> children, CuiElement? container)
         {
             if (container != null && container.ElementType != CuiElementType.PanelBegin)

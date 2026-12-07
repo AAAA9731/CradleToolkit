@@ -7,8 +7,8 @@ using System.Windows.Input;
 namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 {
     /// <summary>
-    /// 属性面板的数值框。TextBox 直接逐字双向绑数值时，刚打的小数点会被格式化回去吃掉；
-    /// 这里打字时只要能解析（"12." 这种打到一半的也行）就推 Value，实时预览，但只在没有焦点时才按 Value 重写文本。
+    /// Number box for the property panel. With a TextBox bound two-way to a number character by character, a freshly typed decimal point gets formatted away;
+    /// here, while typing, Value is pushed whenever the text parses (half-typed text like "12." too) for live preview, but the text is rewritten from Value only when the box has no focus.
     /// </summary>
     public partial class CuiNumberBox : UserControl
     {
@@ -58,7 +58,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             set => SetValue(IsIntegerProperty, value);
         }
 
-        /// <summary>用户编辑时（打字、回车、上下键、滚轮、增减按钮）触发；绑定改 Value（换选元素）时不触发，免得文档被标成已修改。</summary>
+        /// <summary>Raised on user edits (typing, Enter, arrow keys, mouse wheel, step buttons); not raised when a binding changes Value (selecting another element), so the document is not marked modified.</summary>
         public event EventHandler ValueChanged;
 
         private bool _isUserEdit;
@@ -92,7 +92,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
                 box.ValueChanged?.Invoke(box, EventArgs.Empty);
         }
 
-        // 用户编辑的入口（EditBox_TextChanged、Nudge、CommitAndReformat）都从这里推 Value，OnValueChanged 据此决定发不发 ValueChanged。
+        // User edit entry points (EditBox_TextChanged, Nudge, CommitAndReformat) all push Value through here; OnValueChanged uses this to decide whether to raise ValueChanged.
         private void SetUserValue(double v)
         {
             _isUserEdit = true;
@@ -113,7 +113,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
                 : v.ToString("0.####", CultureInfo.InvariantCulture);
         }
 
-        // "12."、"-"、"-." 这类打到一半的留在框里，先不推 Value；再打一位数字、离开或回车时再推。
+        // Half-typed text like "12.", "-" or "-." stays in the box without pushing Value; it is pushed after another digit, on leaving, or on Enter.
         private static bool TryParseLenient(string text, out double value)
         {
             value = 0;
@@ -174,7 +174,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 
         private void EditBox_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) => EditBox.SelectAll();
 
-        // 离开时按 Value 重写文本：去掉末尾的小数点，显示夹到 Min、Max 之内的值。
+        // On leaving, rewrite the text from Value: drop a trailing decimal point and show the value clamped to Min and Max.
         private void EditBox_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) => EditBox.Text = FormatValue(Value);
 
         private void UpButton_Click(object sender, RoutedEventArgs e) => Nudge(Step);

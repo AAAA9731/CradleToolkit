@@ -4,47 +4,47 @@ using System.Collections.Generic;
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
 /// <summary>
-/// <see cref="CuiTreeWalker"/> 遍历 .cui 元素树时按元素逐个调用，参数已经解析好。
-/// 实现是 <see cref="CSharpTextEmitter"/>，落到 .cui.g.cs 的源码文本；新增元素类型时在这里加方法。
+/// Called element by element by <see cref="CuiTreeWalker"/> while walking the .cui element tree, with parameters already resolved.
+/// The implementation is <see cref="CSharpTextEmitter"/>, which produces the source text of .cui.g.cs; add methods here when adding element types.
 /// </summary>
 internal interface ICuiEmitter
 {
-    /// <summary>对应 GetUIWindow：source.Create(...)。</summary>
+    /// <summary>Matches GetUIWindow: source.Create(...).</summary>
     void CreateWindow(string name, double pixelX, double pixelY, double width, double height, int appearDir, double appearLen, CuiMaskType mask);
 
     void SetFrameType(CuiFrameType frameType);
     void SetFocusable();
 
-    /// <summary>Window.ViewModel：界面绑定的视图模型类型。</summary>
+    /// <summary>Window.ViewModel: type of the view model the UI binds to.</summary>
     void SetViewModel(string typeName);
 
-    /// <summary>Window.Scroll：内容超出窗口时滚动。</summary>
+    /// <summary>Window.Scroll: scroll when content overflows the window.</summary>
     void SetScroll();
 
-    /// <summary>ListBegin：之后到 <see cref="EndList"/> 之间的元素按集合逐项各建一遍。</summary>
+    /// <summary>ListBegin: elements from here to <see cref="EndList"/> are built once per collection entry.</summary>
     void BeginList(CuiListParams p);
 
     void EndList();
 
-    /// <summary>CanvasBegin：之后到 <see cref="EndRegion"/> 之间的元素按坐标放（运行时 CuiCanvas.Begin）。</summary>
+    /// <summary>CanvasBegin: elements from here to <see cref="EndRegion"/> are placed by coordinates (runtime CuiCanvas.Begin).</summary>
     void BeginCanvas(CuiRegionParams p);
 
-    /// <summary>PanelBegin：一块流式面板（运行时 CuiCanvas.BeginPanel）。</summary>
+    /// <summary>PanelBegin: a flow panel (runtime CuiCanvas.BeginPanel).</summary>
     void BeginPanel(CuiRegionParams p);
 
-    /// <summary>Window.Layout=Canvas：整个窗口按位置放（运行时 CuiCanvas.BeginWindow），在所有元素之前。</summary>
+    /// <summary>Window.Layout=Canvas: the whole window is positioned (runtime CuiCanvas.BeginWindow), before all elements.</summary>
     void BeginWindowCanvas();
 
-    /// <summary>按位置布局的窗口放完了（运行时 CuiCanvas.EndWindow，按重叠分层），在导航语句之后。</summary>
+    /// <summary>The window with positioned layout is done (runtime CuiCanvas.EndWindow, layering by overlap), after the navigation statements.</summary>
     void EndWindowCanvas();
 
-    /// <summary>CanvasEnd、PanelEnd：结束最里层的画布或面板。</summary>
+    /// <summary>CanvasEnd, PanelEnd: ends the innermost canvas or panel.</summary>
     void EndRegion();
 
-    /// <summary>画布里下一个元素的位置（运行时 CuiCanvas.At），紧接着就是那个元素的语句。</summary>
+    /// <summary>Position of the next element in a canvas (runtime CuiCanvas.At), immediately followed by that element's statement.</summary>
     void PlaceAt(double x, double y, CuiAnchor anchor);
 
-    /// <summary>一块画布的方向键导航，在画布结束之后发出；语句里的元素用 NavId 指。</summary>
+    /// <summary>Arrow-key navigation of one canvas, emitted after the canvas ends; elements in the statements are referred to by NavId.</summary>
     void Navigate(IReadOnlyList<CuiNavStatement> statements);
 
     void AddText(CuiTextParams p);
@@ -64,6 +64,6 @@ internal interface ICuiEmitter
     void AddCustom(CuiCustomParams p);
     void AddSearchBar(CuiSearchBarParams p);
 
-    /// <summary>Window.OnBuildCompleted：在所有子元素语句之后触发。</summary>
+    /// <summary>Window.OnBuildCompleted: fired after all child element statements.</summary>
     void OnBuildCompleted(string methodName);
 }

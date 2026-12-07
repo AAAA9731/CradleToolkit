@@ -18,7 +18,7 @@
 
             <BooleanToVisibilityConverter x:Key="boolToVis"/>
 
-            <!-- 没有缩略图时按种类画的图标（16x16 网格上的描边）。 -->
+            <!-- Icon drawn per kind when there is no thumbnail (stroked on a 16x16 grid). -->
             <Geometry x:Key="AudioIcon">M3,6 H6 L10,3 V13 L6,10 H3 Z M12,6 C13.3,7 13.3,9 12,10</Geometry>
             <Geometry x:Key="VideoIcon">M2,4 H11 V12 H2 Z M11,7 L14,5 V11 L11,9 Z</Geometry>
             <Geometry x:Key="PxlsIcon">M6.5,2 H9.5 V5 H6.5 Z M5,6 H11 V10 H5 Z M6,10 V14 M10,10 V14 M5,7 L3,9 M11,7 L13,9</Geometry>
@@ -41,7 +41,7 @@
                 <Setter Property="CaretBrush" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxTextBrushKey}}"/>
             </Style>
 
-            <!-- 单元格内容垂直居中；共用样式是顶对齐，给多行文案用。 -->
+            <!-- Cell content centered vertically; the shared style is top-aligned for multi-line text. -->
             <Style x:Key="CresCellStyle" TargetType="DataGridCell" BasedOn="{StaticResource CradleGridCellStyle}">
                 <Setter Property="Template">
                     <Setter.Value>
@@ -54,7 +54,7 @@
                 </Setter>
             </Style>
 
-            <!-- 横幅：一行提示 + 右边的按钮，警告用验证色描边。 -->
+            <!-- Banner: one line of text plus a button on the right; warnings get a validation-color border. -->
         </ResourceDictionary>
     </UserControl.Resources>
 
@@ -67,7 +67,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 命令栏 -->
+        <!-- Command bar -->
         <Border Grid.Row="0" Style="{StaticResource CradleToolbarStyle}">
             <DockPanel LastChildFill="False">
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="AddFiles_Click"
@@ -108,7 +108,7 @@
             </DockPanel>
         </Border>
 
-        <!-- 位置不对 -->
+        <!-- Wrong location -->
         <Border Grid.Row="1" Style="{StaticResource CradleInfoBarStyle}"
                 Visibility="{Binding HasLocationError, Converter={StaticResource boolToVis}}">
             <DockPanel>
@@ -117,7 +117,7 @@
             </DockPanel>
         </Border>
 
-        <!-- 没列进来的文件 -->
+        <!-- Files not listed -->
         <Border Grid.Row="2" Style="{StaticResource CradleInfoBarStyle}"
                 Visibility="{Binding HasUnlisted, Converter={StaticResource boolToVis}}">
             <DockPanel LastChildFill="True">
@@ -133,7 +133,7 @@
             </DockPanel>
         </Border>
 
-        <!-- 表格 -->
+        <!-- Grid -->
         <Grid Grid.Row="3">
             <DataGrid x:Name="ResourceGrid" Style="{StaticResource CradleDataGridStyle}" ItemsSource="{Binding Rows}"
                       IsReadOnly="{Binding IsReadOnly}"
@@ -272,7 +272,7 @@
                 </DataGrid.Columns>
             </DataGrid>
 
-            <!-- 空表提示。不吃鼠标，拖文件进来照样落到控件上。 -->
+            <!-- Empty list hint. Ignores the mouse, so dropped files still land on the control. -->
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Margin="0,40,0,0"
                         Visibility="{Binding IsEmpty, Converter={StaticResource boolToVis}}">
                 <TextBlock Text="还没有资源" Style="{StaticResource CradleEmptyTitleStyle}"/>
@@ -283,7 +283,7 @@
             </StackPanel>
         </Grid>
 
-        <!-- 状态栏 -->
+        <!-- Status bar -->
         <Border Grid.Row="4" Style="{StaticResource CradleStatusBarStyle}">
             <DockPanel LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding ClassDisplay}" FontFamily="Consolas"/>

@@ -6,17 +6,17 @@ using System.IO;
 namespace CradleToolkit.Cui.CuiVisualEditor
 {
     /// <summary>
-    /// 预览用的"键 → 文案"表：<c>.cui</c> 所在项目里的全部 <c>.clang</c>，让 <c>&amp;&amp;mymod_hello</c> 预览成文案。
+    /// "Key → text" table for preview: all <c>.clang</c> files in the project of the <c>.cui</c>, so <c>&amp;&amp;mymod_hello</c> previews as its text.
     /// <para>
-    /// 游戏里生成代码调 <c>CLAPI.Localization.Text</c>：先查原版文本表、再查 .clang，按当前语言取。预览只查 .clang 的中性值。
+    /// In game, generated code calls <c>CLAPI.Localization.Text</c>: the game's text table first, then .clang, by current language. Preview only uses the neutral value from .clang.
     /// </para>
     /// <para>
-    /// 解析用 <see cref="ClangDocument"/>，和 .clang 编辑器、<see cref="CradleLangGenerator"/> 是同一份实现。
+    /// Parsing uses <see cref="ClangDocument"/>, the same implementation as the .clang editor and <see cref="CradleLangGenerator"/>.
     /// </para>
     /// </summary>
     internal sealed class ClangKeyCatalog
     {
-        // 按项目根目录缓存，同一个项目的编辑器共用一份扫描结果和一个监视器，VS 关掉前一直留着。
+        // Cached per project root: editors of the same project share one scan result and one watcher, kept until VS closes.
         private static readonly Dictionary<string, ClangKeyCatalog> Cache =
             new Dictionary<string, ClangKeyCatalog>(StringComparer.OrdinalIgnoreCase);
 
@@ -27,7 +27,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private Dictionary<string, string> _entries;
         private FileSystemWatcher _watcher;
 
-        /// <summary>扫描结果失效（有 .clang 被增删改）时触发，在线程池线程上。</summary>
+        /// <summary>Raised when scan results become stale (a .clang was added, deleted or changed), on a thread-pool thread.</summary>
         public event EventHandler Changed;
 
         private ClangKeyCatalog(string rootDir)
@@ -35,7 +35,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             _rootDir = rootDir;
         }
 
-        /// <summary><c>.cui</c> 所在项目的表；路径为空或找不到项目目录时返回空表（预览原样显示 <c>&amp;&amp;键</c>）。</summary>
+        /// <summary>Table for the project of the <c>.cui</c>; returns an empty table when the path is empty or no project folder is found (preview shows <c>&amp;&amp;key</c> as is).</summary>
         public static ClangKeyCatalog ForCuiFile(string cuiFilePath)
         {
             string root = CuiProjectLocator.ResolveProjectDir(cuiFilePath);
@@ -55,7 +55,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        /// <summary>查表；查不到、扫描失败、没有项目目录时返回 false。</summary>
+        /// <summary>Looks up a key; returns false when not found, when the scan failed, or when there is no project folder.</summary>
         public bool TryGet(string key, out string text)
         {
             text = null;
@@ -78,7 +78,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return entries.TryGetValue(key, out text);
         }
 
-        /// <summary>递归扫根目录下的 <c>.clang</c>，跳过 bin、obj。同一个键出现在几个文件里时留先扫到的。</summary>
+        /// <summary>Recursively scans <c>.clang</c> files under the root, skipping bin and obj. When a key appears in several files, the first one scanned wins.</summary>
         private Dictionary<string, string> Scan()
         {
             var result = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -114,18 +114,18 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 {
                     if (!string.IsNullOrEmpty(entry.Key) && !target.ContainsKey(entry.Key))
                     {
-                        // 预览用中性值，不按语言选（CuiLocalization.md 里这么写）。
+                        // Preview uses the neutral value, not chosen by language (as CuiLocalization.md says).
                         target[entry.Key] = entry.NeutralValue ?? "";
                     }
                 }
             }
             catch
             {
-                // 坏掉或打不开的文件跳过，里面的键预览时原样显示。
+                // Broken or unreadable files are skipped; their keys preview as is.
             }
         }
 
-        /// <summary>挂文件监视器：回调在线程池线程上，只清掉扫描结果、发 <see cref="Changed"/>，下次 <see cref="TryGet"/> 时重扫。</summary>
+        /// <summary>Attaches a file watcher: the callback runs on a thread-pool thread, only clears the scan result and raises <see cref="Changed"/>; the next <see cref="TryGet"/> rescans.</summary>
         private void EnsureWatcher()
         {
             if (_watcher != null)
@@ -148,7 +148,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
             catch
             {
-                // 挂不上（路径太长、没权限）时不自动刷新：表缓存着，这个项目的 .clang 要重启 VS 才重扫。
+                // If it cannot be attached (path too long, no permission), no auto-refresh: the table stays cached, and this project's .clang files are rescanned only after restarting VS.
                 _watcher = null;
             }
         }

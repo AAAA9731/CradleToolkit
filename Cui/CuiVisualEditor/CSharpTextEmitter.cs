@@ -7,7 +7,7 @@ using System.Text;
 
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
-/// <summary><see cref="ICuiEmitter"/> 的实现：把 <see cref="CuiTreeWalker"/> 走出来的调用写成 .cui.g.cs 里 GetUIWindow、BuildUI 的方法体。</summary>
+/// <summary>Implementation of <see cref="ICuiEmitter"/>: writes the calls walked by <see cref="CuiTreeWalker"/> as the GetUIWindow and BuildUI method bodies in .cui.g.cs.</summary>
 internal sealed class CSharpTextEmitter : ICuiEmitter
 {
     private const string Conv = "global::CradleLoader.UI.CuiConvert";
@@ -27,13 +27,13 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
     private int listSeq;
     private int regionSeq;
 
-    // 画布导航：NavId → 句柄表达式（按钮、容器、面板的局部变量，搜索栏是它的输入框）。
+    // Canvas navigation: NavId → handle expression (local variable of a button, container or panel; for a search bar, its input box).
     private readonly Dictionary<string, string> navHandles = new Dictionary<string, string>(StringComparer.Ordinal);
 
-    // 列表区里的画布、面板每项都建一遍，原版按名字记子面板，同名的清不掉；名字后面接一个计数。
+    // Canvases and panels in a list area are built once per entry, and the game tracks subpanels by name, so same-named ones cannot be cleared; a counter is appended to the name.
     private bool usesRegionCounter;
 
-    /// <summary>GetUIWindow 的方法体。</summary>
+    /// <summary>Method body of GetUIWindow.</summary>
     public string GetUIWindowBody
     {
         get
@@ -50,7 +50,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         }
     }
 
-    /// <summary>类里除 Name/GetUIWindow/BuildUI 之外的成员：视图模型属性、有名字的控件。每行已带缩进，没有时为空串。</summary>
+    /// <summary>Class members other than Name/GetUIWindow/BuildUI: view model property and named controls. Each line is already indented; an empty string when there are none.</summary>
     public string ClassMembers
     {
         get
@@ -60,14 +60,14 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
             {
                 all.Add($"    private {viewModelType} __viewModel = new {viewModelType}();");
                 all.Add("");
-                all.Add("    /// <summary>界面绑定的视图模型。换成另一个对象时，已经建好的界面按新对象重建（显示中的立即刷新）。</summary>");
+                all.Add("    /// <summary>View model the UI binds to. When set to another object, the built UI is rebuilt for the new object (immediately if shown).</summary>");
                 all.Add($"    public {viewModelType} ViewModel");
                 all.Add("    {");
                 all.Add("        get => __viewModel;");
                 all.Add("        set");
                 all.Add("        {");
                 all.Add("            __viewModel = value;");
-                // 交给运行时：CUIRuntime 管的窗口照常重建，接到 ESC 菜单分类上的内容也跟着换成新视图模型。
+                // Hand off to the runtime: windows managed by CUIRuntime rebuild as usual, and content attached to an ESC menu category also switches to the new view model.
                 all.Add("            global::CradleLoader.UI.CuiBinder.RebuildFor(this);");
                 all.Add("        }");
                 all.Add("    }");
@@ -98,7 +98,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         usesBinder = true;
     }
 
-    // use_scroll 要在第一次 init（放第一个块）之前设好。
+    // use_scroll must be set before the first init (placing the first block).
     public void SetScroll() => windowLines.Add("__window.use_scroll = true;");
 
     public void BeginList(CuiListParams p)
@@ -109,7 +109,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         string itemsVar = "__items" + id;
         string itemVar = "__item" + id;
 
-        // 集合换了或增删时下一帧整个界面重建，见 CuiBinder.Items。
+        // When the collection is replaced or items are added or removed, the whole UI is rebuilt on the next frame; see CuiBinder.Items.
         Line($"__bind.Items({source}, {property}, () => {value});");
         Line($"if ({value} is {{ }} {itemsVar})");
         Line("{");
@@ -129,7 +129,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         Line("}");
     }
 
-    // 边框和可取焦点是窗口本身的设置，写在 GetUIWindow 里：接到 ESC 菜单时不调 GetUIWindow，不会改到游戏菜单共用的内容区。
+    // Frame and focusability are settings of the window itself, written in GetUIWindow: GetUIWindow is not called when attached to the ESC menu, so the content area shared by game menus is not changed.
     public void SetFrameType(CuiFrameType frameType)
         => windowLines.Add($"__window.getBox().frametype = UiBox.FRAMETYPE.{FrameTypeToEnum(frameType)};");
 
@@ -138,10 +138,10 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
     public void AddText(CuiTextParams p)
     {
         string varName = NextVar();
-        // FullWidth：占满这一行剩下的宽度，和原版页面里 swidth = designer.use_w 的写法一样。
+        // FullWidth: fills the rest of this row, same as swidth = designer.use_w in the game's pages.
         string swidth = p.FullWidth ? "designer.use_w" : F(p.Width);
         string extras = (p.Radius != 0 ? $"radius = {F(p.Radius)}, " : "") + (p.MarginX != 5 ? $"text_margin_x = {F(p.MarginX)}, " : "");
-        // 文字绑定了的块先放一个空格：原版 FillBlock 建的时候文字为空就不建文字渲染器，之后再改文字也显示不出来。
+        // A block with bound text gets a space first: the game's FillBlock skips the text renderer when the text is empty, and text set later would never show.
         string text = HasBinding(p, "Text") ? "\" \"" : StrExpr(p.Text);
         Line($"var {varName} = new DsnDataP {{ name = {NameLit(p.Name)}, text = {text}, " +
             $"alignx = ALIGN.{TextAlignToEnum(p.Align)}, swidth = {swidth}, sheight = {F(p.Height)}, html = {B(p.Html)}, {extras}" +
@@ -158,18 +158,18 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         if (!string.IsNullOrEmpty(p.Name)) props.Add($"name = {NameLit(p.Name)}");
         if (!string.IsNullOrEmpty(p.Title)) props.Add($"title = {StrExpr(p.Title)}");
         if (!string.IsNullOrEmpty(p.Skin)) props.Add($"skin = \"{Esc(p.Skin)}\"");
-        // FullWidth：占满这一行剩下的宽度（列表行一般这样，后面接一个换行）。
+        // FullWidth: fills the rest of this row (usual for list rows, followed by a line break).
         props.Add($"w = {(p.FullWidth ? "designer.use_w" : F(p.Width))}");
         props.Add($"h = {F(p.Height)}");
-        // 勾选框、开关行没绑 Checked 时点一下自己切换（原版 fnAutoCheck，锁住时不切）；绑了由绑定负责。
+        // A check box or toggle row without a Checked binding toggles itself on click (the game's fnAutoCheck; not when locked); with a binding, the binding handles it.
         if (IsToggleSkin(p.Skin) && !HasBinding(p, "Checked")) props.Add("auto_checking = true");
         if (!string.IsNullOrEmpty(p.OnClick)) props.Add($"fnClick = {p.OnClick}");
         Line($"var {varName} = new DsnDataButton {{ {string.Join(", ", props)} }};");
         Place($"designer.addButton({varName})", p, "aBtn", Control.Button);
     }
 
-    // 列表区里的元素每项建一遍，名字会重复：原版按名字记块，重名的只记最后一个，重建时清不掉前面的（文字留在窗口里）。
-    // 所以列表里不给名字，原版按序号起名。
+    // Elements in a list area are built once per entry, so names repeat: the game tracks blocks by name and only keeps the last of duplicates, so earlier ones cannot be cleared on rebuild (their text stays in the window).
+    // So list elements get no name, and the game names them by index.
     private string NameLit(string name) =>
         items.Count != 0 || string.IsNullOrEmpty(name) ? "\"\"" : "\"" + Esc(name) + "\"";
 
@@ -194,7 +194,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         Line($"designer.addHr({varName});");
     }
 
-    // 换行、行样式不用变量，也照样占一个 __dN 序号：去掉的话已有 .cui.g.cs 里后面的编号全会变。
+    // Line breaks and row styles need no variable but still take a __dN number: dropping them would change all later numbers in existing .cui.g.cs files.
     public void Br()
     {
         NextVar();
@@ -204,7 +204,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
     public void SetLineAlign(CuiLineAlign align)
     {
         NextVar();
-        // 写到最里层还开着的面板上（原版 Designer.alignx 只改它自己那一行，不转给 CurTab）。
+        // Written to the innermost open panel (the game's Designer.alignx only changes its own row and does not forward to CurTab).
         Line($"designer.CurrentAttachTarget.alignx = ALIGN.{LineAlignToEnum(align)};");
     }
 
@@ -229,7 +229,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
     {
         string varName = NextVar();
         Line($"var {varName} = new DsnDataChecks {{ name = {NameLit(p.Name)}, keys = {ListLiteral(p.Keys)}, " +
-            // descs 显示给玩家，可以本地化；keys 是回调收到的标识符，原样写。
+            // descs are shown to the player and can be localized; keys are identifiers passed to the callback, written as is.
             (p.Descs == null || p.Descs.Length == 0 ? "" : $"descs = {ListExpr(p.Descs)}, ") +
             $"skin = \"{Esc(p.Skin)}\", w = {F(p.Width)}, h = {F(p.Height)}, scale = {F(p.Scale)}, " +
             $"clms = {p.Columns}, margin_w = {p.MarginW}, margin_h = {p.MarginH}, navi_loop = {p.NaviLoop}, " +
@@ -242,7 +242,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
     {
         string varName = NextVar();
         string radioInit = $"new DsnDataRadio {{ name = {NameLit(p.Name)}, keys = {ListLiteral(p.Keys)}, " +
-            // descs 显示给玩家，可以本地化；keys 是回调收到的标识符，原样写。
+            // descs are shown to the player and can be localized; keys are identifiers passed to the callback, written as is.
             (p.Descs == null || p.Descs.Length == 0 ? "" : $"descs = {ListExpr(p.Descs)}, ") +
             $"skin = \"{Esc(p.Skin)}\", w = {F(p.Width)}, h = {F(p.Height)}, clms = {p.Columns}, scale = {F(p.Scale)}, " +
             $"margin_w = {p.MarginW}, margin_h = {p.MarginH}, def = {p.Def}, " +
@@ -252,10 +252,10 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         if (p.RowMode)
             radioInit += $".RowMode(\"{Esc(p.Skin)}\")";
         Line($"var {varName} = {radioInit};");
-        // RowMode 会把 def 清成 -1（原版 DsnDataRadio.RowMode 的行为），这里把作者填的默认选中项写回去。
+        // RowMode resets def to -1 (behavior of the game's DsnDataRadio.RowMode); write the author's default selection back here.
         if (p.RowMode)
             Line($"{varName}.def = {p.Def};");
-        // addRadio 内部就是 addRadioT<aBtn>，只是不返回容器；要绑定或生成属性时直接调后者。
+        // addRadio is just addRadioT<aBtn> internally without returning the container; call the latter directly when binding or generating a property.
         if (NeedsHandle(p))
             Place($"designer.addRadioT<aBtn>({varName})", p, "BtnContainerRadio<aBtn>", Control.Radio);
         else
@@ -265,7 +265,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
     public void AddSlider(CuiSliderParams p)
     {
         string varName = NextVar();
-        // title 显示给玩家，可以本地化；Adesc_keys 是键，原样写。
+        // title is shown to the player and can be localized; Adesc_keys are keys, written as is.
         Line($"var {varName} = new DsnDataSlider {{ name = {NameLit(p.Name)}, title = {StrExpr(p.Title)}, " +
             $"skin = \"{Esc(p.Skin)}\", skin_title = \"{Esc(p.SkinTitle)}\", mn = {F(p.Min)}, mx = {F(p.Max)}, " +
             $"valintv = {F(p.Step)}, w = {F(p.Width)}, h = {F(p.Height)}, def = {F(p.Def)}, " +
@@ -279,7 +279,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
     public void AddInput(CuiInputParams p)
     {
         string varName = NextVar();
-        // def 是输入框的初始值，原样写；label 显示给玩家，可以本地化。
+        // def is the input box's initial value, written as is; label is shown to the player and can be localized.
         Line($"var {varName} = new DsnDataInput {{ name = {NameLit(p.Name)}, def = \"{Esc(p.Def)}\", " +
             $"label = {StrExpr(p.Label)}, skin = \"{Esc(p.Skin)}\", w = {F(p.Width)}, bounds_w = {F(p.BoundsWidth)}, " +
             $"size = {p.FontSize}, h = {F(p.Height)}, max_len = {p.MaxLen}, min = {D(p.Min)}, max = {D(p.Max)}, " +
@@ -310,7 +310,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
             $"title = {StrExpr(p.Title)}, skin = \"{Esc(p.Skin)}\", skin_title = \"{Esc(p.SkinTitle)}\", " +
             $"w = {F(p.Width)}, h = {F(p.Height)}" +
             (string.IsNullOrEmpty(p.OnColorPromptDone) ? "" : $", fnPromptDone = {p.OnColorPromptDone}") + " };");
-        // addColorCell 返回 Designer，拿不到控件，不生成属性也不支持绑定。
+        // addColorCell returns the Designer, so the control is not available: no property is generated and binding is not supported.
         Line($"designer.addColorCell({varName});");
     }
 
@@ -320,18 +320,18 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         Line($"var {varName} = new DsnDataImg {{ name = {NameLit(p.Name)}, swidth = {F(p.Width)}, sheight = {F(p.Height)}, " +
             $"stencil_lessequal = {B(p.StencilLessEqual)} }};");
 
-        // UvRect、scale 不直接填：DsnDataImg 的 UvRect 是纹理像素矩形，画出来的大小只看 UvRect × scale（不看 swidth、sheight），
-        // 直接填 0..1 的 Uv 只画出 1 像素。换算在运行时 CradleLoader.UI.CuiImage.Assign 里。
+        // UvRect and scale are not filled directly: DsnDataImg's UvRect is a texture pixel rectangle, and the drawn size depends only on UvRect × scale (not swidth or sheight);
+        // filling a 0..1 Uv directly draws only 1 pixel. The conversion is in CradleLoader.UI.CuiImage.Assign at runtime.
         string imageExpr = null;
         if (!string.IsNullOrEmpty(p.ImageResource))
         {
-            // 资源字段（AutoBindScanner 启动时已经填好）：直接读。加 global::，免得和 .cui.cs 命名空间里的同名类型冲突。
+            // Resource field (already filled by AutoBindScanner at startup): read directly. global:: is added to avoid clashing with a same-named type in the .cui.cs namespace.
             imageExpr = $"global::{p.ImageResource}";
         }
         else if (!string.IsNullOrEmpty(p.ImageSource))
         {
-            // 手写的 ImageSource：挂载相对路径，modId 用当前程序集名（同 AutoBindScanner）。查的是 modId 的挂载表，
-            // 要模组自己 Mount/MountDefault 过；自动绑定用的是按类分开的表。Own.Image 按路径缓存，重建界面不重复解码。
+            // Hand-written ImageSource: relative mount path, with the current assembly name as modId (same as AutoBindScanner). It looks up modId's mount table,
+            // so the mod must have called Mount/MountDefault; auto-binding uses per-class tables. Own.Image caches by path, so rebuilding the UI does not decode again.
             imageExpr = $"global::CradleLoader.CLAPI.Res.For(System.Reflection.Assembly.GetExecutingAssembly().GetName().Name).Own.Image(\"{Esc(p.ImageSource)}\")";
         }
 
@@ -397,7 +397,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
     {
         string handle = $"__c{regionSeq}";
 
-        // 子面板在窗口里按名字记：没名字时按序号起一个；在列表区里每项都建一遍，名字后面接计数，不然重建时清不掉。
+        // Subpanels are tracked by name in the window: unnamed ones get a name by index; in a list area they are built once per entry with a counter appended, otherwise they cannot be cleared on rebuild.
         string baseName = string.IsNullOrWhiteSpace(p.Name) ? (method == "Begin" ? "canvas" : "panel") + regionSeq : p.Name.Trim();
         string name = "\"" + Esc(baseName) + "\"";
         if (items.Count != 0)
@@ -505,7 +505,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
 
     private static bool NeedsHandle(CuiElementParams p) => p.Field != null || p.NavId != null || (p.Bindings != null && p.Bindings.Count != 0);
 
-    // 放下一个块：要绑定或要生成属性时把返回值存进局部变量，再接绑定。
+    // Place the next block: when binding or generating a property, store the return value in a local variable, then attach the binding.
     private void Place(string addExpr, CuiElementParams p, string fieldType, Control control)
     {
         if (!NeedsHandle(p))
@@ -526,7 +526,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         if (p.Field != null)
         {
             members.Add($"    public {fieldType} {p.Field} {{ get; private set; }}");
-            // 字段名可能和 BuildUI 的参数 designer 同名，不写 this. 就会赋给参数（AddSearchBar、BeginRegion 同理）。
+            // The field name may equal BuildUI's designer parameter; without this. it would assign to the parameter (same for AddSearchBar and BeginRegion).
             Line($"this.{p.Field} = {block};");
         }
 
@@ -577,8 +577,8 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
                     Line($"__bind.Selected({What("ToInt")}{(twoWay ? $", __v => {value} = {Conv}.To({value}, __v)" : "")});");
                     break;
                 case "Command":
-                    // 参数写成取值的 lambda：点击和刷新可用状态时重新取，不冻结成建界面那一刻的值（对应 CuiBinder.Command 的 Func<object> 重载）。
-                    // 参数绑的是属性（路径非空）时把它的数据源和属性名也交给运行时，属性一变就重新查 CanExecute。
+                    // The parameter is written as a getter lambda: it is read again on click and when refreshing the enabled state, not frozen at the value from when the UI was built (matches the Func<object> overload of CuiBinder.Command).
+                    // When the parameter is bound to a property (non-empty path), its data source and property name are also passed to the runtime, so CanExecute is rechecked whenever the property changes.
                     if (parameter != null && parameter.Path.Length != 0)
                     {
                         (string parameterSource, string parameterProperty, string parameterValue) = Resolve(parameter, "CommandParameter");
@@ -596,8 +596,8 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
     }
 
     /// <summary>
-    /// 绑定路径换成代码：数据源（发通知的那个对象）、属性名字面量、取值表达式。路径 A.B.C 的数据源是 A.B、属性名是 "C"；
-    /// 空路径就是数据本身，没有可监听的属性。列表行里默认从数据项取，Source=ViewModel 时从视图模型取。
+    /// Turns a binding path into code: data source (the object that sends notifications), property name literal, and getter expression. For path A.B.C the data source is A.B and the property name is "C";
+    /// an empty path is the data itself, with no property to watch. List rows read from the data item by default, or from the view model with Source=ViewModel.
     /// </summary>
     private (string Source, string Property, string Value) Resolve(CuiBindingSpec b, string what)
     {
@@ -656,10 +656,10 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         _ => "LEFT",
     };
 
-    // 原版的坐标、尺寸大多是 float，字面量带 f。
+    // Most of the game's coordinates and sizes are float, so literals get an f.
     private static string F(double value) => value.ToString(CultureInfo.InvariantCulture) + "f";
 
-    // 少数字段是 double（比如 DsnDataInput.min、max），不带 f。
+    // A few fields are double (such as DsnDataInput.min and max), without f.
     private static string D(double value) => value.ToString(CultureInfo.InvariantCulture);
 
     private static string B(bool value) => value ? "true" : "false";
@@ -667,9 +667,9 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
     private static string Esc(string value) => CSharpLiteral.Escape(value);
 
     /// <summary>
-    /// 显示用字符串 → C# 表达式。<c>&amp;&amp;key</c> 生成 <c>global::CradleLoader.CLAPI.Localization.Text("&amp;&amp;key")</c>：
-    /// 先查原版文本表，再查 .clang 注册的文案，都没有时显示 key。写在 BuildUI 里，界面重建时重新取（换语言时 CUI 会重建）。
-    /// 其余字符串（包括单个 <c>&amp;</c> 开头的）原样生成字面量。判定用 CradleLoader 的 <see cref="LocalizedString"/>，和运行时同一套规则。
+    /// Display string → C# expression. <c>&amp;&amp;key</c> generates <c>global::CradleLoader.CLAPI.Localization.Text("&amp;&amp;key")</c>:
+    /// looks up the game's text table first, then strings registered by .clang, and shows the key if neither has it. Written in BuildUI, so it is read again when the UI rebuilds (CUI rebuilds on language change).
+    /// Other strings (including ones starting with a single <c>&amp;</c>) are generated as literals unchanged. The check uses CradleLoader's <see cref="LocalizedString"/>, the same rules as the runtime.
     /// </summary>
     private static string StrExpr(string value)
         => LocalizedString.TryGetKey(value, out _)
@@ -679,7 +679,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
     private static string ColorLiteral(CuiColor c) =>
         $"new UnityEngine.Color32({c.R}, {c.G}, {c.B}, {c.A})";
 
-    /// <summary>把字符串数组转成 C# string[] 字面量；null/空数组生成 null。</summary>
+    /// <summary>Turns a string array into a C# string[] literal; null or an empty array generates null.</summary>
     private static string ListLiteral(string[] items)
     {
         if (items == null || items.Length == 0)
@@ -692,7 +692,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         return "new string[] { " + string.Join(", ", quoted) + " }";
     }
 
-    /// <summary>显示给玩家的字符串数组：逐项走 <see cref="StrExpr"/>，键和普通文字可以混着写；null 或空数组生成 null。</summary>
+    /// <summary>String array shown to the player: each entry goes through <see cref="StrExpr"/>, so keys and plain text can be mixed; null or an empty array generates null.</summary>
     private static string ListExpr(string[] items)
     {
         if (items == null || items.Length == 0)

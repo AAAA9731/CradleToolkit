@@ -10,18 +10,18 @@ using Microsoft.VisualStudio.Shell;
 namespace CradleToolkit.Map.ProjectSystem;
 
 /// <summary>
-/// .cmap 在项目里的善后：新建时把 key 换成"模组 Id 前缀_文件名"（模板里 key 就是文件名），
-/// 免得两个模组新建的同名地图（默认都叫 NewMap）在游戏里撞 key。
+/// Post-processing of .cmap in the project: on creation, replaces the key with "mod Id prefix_file name" (the template key is the file name),
+/// so maps with the same name created by two mods (both NewMap by default) don't clash keys in the game.
 /// </summary>
 internal static class CmapFileCoordinator
 {
     static readonly Regex NamePattern = new(@"^[A-Za-z0-9_\-.]+$");
 
     /// <summary>
-    /// 刚从模板加进项目：根元素的 key 正好等于文件名（模板里的 $safeitemname$ 填进去的结果）时，
-    /// 换成"模组 Id 前缀_文件名"。前缀取项目根目录 Main.cminfo 的 Id；读不到就什么都不做。
-    /// key 不等于文件名的（作者改过的、从别处拷进来的）不动。
-    /// 在 VS 打开新文件之前调，一般直接写磁盘；万一已经开着，<see cref="ProjectFileText"/> 改的是编辑器缓冲区。
+    /// Just added from the template: when the root element's key equals the file name (what $safeitemname$ fills in the template),
+    /// replaces it with "mod Id prefix_file name". The prefix is the Id in Main.cminfo at the project root; does nothing when it can't be read.
+    /// Keys that differ from the file name (changed by the author, copied from elsewhere) are left alone.
+    /// Called before VS opens the new file, normally writing to disk directly; if it is already open, <see cref="ProjectFileText"/> edits the editor buffer.
     /// </summary>
     internal static void OnItemAdded(ProjectItem item)
     {
@@ -56,7 +56,7 @@ internal static class CmapFileCoordinator
 
             string newKey = ModIdReader.ToPrefix(id) + "_" + name;
 
-            // 只改根元素 cmap 上的 key 属性，其余文字（XML 声明、缩进、换行）原样保留。
+            // Changes only the key attribute on the root cmap element; all other text (XML declaration, indentation, line breaks) stays as is.
             var pattern = new Regex(@"(<cmap\b[^>]*?\skey\s*=\s*"")" + Regex.Escape(name) + "(\")");
             string updated = pattern.Replace(text, m => m.Groups[1].Value + newKey + m.Groups[2].Value, 1);
             if (updated == text)
@@ -68,7 +68,7 @@ internal static class CmapFileCoordinator
         }
         catch (Exception ex)
         {
-            // 新建的文件已经加进项目了，这里只是善后，出错不能影响它。
+            // The new file is already in the project; this is only post-processing, and errors must not affect it.
             ToolkitOutput.Warning("无法给 " + path + " 的地图键加上模组 Id 前缀：" + ex.Message);
         }
     }
@@ -77,7 +77,7 @@ internal static class CmapFileCoordinator
     {
         try
         {
-            // DTE 的 FileNames 下标从 1 开始。
+            // DTE's FileNames index starts at 1.
             return item.FileNames[1];
         }
         catch

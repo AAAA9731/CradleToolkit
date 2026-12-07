@@ -1,11 +1,11 @@
-// 原版配方的 key 表（游戏 0.30i，共 54 条）。Recipe 类的材料可以指向它们；数据来自游戏的 Data/recipe。
-// 只用来做选择列表，没有这张表也不影响加载：编辑器里仍可手写任何 key，加载器安装时再查。
+// Vanilla recipe key table (game 0.30i, 54 entries). Ingredients of kind Recipe can point to them; data comes from the game's Data/recipe.
+// Only used for the pick list; loading works without this table: any key can still be typed in the editor, and the loader checks it at install time.
 using System.Collections.Generic;
 using CradleLoader.Crafting.Authoring;
 
 namespace CradleToolkit.Crafting;
 
-/// <summary>一条原版配方：配方 key 和它所在的台子。</summary>
+/// <summary>A vanilla recipe: the recipe key and its table.</summary>
 internal sealed class CctVanillaRecipe
 {
     public CctVanillaRecipe(string key, CctRecipeKind kind)

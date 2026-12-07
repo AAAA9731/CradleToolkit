@@ -27,25 +27,25 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         Image,
         Custom,
 
-        /// <summary>列表区开头：它和 <see cref="ListEnd"/> 之间的元素按 Items 绑定的集合逐项各建一遍。</summary>
+        /// <summary>Start of a list area: elements between it and <see cref="ListEnd"/> are built once for each entry of the collection bound to Items.</summary>
         ListBegin,
 
-        /// <summary>列表区结尾。</summary>
+        /// <summary>End of a list area.</summary>
         ListEnd,
 
-        /// <summary>一行搜索栏（运行时 CradleLoader.UI.CuiSearchBar）：标签、输入框、右边的说明文字。</summary>
+        /// <summary>A one-line search bar (runtime CradleLoader.UI.CuiSearchBar): label, input box and description text on the right.</summary>
         SearchBar,
 
-        /// <summary>画布开头：它和 <see cref="CanvasEnd"/> 之间的元素按 X、Y、Anchor 摆放（运行时 CradleLoader.UI.CuiCanvas）。</summary>
+        /// <summary>Start of a canvas: elements between it and <see cref="CanvasEnd"/> are placed by X, Y and Anchor (runtime CradleLoader.UI.CuiCanvas).</summary>
         CanvasBegin,
 
-        /// <summary>画布结尾。</summary>
+        /// <summary>End of a canvas.</summary>
         CanvasEnd,
 
-        /// <summary>流式面板开头：画布里按 X、Y 放的一块区域，里面照原版按行排（列表区放在这里面）。</summary>
+        /// <summary>Start of a flow panel: an area placed in a canvas by X and Y, laid out in rows inside like the game does (list areas go in here).</summary>
         PanelBegin,
 
-        /// <summary>流式面板结尾。</summary>
+        /// <summary>End of a flow panel.</summary>
         PanelEnd
     }
 
@@ -54,7 +54,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
 
     /// <summary>
-    /// 元素上的一个回调（OnClick、OnChanged……），给属性面板的回调页用：读写对应字段的方法名，跟着元素的 PropertyChanged 刷新。
+    /// A callback on an element (OnClick, OnChanged...), for the callback page of the property panel: reads and writes the method name of the matching field, refreshed by the element's PropertyChanged.
     /// </summary>
     public sealed class CuiCallbackHook : ObservableObject
     {
@@ -95,8 +95,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
     }
 
     /// <summary>
-    /// 属性面板 Bindings 页里的一项：元素的某一项（<see cref="Target"/>）绑到数据的哪个属性。
-    /// <see cref="Expression"/> 是 <c>{Binding ...}</c> 花括号里 Binding 后面的部分，空表示不绑定。
+    /// One entry on the Bindings page of the property panel: which part of the element (<see cref="Target"/>) binds to which data property.
+    /// <see cref="Expression"/> is the part after Binding inside the braces of <c>{Binding ...}</c>; empty means not bound.
     /// </summary>
     public sealed class CuiBindingSlot : ObservableObject
     {
@@ -149,7 +149,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         [ObservableProperty]
         private CuiElement _parent;
 
-        // Window：对应 UiBoxDesignerFamily.Create(...) + UiBoxDesigner 的面板级配置。
+        // Window: matches UiBoxDesignerFamily.Create(...) plus panel-level settings of UiBoxDesigner.
         [ObservableProperty]
         private double _pixelX;
 
@@ -171,15 +171,15 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         [ObservableProperty]
         private bool _focusable;
 
-        // Window：绑定的数据源类型（视图模型类的全名），空表示这个界面不用绑定。
+        // Window: type of the bound data source (full name of the view model class); empty means this UI uses no binding.
         [ObservableProperty]
         private string _viewModel = "";
 
-        // Window：内容超出窗口时滚动（UiBoxDesigner.use_scroll）。CanvasBegin、PanelBegin 也用它：内容超出区域时滚动。
+        // Window: scroll when content overflows the window (UiBoxDesigner.use_scroll). CanvasBegin and PanelBegin use it too: scroll when content overflows the area.
         [ObservableProperty]
         private bool _scroll;
 
-        // 画布里的元素：离锚点的距离（像素，右、下锚点时往里算）和锚点。不在画布里时不起作用。
+        // Elements in a canvas: distance from the anchor (pixels, measured inward for right and bottom anchors) and the anchor. No effect outside a canvas.
         [ObservableProperty]
         private double _x;
 
@@ -189,7 +189,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         [ObservableProperty]
         private CuiAnchor _anchor = CuiAnchor.TopLeft;
 
-        // 画布里的元素：手动指定的方向键导航，填同一块画布里另一个元素的名字（双向），"None" 表示这个方向不导航；空表示自动。
+        // Elements in a canvas: manual arrow-key navigation, the name of another element in the same canvas (two-way); "None" means no navigation in this direction; empty means automatic.
         [ObservableProperty]
         private string _naviUp = "";
 
@@ -202,23 +202,23 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         [ObservableProperty]
         private string _naviRight = "";
 
-        // ListBegin：编辑器预览时列表区按几项画（第一项是可以编辑的元素，其余是淡色的示例）。运行时按集合实际的项数，这个不影响生成代码。
+        // ListBegin: how many entries the editor preview draws for the list area (the first is the editable element, the rest are faded samples). At runtime the real collection count is used; this does not affect generated code.
         [ObservableProperty]
         private int _designCount = 3;
 
-        // Window：布局方式。Canvas 时整个窗口按位置放（运行时 CuiCanvas.BeginWindow），直接放在窗口里的元素都用 X、Y、Anchor。
+        // Window: layout. With Canvas the whole window is positioned (runtime CuiCanvas.BeginWindow), and elements placed directly in the window all use X, Y and Anchor.
         [ObservableProperty]
         private CuiWindowLayout _layout = CuiWindowLayout.Flow;
 
-        // Window：生成的类是 internal（视图模型是 internal 时要勾上，否则 ViewModel 属性的可访问性对不上）。
+        // Window: the generated class is internal (check it when the view model is internal, otherwise the ViewModel property's accessibility does not match).
         [ObservableProperty]
         private bool _internal;
 
-        // Window：启动时按名字自动注册（[CUIAutoRegistration]）；自己 new CUIRuntime 管理的界面可以关掉。
+        // Window: auto-register by name at startup ([CUIAutoRegistration]); can be turned off for UIs managed by your own new CUIRuntime.
         [ObservableProperty]
         private bool _autoRegister = true;
 
-        // Text：对应 DsnDataP（P/addP）。
+        // Text: matches DsnDataP (P/addP).
         [ObservableProperty]
         private CuiTextAlign _align = CuiTextAlign.Left;
 
@@ -226,40 +226,40 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private bool _html;
 
         [ObservableProperty]
-        private string _color = ""; // TxCol（文字颜色）/ Col（分割线颜色），十六进制 RRGGBBAA，按 ElementType 给不同默认值
+        private string _color = ""; // TxCol (text color) / Col (separator color), hex RRGGBBAA, with different defaults by ElementType
 
         [ObservableProperty]
-        private string _backgroundColor = ""; // DsnDataP.Col（Text 背景色）
+        private string _backgroundColor = ""; // DsnDataP.Col (Text background color)
 
         [ObservableProperty]
-        private string _borderColor = ""; // DsnDataP.TxBorderCol（Text 描边色）
+        private string _borderColor = ""; // DsnDataP.TxBorderCol (Text outline color)
 
         [ObservableProperty]
-        private double _size; // DsnDataP.size（字号，0=自动）
+        private double _size; // DsnDataP.size (font size, 0 = auto)
 
         [ObservableProperty]
-        private double _lineSpacing = -1; // DsnDataP.lineSpacing（-1=不覆盖）
+        private double _lineSpacing = -1; // DsnDataP.lineSpacing (-1 = no override)
 
         [ObservableProperty]
-        private double _letterSpacing = -1; // DsnDataP.letterSpacing（-1=不覆盖）
+        private double _letterSpacing = -1; // DsnDataP.letterSpacing (-1 = no override)
 
         [ObservableProperty]
-        private double _radius; // DsnDataP.radius：背景圆角（分区标题、说明文字的底色条用）
+        private double _radius; // DsnDataP.radius: background corner radius (used by section title and description background bars)
 
         [ObservableProperty]
-        private double _marginX = 5; // DsnDataP.text_margin_x：文字离左右边的距离，原版默认 5
+        private double _marginX = 5; // DsnDataP.text_margin_x: distance of the text from the left and right edges, game default 5
 
         [ObservableProperty]
-        private bool _fullWidth; // 宽度占满这一行剩下的宽度（swidth = designer.use_w），Width 不起作用
+        private bool _fullWidth; // width fills the rest of this row (swidth = designer.use_w); Width has no effect
 
-        // Button / ButtonMulti / Checks / Radio / Slider / Input / NumCounter / ColorCell 共用：皮肤名。
+        // Shared by Button / ButtonMulti / Checks / Radio / Slider / Input / NumCounter / ColorCell: skin name.
         [ObservableProperty]
         private string _skin = "";
 
         [ObservableProperty]
         private string _skinTitle = ""; // Slider.skin_title / ColorCell.skin_title
 
-        // Separator：对应 DsnDataHr（addHr）。
+        // Separator: matches DsnDataHr (addHr).
         [ObservableProperty]
         private bool _vertical;
 
@@ -278,39 +278,39 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         [ObservableProperty]
         private double _drawWidthRate = 0.75; // DsnDataHr.draw_width_rate
 
-        // 回调：方法名空着时不生成；.cui.cs 里缺的方法存盘时补上桩。
+        // Callbacks: not generated when the method name is empty; methods missing from .cui.cs get stubs on save.
         [ObservableProperty]
-        private string _onClick = ""; // FnBtnBindings：bool (aBtn)
+        private string _onClick = ""; // FnBtnBindings: bool (aBtn)
 
         [ObservableProperty]
-        private string _onChanged = ""; // Radio.fnChanged / Slider.fnChanged / Input.fnChanged，签名按类型不同
+        private string _onChanged = ""; // Radio.fnChanged / Slider.fnChanged / Input.fnChanged; signature differs by type
 
         [ObservableProperty]
         private string _onChangedDelay = ""; // Input.fnChangedDelay
 
-        // 不能叫 OnColorChanged：CommunityToolkit.Mvvm 给 Color 属性生成的 OnColorChanged 会重名（CS0102）。
+        // Cannot be named OnColorChanged: it would clash with the OnColorChanged that CommunityToolkit.Mvvm generates for the Color property (CS0102).
         [ObservableProperty]
         private string _onColorPromptDone = ""; // ColorCell.fnPromptDone
 
         [ObservableProperty]
-        private string _onBuildCompleted = ""; // Window：BuildUI 放完所有元素、绑定也接好之后调，签名 void Method(UiBoxDesigner designer)
+        private string _onBuildCompleted = ""; // Window: called after BuildUI places all elements and connects bindings; signature void Method(UiBoxDesigner designer)
 
-        // ButtonMulti：对应 DsnDataButtonMulti（addButtonMultiT）。
+        // ButtonMulti: matches DsnDataButtonMulti (addButtonMultiT).
         [ObservableProperty]
-        private string _titles = ""; // ';' 分隔
-
-        [ObservableProperty]
-        private int _defMask; // ButtonMulti.def / Checks.def 位掩码
+        private string _titles = ""; // ';'-separated
 
         [ObservableProperty]
-        private int _lockedMask; // ButtonMulti.locked 位掩码
-
-        // Checks / Radio：对应 DsnDataChecks / DsnDataRadio（addChecksT / addRadioT）。
-        [ObservableProperty]
-        private string _keys = ""; // ';' 分隔
+        private int _defMask; // ButtonMulti.def / Checks.def bit mask
 
         [ObservableProperty]
-        private string _descs = ""; // ';' 分隔，可选
+        private int _lockedMask; // ButtonMulti.locked bit mask
+
+        // Checks / Radio: matches DsnDataChecks / DsnDataRadio (addChecksT / addRadioT).
+        [ObservableProperty]
+        private string _keys = ""; // ';'-separated
+
+        [ObservableProperty]
+        private string _descs = ""; // ';'-separated, optional
 
         [ObservableProperty]
         private double _scale = 1; // Checks.scale / Radio.scale / Image.scale
@@ -319,17 +319,17 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private int _columns; // ButtonMulti.clms / Checks.clms / Radio.clms
 
         [ObservableProperty]
-        private double _marginW = 30; // ButtonMulti/Checks/Radio 的 margin_w
+        private double _marginW = 30; // margin_w of ButtonMulti/Checks/Radio
 
         [ObservableProperty]
-        private double _marginH = 18; // ButtonMulti/Checks/Radio 的 margin_h
+        private double _marginH = 18; // margin_h of ButtonMulti/Checks/Radio
 
         [ObservableProperty]
-        private int _naviLoop; // ButtonMulti/Checks/Radio/NumCounter 的 navi_loop
+        private int _naviLoop; // navi_loop of ButtonMulti/Checks/Radio/NumCounter
 
-        // Radio 专属。
+        // Radio only.
         [ObservableProperty]
-        private double _def; // Radio.def（索引）/ Slider.def（数值）/ NumCounter.def（整数），按类型转换
+        private double _def; // Radio.def (index) / Slider.def (number) / NumCounter.def (integer), converted by type
 
         [ObservableProperty]
         private bool _valueReturnName;
@@ -338,14 +338,14 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private bool _allFunctionSame;
 
         [ObservableProperty]
-        private bool _rowMode; // 为真时链式调用 .RowMode(skin)
+        private bool _rowMode; // when true, chains .RowMode(skin)
 
-        // Slider：对应 DsnDataSlider（UiBoxDesigner.addSliderCT）。
+        // Slider: matches DsnDataSlider (UiBoxDesigner.addSliderCT).
         [ObservableProperty]
-        private double _min; // Slider.mn / Input.min，按类型转换
+        private double _min; // Slider.mn / Input.min, converted by type
 
         [ObservableProperty]
-        private double _max = 1; // Slider.mx / Input.max，按类型转换（Input 默认另设，见构造函数）
+        private double _max = 1; // Slider.mx / Input.max, converted by type (Input has its own default, see the constructor)
 
         [ObservableProperty]
         private double _step = 1; // Slider.valintv
@@ -357,12 +357,12 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private int _checkboxMode; // 0/1/2
 
         [ObservableProperty]
-        private string _descKeys = ""; // Slider.Adesc_keys，';' 分隔
+        private string _descKeys = ""; // Slider.Adesc_keys, ';'-separated
 
         [ObservableProperty]
-        private double _setterWidth = 114; // 仅传给 addSliderCT
+        private double _setterWidth = 114; // passed only to addSliderCT
 
-        // Input：对应 DsnDataInput（addInput）。
+        // Input: matches DsnDataInput (addInput).
         [ObservableProperty]
         private string _label = "";
 
@@ -370,7 +370,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private double _boundsWidth;
 
         [ObservableProperty]
-        private int _fontSize; // Input.size（0=用 Designer.default_input_size）
+        private int _fontSize; // Input.size (0 = use Designer.default_input_size)
 
         [ObservableProperty]
         private int _maxLen = -1;
@@ -402,7 +402,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         [ObservableProperty]
         private int _changedDelayMaxT = 60;
 
-        // NumCounter：对应 DsnDataNumCounter（addNumCounterT）。
+        // NumCounter: matches DsnDataNumCounter (addNumCounterT).
         [ObservableProperty]
         private bool _locked;
 
@@ -418,7 +418,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         [ObservableProperty]
         private bool _slideCurDigitOnly;
 
-        // ColorCell：对应 DsnDataColorCell（addColorCell）。
+        // ColorCell: matches DsnDataColorCell (addColorCell).
         [ObservableProperty]
         private string _defColor = "FFFFFFFF";
 
@@ -431,11 +431,11 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         [ObservableProperty]
         private bool _useAlpha = true;
 
-        // Image：对应 DsnDataImg（addImg）。只支持 CradleLoader.Res 的图片（MI），不支持 PXLS 角色帧（PF）。两种写法，ImageResource 优先：
-        //   ImageResource：属性面板里选的字段引用（如 MyMod.Res.testImage），指向打了 [CLResource] 的 static MImage 字段，
-        //     AutoBindScanner 启动时已经填好。编辑器顺着它找到图片文件画预览（见 CradleResourceCatalog）。
-        //   ImageSource：挂载相对路径，运行时用 CLAPI.Res.For(当前程序集名).Own.Image(...) 取，要模组自己 Mount/MountDefault 过那个目录
-        //     （自动绑定用的是按类分开的挂载表）。属性面板不显示，只能手写。
+        // Image: matches DsnDataImg (addImg). Only CradleLoader.Res images (MI) are supported, not PXLS character frames (PF). Two forms; ImageResource wins:
+        //   ImageResource: field reference picked in the property panel (such as MyMod.Res.testImage), pointing to a static MImage field with [CLResource],
+        //     already filled by AutoBindScanner at startup. The editor follows it to the image file to draw the preview (see CradleResourceCatalog).
+        //   ImageSource: relative mount path, fetched at runtime with CLAPI.Res.For(current assembly name).Own.Image(...); the mod must have called Mount/MountDefault on that folder
+        //     (auto-binding uses per-class mount tables). Not shown in the property panel; hand-written only.
         [ObservableProperty]
         private string _imageResource = "";
 
@@ -457,8 +457,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         [ObservableProperty]
         private double _uvH = 1;
 
-        // Custom：运行时 CradleLoader.UI.CuiCustomControl（占位的 DsnDataImg，内容由 ICuiCustomControl 用 CradleLoader.Drawing 画）。
-        // 填实现类的全名，空着时生成报错。
+        // Custom: runtime CradleLoader.UI.CuiCustomControl (a placeholder DsnDataImg whose content ICuiCustomControl draws with CradleLoader.Drawing).
+        // Fill in the full name of the implementing class; empty is a generation error.
         [ObservableProperty]
         private string _backendType = "";
 
@@ -468,7 +468,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         public static bool IsListMarker(CuiElementType type) =>
             type == CuiElementType.ListBegin || type == CuiElementType.ListEnd;
 
-        /// <summary>某个方向（Up、Down、Left、Right）手动指定的导航：目标元素名、"None" 或空（自动）。</summary>
+        /// <summary>Manual navigation for a direction (Up, Down, Left, Right): target element name, "None", or empty (automatic).</summary>
         public string GetNavigation(string direction) => direction switch
         {
             "Up" => NaviUp,
@@ -478,7 +478,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             _ => throw new ArgumentOutOfRangeException(nameof(direction)),
         };
 
-        /// <summary>改某个方向手动指定的导航（不做别的检查，连线的规则在 CuiVisualEditorViewModel.SetNavigation）。</summary>
+        /// <summary>Changes the manual navigation for a direction (no other checks; the linking rules are in CuiVisualEditorViewModel.SetNavigation).</summary>
         public void SetNavigation(string direction, string value)
         {
             value ??= "";
@@ -492,15 +492,15 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        /// <summary>画布、流式面板的开头。</summary>
+        /// <summary>Start of a canvas or flow panel.</summary>
         public static bool IsRegionBegin(CuiElementType type) =>
             type == CuiElementType.CanvasBegin || type == CuiElementType.PanelBegin;
 
-        /// <summary>画布、流式面板的结尾。</summary>
+        /// <summary>End of a canvas or flow panel.</summary>
         public static bool IsRegionEnd(CuiElementType type) =>
             type == CuiElementType.CanvasEnd || type == CuiElementType.PanelEnd;
 
-        /// <summary>和 <paramref name="begin"/> 配对的结尾类型（列表、画布、面板）。</summary>
+        /// <summary>End type paired with <paramref name="begin"/> (list, canvas, panel).</summary>
         public static CuiElementType EndOf(CuiElementType begin) => begin switch
         {
             CuiElementType.ListBegin => CuiElementType.ListEnd,
@@ -509,7 +509,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             _ => throw new ArgumentOutOfRangeException(nameof(begin)),
         };
 
-        /// <summary>各元素类型可以绑定的项（XML 属性名、面板里显示的说明）。和 CuiTreeWalker/CSharpTextEmitter 生成绑定代码的范围一致。</summary>
+        /// <summary>Bindable parts per element type (XML attribute name, description shown in the panel). Matches the range for which CuiTreeWalker/CSharpTextEmitter generate binding code.</summary>
         public static IReadOnlyList<(string Target, string Label)> BindingTargetsOf(CuiElementType type) => type switch
         {
             CuiElementType.Text => new[] { ("Text", "文字"), ("Visible", "可见") },
@@ -534,10 +534,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         private readonly Dictionary<string, string> _bindings = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        /// <summary>绑定：XML 属性名（Text、Checked、Visible……）→ 原样的 <c>{Binding ...}</c>。</summary>
+        /// <summary>Bindings: XML attribute name (Text, Checked, Visible...) → the <c>{Binding ...}</c> as written.</summary>
         public IReadOnlyDictionary<string, string> Bindings => _bindings;
 
-        /// <summary>属性面板 Bindings 页的各项；这个类型不能绑定时为空。</summary>
+        /// <summary>Entries on the Bindings page of the property panel; empty when this type cannot bind.</summary>
         public IReadOnlyList<CuiBindingSlot> BindingSlots { get; }
 
         internal string GetBindingBody(string target)
@@ -545,7 +545,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (!_bindings.TryGetValue(target, out string markup))
                 return "";
             string body = markup.Trim();
-            body = body.Substring(1, body.Length - 2).Trim(); // 去掉花括号
+            body = body.Substring(1, body.Length - 2).Trim(); // strip the braces
             return body.Length > "Binding".Length ? body.Substring("Binding".Length).Trim() : "";
         }
 
@@ -565,13 +565,13 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             OnPropertyChanged(nameof(Bindings));
         }
 
-        /// <summary>预览里显示的文字：Text 绑定了就显示绑定的路径。</summary>
+        /// <summary>Text shown in the preview: when Text is bound, shows the bound path.</summary>
         public string PreviewText => _bindings.ContainsKey("Text") ? "{" + GetBindingBody("Text") + "}" : Text;
 
-        /// <summary>设在窗口上：把 &amp;&amp;key 换成预览里显示的文案（编辑器按项目里的 .clang 设）。不存盘；为 null 时原样显示。</summary>
+        /// <summary>Set on the window: replaces &amp;&amp;key with the text shown in the preview (the editor sets it from the project's .clang files). Not saved; when null, shown as is.</summary>
         public Func<string, string>? Localize { get; set; }
 
-        /// <summary><paramref name="raw"/> 在预览里显示成什么：按所在窗口的 <see cref="Localize"/> 换，没有时原样。</summary>
+        /// <summary>How <paramref name="raw"/> shows in the preview: replaced via the containing window's <see cref="Localize"/>, or as is when there is none.</summary>
         public string Localized(string raw)
         {
             CuiElement root = this;
@@ -583,7 +583,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         public CuiElementType ElementType { get; }
         public ObservableCollection<CuiElement> Children { get; } = new ObservableCollection<CuiElement>();
 
-        // 这种元素有哪些回调。回调种类的字符串和 CradleCuiGenerator.GetHandlerSignature、CollectRequiredHandlers 一样，改的时候一起改。
+        // Which callbacks this element has. The callback kind strings match CradleCuiGenerator.GetHandlerSignature and CollectRequiredHandlers; change them together.
         public IReadOnlyList<CuiCallbackHook> CallbackHooks { get; }
 
         public CuiElement(CuiElementType type)
@@ -622,7 +622,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     Name = "";
                     Color = "000000BE"; // (0,0,0,190)
                     break;
-                // 行样式标记不占地方，不用名字。
+                // Row style markers take no space and need no name.
                 case CuiElementType.LineStyle:
                 case CuiElementType.DefaultLineStyle:
                     Width = 0;
@@ -782,7 +782,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (ElementType == CuiElementType.DefaultLineStyle || IsRegionEnd(ElementType))
                 return elem;
 
-            // Window 的 Name 不写：生成时用 .cui 文件名（见 CradleCuiGenerator.GenerateCSharp）。
+            // The Window's Name is not written: generation uses the .cui file name (see CradleCuiGenerator.GenerateCSharp).
             if (!string.IsNullOrWhiteSpace(Name) && ElementType != CuiElementType.Window) elem.SetAttributeValue("Name", Name.Trim());
             if (ElementType != CuiElementType.LineBreak && ElementType != CuiElementType.Separator)
             {
@@ -829,7 +829,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     break;
                 case CuiElementType.Separator:
                     if (Vertical) elem.SetAttributeValue("Vertical", Vertical);
-                    // 竖线的"长度"在属性面板里绑定的是 Height，不写出去保存后会变回默认的 16。
+                    // The "length" of a vertical line is bound to Height in the property panel; if not written out, it reverts to the default 16 after saving.
                     if (Vertical) elem.SetAttributeValue("Height", Height);
                     if (MarginBefore != 18) elem.SetAttributeValue("MarginBefore", MarginBefore);
                     if (MarginAfter != 26) elem.SetAttributeValue("MarginAfter", MarginAfter);
@@ -838,7 +838,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     if (DashedLength != 0) elem.SetAttributeValue("DashedLength", DashedLength);
                     if (DrawWidthRate != 0.75) elem.SetAttributeValue("DrawWidthRate", DrawWidthRate);
                     break;
-                // 构造时默认不为空的 Skin、Keys 清空了也写出来（写成 ""），不然读回来又是默认值。
+                // Skin and Keys, which are non-empty by default after construction, are written out even when cleared (as ""), otherwise they read back as the default.
                 case CuiElementType.ButtonMulti:
                     if (!string.IsNullOrEmpty(Titles)) elem.SetAttributeValue("Titles", Titles);
                     elem.SetAttributeValue("Skin", Skin ?? "");
@@ -954,7 +954,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     break;
             }
 
-            // 画布里的位置和手动导航；不在画布里的元素这些都是默认值，不落盘。
+            // Canvas position and manual navigation; elements outside a canvas have default values here, which are not saved.
             if (ElementType != CuiElementType.Window)
             {
                 if (X != 0) elem.SetAttributeValue("X", X);
@@ -973,7 +973,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return elem;
         }
 
-        // 绑定写在同名属性上；Text 绑定了就覆盖掉上面写的字面文字。
+        // Bindings are written on the attribute of the same name; when Text is bound, it overrides the literal text written above.
         private void WriteBindings(XElement elem)
         {
             foreach ((string target, _) in BindingTargetsOf(ElementType))
@@ -1016,7 +1016,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 return e;
             }
 
-            // 名字前后的空格去掉：生成属性、按名字连导航、查重名都按去掉空格的名字。
+            // Trim spaces around names: generated properties, navigation links by name and duplicate checks all use the trimmed name.
             e.Name = ((string)elem.Attribute("Name") ?? "").Trim();
             e.Width = (double?)elem.Attribute("Width") ?? e.Width;
             e.Height = (double?)elem.Attribute("Height") ?? e.Height;
@@ -1059,7 +1059,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     break;
                 case CuiElementType.Separator:
                     e.Vertical = (bool?)elem.Attribute("Vertical") ?? e.Vertical;
-                    // 旧文件里的 Ratio 不读：原版只用 DrawWidthRate（画多长），Ratio 从来没生效过。
+                    // Ratio in old files is not read: the game only uses DrawWidthRate (how long to draw); Ratio never had an effect.
                     e.MarginBefore = (double?)elem.Attribute("MarginBefore") ?? e.MarginBefore;
                     e.MarginAfter = (double?)elem.Attribute("MarginAfter") ?? e.MarginAfter;
                     e.LineHeight = (double?)elem.Attribute("LineHeight") ?? e.LineHeight;
@@ -1197,7 +1197,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
             foreach (var childElem in elem.Elements())
             {
-                // 不认识的元素（拼错、大小写不对）报错：悄悄跳过的话，存盘时它就没了。
+                // Unknown elements (misspelled, wrong case) are errors: if skipped silently, they would be lost on save.
                 var child = FromXml(childElem, e)
                     ?? throw new System.IO.InvalidDataException($"未知的元素 <{childElem.Name.LocalName}>（第 {((System.Xml.IXmlLineInfo)childElem).LineNumber} 行）。");
                 e.Children.Add(child);

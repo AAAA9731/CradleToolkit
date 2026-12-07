@@ -20,9 +20,9 @@ using Microsoft.VisualStudio.Shell;
 namespace CradleToolkit.Addons.DefinitionEditor;
 
 /// <summary>
-/// 物品、插件、技能的图标字段：一个文本框（可以直接写 Res 图片的 id，或游戏图标的编号或帧名），后面几个按钮。
-/// Choose… 从项目的 Res 图片里选（搜索和列表照 CUI 的 Image 选择器）；Game icon… 从游戏自带的原版图标里选（见 GameIconCache）；
-/// Import PNG… 把一张 PNG 导入 Res\Icons。文本框左边的小预览在 Value 对得上一个原版图标时显示。
+/// Icon field for items, plugins and skills: a text box (a Res image id, or a game icon index or frame name can be typed directly) followed by a few buttons.
+/// Choose… picks from the project's Res images (search and list follow the CUI Image picker); Game icon… picks from the game's own vanilla icons (see GameIconCache);
+/// Import PNG… imports a PNG into Res\Icons. The small preview left of the text box shows when Value matches a vanilla icon.
 /// </summary>
 public partial class AddonIconPicker : UserControl
 {
@@ -30,19 +30,19 @@ public partial class AddonIconPicker : UserControl
         nameof(Value), typeof(string), typeof(AddonIconPicker),
         new FrameworkPropertyMetadata(string.Empty, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnValueChanged));
 
-    /// <summary>项目的图片清单；为 null 时列表是空的。</summary>
+    /// <summary>The project's image catalog; the list is empty when null.</summary>
     public static readonly DependencyProperty CatalogProperty = DependencyProperty.Register(
         nameof(Catalog), typeof(CradleResourceCatalog), typeof(AddonIconPicker),
         new FrameworkPropertyMetadata(null, OnCatalogChanged));
 
-    /// <summary>正在编辑的定义文件路径，导入 PNG 时按它找项目；为空时导入按钮不可用。</summary>
+    /// <summary>Path of the definition file being edited, used to find the project when importing a PNG; the import button is disabled when empty.</summary>
     public static readonly DependencyProperty DefinitionPathProperty = DependencyProperty.Register(
         nameof(DefinitionPath), typeof(string), typeof(AddonIconPicker),
         new FrameworkPropertyMetadata(string.Empty, OnDefinitionPathChanged));
 
     /// <summary>
-    /// 原版图标的种类：Item 是物品的图标编号（写成十进制），Enhancer 是插件 enhancer 图标的帧名。
-    /// 由定义的种类决定（插件是 Enhancer，其它是 Item），网格和预览都按它取图。
+    /// Vanilla icon kind: Item is an item icon index (written in decimal), Enhancer is a plugin enhancer icon frame name.
+    /// Determined by the definition kind (Enhancer for plugins, Item otherwise); the grid and preview pick images by it.
     /// </summary>
     public static readonly DependencyProperty GameIconKindProperty = DependencyProperty.Register(
         nameof(GameIconKind), typeof(string), typeof(AddonIconPicker),
@@ -54,8 +54,8 @@ public partial class AddonIconPicker : UserControl
     private readonly ObservableCollection<CradleImageResource> _results = new ObservableCollection<CradleImageResource>();
     private CradleResourceCatalog? _catalog;
 
-    // 原版图标：_gameDirectory 和 _gameRoot 跟着定义文件走，都为 null 表示没有游戏目录。
-    // _gameSet 只在 _gameRoot 对得上时有效；_gameLoad 是正在进行（或刚失败）的提取和加载，关 Popup 不取消它。
+    // Vanilla icons: _gameDirectory and _gameRoot follow the definition file; both null means there is no game folder.
+    // _gameSet is valid only when _gameRoot matches; _gameLoad is the extraction and load in progress (or just failed), and closing the Popup does not cancel it.
     private string? _gameDirectory;
     private string? _gameRoot;
     private GameIconSet? _gameSet;
@@ -64,7 +64,7 @@ public partial class AddonIconPicker : UserControl
     private List<GameIconTile> _allGameTiles = new List<GameIconTile>();
     private readonly ObservableCollection<GameIconTile> _gameResults = new ObservableCollection<GameIconTile>();
 
-    // 弹出框和状态行的文字；提示里的动作名（Main.cminfo、Game icon…）和界面上的按钮文字一致。
+    // Popup and status line text; action names in hints (Main.cminfo, Game icon…) match the button text in the UI.
     private const string NoGameFolderText = "请在 Main.cminfo 里设置游戏目录，以浏览游戏图标。";
     private const string NoGameIconsText = "没有找到这一类的游戏图标。";
     private const string NoMatchText = "没有符合搜索的图标。";
@@ -79,12 +79,12 @@ public partial class AddonIconPicker : UserControl
         ResultList.ItemsSource = _results;
         GameList.ItemsSource = _gameResults;
         UpdateImportEnabled();
-        // 目录是按项目缓存的静态实例：只在显示着的时候订阅，关掉的编辑器不会被它一直引用着。
+        // The catalog is a static per-project instance: subscribe only while shown, so closed editors are not kept referenced by it.
         Loaded += (_, _) => Subscribe(true);
         Unloaded += (_, _) => Subscribe(false);
     }
 
-    /// <summary>写在 Icon 字段里的文字。</summary>
+    /// <summary>Text written in the Icon field.</summary>
     public string Value
     {
         get => (string)GetValue(ValueProperty);
@@ -103,7 +103,7 @@ public partial class AddonIconPicker : UserControl
         set => SetValue(DefinitionPathProperty, value);
     }
 
-    /// <summary>原版图标的种类，见 <see cref="GameIconKindProperty"/>。</summary>
+    /// <summary>Vanilla icon kind, see <see cref="GameIconKindProperty"/>.</summary>
     public string GameIconKind
     {
         get => (string)GetValue(GameIconKindProperty);
@@ -145,11 +145,11 @@ public partial class AddonIconPicker : UserControl
         }
     }
 
-    // 回调在线程池线程上，切回界面线程；Popup 开着就按新的清单重筛。
+    // The callback runs on a thread-pool thread; switch back to the UI thread and refilter with the new catalog if the Popup is open.
     private void Catalog_Changed(object? sender, EventArgs e)
     {
-        // 通知不一定在主线程上来，回到界面线程再排队（这里出异常会带崩整个 VS）。
-#pragma warning disable VSTHRD001, VSTHRD110 // 只排队、不等结果；用 Dispatcher 不用 JoinableTaskFactory，离线回归（没有 VS）里也能跑
+        // Notifications may arrive off the main thread; queue on the UI thread (an exception here would take down all of VS).
+#pragma warning disable VSTHRD001, VSTHRD110 // only queues, does not wait; uses Dispatcher instead of JoinableTaskFactory so it also runs in offline regression (no VS)
         Dispatcher.BeginInvoke(new Action(() =>
         {
             if (DropDown.IsOpen)
@@ -167,7 +167,7 @@ public partial class AddonIconPicker : UserControl
         SearchBox.Text = string.Empty;
         ApplyFilter();
         SelectCurrentInList();
-        // Popup 刚打开时直接 Focus() 拿不到焦点，排到界面空闲时再给，打开就能在搜索框里打字。
+        // Focus() right after the Popup opens does not get focus; give it when the UI is idle so typing in the search box works right away.
         _ = ThreadHelper.JoinableTaskFactory.StartOnIdle(() => { SearchBox.Focus(); });
     }
 
@@ -203,7 +203,7 @@ public partial class AddonIconPicker : UserControl
             : "没有符合搜索的 Res 图片。";
     }
 
-    // 每个词都要在显示名或字段引用里出现（忽略大小写）；没有词时全部都算。
+    // Every word must appear in the display name or the field reference (case-insensitive); with no words everything matches.
     private static bool Matches(CradleImageResource image, string[] terms) => terms.All(term =>
         image.DisplayName.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0
         || image.Reference.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0);
@@ -221,7 +221,7 @@ public partial class AddonIconPicker : UserControl
         }
     }
 
-    // 点选用 PreviewMouseLeftButtonUp，不用 SelectionChanged：上下键移动高亮也会触发后者。
+    // Pick with PreviewMouseLeftButtonUp, not SelectionChanged: moving the highlight with Up/Down also fires the latter.
     private void ResultList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (ItemUnder(e.OriginalSource as DependencyObject) is CradleImageResource image)
@@ -313,7 +313,7 @@ public partial class AddonIconPicker : UserControl
         Value = IdFor(image);
     }
 
-    // 写进 Icon 的 id：类名.字段名（引用的最后两段）在项目里只对上这一张时写短名，否则写全名（不同命名空间可能有同名字段）。
+    // Id written to Icon: the short name (Class.Field, the last two parts of the reference) when only this image matches in the project, otherwise the full name (different namespaces may have fields with the same name).
     private string IdFor(CradleImageResource image)
     {
         string reference = image.Reference;
@@ -363,14 +363,14 @@ public partial class AddonIconPicker : UserControl
         }
     }
 
-    // ---------- 原版图标 ----------
+    // ---------- Vanilla icons ----------
 
-    // 定义文件变了：游戏目录和缓存根目录跟着变。找目录只读几个小文件，在界面线程上做没有问题。
+    // The definition file changed: the game folder and cache root follow. Finding the folder reads only a few small files, so doing it on the UI thread is fine.
     private void ResolveGameDirectory()
     {
         _gameDirectory = string.IsNullOrEmpty(DefinitionPath) ? null : GameIconCache.FindGameDirectory(DefinitionPath);
         _gameRoot = _gameDirectory == null ? null : GameIconCache.RootFor(_gameDirectory);
-        // 换了项目就不能再用上一个游戏的图标。
+        // After switching projects, the previous game's icons can no longer be used.
         if (_gameSet != null && !string.Equals(_gameSet.Root, _gameRoot, StringComparison.OrdinalIgnoreCase))
         {
             _gameSet = null;
@@ -378,7 +378,7 @@ public partial class AddonIconPicker : UserControl
 
         UpdatePreview();
 
-        // 缓存已经提取好的，后台读一次让预览能出来；没有提取过就不做，提取只在打开网格时开始。
+        // If the cache is already extracted, load it once in the background so the preview can show; if not, do nothing: extraction starts only when the grid opens.
         if (_gameSet == null && _gameDirectory != null && _gameRoot != null && GameIconCache.IsReady(_gameDirectory))
         {
             string root = _gameRoot;
@@ -386,7 +386,7 @@ public partial class AddonIconPicker : UserControl
         }
     }
 
-    // 预览：Value 对得上一个原版图标、而且缓存已经加载过才显示，否则折叠。图标按整数倍放大到放得下 20 像素，放不下就 1 倍。
+    // Preview: shown only when Value matches a vanilla icon and the cache has been loaded, otherwise collapsed. The icon is scaled by an integer factor to fit 20 pixels, or 1× if it does not fit.
     private void UpdatePreview()
     {
         ImageSource? image = _gameSet == null ? null : FindGameIcon(_gameSet, GameIconKind, Value);
@@ -397,7 +397,7 @@ public partial class AddonIconPicker : UserControl
             return;
         }
 
-        // 缓存里的图都是 BitmapImage，像素尺寸就是 png 的尺寸。
+        // Images in the cache are all BitmapImage; the pixel size is the png size.
         var pixels = image as BitmapSource;
         if (pixels == null)
         {
@@ -415,7 +415,7 @@ public partial class AddonIconPicker : UserControl
 
     private const int PreviewBoxSize = 20;
 
-    // Value 的写法：Item 是十进制编号，Enhancer 是帧名。写的不对（不是数字、找不到）就没有图。
+    // Value notation: decimal index for Item, frame name for Enhancer. Wrong notation (not a number, not found) has no image.
     private static ImageSource? FindGameIcon(GameIconSet set, string kind, string? value)
     {
         string text = (value ?? string.Empty).Trim();
@@ -429,10 +429,10 @@ public partial class AddonIconPicker : UserControl
             : null;
     }
 
-    // 打开网格时调用。已经加载过就直接显示；没有就找提取或加载，已经在进行中的不另起一次。
+    // Called when the grid opens. If already loaded, show it directly; otherwise find, extract or load, without starting another run if one is in progress.
     private void GamePopup_Opened(object? sender, EventArgs e)
     {
-        // 先按最新的图标重建格子，再清搜索框：清空时 TextChanged 会用这些格子重筛，不会露出上一次的旧格子。
+        // Rebuild the cells from the latest icons before clearing the search box: clearing fires TextChanged, which refilters these cells, so old cells from last time never show.
         RefreshGamePopup();
         GameSearchBox.Text = string.Empty;
         FocusWhenIdle(GameSearchBox);
@@ -442,7 +442,7 @@ public partial class AddonIconPicker : UserControl
 
     private void GameRetryButton_Click(object sender, RoutedEventArgs e) => RefreshGamePopup();
 
-    // 按当前状态决定弹出框显示什么：有图就出网格；没有就找游戏目录、提取或加载。
+    // Decide what the popup shows for the current state: the grid if there are images; otherwise find the game folder, extract or load.
     private void RefreshGamePopup()
     {
         if (_gameSet != null)
@@ -458,7 +458,7 @@ public partial class AddonIconPicker : UserControl
             return;
         }
 
-        // 上一次的提取或加载失败了，或者根本没有开始过：重新来。正在进行的就接着等。
+        // The last extraction or load failed, or never started: start again. If one is in progress, keep waiting.
         if (_gameLoad == null || _gameLoadRoot != _gameRoot || _gameLoad.IsCompleted)
         {
             StartGameLoad(_gameDirectory);
@@ -469,7 +469,7 @@ public partial class AddonIconPicker : UserControl
         }
     }
 
-    // 没有缓存时提取，有缓存时只加载。关 Popup 不取消：下次打开直接接着用。
+    // Extract when there is no cache, only load when there is. Closing the Popup does not cancel: the next open continues with it.
     private void StartGameLoad(string gameDirectory)
     {
         Task<GameIconSet> load = GameIconCache.EnsureAsync(gameDirectory, CancellationToken.None);
@@ -482,22 +482,22 @@ public partial class AddonIconPicker : UserControl
     private static string LoadingTextFor(string gameDirectory)
         => GameIconCache.IsReady(gameDirectory) ? LoadingText : ExtractingText;
 
-    // 线程池上：把结果交回界面线程。Dispatcher.BeginInvoke 只排队，不等结果，所以不用 JoinableTaskFactory。
-#pragma warning disable VSTHRD001, VSTHRD110 // 只排队、不等结果；用 Dispatcher 不用 JoinableTaskFactory，离线回归（没有 VS）里也能跑
+    // On the thread pool: hand the result back to the UI thread. Dispatcher.BeginInvoke only queues and does not wait, so JoinableTaskFactory is not needed.
+#pragma warning disable VSTHRD001, VSTHRD110 // only queues, does not wait; uses Dispatcher instead of JoinableTaskFactory so it also runs in offline regression (no VS)
     private void OnBackgroundFinished(Task<GameIconSet> task)
     {
         Dispatcher.BeginInvoke(new Action(() => ApplyLoaded(task)));
     }
 #pragma warning restore VSTHRD001, VSTHRD110
 
-    // 界面线程：加载或提取完成。任何异常都接住显示在弹出框里，不能抛回 VS。
+    // UI thread: load or extraction finished. Any exception is caught and shown in the popup; it must not propagate to VS.
     private void ApplyLoaded(Task<GameIconSet> task)
     {
         try
         {
             if (task.IsFaulted || task.IsCanceled)
             {
-                // 预览的后台加载失败就算了（预览保持折叠）；网格这次的失败要告诉用户。
+                // A failed background load for the preview is ignored (the preview stays collapsed); a failure for the grid is reported to the user.
                 if (ReferenceEquals(task, _gameLoad) && GamePopup.IsOpen)
                 {
                     string message = task.IsFaulted ? task.Exception!.GetBaseException().Message : "加载已取消。";
@@ -507,10 +507,10 @@ public partial class AddonIconPicker : UserControl
                 return;
             }
 
-#pragma warning disable VSTHRD002 // 走到这里时 task 已经完成（IsFaulted、IsCanceled 都判过），取结果不会等待
+#pragma warning disable VSTHRD002 // the task has completed by now (IsFaulted and IsCanceled were checked), so reading the result does not wait
             GameIconSet set = task.Result;
 #pragma warning restore VSTHRD002
-            // 加载期间项目可能已经换了，这份图标不是当前项目的。
+            // The project may have changed during loading, so these icons are not the current project's.
             if (!string.Equals(set.Root, _gameRoot, StringComparison.OrdinalIgnoreCase))
             {
                 return;
@@ -532,7 +532,7 @@ public partial class AddonIconPicker : UserControl
         }
     }
 
-    // 状态行：说明文字、可选的不确定进度条、可选的 Retry。出现状态行时网格隐藏。
+    // Status line: message, optional indeterminate progress bar, optional Retry. The grid is hidden while the status line shows.
     private void ShowGameStatus(string text, bool progress, bool retry)
     {
         GameStatusText.Text = text;
@@ -542,7 +542,7 @@ public partial class AddonIconPicker : UserControl
         GameList.Visibility = Visibility.Collapsed;
     }
 
-    // 每一格：没有图的编号（file 为 null）不列出。格子的值写进 Value：Item 是十进制编号，Enhancer 是帧名。
+    // One cell per index; indices without an image (file is null) are not listed. The cell value goes into Value: decimal index for Item, frame name for Enhancer.
     private static List<GameIconTile> BuildGameTiles(GameIconSet set, string kind, string? value)
     {
         var tiles = new List<GameIconTile>();
@@ -573,7 +573,7 @@ public partial class AddonIconPicker : UserControl
 
             string number = icon.Index.ToString(CultureInfo.InvariantCulture);
             bool isItemCurrent = int.TryParse(current, NumberStyles.None, CultureInfo.InvariantCulture, out int typed) && typed == icon.Index;
-            // 搜索的范围：编号、使用者的 key 和各语言的名字。
+            // Search covers the index, users' keys and the names in each language.
             var search = new StringBuilder(number);
             foreach (GameIconUsage usage in icon.UsedBy)
             {
@@ -590,7 +590,7 @@ public partial class AddonIconPicker : UserControl
         return tiles;
     }
 
-    // 提示：编号，然后是用它的物品（最多列 MaxUsersInToolTip 个，多了写个数）。
+    // Tooltip: the index, then the items using it (at most MaxUsersInToolTip, with a count for the rest).
     private static string ItemToolTip(GameItemIcon icon)
     {
         string header = "物品图标 " + icon.Index.ToString(CultureInfo.InvariantCulture);
@@ -629,7 +629,7 @@ public partial class AddonIconPicker : UserControl
 
         GameStatusPanel.Visibility = Visibility.Collapsed;
         GameList.Visibility = Visibility.Visible;
-        // 当前值对应的那格选中，方便键盘接着走；不在结果里就什么都不选。
+        // Select the cell for the current value so keyboard navigation continues from it; select nothing if it is not in the results.
         int current = -1;
         for (int i = 0; i < _gameResults.Count; i++)
         {
@@ -728,7 +728,7 @@ public partial class AddonIconPicker : UserControl
         GameList.ScrollIntoView(_gameResults[index]);
     }
 
-    // 每行几格：数第一行里和第一格同一高度的格子。拿不到容器时按 1 格算。
+    // Cells per row: count the cells in the first row at the same height as the first cell. Counts as 1 when the container is unavailable.
     private int GameColumns()
     {
         double top = GameTileTop(0);
@@ -769,14 +769,14 @@ public partial class AddonIconPicker : UserControl
         }
     }
 
-    /// <summary>选中一格：Value 写成它的值，关 Popup。鼠标、键盘和离线测试都走这里。</summary>
+    /// <summary>Selects a cell: writes its value to Value and closes the Popup. Mouse, keyboard and offline tests all go through here.</summary>
     internal void ChooseGameIcon(GameIconTile tile)
     {
         GamePopup.IsOpen = false;
         Value = tile.Value;
     }
 
-    /// <summary>离线测试入口：直接用这份图标（不找目录、不提取）并打开网格。</summary>
+    /// <summary>Offline test entry: uses these icons directly (no folder lookup, no extraction) and opens the grid.</summary>
     internal void ShowGameIcons(GameIconSet set)
     {
         _gameSet = set;
@@ -786,12 +786,12 @@ public partial class AddonIconPicker : UserControl
         RefreshGamePopup();
     }
 
-    /// <summary>离线测试入口：网格里现在显示的格子；弹出框关着或网格没显示时是空的。</summary>
+    /// <summary>Offline test entry: the cells currently shown in the grid; empty when the popup is closed or the grid is not shown.</summary>
     internal IReadOnlyList<GameIconTile> VisibleGameIconTiles
         => GamePopup.IsOpen && GameList.Visibility == Visibility.Visible ? _gameResults.ToList() : new List<GameIconTile>();
 
-    // 焦点要等弹出框真正显示出来再给，排到界面空闲时，免得打开后拿不到焦点。只排队，不等结果。
-#pragma warning disable VSTHRD001, VSTHRD110 // 同上：用 Dispatcher 排队，不用 JoinableTaskFactory
+    // Give focus once the popup is actually shown, queued for when the UI is idle, so focus is not lost after opening. Only queues, does not wait.
+#pragma warning disable VSTHRD001, VSTHRD110 // same as above: queue with Dispatcher, not JoinableTaskFactory
     private void FocusWhenIdle(UIElement element)
     {
         Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => element.Focus()));
@@ -799,10 +799,10 @@ public partial class AddonIconPicker : UserControl
 #pragma warning restore VSTHRD001, VSTHRD110
 }
 
-/// <summary>原版图标网格里的一格。Value 是选中后写进 Icon 的值；DisplayWidth、DisplayHeight 是按整数倍放大后的尺寸。</summary>
+/// <summary>One cell of the vanilla icon grid. Value is what goes into Icon when selected; DisplayWidth and DisplayHeight are the size after integer scaling.</summary>
 internal sealed class GameIconTile
 {
-    // 格子 36×36，去掉 2 像素边框还剩 32；图标放得下两倍就放大两倍，放不下就 1 倍。
+    // Cells are 36×36, leaving 32 inside the 2-pixel border; the icon is scaled 2× if that fits, otherwise 1×.
     private const int ImageBoxSize = 32;
 
     public GameIconTile(string value, ImageSource image, int width, int height, string toolTip, string searchText, bool isCurrent)
@@ -827,9 +827,9 @@ internal sealed class GameIconTile
 
     public string ToolTipText { get; }
 
-    /// <summary>搜索时匹配的文字（编号、帧名、使用者的 key 和名字），各项之间用换行分开。</summary>
+    /// <summary>Text matched when searching (index, frame name, users' keys and names), separated by newlines.</summary>
     public string SearchText { get; }
 
-    /// <summary>Value 就是当前 Icon 的值，这一格加强调边框。</summary>
+    /// <summary>Value equals the current Icon value, so this cell gets the accent border.</summary>
     public bool IsCurrent { get; }
 }

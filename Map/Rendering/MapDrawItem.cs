@@ -5,34 +5,34 @@ using CradleToolkit.Map.Assets;
 
 namespace CradleToolkit.Map.Rendering;
 
-/// <summary>绘制项的种类。</summary>
+/// <summary>Kind of draw item.</summary>
 public enum MapDrawKind
 {
-    /// <summary>地图背景色，整张地图的矩形。</summary>
+    /// <summary>Map background color, a rectangle covering the whole map.</summary>
     Background,
 
-    /// <summary>chip 元素的主图。</summary>
+    /// <summary>Main image of a chip element.</summary>
     Chip,
 
-    /// <summary>芯片的附加层（背景、地面、顶层、光照、覆盖层）。</summary>
+    /// <summary>Extra layers of a chip (background, ground, top, light, overlay).</summary>
     ChipExtra,
 
-    /// <summary>picture 元素的主图。</summary>
+    /// <summary>Main image of a picture element.</summary>
     Picture,
 
-    /// <summary>渐变（gradation）。</summary>
+    /// <summary>Gradient (gradation).</summary>
     Gradation,
 
-    /// <summary>子地图（subMap）占位框。</summary>
+    /// <summary>Placeholder box for a sub-map (subMap).</summary>
     SubMapMarker,
 
-    /// <summary>芯片图不在目录里；画 visualWidth x visualHeight 格的占位框。</summary>
+    /// <summary>The chip image is not in the catalog; draws a placeholder box of visualWidth x visualHeight cells.</summary>
     MissingImage,
 }
 
 /// <summary>
-/// 绘制批次，枚举顺序即由后往前的绘制顺序。
-/// BGrd、GGrd、TGrd、UGrd 是渐变的 BACK、GROUND、TOP、SKY 网格。
+/// Draw batches; the enum order is the back-to-front drawing order.
+/// BGrd, GGrd, TGrd, UGrd are the BACK, GROUND, TOP, SKY meshes of gradients.
 /// </summary>
 public enum MapBatch
 {
@@ -50,8 +50,8 @@ public enum MapBatch
 }
 
 /// <summary>
-/// 一个绘制项。坐标单位是地图像素；角度是度，顺时针为正。
-/// 芯片类项的绘制方式：先按 FlipX 水平翻转，再绕 (CenterX, CenterY) 旋转 Rotation。
+/// One draw item. Coordinates are in map pixels; angles are in degrees, clockwise positive.
+/// Chip items are drawn by flipping horizontally per FlipX, then rotating by Rotation around (CenterX, CenterY).
 /// </summary>
 public sealed class MapDrawItem
 {
@@ -59,44 +59,44 @@ public sealed class MapDrawItem
 
     public MapBatch Batch { get; internal set; }
 
-    /// <summary>图层下标（.cmap 中 layer 的顺序）；背景为 -1。</summary>
+    /// <summary>Layer index (order of layers in the .cmap); -1 for the background.</summary>
     public int LayerIndex { get; internal set; }
 
-    /// <summary>元素在图层中的下标；背景为 -1。附加层用所属元素的下标。</summary>
+    /// <summary>Index of the element in its layer; -1 for the background. Extra layers use their element's index.</summary>
     public int ElementIndex { get; internal set; }
 
     public CmapElement? Element { get; internal set; }
 
-    /// <summary>芯片信息；缺图的元素为 null。</summary>
+    /// <summary>Chip info; null for elements with missing images.</summary>
     public MapChipInfo? Chip { get; internal set; }
 
-    /// <summary>仅 ChipExtra。</summary>
+    /// <summary>ChipExtra only.</summary>
     public MapChipExtra? Extra { get; internal set; }
 
-    /// <summary>图像（或矩形）中心。</summary>
+    /// <summary>Center of the image (or rectangle).</summary>
     public double CenterX { get; internal set; }
 
     public double CenterY { get; internal set; }
 
-    /// <summary>顺时针角度。芯片为象限数乘 90，图片为 rotation 的度数。</summary>
+    /// <summary>Clockwise angle. Quadrant count times 90 for chips, the rotation in degrees for pictures.</summary>
     public double Rotation { get; internal set; }
 
     public bool FlipX { get; internal set; }
 
-    /// <summary>0 到 1。已包含 no_draw 图层的系数（0.3）和 family "shadow" 的系数（0.5）。</summary>
+    /// <summary>0 to 1. Already includes the factor for no_draw layers (0.3) and for family "shadow" (0.5).</summary>
     public double Opacity { get; internal set; }
 
-    /// <summary>未旋转时的绘制宽度（像素）。</summary>
+    /// <summary>Draw width when unrotated (pixels).</summary>
     public double Width { get; internal set; }
 
     public double Height { get; internal set; }
 
-    /// <summary>旋转后的外接矩形（地图像素），用于裁剪和点选。</summary>
+    /// <summary>Bounding rectangle after rotation (map pixels), for clipping and hit testing.</summary>
     public Rect Bounds { get; internal set; }
 
-    /// <summary>invisible 芯片在 ShowInvisible 时只画虚线框，不画图像。</summary>
+    /// <summary>With ShowInvisible, invisible chips draw only a dashed box, not the image.</summary>
     public bool IsOutline { get; internal set; }
 
-    /// <summary>仅 Background：地图背景色。</summary>
+    /// <summary>Background only: the map background color.</summary>
     public Color Color { get; internal set; }
 }

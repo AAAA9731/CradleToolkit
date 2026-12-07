@@ -5,14 +5,14 @@ using CradleLoader.Addons.Authoring;
 namespace CradleToolkit.Addons.DefinitionEditor;
 
 /// <summary>
-/// 录触发键时把按键转成 <see cref="AddonSkillKeys.All"/> 里的键名（Input System 的写法）。
+/// Converts keys into key names from <see cref="AddonSkillKeys.All"/> (Input System notation) while recording a trigger key.
 /// </summary>
 internal static class AddonKeyRecorder
 {
-    /// <summary>Win32 虚拟键码转键名；认不出的返回 null。<paramref name="lParam"/> 用来分左右和小键盘 Enter。</summary>
+    /// <summary>Converts a Win32 virtual key code to a key name; returns null if not recognized. <paramref name="lParam"/> distinguishes left/right and numpad Enter.</summary>
     public static string? FromVirtualKey(int vk, long lParam)
     {
-        // lParam 第 24 位是扩展键标志；Shift 靠扫描码 0x36 分右边。
+        // Bit 24 of lParam is the extended-key flag; right Shift is identified by scan code 0x36.
         bool extended = ((lParam >> 24) & 1) != 0;
         int scan = (int)((lParam >> 16) & 0xFF);
         if (vk is >= 0x41 and <= 0x5A)
@@ -84,10 +84,10 @@ internal static class AddonKeyRecorder
         };
     }
 
-    /// <summary>WPF 的 <see cref="Key"/> 转键名；WPF 把左右修饰键分开报（映射到 0xA0–0xA5）。<see cref="Key.None"/> 返回 null。</summary>
+    /// <summary>Converts a WPF <see cref="Key"/> to a key name; WPF reports left and right modifiers separately (mapped to 0xA0–0xA5). Returns null for <see cref="Key.None"/>.</summary>
     public static string? FromWpfKey(Key key) => key == Key.None ? null : FromVirtualKey(KeyInterop.VirtualKeyFromKey(key), 0);
 
-    /// <summary>录制时显示的键名：左右 Ctrl、Alt 合成一个，Shift 区分左右。</summary>
+    /// <summary>Key name shown while recording: left and right Ctrl and Alt are merged; Shift keeps left and right.</summary>
     public static string Label(string name) => name switch
     {
         "LeftCtrl" or "RightCtrl" => "Ctrl",

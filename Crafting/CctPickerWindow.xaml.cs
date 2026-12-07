@@ -14,8 +14,8 @@ using CradleLoader.Crafting.Authoring;
 namespace CradleToolkit.Crafting;
 
 /// <summary>
-/// 编辑页里"..."弹出的选择框：物品（原版图标 + 本项目 .citem）、类别（多选）、配方（本文件 + 原版）。
-/// 只负责列表和搜索；数据由 <see cref="PickItem"/> 等静态方法准备。
+/// Picker opened by "..." on the editor page: items (vanilla icons + this project's .citem), categories (multi-select), recipes (this file + vanilla).
+/// Handles only the list and search; data is prepared by static methods such as <see cref="PickItem"/>.
 /// </summary>
 public partial class CctPickerWindow : Window
 {
@@ -23,7 +23,7 @@ public partial class CctPickerWindow : Window
     private readonly List<CctPickEntry> all = new List<CctPickEntry>();
     private readonly HashSet<string> initial;
 
-    // 重建列表时会触发 SelectionChanged：这期间不能把"已选"改成当前列表里看得见的那部分。
+    // Rebuilding the list fires SelectionChanged: meanwhile "selected" must not shrink to the part visible in the current list.
     private bool filtering;
 
     private CctPickerWindow(string title, string caption, bool multi, string current)
@@ -37,13 +37,13 @@ public partial class CctPickerWindow : Window
         initial = new HashSet<string>(multi ? CctCategories.Split(current) : new[] { current.Trim() }, StringComparer.Ordinal);
     }
 
-    /// <summary>选中的一个 key（单选）。</summary>
+    /// <summary>The selected key (single select).</summary>
     public string Result { get; private set; } = "";
 
-    /// <summary>多选时选中的 key，按列表顺序。</summary>
+    /// <summary>Keys selected in multi-select, in list order.</summary>
     public IReadOnlyList<string> Results { get; private set; } = Array.Empty<string>();
 
-    /// <summary>用于定位 Owner、显示状态文字。</summary>
+    /// <summary>Used to position relative to Owner and show status text.</summary>
     private void SetEntries(IEnumerable<CctPickEntry> entries)
     {
         all.Clear();
@@ -68,11 +68,11 @@ public partial class CctPickerWindow : Window
         EntryList.Tag = all.Any(entry => entry.Image != null);
         EntryList.ItemsSource = list;
 
-        // 换列表后把原来选中的项选回来（多选时保留选择，搜索不丢已选的）。
+        // Reselect the previously selected items after the list changes (multi-select keeps its selection, so searching does not lose it).
         filtering = true;
         try
         {
-            // 单选模式下 ListBox 不许改 SelectedItems（会抛 InvalidOperationException），只能设 SelectedItem。
+            // In single-select mode ListBox does not allow changing SelectedItems (throws InvalidOperationException); only SelectedItem can be set.
             if (multi)
             {
                 EntryList.SelectedItems.Clear();
@@ -98,7 +98,7 @@ public partial class CctPickerWindow : Window
 
     private void EntryList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        // 记下用户的选择：搜索时重建列表会用 initial 选回来。
+        // Record the user's selection: rebuilding the list during search reselects from initial.
         if (filtering) return;
         initial.Clear();
         foreach (object item in EntryList.SelectedItems)
@@ -116,7 +116,7 @@ public partial class CctPickerWindow : Window
 
     private void Ok_Click(object sender, RoutedEventArgs e)
     {
-        // 只看 initial：搜索过滤后 SelectedItems 只含当前列表里的项，initial 才是全部已选。
+        // Only look at initial: after search filtering SelectedItems holds only items in the current list; initial is everything selected.
         if (multi)
         {
             Results = all.Where(entry => initial.Contains(entry.Key)).Select(entry => entry.Key).ToList();
@@ -129,9 +129,9 @@ public partial class CctPickerWindow : Window
         DialogResult = true;
     }
 
-    // ---------- 物品：原版图标（按需提取、后台加载）+ 本项目 .citem ----------
+    // ---------- Items: vanilla icons (extracted on demand, loaded in the background) + this project's .citem ----------
 
-    /// <summary>选一个物品 key。<paramref name="filePath"/> 是正在编辑的 .cct，用来找项目和游戏目录。取消时返回 null。</summary>
+    /// <summary>Picks an item key. <paramref name="filePath"/> is the .cct being edited, used to find the project and game folder. Returns null when canceled.</summary>
     public static string? PickItem(Window owner, string filePath, string current)
     {
         var window = new CctPickerWindow("选择物品",
@@ -153,14 +153,14 @@ public partial class CctPickerWindow : Window
         return window.ShowDialog() == true && window.Result.Length > 0 ? window.Result : null;
     }
 
-    /// <summary>后台读图标缓存（没有就先从游戏里提取），读完在界面线程上交给 <paramref name="apply"/>。</summary>
+    /// <summary>Reads the icon cache in the background (extracting from the game first if missing), then hands it to <paramref name="apply"/> on the UI thread.</summary>
     private void StartGameLoad(string gameDirectory, Action<GameIconSet> apply)
     {
         Task<GameIconSet> load = GameIconCache.IsReady(gameDirectory)
             ? Task.Run(() => GameIconCache.Load(GameIconCache.RootFor(gameDirectory)))
             : GameIconCache.EnsureAsync(gameDirectory, CancellationToken.None);
 
-        // 继续在界面线程上跑（窗口是模态的，ShowDialog 里会泵消息）。失败时只显示在状态行里，不抛回 VS。
+        // Continue on the UI thread (the window is modal and ShowDialog pumps messages). Failures only show in the status line and are not thrown back to VS.
         _ = load.ContinueWith(task => OnGameLoaded(task, apply), TaskScheduler.FromCurrentSynchronizationContext());
     }
 
@@ -173,7 +173,7 @@ public partial class CctPickerWindow : Window
             return;
         }
 
-#pragma warning disable VSTHRD002 // 走到这里时 task 已经完成（上面判过 IsFaulted、IsCanceled），取结果不会等待
+#pragma warning disable VSTHRD002 // The task is already complete here (IsFaulted and IsCanceled checked above), so reading the result does not wait
         GameIconSet set = task.Result;
 #pragma warning restore VSTHRD002
         apply(set);
@@ -181,7 +181,7 @@ public partial class CctPickerWindow : Window
         ApplyFilter();
     }
 
-    /// <summary>原版物品（按图标的使用者列出）接在项目物品后面。</summary>
+    /// <summary>Vanilla items (listed by icon users) follow the project's items.</summary>
     private void AddGameItems(GameIconSet set)
     {
         var entries = new List<CctPickEntry>();
@@ -193,12 +193,12 @@ public partial class CctPickerWindow : Window
             }
         }
 
-        // 项目里的物品放在前面，原版的接在后面；两边 key 相同时（很少见）都留着，让作者自己分辨。
+        // Project items first, vanilla after; when both have the same key (rare), keep both and let the author tell them apart.
         all.RemoveAll(e => !e.IsMod);
         all.AddRange(entries);
     }
 
-    /// <summary>本项目的 .citem 物品。key 取文件里的 Id；读不懂的文件跳过。</summary>
+    /// <summary>This project's .citem items. key is the Id in the file; unreadable files are skipped.</summary>
     private static List<CctPickEntry> ProjectItems(string? projectDirectory)
     {
         var result = new List<CctPickEntry>();
@@ -214,18 +214,18 @@ public partial class CctPickerWindow : Window
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is FormatException || ex is System.Xml.XmlException)
             {
-                // 读不懂的 .citem 由它自己的编辑页报错，这里不挡列表。
+                // An unreadable .citem reports its error in its own editor page; it does not block the list here.
             }
         }
 
         return result;
     }
 
-    // ---------- 类别（多选） ----------
+    // ---------- Categories (multi-select) ----------
 
     /// <summary>
-    /// 选类别（食材或物品分类）。返回用 <c>|</c> 连起来的写法；取消时返回 null。
-    /// 食材类别配游戏里的图标（<paramref name="filePath"/> 用来找游戏目录，找不到就不显示图标）；物品分类原版没有图标。
+    /// Picks categories (ingredient or item categories). Returns them joined with <c>|</c>; null when canceled.
+    /// Ingredient categories show the game's icons (<paramref name="filePath"/> is used to find the game folder; no icons when not found); item categories have no vanilla icons.
     /// </summary>
     public static string? PickCategories(Window owner, string filePath, bool itemCategory, string current)
     {
@@ -243,7 +243,7 @@ public partial class CctPickerWindow : Window
             window.ShowStatus("正在加载游戏图标…");
             window.StartGameLoad(gameDirectory, set =>
             {
-                // 换成带图标的新项；顺序和选中状态（按 key 记在 initial 里）不变。
+                // Replace with new entries that have icons; order and selection (kept by key in initial) are unchanged.
                 var withIcons = window.all.Select(entry => new CctPickEntry(entry.Key, entry.Name, entry.Detail,
                     set.FindItem(CctLabels.RecipeCategoryIcon(entry.Key))?.Image)).ToList();
                 window.all.Clear();
@@ -255,9 +255,9 @@ public partial class CctPickerWindow : Window
         return string.Join("|", window.Results);
     }
 
-    // ---------- 配方 ----------
+    // ---------- Recipes ----------
 
-    /// <summary>选配方：本文件的配方 Id，以及原版配方 key。取消时返回 null。</summary>
+    /// <summary>Picks recipes: recipe Ids in this file and vanilla recipe keys. Returns null when canceled.</summary>
     public static string? PickRecipe(Window owner, IEnumerable<string> localIds, string current)
     {
         var window = new CctPickerWindow("选择配方",

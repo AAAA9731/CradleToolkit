@@ -6,7 +6,7 @@ using Microsoft.VisualStudio.Shell.Interop;
 
 namespace CradleToolkit.Mod.Info;
 
-/// <summary>打开 .cminfo（项目根目录的 Main.cminfo，以及别处的，后者只读）用的编辑器工厂。</summary>
+/// <summary>Editor factory for opening .cminfo (Main.cminfo at the project root, and others elsewhere, which are read-only).</summary>
 [Guid(GuidString)]
 public sealed class CminfoEditorFactory : IVsEditorFactory
 {

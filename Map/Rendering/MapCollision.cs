@@ -8,7 +8,7 @@ using CradleToolkit.Map.Assets;
 namespace CradleToolkit.Map.Rendering;
 
 /// <summary>
-/// 碰撞预览。合并规则移植自 m2d 的 M2Pt.calcConfig 和 CCON.calcConfig，数值含义见 .work/map-editor/cmap-model.md §4。
+/// Collision preview. Merge rules are ported from m2d's M2Pt.calcConfig and CCON.calcConfig; value meanings are in .work/map-editor/cmap-model.md §4.
 /// </summary>
 public static class MapCollision
 {
@@ -41,15 +41,15 @@ public static class MapCollision
     private const int Blazing = 200;
     private const int BlazingLift = 201;
 
-    // 原版 CCON.isSlope、isLiftSlope 用 X.BTW(min, t, max)，左闭右开：min 算，max 本身不算。
-    // 110 是 ImitateLiftBox（踏台箱子），不是斜坡；95 是 78 左右翻转（SlopeFlip）得到的实心斜坡，不是踏台。
+    // The game's CCON.isSlope and isLiftSlope use X.BTW(min, t, max), half-open: min counts, max itself does not.
+    // 110 is ImitateLiftBox (lift box), not a slope; 95 is the solid slope from flipping 78 horizontally (SlopeFlip), not a lift.
     private const int SlopeMin = 64;
     private const int SlopeMax = 110;
     private const int LiftSlopeMin = 79;
     private const int LiftSlopeMax = 95;
 
-    // 斜坡左右端的高度（占格高的比例），索引为值 - 64。左端 0 表示底边，1 表示顶边。
-    // 未列出的值（82 到 91、110）为 (0, 0)，与 CCON.getSlopeLevel 的默认分支一致。
+    // Heights of a slope's left and right ends (fraction of cell height), indexed by value - 64. 0 at the left end is the bottom edge, 1 the top edge.
+    // Unlisted values (82 to 91, 110) are (0, 0), matching the default branch of CCON.getSlopeLevel.
     private static readonly (float Left, float Right)[] SlopeTable =
     {
         (0f, 0.5f), // 64
@@ -122,9 +122,9 @@ public static class MapCollision
     private static readonly Pen UnknownPen = MakePen(Solid(0xFF, 0xFF, 0x00, 0xFF), 1, new DashStyle(new double[] { 2, 2 }, 0));
 
     /// <summary>
-    /// 计算每格的合并碰撞值，下标为 [x, y]（格）。只统计 chip（picture 不参与），跳过 MeshType 为 0 的芯片，
-    /// 以及 META 含 fake 或 no_consider_config 1 的图层。WalkDecline_* 标记点的矩形按 128 计入。
-    /// catalog 为 null 时不统计芯片。
+    /// Computes the merged collision value of each cell, indexed [x, y] (cells). Counts only chips (pictures don't take part), skipping chips with MeshType 0
+    /// and layers whose META contains fake or no_consider_config 1. Rectangles of WalkDecline_* markers count as 128.
+    /// Chips are not counted when catalog is null.
     /// </summary>
     public static byte[,] Compute(CmapDocument doc, MapChipCatalog? catalog)
     {
@@ -160,8 +160,8 @@ public static class MapCollision
     }
 
     /// <summary>
-    /// 画碰撞叠加层。viewportMapPixels 是地图像素坐标下的视野，只画与它相交的格。
-    /// 调用方应已把 dc 变换到地图像素坐标。
+    /// Draws the collision overlay. viewportMapPixels is the view in map pixel coordinates; only cells intersecting it are drawn.
+    /// The caller should already have transformed dc to map pixel coordinates.
     /// </summary>
     public static void Draw(DrawingContext dc, byte[,] grid, Rect viewportMapPixels)
     {
@@ -186,7 +186,7 @@ public static class MapCollision
         }
     }
 
-    /// <summary>值的名称和数值，如 "实心（128）"，供画布读数用。</summary>
+    /// <summary>The value's name and number (the name followed by the number in parentheses), for the canvas readout.</summary>
     public static string Describe(byte value)
     {
         int v = value;
@@ -202,7 +202,7 @@ public static class MapCollision
         {
             name = v switch
             {
-                // 名字按原版 CCON 里的判定写作用（canStand、isLift、isUntouchable、mistPassable、绘制层），见 .work/progress-zh-toolkit.md。
+                // Names describe what the value does, following the checks in vanilla CCON (canStand, isLift, isUntouchable, mistPassable, draw layer).
                 Empty => "空",
                 Through => "无碰撞",
                 Ground => "无碰撞（画在后层）",
@@ -236,8 +236,8 @@ public static class MapCollision
     }
 
     /// <summary>
-    /// 与 M2Pt.calcConfig 一致：踏台（非斜坡的 lift）单独合并到 lift；同格有其它大于 4 的值时 lift 失效，
-    /// 有效时整格取 lift 的合并值。lift 为 -1 表示失效。
+    /// Same as M2Pt.calcConfig: lifts (non-slope lift) merge separately into lift; when the cell has another value greater than 4 the lift is void;
+    /// when valid, the whole cell takes the lift's merged value. lift = -1 means void.
     /// </summary>
     private static void Contribute(int[,] main, int[,] lift, int x, int y, int v)
     {
@@ -263,8 +263,8 @@ public static class MapCollision
     }
 
     /// <summary>
-    /// 把芯片的每个占用格的字节加到格上。旋转只改变取值位置，字节值不变；翻转在未旋转图内左右镜像，
-    /// 并对斜坡字节做 slopeFlip。占用格网左上角为 (X, Y)。
+    /// Adds the bytes of each occupied cell of a chip to the cells. Rotation only changes where values are read, not the byte values; flipping mirrors horizontally within the unrotated image
+    /// and applies slopeFlip to slope bytes. The occupied grid's top-left is (X, Y).
     /// </summary>
     private static void AddChip(int[,] main, int[,] lift, CmapElement element, MapChipCatalog catalog)
     {
@@ -303,8 +303,8 @@ public static class MapCollision
     }
 
     /// <summary>
-    /// 顺时针旋转 r 次后，占用格网内的 (x, y) 对应未旋转图像的 (cx, cy)。
-    /// cols、rows 为未旋转图像的列数和行数。
+    /// After r clockwise rotations, (x, y) in the occupied grid corresponds to (cx, cy) in the unrotated image.
+    /// cols and rows are the column and row counts of the unrotated image.
     /// </summary>
     private static void ToImageCell(int r, int x, int y, int cols, int rows, out int cx, out int cy)
     {
@@ -329,7 +329,7 @@ public static class MapCollision
         }
     }
 
-    /// <summary>CCON.calcConfig：两值合并。先排成 c &lt;= nc，相等、nc 为 FRONT 时保留 c。</summary>
+    /// <summary>CCON.calcConfig: merges two values. First orders them so c &lt;= nc; keeps c when equal or when nc is FRONT.</summary>
     private static int Merge(int c, int nc)
     {
         if (c > nc) (c, nc) = (nc, c);
@@ -346,7 +346,7 @@ public static class MapCollision
         return nc;
     }
 
-    /// <summary>两个斜坡按左右端高度取舍；冲突时为 128（实心）。</summary>
+    /// <summary>Chooses between two slopes by their left and right end heights; 128 (solid) on conflict.</summary>
     private static int MergeSlope(int c, int nc)
     {
         (float l1, float r1) = SlopeHeights(c);
@@ -358,7 +358,7 @@ public static class MapCollision
         return c;
     }
 
-    /// <summary>CCON.slopeFlip：斜坡左右互换。</summary>
+    /// <summary>CCON.slopeFlip: swaps a slope's left and right.</summary>
     private static int SlopeFlip(int t) => t switch
     {
         64 => 97, 65 => 96, 66 => 100, 67 => 99, 68 => 98, 69 => 104, 70 => 103, 71 => 102, 72 => 101,
@@ -381,7 +381,7 @@ public static class MapCollision
     private static (float Left, float Right) SlopeHeights(int t)
         => t >= SlopeMin && t < SlopeMax ? SlopeTable[t - SlopeMin] : (0f, 0f);
 
-    /// <summary>layer 的 META 含 fake，或 no_consider_config 为 1（只写键名时按 1 处理）。</summary>
+    /// <summary>The layer's META contains fake, or no_consider_config is 1 (a bare key name counts as 1).</summary>
     private static bool IsExcludedLayer(string comment)
     {
         if (string.IsNullOrEmpty(comment)) return false;
@@ -471,7 +471,7 @@ public static class MapCollision
         if (!drawn) dc.DrawRectangle(null, UnknownPen, Inset(r, 1));
     }
 
-    /// <summary>斜坡：左端高 l、右端高 r 的斜面以下为实心（踏台斜坡只画斜线）。</summary>
+    /// <summary>Slope: solid below the incline from left height l to right height r (lift slopes draw only the line).</summary>
     private static void DrawSlope(DrawingContext dc, int v, Rect r)
     {
         (float l, float rr) = SlopeHeights(v);
@@ -494,7 +494,7 @@ public static class MapCollision
         dc.DrawLine(lift ? LiftPen : SurfacePen, a, b);
     }
 
-    /// <summary>尖刺：top 为 true 时齿在上沿（直立尖刺），否则在下沿（倒挂尖刺）。</summary>
+    /// <summary>Spikes: teeth on the top edge when top is true (upright spikes), otherwise on the bottom edge (hanging spikes).</summary>
     private static void DrawTeeth(DrawingContext dc, Rect r, bool top)
     {
         const int teeth = 4;

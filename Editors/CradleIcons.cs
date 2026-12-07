@@ -4,8 +4,8 @@ using System.Windows.Media;
 namespace CradleToolkit.Editors;
 
 /// <summary>
-/// 各编辑器工具条、菜单、按钮用的线条图标：16x16 网格上的描边几何，配 CradleIconStyle（描边色跟 VS 主题文字色）。
-/// XAML 里写 {x:Static editors:CradleIcons.Save}。CUI 控件类型的图标在 CuiIconCatalog。
+/// Line icons for editor toolbars, menus and buttons: stroked geometry on a 16x16 grid, used with CradleIconStyle (stroke color follows the VS theme text color).
+/// In XAML write {x:Static editors:CradleIcons.Save}. Icons for CUI control types are in CuiIconCatalog.
 /// </summary>
 public static class CradleIcons
 {

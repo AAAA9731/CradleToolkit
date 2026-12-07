@@ -7,21 +7,21 @@ using Microsoft.VisualStudio.Shell;
 namespace CradleToolkit;
 
 /// <summary>
-/// 读写作者的文本文件（配套 .cs、.cres、.cui 等）。文件在 VS 里开着时走编辑器缓冲区：读到的是没存的改动，写的是替换缓冲区的内容，
-/// 作者之后自己存盘，撤销也能撤回。没开着时读写磁盘，写盘用 <see cref="SafeFile"/> 原子写。
-/// 直接写磁盘会和开着的编辑器冲突：VS 弹"已在外部修改"，选重新加载会丢掉手写的改动，选不加载则下次保存时冲掉 Toolkit 写的内容。
-/// 只能在 UI 线程用。
+/// Reads and writes the author's text files (companion .cs, .cres, .cui, etc.). When the file is open in VS it goes through the editor buffer: reads include unsaved changes, writes replace the buffer contents,
+/// the author saves later and can undo. When not open it reads and writes the disk, writing atomically with <see cref="SafeFile"/>.
+/// Writing the disk directly conflicts with an open editor: VS shows "modified outside", reloading loses hand edits, and not reloading overwrites what the Toolkit wrote on the next save.
+/// UI thread only.
 /// </summary>
 internal static class ProjectFileText
 {
-    /// <summary>文件在磁盘上有，或者在 VS 里开着。</summary>
+    /// <summary>The file exists on disk or is open in VS.</summary>
     public static bool Exists(string path)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         return OpenBuffer(path) != null || File.Exists(path);
     }
 
-    /// <summary>文件的当前文本：开着就是编辑器里的（含没存的改动），否则是磁盘上的。两处都没有时抛 <see cref="FileNotFoundException"/>。</summary>
+    /// <summary>Current text of the file: the editor's (with unsaved changes) when open, otherwise the disk's. Throws <see cref="FileNotFoundException"/> when neither exists.</summary>
     public static string Read(string path)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -30,8 +30,8 @@ internal static class ProjectFileText
     }
 
     /// <summary>
-    /// 写入新的全文：开着就把编辑器缓冲区的内容整个换成 <paramref name="text"/>（没存，撤销可以撤回）；没开着就原子写磁盘。
-    /// 磁盘上的文件沿用它原来有没有 UTF-8 BOM 的写法；新文件默认不带 BOM，要带的传 <paramref name="encoding"/>。
+    /// Writes the new full text: when open, replaces the whole editor buffer with <paramref name="text"/> (unsaved, undoable); otherwise writes the disk atomically.
+    /// A file on disk keeps whether it had a UTF-8 BOM; new files default to no BOM, pass <paramref name="encoding"/> to add one.
     /// </summary>
     public static void Write(string path, string text, Encoding? encoding = null)
     {
@@ -42,14 +42,14 @@ internal static class ProjectFileText
             string current = ReadBuffer(buffer);
             if (current.Contains("\n"))
             {
-                // 缓冲区用哪种换行就用哪种，免得写进去的 \n 把 CRLF 文件弄成混用。
+                // Use whatever line ending the buffer uses, so the \n written does not mix line endings in a CRLF file.
                 string newline = current.Contains("\r\n") ? "\r\n" : "\n";
                 text = text.Replace("\r\n", "\n").Replace("\n", newline);
             }
 
             if (text == current)
             {
-                // 内容没变就不碰，免得把干净的编辑器标成有改动。
+                // Leave it alone when the content is unchanged, so a clean editor is not marked dirty.
                 return;
             }
 
@@ -61,7 +61,7 @@ internal static class ProjectFileText
         SafeFile.WriteAllText(path, text, encoding ?? (HasUtf8Bom(path) ? new UTF8Encoding(true) : new UTF8Encoding(false)));
     }
 
-    /// <summary>VS 里开着的这个文件的文本缓冲；没开着时为 null。</summary>
+    /// <summary>The text buffer of this file open in VS; null when not open.</summary>
     private static TextDocument? OpenBuffer(string path)
     {
         ThreadHelper.ThrowIfNotOnUIThread();

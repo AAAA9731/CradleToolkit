@@ -6,11 +6,11 @@ using CradleToolkit.Cui.CuiVisualEditor;
 namespace CradleToolkit.Res
 {
     /// <summary>
-    /// 一个项目下全部 CradleLoader.Res 资源字段的索引，按项目根缓存并由 <see cref="FileSystemWatcher"/>
-    /// 置脏。
+    /// Index of all CradleLoader.Res resource fields in a project, cached per project root and marked dirty by
+    /// <see cref="FileSystemWatcher"/>.
     ///
-    /// 项目定位复用 <see cref="CuiProjectLocator"/>：<c>.cui</c> 编辑器和 <c>.clang</c> 查表认同一个项目根。
-    /// 监视器只置脏不解析，重扫推迟到下一次取用。
+    /// Project lookup reuses <see cref="CuiProjectLocator"/>: the <c>.cui</c> editor and <c>.clang</c> lookups agree on the same project root.
+    /// The watcher only marks dirty and does not parse; rescanning waits until the next access.
     /// </summary>
     internal sealed class CradleResourceIndex
     {
@@ -24,12 +24,12 @@ namespace CradleToolkit.Res
         private Dictionary<string, ResourceFieldDeclaration> _byReference;
         private FileSystemWatcher _watcher;
 
-        /// <summary>扫描结果失效（有 <c>.cs</c> 被增删改）时触发。</summary>
+        /// <summary>Raised when scan results become stale (a <c>.cs</c> file was added, deleted or changed).</summary>
         public event EventHandler Changed;
 
         private CradleResourceIndex(string rootDir) => _rootDir = rootDir;
 
-        /// <summary>取某个源文件所属项目的资源索引。定位不到项目时返回一份永远为空的索引。</summary>
+        /// <summary>Gets the resource index of the project a source file belongs to. Returns an always-empty index when no project is found.</summary>
         public static CradleResourceIndex ForFile(string filePath)
         {
             string root = CuiProjectLocator.ResolveProjectDir(filePath);
@@ -49,10 +49,10 @@ namespace CradleToolkit.Res
             }
         }
 
-        /// <summary>项目根目录；定位不到时为 null。</summary>
+        /// <summary>Project root folder; null when not found.</summary>
         public string RootDirectory => _rootDir;
 
-        /// <summary>按字段引用查一条声明。找不到时返回 null，调用方按"暂时解析不到"处理。</summary>
+        /// <summary>Looks up a declaration by field reference. Returns null when not found; callers treat it as "not resolvable yet".</summary>
         public ResourceFieldDeclaration Find(string reference)
         {
             if (string.IsNullOrEmpty(reference))
@@ -88,7 +88,7 @@ namespace CradleToolkit.Res
                         }
                         catch
                         {
-                            continue; // 文件被占用或编码异常时跳过，不打断整个索引。
+                            continue; // Skip files that are locked or badly encoded rather than breaking the whole index.
                         }
 
                         foreach (ResourceFieldDeclaration declaration in CSharpResourceScanner.Scan(text))
@@ -115,15 +115,15 @@ namespace CradleToolkit.Res
 
             foreach (string file in files)
             {
-                // bin/obj 里是生成产物，不是作者写的源文件。
+                // bin/obj hold build output, not source files written by the author.
                 if (!CuiProjectLocator.IsBuildOutput(_rootDir, file))
                     yield return file;
             }
         }
 
         /// <summary>
-        /// 监视器只置脏、不解析：回调跑在线程池线程上，这里清掉缓存再抛事件即可。
-        /// 一个项目根只有一个监视器，随 VS 进程存活。
+        /// The watcher only marks dirty and does not parse: the callback runs on a thread-pool thread, so clearing the cache and raising the event is enough.
+        /// One watcher per project root, living as long as the VS process.
         /// </summary>
         private void EnsureWatcher()
         {
@@ -147,7 +147,7 @@ namespace CradleToolkit.Res
             }
             catch
             {
-                // 挂不上就退化成"这次会话内不自动刷新"。
+                // If it cannot be attached, fall back to "no auto-refresh this session".
                 _watcher = null;
             }
         }

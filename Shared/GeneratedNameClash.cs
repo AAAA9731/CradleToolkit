@@ -11,23 +11,23 @@ using CradleToolkit.Map.Editor;
 namespace CradleToolkit;
 
 /// <summary>
-/// 同一个文件夹里有两个源文件生成同名的类型时，在生成前报错，让作者改名。
-/// 类型撞名：Fire.cmagic 和 Fire.ceffect 都生成 Fire，编译直接失败。不查的话，作者看到的只是一堆和文件名对不上的编译错误。
-/// 输出文件名是"源文件全名 + .g.cs"，同一个文件夹里文件名不重复，输出也就不会互相覆盖，所以不查输出文件撞名。
-/// 这里的扩展名和输出规则必须和 CradleToolkitPackage.GeneratorBindings 一致，两边要一起改。
+/// Reports an error before generation when two source files in the same folder generate a type with the same name, so the author renames one.
+/// Type clash: Fire.cmagic and Fire.ceffect both generate Fire and compilation fails. Without this check the author only sees compile errors that do not match the file names.
+/// Output file names are "full source file name + .g.cs"; file names in one folder are unique, so outputs never overwrite each other and output names are not checked.
+/// The extensions and output rules here must match CradleToolkitPackage.GeneratorBindings; change both together.
 /// </summary>
 internal static class GeneratedNameClash
 {
-    // 我们的格式。输出一律是"源文件全名 + .g.cs"（Foo.cui 写 Foo.cui.g.cs），所以这里只用来认出是不是我们的格式。
+    // Our formats. Output is always "full source file name + .g.cs" (Foo.cui writes Foo.cui.g.cs), so this is only used to recognize our formats.
     private static readonly string[] Extensions = { ".cui", ".clang", ".ceffect", ".cmap", ".cnpc", ".cai", ".cres", ".cmagic", ".citem", ".cplugin", ".cskill", ".cmapc", ".cct" };
 
-    /// <summary>单文件生成器写出的文件名（不带目录）；不是我们的格式时为 null。</summary>
+    /// <summary>File name (without folder) written by the single-file generator; null when not one of our formats.</summary>
     internal static string? OutputNameOf(string sourcePath)
         => CanonicalExtension(sourcePath) is null ? null : Path.GetFileName(sourcePath) + ".g.cs";
 
     /// <summary>
-    /// 生成代码里顶层类型的名字；不是我们的格式、或类型放在子命名空间里（.cmapc）时为 null。
-    /// 直接调各生成器自己的命名函数，不在这里另抄一份规则，免得改了生成器却忘了这里。
+    /// Name of the top-level type in the generated code; null when not one of our formats, or when the type is in a sub-namespace (.cmapc).
+    /// Calls each generator's own naming function instead of copying the rules here, so a generator change cannot be missed here.
     /// </summary>
     internal static string? TypeNameOf(string sourcePath)
     {
@@ -44,7 +44,7 @@ internal static class GeneratedNameClash
             case ".cmap":
                 return MapCodeBehind.ClassNameOf(sourcePath);
             case ".cct":
-                // 类放在子命名空间 X.CctGenerated 里（和 .cmapc 一样），同名的别的文件不会撞，所以返回 null。
+                // The class goes in the sub-namespace X.CctGenerated (like .cmapc), so other files with the same name do not clash; returns null.
                 return null;
             case ".cmagic":
                 return MagicFileGroup.ClassNameOf(sourcePath);
@@ -55,7 +55,7 @@ internal static class GeneratedNameClash
             case ".cai":
                 return CradleCaiGenerator.ComputeClassName(sourcePath);
             case ".cnpc":
-                // 这个生成器只写一个注册类，类名是 X_CnpcRegistrar。
+                // This generator writes only one registrar class, named X_CnpcRegistrar.
                 return CSharpLiteral.SanitizeIdentifier(baseName) + "_CnpcRegistrar";
             default:
                 return null;
@@ -63,9 +63,9 @@ internal static class GeneratedNameClash
     }
 
     /// <summary>
-    /// 同一个文件夹里有类型名相同的别的源文件时抛 <see cref="InvalidOperationException"/>。
-    /// 生成器会把它转成 Error List 里的一行，并输出失败文本（<see cref="GeneratorOutput.Failed"/>），编译会报错，不再留着旧的生成文件。
-    /// 文件夹不存在或读不了时不查：genharness 会拿 C:\x\Forest.cmap 这种不存在的路径直接调生成器。
+    /// Throws <see cref="InvalidOperationException"/> when another source file in the same folder has the same type name.
+    /// The generator turns it into a line in the Error List and writes the failure output (<see cref="GeneratorOutput.Failed"/>), so the build fails instead of keeping the old generated file.
+    /// Not checked when the folder is missing or unreadable: genharness calls generators directly with nonexistent paths like C:\x\Forest.cmap.
     /// </summary>
     internal static void ThrowIfClashing(string sourcePath)
     {
@@ -77,7 +77,7 @@ internal static class GeneratedNameClash
         try
         {
             fullPath = Path.GetFullPath(sourcePath);
-            // 整个读进列表再往下走：枚举是惰性的，读不了的错要在这个 try 里被捕获，不能漏到循环里。
+            // Read everything into a list first: enumeration is lazy, and read errors must be caught in this try, not leak into the loop.
             siblings.AddRange(Directory.EnumerateFiles(Path.GetDirectoryName(fullPath) ?? "", "*"));
         }
         catch (Exception ex) when (ex is DirectoryNotFoundException || ex is IOException
@@ -93,20 +93,20 @@ internal static class GeneratedNameClash
             if (string.Equals(sibling, fullPath, StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            // "*" 会把所有文件列出来，这里按扩展名精确筛：.cuix、.cs 这类不生成任何东西，跳过。
+            // "*" lists every file; filter by exact extension here: .cuix, .cs and the like generate nothing and are skipped.
             if (OutputNameOf(sibling) is null)
                 continue;
 
             string siblingName = Path.GetFileName(sibling);
 
-            // 类型名区分大小写（C# 也是），所以这里用 Ordinal。
+            // Type names are case-sensitive (as in C#), so Ordinal is used here.
             string? siblingType = TypeNameOf(sibling);
             if (ownType is not null && siblingType is not null && string.Equals(ownType, siblingType, StringComparison.Ordinal))
                 throw new InvalidOperationException($"{self} 和 {siblingName} 在同一个文件夹里，会同时生成类 {ownType}；请重命名其中一个。");
         }
     }
 
-    /// <summary>源文件的扩展名（统一成上面表里的写法）；不是我们的格式时为 null。大小写不敏感。</summary>
+    /// <summary>The source file's extension (normalized to the spelling in the table above); null when not one of our formats. Case-insensitive.</summary>
     private static string? CanonicalExtension(string sourcePath)
     {
         string extension = Path.GetExtension(sourcePath);

@@ -8,8 +8,8 @@ using System.Windows.Media;
 namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 {
     /// <summary>
-    /// RRGGBBAA 颜色框（Text 的 Color、BackgroundColor、BorderColor，ColorCell 的 DefColor）：色块加十六进制文本框，
-    /// 点色块展开 R、G、B、A 四个滑条和数字框。
+    /// RRGGBBAA color box (Text's Color, BackgroundColor, BorderColor; ColorCell's DefColor): a swatch plus a hex text box;
+    /// clicking the swatch opens four sliders and number boxes for R, G, B and A.
     /// </summary>
     public partial class CuiColorPicker : UserControl
     {
@@ -23,7 +23,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             set => SetValue(HexRgbaProperty, value);
         }
 
-        /// <summary>用户在文本框或通道里改颜色时（PushHex）触发；绑定改 HexRgba（换选元素）时不触发。</summary>
+        /// <summary>Raised when the user changes the color in the text box or a channel (PushHex); not raised when a binding changes HexRgba (selecting another element).</summary>
         public event EventHandler HexRgbaChanged;
 
         private bool _syncingFromHex;
@@ -46,7 +46,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
                 picker.SyncControlsFromHex((string)e.NewValue);
         }
 
-        // RRGGBBAA，不是 WPF 的 AARRGGBB；解析用 CuiColor.TryParse，和生成器、预览一样。
+        // RRGGBBAA, not WPF's AARRGGBB; parsed with CuiColor.TryParse, same as the generator and preview.
         private void SyncControlsFromHex(string hex)
         {
             if (!CuiColor.TryParse(hex, out CuiColor color))
@@ -60,7 +60,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             if (!HexBox.IsKeyboardFocused)
                 HexBox.Text = hex.ToUpperInvariant();
 
-            // 四个通道逐个赋值时各会触发一次 ChannelSlider_ValueChanged，那时其余通道还是旧值，拼出的颜色是错的；同步期间不往回推。
+            // Assigning the four channels one by one fires ChannelSlider_ValueChanged each time while the other channels still hold old values, giving a wrong color; do not push back while syncing.
             _updatingChannelsFromHex = true;
             try
             {
@@ -94,8 +94,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 
         private void HexBox_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) => HexBox.Text = HexRgba.ToUpperInvariant();
 
-        // 挂在 Slider.ValueChanged 上：拖滑条经绑定改的是 CuiNumberBox.Value，CuiNumberBox.ValueChanged 不触发；
-        // 在数字框里打字也经绑定改到滑条，两种都能收到。
+        // Hooked to Slider.ValueChanged: dragging a slider changes CuiNumberBox.Value through the binding without firing CuiNumberBox.ValueChanged;
+        // typing in the number box also reaches the slider through the binding, so both are received.
         private void ChannelSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
             if (_updatingChannelsFromHex) return;

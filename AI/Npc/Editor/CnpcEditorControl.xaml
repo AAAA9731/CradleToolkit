@@ -15,7 +15,7 @@
 
             <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
-            <!-- 角色下拉的一项：短名，下面是 Reference。 -->
+            <!-- An item in the character combo box: short name, with Reference below. -->
             <DataTemplate x:Key="CharacterItemTemplate">
                 <StackPanel Margin="0,2">
                     <TextBlock Text="{Binding DisplayName}"/>
@@ -23,7 +23,7 @@
                 </StackPanel>
             </DataTemplate>
 
-            <!-- HitType 下拉的一项：名字和一句说明。 -->
+            <!-- An item in the HitType combo box: name and a one-line description. -->
             <DataTemplate x:Key="HitTypeItemTemplate">
                 <StackPanel Margin="0,2">
                     <TextBlock Text="{Binding Value}"/>
@@ -31,7 +31,7 @@
                 </StackPanel>
             </DataTemplate>
 
-            <!-- 行为下拉的一项：id 和来源（built-in 或文件名）。 -->
+            <!-- An item in the behavior combo box: id and source (built-in or a file name). -->
             <DataTemplate x:Key="BehaviorItemTemplate">
                 <StackPanel Margin="0,2">
                     <TextBlock Text="{Binding Id}"/>
@@ -44,7 +44,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
         <StackPanel MaxWidth="640" Margin="28,22,28,36">
 
-            <!-- 读不出来的文件：只显示原因，下面的字段只读。 -->
+            <!-- Unreadable file: shows only the reason, and the fields below are read-only. -->
             <Border Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVis}}" Margin="0,0,0,14" Padding="12,9"
                     CornerRadius="6" BorderThickness="1"
                     BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorBorderBrushKey}}">
@@ -55,7 +55,7 @@
                 </TextBlock>
             </Border>
 
-            <!-- 预览：左边是角色当前姿势的图（放大 2 倍，最近邻），右边一行摘要。 -->
+            <!-- Preview: the character's current pose on the left (2x, nearest neighbor), a one-line summary on the right. -->
             <Border Style="{StaticResource CradleCardStyle}" Padding="18,16">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -73,7 +73,7 @@
                                     <ScaleTransform ScaleX="2" ScaleY="2"/>
                                 </Image.LayoutTransform>
                             </Image>
-                            <!-- 没图时的原因；有图时 PreviewMessage 是空串，CradleNoteStyle 会把它收起。 -->
+                            <!-- Reason when there is no image; with an image PreviewMessage is empty and CradleNoteStyle collapses it. -->
                             <TextBlock Text="{Binding PreviewMessage}" Style="{StaticResource CradleNoteStyle}" TextAlignment="Center"
                                        VerticalAlignment="Center" Margin="10"/>
                         </Grid>
@@ -88,7 +88,7 @@
 
             <StackPanel IsEnabled="{Binding IsEditable}">
 
-                <!-- 基本信息 -->
+                <!-- Basics -->
                 <TextBlock Text="基础" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel Style="{StaticResource CradleFieldStyle}">
@@ -99,7 +99,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 角色和初始姿势 -->
+                <!-- Character and initial pose -->
                 <TextBlock Text="角色" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
@@ -125,7 +125,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 身体：尺寸、血、蓝、命中类型 -->
+                <!-- Body: size, HP, MP, hit type -->
                 <TextBlock Text="身体" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
@@ -175,7 +175,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 阵营和默认行为 -->
+                <!-- Faction and default behavior -->
                 <TextBlock Text="行为" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>

@@ -8,7 +8,7 @@ using CradleToolkit.Cui.CuiVisualEditor;
 
 namespace CradleToolkit.Addons.DefinitionEditor;
 
-/// <summary>物品分类里的一项，对应原版 <c>NelItem.CATEG</c> 的一个标志（存成枚举名，多个用 | 连）。</summary>
+/// <summary>One item category, matching one flag of vanilla <c>NelItem.CATEG</c> (stored as the enum name, several joined by |).</summary>
 public sealed partial class AddonCategoryOption : ObservableObject
 {
     public AddonCategoryOption(string flag, string label)
@@ -25,8 +25,8 @@ public sealed partial class AddonCategoryOption : ObservableObject
     private bool isSelected;
 
     /// <summary>
-    /// 原版 CATEG 里能给物品用的标志。ENHANCER 没列在这里，留给插件物品。拼错的名字在原版 <c>NelItem.calcCateg</c> 里被忽略。
-    /// 用途和种类已经替代的标志见 <see cref="AddonRemovedCategories"/>，这里不列。
+    /// Flags in vanilla CATEG that items can use. ENHANCER is not listed here; it is reserved for plugin items. Misspelled names are ignored by vanilla <c>NelItem.calcCateg</c>.
+    /// Flags already replaced by uses and kinds are in <see cref="AddonRemovedCategories"/>, not here.
     /// </summary>
     public static IReadOnlyList<AddonCategoryOption> CreateAll() => new[]
     {
@@ -43,10 +43,10 @@ public sealed partial class AddonCategoryOption : ObservableObject
     };
 }
 
-/// <summary>编辑器不再提供的分类标志，和替代它们的办法。读文件时丢掉，存盘时不再写出；生成器对普通物品里的这些标志给警告。</summary>
+/// <summary>Category flags the editor no longer offers, and what replaces them. Dropped when reading a file and not written on save; the generator warns about these flags on plain items.</summary>
 internal static class AddonRemovedCategories
 {
-    /// <summary>标志名（不分大小写）到生成器警告里的原因。</summary>
+    /// <summary>Flag name (case-insensitive) to the reason given in the generator warning.</summary>
     public static IReadOnlyDictionary<string, string> Reasons { get; } = new Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase)
     {
         ["CURE_HP"] = "由使用效果设定",
@@ -61,7 +61,7 @@ internal static class AddonRemovedCategories
     };
 }
 
-/// <summary>物品用途、料理里的一个开关项：存的是名字（如 HP、POISON），界面显示英文标签。</summary>
+/// <summary>One toggle in item uses or cooking: stores the name (such as HP or POISON); the UI shows an English label.</summary>
 public sealed partial class AddonFlagOption : ObservableObject
 {
     public AddonFlagOption(string name, string label)
@@ -77,12 +77,12 @@ public sealed partial class AddonFlagOption : ObservableObject
     [ObservableProperty]
     private bool isSelected;
 
-    /// <summary>按 (名字, 标签) 表建选项，顺序不变。</summary>
+    /// <summary>Builds options from a (name, label) table, keeping the order.</summary>
     public static IReadOnlyList<AddonFlagOption> CreateAll(IEnumerable<KeyValuePair<string, string>> table) =>
         table.Select(pair => new AddonFlagOption(pair.Key, pair.Value)).ToList();
 }
 
-/// <summary>料理效果表里的一行：效果和威力。手写的效果名认不出时 Effect 为 null，原文留在 UnknownName。</summary>
+/// <summary>One row of the cooking effect table: effect and power. When a hand-written effect name is not recognized, Effect is null and the original text stays in UnknownName.</summary>
 public sealed partial class AddonEffectRow : ObservableObject
 {
     public AddonEffectRow(AddonFlagOption? effect, string name, string power)
@@ -98,10 +98,10 @@ public sealed partial class AddonEffectRow : ObservableObject
     [ObservableProperty]
     private string power;
 
-    /// <summary>效果名：选中的表项的名字，认不出时是手写的原文。</summary>
+    /// <summary>Effect name: the selected entry's name, or the hand-written original text when not recognized.</summary>
     public string EffectName => Effect?.Name ?? UnknownName;
 
-    /// <summary>认不出的手写效果名；选了表里的效果后清空。</summary>
+    /// <summary>Unrecognized hand-written effect name; cleared once an effect from the table is chosen.</summary>
     public string UnknownName { get; private set; }
 
     partial void OnEffectChanged(AddonFlagOption? value)
@@ -113,7 +113,7 @@ public sealed partial class AddonEffectRow : ObservableObject
     }
 }
 
-/// <summary>技能 Unlocked 下拉里的一项。</summary>
+/// <summary>One entry in the skill Unlocked dropdown.</summary>
 public sealed class AddonUnlockOption
 {
     public AddonUnlockOption(AddonSkillUnlockPolicy policy, string label, string hint)
@@ -137,7 +137,7 @@ public sealed class AddonUnlockOption
     };
 }
 
-/// <summary>技能"Skills menu tab"下拉里的一项。</summary>
+/// <summary>One entry in the skill "Skills menu tab" dropdown.</summary>
 public sealed class AddonTabOption
 {
     public AddonTabOption(AddonSkillTab tab, string label)
@@ -160,7 +160,7 @@ public sealed class AddonTabOption
     };
 }
 
-/// <summary>物品种类下拉里的一项：普通物品，法杖（生成时调用 SetStaff），手雷（SetGrenade），箱子（SetChest）或食物（SetFood）。</summary>
+/// <summary>One entry in the item kind dropdown: plain item, staff (generation calls SetStaff), grenade (SetGrenade), chest (SetChest) or food (SetFood).</summary>
 public sealed class AddonItemKindOption
 {
     public AddonItemKindOption(AddonItemKind kind, string label)
@@ -183,7 +183,7 @@ public sealed class AddonItemKindOption
     };
 }
 
-/// <summary>法杖属性表里的一行：Grade 0 和 Grade 4 两个倍率文本；Grade 4 留空时等于 Grade 0。</summary>
+/// <summary>One row of the staff attribute table: Grade 0 and Grade 4 multiplier texts; an empty Grade 4 equals Grade 0.</summary>
 public sealed partial class AddonStaffStatRow : ObservableObject
 {
     public AddonStaffStatRow(AddonStaffStat stat)
@@ -193,7 +193,7 @@ public sealed partial class AddonStaffStatRow : ObservableObject
 
     public AddonStaffStat Stat { get; }
 
-    // 界面上显示中文名：按 Name 查表（Name 是 CradleLoader 的英文标识），查不到才退回 CradleLoader 给的英文名。
+    // Shown in the UI as a Chinese name: looked up by Name (CradleLoader's English identifier), falling back to the English name CradleLoader gives when not found.
     public string Label => Stat.Label;
 
     public bool Advanced => Stat.Advanced;
@@ -206,19 +206,19 @@ public sealed partial class AddonStaffStatRow : ObservableObject
     [NotifyPropertyChangedFor(nameof(Error))]
     private string grade4 = string.Empty;
 
-    /// <summary>Grade 0 必须是数；Grade 4 写了也必须是数。没问题时为空串。</summary>
+    /// <summary>Grade 0 must be a number; Grade 4, if given, must also be a number. Empty when there is no problem.</summary>
     public string Error => IsAmount(Grade0) && (Grade4.Trim().Length == 0 || IsAmount(Grade4))
         ? string.Empty
         : "请写一个 0 或更大的数字。";
 
     public static IReadOnlyList<AddonStaffStatRow> CreateAll() => AddonStaffStats.All.Select(stat => new AddonStaffStatRow(stat)).ToList();
 
-    /// <summary>0 或正的有限小数。</summary>
+    /// <summary>0 or a positive finite decimal.</summary>
     private static bool IsAmount(string text) =>
         float.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float value) && value >= 0 && !float.IsInfinity(value);
 }
 
-/// <summary>手雷类型下拉里的一项：Name 是生成时写的 Type，Label 是界面上的名字；换类型时数值用这个类型的默认值。</summary>
+/// <summary>One entry in the grenade type dropdown: Name is the Type written by generation, Label is the name in the UI; on type change the values take this type's defaults.</summary>
 public sealed class AddonGrenadeTypeOption
 {
     public AddonGrenadeTypeOption(AddonGrenadeType type)
@@ -235,7 +235,7 @@ public sealed class AddonGrenadeTypeOption
     public static IReadOnlyList<AddonGrenadeTypeOption> All { get; } = AddonGrenadeTypes.All.Select(type => new AddonGrenadeTypeOption(type)).ToList();
 }
 
-/// <summary>手雷数值表里的一行（伤害、MP 伤害、半径）：Grade 0 和 Grade 4 两个数，Grade 4 留空时等于 Grade 0。</summary>
+/// <summary>One row of the grenade value table (damage, MP damage, radius): Grade 0 and Grade 4 numbers; an empty Grade 4 equals Grade 0.</summary>
 public sealed partial class AddonGrenadeStatRow : ObservableObject
 {
     private const string NumberProblem = "请写一个 0 或更大的数字。";
@@ -249,7 +249,7 @@ public sealed partial class AddonGrenadeStatRow : ObservableObject
 
     public string Label { get; }
 
-    /// <summary>不能是 0（半径）。</summary>
+    /// <summary>Cannot be 0 (radius).</summary>
     public bool NotZero { get; }
 
     [ObservableProperty]
@@ -260,7 +260,7 @@ public sealed partial class AddonGrenadeStatRow : ObservableObject
     [NotifyPropertyChangedFor(nameof(Error))]
     private string grade4 = string.Empty;
 
-    /// <summary>Grade 0 必须是一个数；Grade 4 写了也必须是一个数。没问题时为空串。</summary>
+    /// <summary>Grade 0 must be one number; Grade 4, if given, must also be one number. Empty when there is no problem.</summary>
     public string Error
     {
         get
@@ -284,7 +284,7 @@ public sealed partial class AddonGrenadeStatRow : ObservableObject
         }
     }
 
-    /// <summary>一个 0 或正数；两个数或空都不算。</summary>
+    /// <summary>One number, 0 or positive; two numbers or empty do not count.</summary>
     private static bool TryAmount(string text, out float value)
     {
         if (AddonGradeValues.TryParse(text.Trim(), out float[] values) && values.Length == 1)
@@ -298,7 +298,7 @@ public sealed partial class AddonGrenadeStatRow : ObservableObject
     }
 }
 
-/// <summary>宝箱奖品表里的一行。物品、数量、权重是文本框里的字，写错时在行上报错；品质是 0 到 4 的下拉。</summary>
+/// <summary>One row of the chest prize table. Item, count and weight are text box contents, with errors reported on the row; quality is a 0 to 4 dropdown.</summary>
 public sealed partial class AddonChestPrizeRow : ObservableObject
 {
     public AddonChestPrizeRow(string item, string count, int grade, string weight)
@@ -324,7 +324,7 @@ public sealed partial class AddonChestPrizeRow : ObservableObject
     [NotifyPropertyChangedFor(nameof(Error))]
     private string weight;
 
-    /// <summary>物品不能空，不能含空白、<c>:</c> 或 <c>|</c>；数量和权重是 1 到 99。没有问题时为空串。</summary>
+    /// <summary>Item must not be empty or contain whitespace, <c>:</c> or <c>|</c>; count and weight are 1 to 99. Empty when there is no problem.</summary>
     public string Error
     {
         get
@@ -344,12 +344,12 @@ public sealed partial class AddonChestPrizeRow : ObservableObject
         }
     }
 
-    /// <summary>1 到 99 的整数。</summary>
+    /// <summary>An integer from 1 to 99.</summary>
     private static bool IsInRange(string text) =>
         int.TryParse(text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) && value >= 1 && value <= 99;
 }
 
-/// <summary>项目里的一个 .citem，给插件和技能选所属物品。</summary>
+/// <summary>One .citem in the project, for choosing the owning item of plugins and skills.</summary>
 public sealed class AddonProjectItem
 {
     public AddonProjectItem(string id, string name, string relativePath, string path)
@@ -368,7 +368,7 @@ public sealed class AddonProjectItem
 
     public string Path { get; }
 
-    /// <summary>项目里所有读得出来的 .citem（不含 bin/obj），按文件路径排序。</summary>
+    /// <summary>All readable .citem files in the project (excluding bin/obj), sorted by file path.</summary>
     internal static List<AddonProjectItem> Scan(string? projectDir, ClangKeyCatalog? texts)
     {
         var result = new List<AddonProjectItem>();
@@ -403,7 +403,7 @@ public sealed class AddonProjectItem
             }
             catch
             {
-                // 读不出来的 .citem 不列。
+                // Unreadable .citem files are not listed.
             }
         }
 
@@ -412,10 +412,10 @@ public sealed class AddonProjectItem
     }
 }
 
-/// <summary>定义里的文本（直接的文字或 <c>&amp;&amp;key</c>）在编辑器里怎么显示。</summary>
+/// <summary>How text in a definition (literal text or <c>&amp;&amp;key</c>) is shown in the editor.</summary>
 internal static class AddonText
 {
-    /// <summary>游戏里大致显示成什么：<c>&amp;&amp;key</c> 查项目的 .clang，查不到显示 key。运行时的查表顺序是原版文本表、CradleLoader 文案表、key。</summary>
+    /// <summary>Roughly what the game shows: <c>&amp;&amp;key</c> is looked up in the project's .clang, showing the key when not found. At runtime the lookup order is the game's text table, the CradleLoader string table, then the key.</summary>
     public static string Display(string? raw, ClangKeyCatalog? texts)
     {
         if (CradleLoader.Localization.LocalizedString.TryGetKey(raw ?? string.Empty, out string key))
@@ -426,7 +426,7 @@ internal static class AddonText
         return raw ?? string.Empty;
     }
 
-    /// <summary>字段下面那一行：<c>&amp;&amp;key</c> 时给查到的文案，或说明没查到；直接写的文字返回空串。</summary>
+    /// <summary>The line under the field: for <c>&amp;&amp;key</c>, the text found or a note that it was not found; empty for literal text.</summary>
     public static string Resolution(string? raw, ClangKeyCatalog? texts, out bool missing)
     {
         missing = false;

@@ -67,7 +67,7 @@ public sealed class CnpcEditorPane : CradleDocumentPane
         control.UpdateFilePath(path);
     }
 
-    // 读不出来（只读）时不保存，免得覆盖原文；有字段填错（Id、数字）时也不保存，免得悄悄存成旧值。
+    // Do not save when unreadable (read-only), so the original is not overwritten; also do not save when fields are invalid (Id, numbers), so old values are not saved silently.
     protected override string? SaveBlockedReason()
     {
         if (control.ViewModel.IsReadOnly)

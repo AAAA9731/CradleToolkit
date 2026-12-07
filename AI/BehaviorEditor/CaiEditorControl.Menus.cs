@@ -8,7 +8,7 @@ using CradleLoader.AI.Authoring;
 
 namespace CradleToolkit.AI.BehaviorEditor;
 
-/// <summary>右键菜单：节点菜单在打开时按当前状态重建；空白画布菜单。</summary>
+/// <summary>Context menus: the node menu is rebuilt from the current state when opened; the empty-canvas menu.</summary>
 public partial class CaiEditorControl
 {
     static readonly CaiNodeKind[] MenuKindOrder =
@@ -20,9 +20,9 @@ public partial class CaiEditorControl
         CaiNodeKind.SubTree,
     };
 
-    // ContextMenuOpening 从被点的元素往上冒泡，只经过菜单的主人，不经过 ContextMenu 本身，所以挂在主人上，弹出前重填主人的菜单。
+    // ContextMenuOpening bubbles up from the clicked element through the menu's owner only, not the ContextMenu itself, so it is attached to the owner and refills the owner's menu before opening.
 
-    /// <summary>节点上右键：按这个节点重填节点模板 Grid 的菜单。</summary>
+    /// <summary>Right-click on a node: refills the menu of the node template Grid for this node.</summary>
     void NodeGrid_ContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
         if (sender is not FrameworkElement owner || owner.ContextMenu is not ContextMenu menu) return;
@@ -36,7 +36,7 @@ public partial class CaiEditorControl
         BuildNodeMenu(menu.Items, node);
     }
 
-    /// <summary>空白处右键。点在节点上时事件也冒泡到这里，那时弹的是节点菜单，这里不动。</summary>
+    /// <summary>Right-click on empty space. Clicks on nodes also bubble here; the node menu opens then and this does nothing.</summary>
     void Editor_ContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
         if (sender is not FrameworkElement owner || owner.ContextMenu is not ContextMenu menu) return;
@@ -140,7 +140,7 @@ public partial class CaiEditorControl
         Report(message, !ok);
     }
 
-    /// <summary>菜单项。<paramref name="reason"/> 在禁用时作为提示。</summary>
+    /// <summary>Menu item. <paramref name="reason"/> is shown as a hint when disabled.</summary>
     static MenuItem Item(string header, string? gesture, bool enabled, Action action, string? reason = null)
     {
         var item = new MenuItem { Header = header, IsEnabled = enabled };

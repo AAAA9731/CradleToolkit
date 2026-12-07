@@ -13,7 +13,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 {
     public class CuiPreviewRenderer : FrameworkElement
     {
-        /// <summary>窗口内容区：排版从哪开始、一行多宽（相对窗口左上角），见 <see cref="CuiCanvasGeometry.WindowContent"/>。</summary>
+        /// <summary>Window content area: where layout starts and how wide a row is (relative to the window's top-left); see <see cref="CuiCanvasGeometry.WindowContent"/>.</summary>
         public static (double X, double Y, double Width) ContentFrame(CuiElement window)
         {
             Rect content = CuiCanvasGeometry.WindowContent(window);
@@ -28,7 +28,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             DependencyProperty.Register("SelectedElement", typeof(CuiElement), typeof(CuiPreviewRenderer),
                 new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
-        // 正在编辑的 .cui 的路径（绑定 ViewModel.FilePath）：按它找项目里的 .clang 和图片资源，&&key 预览成文案。
+        // Path of the .cui being edited (bound to ViewModel.FilePath): used to find the project's .clang files and image resources, so &&key previews as its text.
         public static readonly DependencyProperty SourceFilePathProperty =
             DependencyProperty.Register("SourceFilePath", typeof(string), typeof(CuiPreviewRenderer),
                 new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, OnSourceFilePathChanged));
@@ -66,13 +66,13 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             Subscribe(IsLoaded);
         }
 
-        // FileSystemWatcher 的回调跑在线程池线程上，不能直接碰 WPF 对象。
+        // FileSystemWatcher callbacks run on thread-pool threads and must not touch WPF objects directly.
         private void Catalog_Changed(object sender, EventArgs e)
             => Dispatcher.BeginInvoke(new Action(InvalidateVisual));
 
         /// <summary>
-        /// 预览用取值：<c>&amp;&amp;key</c> 去项目里的 <c>.clang</c> 查，查到显示文案，查不到原样显示 <c>&amp;&amp;key</c>，键名写错一眼能看出来；
-        /// 其余原样显示。判定和 <c>CSharpTextEmitter</c> 共用 <see cref="LocalizedString"/>；游戏里还会先查原版文本表，预览只查 .clang。
+        /// Value for preview: <c>&amp;&amp;key</c> is looked up in the project's <c>.clang</c> files; if found the text is shown, otherwise <c>&amp;&amp;key</c> is shown as is, so a misspelled key is obvious;
+        /// everything else is shown as is. The check is shared with <c>CSharpTextEmitter</c> via <see cref="LocalizedString"/>; in game the game's text table is checked first, but the preview only checks .clang.
         /// </summary>
         private string Display(string raw)
         {
@@ -125,11 +125,11 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         public CuiPreviewRenderer()
         {
-            // 点一下预览就拿到键盘焦点：画布里选中的元素用方向键微调。不接输入法，避免候选框吞方向键。
+            // One click on the preview takes keyboard focus: arrow keys nudge the selected elements in a canvas. IME is not accepted, so the candidate window does not swallow arrow keys.
             Focusable = true;
             InputMethod.SetIsInputMethodEnabled(this, false);
             FocusVisualStyle = null;
-            // 目录是按项目缓存的静态实例：只在显示着的时候订阅，关掉的编辑器不会被它一直引用着。
+            // The catalog is a static per-project cache: subscribe only while shown, so closed editors are not kept referenced by it.
             Loaded += (s, e) => Subscribe(true);
             Unloaded += (s, e) => Subscribe(false);
         }
@@ -155,18 +155,18 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         {
             base.OnRender(dc);
             if (Element == null) return;
-            // 透明底：窗口外面的留白也能按下（框选、拿焦点）。左边的行把手、右边的行样式点在它上面，照旧先收到鼠标。
+            // Transparent background: the padding outside the window can also be pressed (marquee, focus). Row handles on the left and row styles on the right sit above it and still get the mouse first.
             dc.DrawRectangle(Brushes.Transparent, null, new Rect(-HitMargin, -HitMargin, Element.Width + HitMargin * 2, Element.Height + HitMargin * 2));
             RenderElement(dc, Element, 0, 0, Element.Width);
             RenderCanvasOverlay(dc);
-            // 拖动中不报：外面跟着改留白会让预览整体挪动，鼠标底下的元素跟着跑。松手后重画时再报。
+            // Do not report while dragging: if the outside adjusted the padding along the way, the whole preview would shift and the element under the mouse would move. Report on the redraw after release.
             if (_dragKind == DragKind.None)
                 ReportExtent();
         }
 
         /// <summary>
-        /// 预览画出来的东西占的范围变了（窗口，加上画到窗口外面的元素：按位置放到外面的、比窗口高的流式内容、列表区的示例项）。
-        /// 外面据此加大四周的留白，滚动条能滚到它们，左边、上边超出去的也看得见。坐标相对窗口左上角。
+        /// The extent of what the preview draws changed (the window, plus elements drawn outside it: positioned outside, flow content taller than the window, list area samples).
+        /// The outside uses this to enlarge the padding so the scroll bars can reach them and anything beyond the left or top edge is visible. Coordinates are relative to the window's top-left.
         /// </summary>
         public event EventHandler<Rect>? ExtentChanged;
 
@@ -190,11 +190,11 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (extent == _extent)
                 return;
             _extent = extent;
-            // 在绘制里直接改外面的布局不行，排到后面做。
+            // The outer layout cannot be changed during rendering, so queue it for later.
             Dispatcher.BeginInvoke(new Action(() => ExtentChanged?.Invoke(this, extent)));
         }
 
-        // knownSize：排版（CuiLineLayout）算好的尺寸，横线的宽度取决于排在哪一行，这里算不出来；没有时按 windowWidth 估算。
+        // knownSize: the size computed by layout (CuiLineLayout); a horizontal line's width depends on its row and cannot be computed here. Without it, estimate with windowWidth.
         private void RenderElement(DrawingContext dc, CuiElement elem, double x, double y, double windowWidth, Size? knownSize = null, bool ghost = false)
         {
             var (effWidth, effHeight) = ResolveSize(elem, windowWidth, knownSize);
@@ -224,7 +224,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 case CuiElementType.Separator:
                     RenderSeparator(dc, rect, isSelected);
                     break;
-                // ButtonMulti 的格子画 Titles（按本地化显示）；Checks/Radio 画 Keys（不本地化），会本地化的 Descs 预览里不画。
+                // ButtonMulti cells draw Titles (localized for display); Checks/Radio draw Keys (not localized), and the localizable Descs are not drawn in the preview.
                 case CuiElementType.ButtonMulti:
                     RenderGridBox(dc, elem, rect, isSelected, Brushes.CadetBlue, Brushes.LightCyan, elem.Titles, useScale: false, localizeItems: true);
                     break;
@@ -237,7 +237,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 case CuiElementType.Slider:
                     RenderSlider(dc, elem, rect, isSelected);
                     break;
-                // 本地化在调用处做（Display），RenderLabeledBox 原样画：Image、Custom 传的不是键。
+                // Localization is done by the caller (Display); RenderLabeledBox draws as is: Image and Custom do not pass keys.
                 case CuiElementType.Input:
                     RenderLabeledBox(dc, elem, rect, isSelected, Brushes.DimGray, Brushes.White, Display(elem.Label));
                     break;
@@ -260,14 +260,14 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     break;
                 case CuiElementType.CanvasEnd:
                 case CuiElementType.PanelEnd:
-                    // 结尾标记在预览里不占地方，范围由开头那个框画出来。
+                    // End markers take no space in the preview; the area is drawn by the start's frame.
                     break;
                 case CuiElementType.SearchBar:
                     RenderSearchBar(dc, elem, rect, isSelected);
                     break;
                 case CuiElementType.Custom:
                 {
-                    // 内容由模组的 ICuiCustomControl 画，编辑器不加载模组程序集：只画占位框，标出选的类型（没选时写名字）。
+                    // The content is drawn by the mod's ICuiCustomControl, and the editor does not load mod assemblies: only a placeholder frame is drawn, labeled with the chosen type (the name when none is chosen).
                     string label = string.IsNullOrEmpty(elem.BackendType)
                         ? "⚙ " + elem.Name
                         : "⚙ " + ShortReference(elem.BackendType);
@@ -277,13 +277,13 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        // 绘制和命中测试共用，点到的范围和画出来的一样：有排版算好的尺寸就用，没有时估算。
+        // Shared by drawing and hit testing so the clickable area matches what is drawn: use the size computed by layout when available, otherwise estimate.
         private static (double Width, double Height) ResolveSize(CuiElement elem, double windowWidth, Size? knownSize)
             => knownSize.HasValue
                 ? (knownSize.Value.Width, knownSize.Value.Height)
                 : CuiLineLayout.GetEffectiveSize(elem, windowWidth);
 
-        // WPF 的描边一半在轮廓外：rect 先往里收半个线宽，看到的方框和 Width、Height 一样大（选中时 2px 描边不收会宽出 2px）。
+        // WPF strokes are half outside the outline: rect is shrunk by half the line width first so the visible frame matches Width and Height (a 2px selection stroke would otherwise be 2px wider).
         private static void DrawBorderedRect(DrawingContext dc, Brush fill, Pen pen, Rect rect)
         {
             if (pen != null)
@@ -299,7 +299,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         private void RenderWindow(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected, double x, double y)
         {
-            // 原版窗口没有标题栏；内容区顶上的留白是原版的 margin_in_tb（见 CuiCanvasGeometry.WindowContent）。
+            // The game's windows have no title bar; the padding at the top of the content area is the game's margin_in_tb (see CuiCanvasGeometry.WindowContent).
             DrawBorderedRect(dc, WindowFillBrush, new Pen(isSelected ? Brushes.Cyan : Brushes.Gray, isSelected ? 2 : 1), rect);
             var frame = ContentFrame(elem);
             RenderChildrenFlowLayout(dc, elem, x + frame.X, y + frame.Y, frame.Width, elem.Width);
@@ -312,9 +312,9 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             DrawTextCentered(dc, "↵", rect, Brushes.Gray, 14);
         }
 
-        // normal（默认）皮肤照原版 XX.ButtonSkinNormal.Fine()：两层圆角矩形（右下偏移的阴影层、左上偏移的正面层），
-        // 圆角半径是高的一半（胶囊形），正面层文字左边有个小菱形图标。原版颜色随悬停、按下、选中、锁定变化，这里只画未交互的样子；
-        // 底色（base_color）用游戏截图里的米白色近似。
+        // The normal (default) skin follows the game's XX.ButtonSkinNormal.Fine(): two rounded rectangles (a shadow layer offset down-right, a face layer offset up-left),
+        // corner radius half the height (capsule), with a small diamond icon left of the text on the face. The game's colors change on hover, press, select and lock; only the idle look is drawn here;
+        // the base color (base_color) approximates the off-white from game screenshots.
         private static readonly Color PillShadowColor = Color.FromArgb(0xDD, 0x89, 0x91, 0xB8);
         private static readonly Color PillFrontColor = Color.FromArgb(0xFF, 0xF5, 0xEF, 0xDD);
         private static readonly Color PillTextColor = Color.FromArgb(0xFF, 0x41, 0x44, 0x5C);
@@ -323,8 +323,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private static readonly Color DarkFillColor = Color.FromArgb(0xE0, 0x24, 0x26, 0x33);
         private static readonly Color DarkTextColor = Color.FromArgb(0xFF, 0xEE, 0xEA, 0xDD);
 
-        // 按皮肤分开画：原版各皮肤类（ButtonSkinNelUi、ButtonSkinNelTab、ButtonSkinCheckBoxNel……）的近似，
-        // 让排版时一眼看出是行、页签还是勾选框；精确外观以游戏里为准。
+        // Drawn per skin: approximations of the game's skin classes (ButtonSkinNelUi, ButtonSkinNelTab, ButtonSkinCheckBoxNel...),
+        // so during layout it is clear at a glance whether it is a row, tab or check box; the exact look is whatever the game shows.
         private void RenderButton(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected)
         {
             CuiSkin skin = CuiSkinCatalog.Find(elem.Skin);
@@ -474,7 +474,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             dc.DrawGeometry(new SolidColorBrush(color), null, geometry);
         }
 
-        // ColorCell 照原版 XX.ButtonSkinColorCell.Fine()：白色边框方块，里面内缩 4px 是颜色块，没有花纹和圆角。
+        // ColorCell follows the game's XX.ButtonSkinColorCell.Fine(): a white-bordered square with the color block inset 4px, no pattern or rounded corners.
         private void RenderColorCell(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected)
         {
             DrawBorderedRect(dc, Brushes.White, new Pen(isSelected ? Brushes.Cyan : Brushes.DimGray, isSelected ? 2 : 1), rect);
@@ -490,12 +490,12 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        // DefColor 是 "RRGGBBAA" 十六进制字符串（对应 DsnDataColorCell.def : Color32），不是 WPF 惯用的
-        // AARRGGBB。解析和生成器共用 CuiColor.TryParse，预览色与生成的颜色一致。
+        // DefColor is a "RRGGBBAA" hex string (matching DsnDataColorCell.def : Color32), not WPF's usual
+        // AARRGGBB. Parsing is shared with the generator via CuiColor.TryParse, so the preview color matches the generated one.
         private static Color ParseRgbaHex(string hex, Color fallback)
             => CuiColor.TryParse(hex, out CuiColor c) ? Color.FromArgb(c.A, c.R, c.G, c.B) : fallback;
 
-        // Color 是 RRGGBBAA（默认 FFFFFFFF，白色）。Size 对应原版 DsnDataP.size，0 是用皮肤的默认字号，预览拿不到那个值，按 12 画。
+        // Color is RRGGBBAA (default FFFFFFFF, white). Size matches the game's DsnDataP.size; 0 uses the skin's default font size, which the preview cannot get, so 12 is used.
         private void RenderText(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected)
         {
             var background = ParseRgbaHex(elem.BackgroundColor, Colors.Transparent);
@@ -507,7 +507,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             DrawTextAligned(dc, Display(elem.PreviewText), textRect, new SolidColorBrush(textColor), fontSize, elem.Align);
         }
 
-        // 搜索栏：同运行时 CuiSearchBar 的排法，左边标签 58、右边说明 132，中间是输入框。
+        // Search bar: laid out like the runtime CuiSearchBar, label 58 on the left, description 132 on the right, input box in between.
         private void RenderSearchBar(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected)
         {
             dc.DrawRectangle(Brushes.Transparent, isSelected ? new Pen(Brushes.Cyan, 1) : null, rect);
@@ -525,8 +525,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 new SolidColorBrush(Color.FromArgb(0xFF, 0x8A, 0x8A, 0x8A)), 10, CuiTextAlign.Left);
         }
 
-        // 列表区的开头和结尾：一条虚线加说明，开头标出绑的是哪个集合；中间的元素运行时按集合逐项各建一遍。
-        // 画布、流式面板：虚线框 + 左上角的名字。里面的元素由布局按坐标（画布）或按行（面板）放进来、画在框上面。
+        // Start and end of a list area: a dashed line with a label; the start shows which collection is bound. The elements between are built once per collection entry at runtime.
+        // Canvas and flow panel: a dashed frame with the name at the top-left. Elements inside are placed by layout by coordinates (canvas) or in rows (panel) and drawn on top of the frame.
         private static void RenderRegion(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected)
         {
             bool canvas = elem.ElementType == CuiElementType.CanvasBegin;
@@ -539,7 +539,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             dc.DrawText(ft, new Point(rect.X + 3, rect.Y + 2));
         }
 
-        // 列表区的开头、结尾：运行时列表区不换行、不占位置，这里画成一个窄括号（开头"["、结尾"]"），开头上方标出绑的集合。
+        // Start and end of a list area: at runtime a list area does not break lines or take space, so it is drawn as a narrow bracket ("[" at the start, "]" at the end), with the bound collection above the start.
         private static void RenderListMarker(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected)
         {
             bool begin = elem.ElementType == CuiElementType.ListBegin;
@@ -560,8 +560,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        // rect 是 CuiLineLayout 算出来的尺寸（宽 = 横线独占那一行的可用宽度，高 = LineHeight + MarginBefore + MarginAfter），
-        // 不用 elem.Width/Height（横线不用这两个值）。
+        // rect is the size computed by CuiLineLayout (width = usable width of the row the line takes alone, height = LineHeight + MarginBefore + MarginAfter),
+        // not elem.Width/Height (horizontal lines do not use those).
         private static void RenderSeparator(DrawingContext dc, Rect rect, bool isSelected)
         {
             dc.DrawRectangle(Brushes.Transparent, isSelected ? new Pen(Brushes.Cyan, 1) { DashStyle = DashStyles.Dash } : null, rect);
@@ -569,7 +569,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             dc.DrawLine(new Pen(Brushes.Gray, 1), new Point(rect.X + 4, lineY), new Point(rect.X + rect.Width - 4, lineY));
         }
 
-        // Input、Custom 和找不到图片的 Image 用的示意方块：填充加边框，中间一行字（没给时写名字），按类型换填充色。
+        // Placeholder block for Input, Custom and Image without a found image: fill plus border, one line of text in the middle (the name when none is given), fill color by type.
         private static void RenderLabeledBox(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected, Brush fill, Brush textBrush, string label)
         {
             DrawBorderedRect(dc, fill, new Pen(isSelected ? Brushes.Cyan : Brushes.DimGray, isSelected ? 2 : 1), rect);
@@ -578,10 +578,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// Image：选了资源、磁盘上找得到图片时画出图片；否则画示意方块，标出选的资源（没选时写名字）。
+        /// Image: when a resource is chosen and the image is found on disk, draws the image; otherwise draws a placeholder block labeled with the chosen resource (the name when none is chosen).
         /// <para>
-        /// 规则和运行时 <c>CradleLoader.UI.CuiImage.Assign</c> 一样，改的时候两边一起改：Uv 是 0..1（原点左下，Unity 纹理坐标），
-        /// 先裁出源图的那一块，再等比缩放到 Width×Height 之内居中（原版 <c>FillImageBlock</c> 只有一个 <c>scale</c>，不能非等比拉伸），最后乘 <c>Scale</c>。
+        /// Same rules as the runtime <c>CradleLoader.UI.CuiImage.Assign</c>; change both together: Uv is 0..1 (origin bottom-left, Unity texture coordinates),
+        /// first crop that part of the source image, then scale uniformly to fit within Width×Height, centered (the game's <c>FillImageBlock</c> has a single <c>scale</c> and cannot stretch non-uniformly), then multiply by <c>Scale</c>.
         /// </para>
         /// </summary>
         private void RenderImage(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected)
@@ -607,7 +607,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 Math.Max(0, destW),
                 Math.Max(0, destH));
 
-            // Scale > 1 时游戏里会超出占位框（只被窗口遮罩裁掉），这里同样不裁。
+            // With Scale > 1 the game draws past the placeholder frame (clipped only by the window mask), so no clipping here either.
             dc.DrawImage(source, destRect);
 
             if (isSelected)
@@ -615,8 +615,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 按归一化 Uv 裁出源图的一块。Unity 纹理坐标原点在左下、WPF 位图原点在左上，所以纵向
-        /// 要翻一次。整张图（默认的 0,0,1,1）不构造 <see cref="CroppedBitmap"/>，省一次拷贝。
+        /// Crops part of the source image by normalized Uv. Unity texture coordinates have the origin at the bottom-left and WPF bitmaps at the top-left, so the vertical axis
+        /// is flipped once. The whole image (default 0,0,1,1) does not construct a <see cref="CroppedBitmap"/>, saving a copy.
         /// </summary>
         private static BitmapSource CropToUv(BitmapSource bitmap, CuiElement elem)
         {
@@ -647,15 +647,15 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 ? resource.FullImage
                 : null;
 
-        // 画布上的占位标签只放"类名.字段名"，命名空间前缀在这么小的方块里放不下也没信息量。
+        // The placeholder label on the canvas shows only "Class.field"; the namespace prefix does not fit in such a small block and adds nothing.
         private static string ShortReference(string reference)
         {
             string[] parts = reference.Split('.');
             return parts.Length <= 2 ? reference : parts[parts.Length - 2] + "." + parts[parts.Length - 1];
         }
 
-        // ButtonMulti/Checks/Radio：外框是 CuiLineLayout.GetGridContainerSize 按原版 XX.Designer.reboundCarrForBtnMulti 算的 clms×rows 网格，
-        // 这里按同一公式画出每一项。useScale：Checks/Radio 有整体 Scale，ButtonMulti 没有（原版 addButtonMultiT 不支持）。
+        // ButtonMulti/Checks/Radio: the outer box is the clms×rows grid computed by CuiLineLayout.GetGridContainerSize per the game's XX.Designer.reboundCarrForBtnMulti;
+        // each item is drawn here with the same formula. useScale: Checks/Radio have an overall Scale, ButtonMulti does not (the game's addButtonMultiT does not support it).
         private void RenderGridBox(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected, Brush fill, Brush textBrush, string itemsList, bool useScale, bool localizeItems)
         {
             var items = string.IsNullOrWhiteSpace(itemsList) ? new[] { elem.Name } : itemsList.Split(';');
@@ -685,8 +685,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        // NumCounter：外框是 CuiLineLayout.GetNumCounterEffectiveSize 按原版 BtnContainerNumCounter.initNumCounter 算的"每位宽 × 位数"，
-        // 这里切成紧挨着的格子；位数和排版用同一个 GetNumCounterDigitCount，宽度才对得上。
+        // NumCounter: the outer box is "digit width × digit count" computed by CuiLineLayout.GetNumCounterEffectiveSize per the game's BtnContainerNumCounter.initNumCounter;
+        // split here into adjacent cells; the digit count uses the same GetNumCounterDigitCount as layout so the widths match.
         private static void RenderNumCounter(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected)
         {
             int digitCount = Math.Max(1, CuiLineLayout.GetNumCounterDigitCount(elem));
@@ -701,8 +701,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        // Slider：外框是 CuiLineLayout.GetSliderEffectiveSize 算的"滑条 + 间距 + 数值框"总宽，分两段画（原版 addSliderCT 右边多一块数值框）。
-        // skin 为 invisible 时原版把滑条收窄到 1px。
+        // Slider: the outer box is the total width "slider + gap + value box" computed by CuiLineLayout.GetSliderEffectiveSize, drawn in two parts (the game's addSliderCT adds a value box on the right).
+        // When skin is invisible, the game narrows the slider to 1px.
         private void RenderSlider(DrawingContext dc, CuiElement elem, Rect rect, bool isSelected)
         {
             bool invisible = string.Equals(elem.Skin, "invisible", StringComparison.Ordinal);
@@ -714,7 +714,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (!invisible)
                 DrawTextCentered(dc, Display(elem.PreviewText), meterRect, Brushes.PaleGreen, 11);
 
-            // 数值框在游戏里是一行文字的高度（14 号字约 11.67 像素，实测），和滑条上边对齐。
+            // In game the value box is one line of text high (about 11.67 pixels at size 14, measured), aligned with the top of the slider.
             var setterRect = new Rect(rect.X + meterWidth + CuiLineLayout.ItemSpacingX, rect.Y,
                 Math.Max(0, elem.SetterWidth), Math.Min(rect.Height, CuiLineLayout.EstimateTextHeight("0", CuiLineLayout.DefaultTextSize, -1)));
             dc.DrawRectangle(Brushes.DarkSeaGreen, pen, setterRect);
@@ -732,7 +732,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     RenderElement(dc, child, pos.X, pos.Y, windowWidth, size);
                 }
 
-                // 列表区的示例项：淡色、不画选中框，点不到（只看样子和后面元素的位置）。
+                // Sample entries of a list area: faded, no selection frame, not clickable (only to show the look and the position of later elements).
                 if (line.Ghosts.Count != 0)
                 {
                     dc.PushOpacity(0.45);
@@ -743,7 +743,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        // 位置和尺寸一起返回：命中测试用排版当时算好的尺寸（同 RenderElement）。
+        // Returns position and size together: hit testing uses the size computed at layout time (same as RenderElement).
         private static Dictionary<CuiElement, (Point Position, Size Size)> CalculateChildPositions(CuiElement parent, double startX, double startY, double maxWidth)
         {
             var result = new Dictionary<CuiElement, (Point, Size)>();
@@ -771,7 +771,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             dc.DrawText(ft, new Point(rect.X + (rect.Width - ft.Width) / 2, rect.Y + (rect.Height - ft.Height) / 2));
         }
 
-        // Text 的 Align（原版 XX.ALIGN）：文字在 Text 自己的框里怎么排，和这一行在窗口里怎么摆（CuiLineAlign）无关。Auto 的规则没核实，按 Left 画。
+        // Text's Align (the game's XX.ALIGN): how text is arranged in Text's own box, unrelated to how the row sits in the window (CuiLineAlign). The rule for Auto is unverified; drawn as Left.
         private static void DrawTextAligned(DrawingContext dc, string text, Rect rect, Brush brush, double size, CuiTextAlign align)
         {
             var ft = new FormattedText(text ?? "", System.Globalization.CultureInfo.CurrentCulture,
@@ -785,36 +785,36 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             dc.DrawText(ft, new Point(tx, rect.Y + (rect.Height - ft.Height) / 2));
         }
 
-        // 画布里的拖动、改尺寸、方向键微调。
+        // Dragging, resizing and arrow-key nudging in a canvas.
 
-        /// <summary>拖动或改尺寸开始（越过 3 像素）时触发：先存一步撤销。</summary>
+        /// <summary>Raised when a drag or resize starts (past 3 pixels): save an undo step first.</summary>
         public event EventHandler? EditStarting;
 
-        /// <summary>拖动或改尺寸结束时触发（只在真的动过时）。</summary>
+        /// <summary>Raised when a drag or resize ends (only if something actually moved).</summary>
         public event EventHandler? EditCompleted;
 
-        /// <summary>画布里的方向键：选中的元素挪多少（像素，Shift 一次一格网格）。</summary>
+        /// <summary>Arrow keys in a canvas: how far to move the selected elements (pixels; Shift moves one grid cell).</summary>
         public event EventHandler<Vector>? NudgeRequested;
 
-        /// <summary>框选松手：框到的元素（按文档顺序）和是否加进现有选择（Ctrl）。</summary>
+        /// <summary>Marquee released: the elements inside (in document order) and whether to add to the current selection (Ctrl).</summary>
         public event EventHandler<CuiSelectionRequestEventArgs>? SelectionRequested;
 
-        /// <summary>Ctrl+点元素：加选，已选中的则取消选。</summary>
+        /// <summary>Ctrl+click an element: add it to the selection, or deselect it if already selected.</summary>
         public event EventHandler<CuiElement>? SelectionToggleRequested;
 
-        /// <summary>流式里的方向键：挪选中的元素，见 <see cref="CuiFlowMove"/>。</summary>
+        /// <summary>Arrow keys in flow layout: move the selected elements; see <see cref="CuiFlowMove"/>.</summary>
         public event EventHandler<CuiFlowMove>? FlowMoveRequested;
 
-        /// <summary>Tab 选下一个（+1），Shift+Tab 选上一个（-1）。</summary>
+        /// <summary>Tab selects the next (+1), Shift+Tab the previous (-1).</summary>
         public event EventHandler<int>? SelectNextRequested;
 
-        // Marquee：框选。Click：按在多选里的一个上，没拖动就松手才只选它（拖动时保持多选、一起拖）。
+        // Marquee: box selection. Click: pressed on one of a multi-selection; only selects it if released without dragging (dragging keeps the multi-selection and drags them together).
         private enum DragKind { None, Move, Resize, Marquee, Click }
 
-        // 窗口外面的留白也要能按到：透明底往四周多画这么远（像素）。
+        // The padding outside the window must also be pressable: the transparent background extends this far on every side (pixels).
         private const double HitMargin = 4000;
 
-        // 改尺寸拖的是哪个把手：位 1 左边、2 上边、4 右边、8 下边。
+        // Which handle a resize drags: bit 1 left, 2 top, 4 right, 8 bottom.
         private const int HandleLeft = 1, HandleTop = 2, HandleRight = 4, HandleBottom = 8;
         private const double HandleSize = 6;
 
@@ -824,12 +824,12 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private Point _dragStartMouse;
         private CuiElement? _dragTarget;
 
-        // 框选：鼠标现在的位置、是否加进现有选择（Ctrl）、在流式画布或面板里按下时的那一块（框选不选它自己）。
+        // Marquee: current mouse position, whether to add to the current selection (Ctrl), and the block pressed in when in a flow canvas or panel (the marquee does not select that block itself).
         private Point _marqueeEnd;
         private bool _marqueeAdditive;
         private CuiElement? _marqueeContainer;
 
-        // 按下时记下的待定动作，没拖动就松手才生效：画布里 Ctrl+按下是加选或取消选，按在多选里的一个上是只选它。
+        // Pending action recorded on press, applied only if released without dragging: in a canvas Ctrl+press adds or deselects; pressing on one of a multi-selection selects only it.
         private CuiElement? _pendingToggle;
         private CuiElement? _pendingCollapse;
 
@@ -842,17 +842,17 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return freezable;
         }
 
-        // 目标直接放在画布里时是那块画布；流式里的画布、面板（只改尺寸）时为 null。
+        // The canvas when the target is placed directly in a canvas; null for a canvas or panel in flow layout (resize only).
         private CuiElement? _dragCanvas;
 
-        // 坐标系的原点（画布内容区左上角，在预览里的位置）和能放东西的大小；流式里的画布、面板以它自己的左上角为原点。
+        // Origin of the coordinate system (top-left of the canvas content area, as a preview position) and the usable size; a canvas or panel in flow layout uses its own top-left as origin.
         private Point _frameOrigin;
         private Size _frameSize;
 
-        // 拖动开始时的区域：挪动时是一起拖的所有元素的外框，改尺寸时是目标自己。
+        // Area at drag start: when moving, the bounding box of all elements dragged together; when resizing, the target itself.
         private Rect _dragStartRect;
 
-        // 一起挪的元素（成组时是整组，不成组或按住 Ctrl 时只有目标自己）和它们开始拖时在画布里占的区域。
+        // Elements moved together (the whole group when grouped; only the target when not grouped or with Ctrl held) and their areas in the canvas at drag start.
         private readonly List<(CuiElement Element, Rect Start)> _dragGroup = new List<(CuiElement Element, Rect Start)>();
         private readonly List<double> _guideXs = new List<double>();
         private readonly List<double> _guideYs = new List<double>();
@@ -869,13 +869,13 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            // 拖动、框选中只认按着左键的移动：抓住鼠标时 WPF 会按光标当时的位置补发一次移动，左键没按着的不算拖。
+            // While dragging or box-selecting, only moves with the left button held count: when the mouse is captured, WPF sends one extra move at the cursor's position, and it is not a drag without the left button.
             if (_dragKind != DragKind.None && e.LeftButton != MouseButtonState.Pressed)
                 return;
             PointerMove(e.GetPosition(this), Keyboard.Modifiers);
         }
 
-        /// <summary>拖动中鼠标到了 <paramref name="pos"/>（预览坐标）：挪动或改尺寸。越过 3 像素才算开始拖。</summary>
+        /// <summary>The mouse reached <paramref name="pos"/> (preview coordinates) during a drag: move or resize. The drag starts only past 3 pixels.</summary>
         private void DragTo(Point pos, bool snap)
         {
             CuiElement? target = _dragTarget;
@@ -889,7 +889,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     return;
                 _dragStarted = true;
                 EditStarting?.Invoke(this, EventArgs.Empty);
-                // Ctrl 点下去拖动：拖起来就只选被拖的这个；按在多选里拖动则保持多选。
+                // Ctrl+press then drag: once dragging, select only the dragged element; dragging from within a multi-selection keeps the multi-selection.
                 if (_pendingToggle is CuiElement toggled)
                 {
                     OnElementSelected?.Invoke(this, toggled);
@@ -901,7 +901,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             Rect rect = _dragKind == DragKind.Move ? MovedRect(target, delta, snap) : ResizedRect(delta, snap);
             if (_dragCanvas != null && _dragKind == DragKind.Move)
             {
-                // 拖的是整组的外框：每个成员挪一样多。
+                // Dragging the bounding box of a whole group: every member moves by the same amount.
                 Vector moved = rect.TopLeft - _dragStartRect.TopLeft;
                 foreach ((CuiElement member, Rect start) in _dragGroup)
                     CuiCanvasGeometry.Apply(member, Rect.Offset(start, moved), _frameSize, resize: false);
@@ -928,7 +928,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         protected override void OnLostMouseCapture(MouseEventArgs e)
         {
             base.OnLostMouseCapture(e);
-            EndDrag(null);   // 鼠标被抢走：框选作废
+            EndDrag(null);   // mouse captured elsewhere: marquee canceled
         }
 
         protected override void OnKeyDown(KeyEventArgs e)
@@ -939,7 +939,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 左键按下（预览坐标）。返回 true = 处理了。测试程序直接调这个，不经过鼠标事件。
+        /// Left button down (preview coordinates). Returns true when handled. Tests call this directly, bypassing mouse events.
         /// </summary>
         internal bool PointerDown(Point pos, ModifierKeys modifiers)
         {
@@ -962,7 +962,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 hit = null;
             if (hit == null)
             {
-                // 空白处：不按 Ctrl 时先选窗口（清空选择），拖动就是框选。
+                // Empty area: without Ctrl, select the window first (clearing the selection); dragging is a marquee.
                 if (!ctrl)
                     OnElementSelected?.Invoke(this, root);
                 BeginMarquee(pos, additive: ctrl, container: null);
@@ -972,7 +972,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             bool inCanvas = CuiCanvasGeometry.CanvasOf(root, hit) != null;
             if (ctrl)
             {
-                // Ctrl+点：加选或取消选。画布里 Ctrl+拖动照旧只拖这一个，没拖动才算点。流式里的画布、面板按住 Ctrl 拖是加选框选。
+                // Ctrl+click: add or deselect. In a canvas, Ctrl+drag still drags only this one; it counts as a click only without dragging. In a flow canvas or panel, Ctrl+drag is an additive marquee.
                 if (inCanvas)
                 {
                     _pendingToggle = hit;
@@ -990,7 +990,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 return true;
             }
 
-            // 点一个已选中的（选中的不止它一个）：先不改选择，拖动时一起拖，没拖就松手再只选它。
+            // Clicking one that is already selected (with others also selected): keep the selection for now, drag them together; if released without dragging, select only it.
             bool othersSelected = hit.IsSelected && root.Children.Any(c => c != hit && c.IsSelected);
             if (othersSelected)
                 _pendingCollapse = hit;
@@ -1000,13 +1000,13 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (inCanvas)
                 BeginDrag(hit, DragKind.Move, 0, pos, layout);
             else if (CuiElement.IsRegionBegin(hit.ElementType))
-                BeginMarquee(pos, additive: false, container: hit);   // 流式里的画布、面板：里面拖动是框选，框到的不含它自己
+                BeginMarquee(pos, additive: false, container: hit);   // canvas or panel in flow layout: dragging inside is a marquee, which excludes the block itself
             else if (_pendingCollapse != null)
                 BeginClick(pos);
             return true;
         }
 
-        /// <summary>鼠标移动（预览坐标）。没按着时只更新光标；拖动、框选中接着动。</summary>
+        /// <summary>Mouse move (preview coordinates). Without a button held, only updates the cursor; continues a drag or marquee.</summary>
         internal void PointerMove(Point pos, ModifierKeys modifiers)
         {
             if (_dragKind == DragKind.None)
@@ -1017,7 +1017,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
             if (_dragKind == DragKind.Marquee || _dragKind == DragKind.Click)
             {
-                // 越过 3 像素才算开始；没越过的松手就是点。
+                // It starts only past 3 pixels; a release before that is a click.
                 if (!_dragStarted && Math.Abs(pos.X - _dragStartMouse.X) < 3 && Math.Abs(pos.Y - _dragStartMouse.Y) < 3)
                     return;
                 _dragStarted = true;
@@ -1027,11 +1027,11 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 return;
             }
 
-            // 按住 Alt 时不吸附（网格和参考线都不吸）。
+            // Holding Alt disables snapping (neither grid nor guide lines).
             DragTo(pos, snap: (modifiers & ModifierKeys.Alt) == 0);
         }
 
-        /// <summary>鼠标左键松开（预览坐标）。没拖动就算点：Ctrl+点加选或取消选，按在多选里的一个上只选它。</summary>
+        /// <summary>Left button up (preview coordinates). Without dragging it is a click: Ctrl+click adds or deselects; clicking one of a multi-selection selects only it.</summary>
         internal void PointerUp(Point pos, ModifierKeys modifiers)
         {
             bool started = _dragStarted;
@@ -1046,7 +1046,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 OnElementSelected?.Invoke(this, collapse);
         }
 
-        /// <summary>键盘（预览有焦点时）。返回 true = 处理了。测试程序直接调这个。</summary>
+        /// <summary>Keyboard (while the preview has focus). Returns true when handled. Tests call this directly.</summary>
         internal bool KeyPress(Key key, ModifierKeys modifiers)
         {
             if (Element == null)
@@ -1056,12 +1056,12 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             {
                 if (_dragKind == DragKind.Marquee)
                 {
-                    EndDrag(null);   // 取消框选
+                    EndDrag(null);   // cancel marquee
                     return true;
                 }
                 if (_dragKind != DragKind.None)
                     return false;
-                OnElementSelected?.Invoke(this, Element);   // 选窗口 = 清空选择
+                OnElementSelected?.Invoke(this, Element);   // selecting the window = clearing the selection
                 return true;
             }
 
@@ -1100,11 +1100,11 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return true;
         }
 
-        /// <summary>元素画在预览里的哪（预览坐标，窗口左上角是原点）；没排到位置时为 null。测试程序用。</summary>
+        /// <summary>Where an element is drawn in the preview (preview coordinates, origin at the window's top-left); null when it has no position. Used by tests.</summary>
         internal Rect? LayoutRectOf(CuiElement element)
             => Element != null && CurrentLayout().TryGetValue(element, out var place) ? new Rect(place.Position, place.Size) : (Rect?)null;
 
-        // 开始框选：还没越过 3 像素时不画，松手也不选。
+        // Start a marquee: not drawn and selects nothing on release until past 3 pixels.
         private void BeginMarquee(Point pos, bool additive, CuiElement? container)
         {
             _dragKind = DragKind.Marquee;
@@ -1119,7 +1119,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             CaptureMouse();
         }
 
-        // 流式里按在多选的一个上：不能拖，只等松手（越过 3 像素也什么都不做）。
+        // Pressed on one of a multi-selection in flow layout: cannot drag, just wait for release (nothing happens even past 3 pixels).
         private void BeginClick(Point pos)
         {
             _dragKind = DragKind.Click;
@@ -1131,7 +1131,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             CaptureMouse();
         }
 
-        // 框选区域（预览坐标）里的元素，按文档顺序。跳过结尾标记、行样式、框选起点所在的流式画布或面板，以及宽或高为 0 的（点不到，框也不选）。
+        // Elements inside the marquee area (preview coordinates), in document order. Skips end markers, row styles, the flow canvas or panel where the marquee started, and those with zero width or height (not clickable, not boxed either).
         private List<CuiElement> ElementsIn(Rect area)
         {
             var layout = CurrentLayout();
@@ -1158,7 +1158,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             _dragCanvas = CuiCanvasGeometry.CanvasOf(Element, target);
             if (_dragCanvas != null)
             {
-                // 按位置布局的窗口：画布就是窗口内容区；预览里窗口画在 (0, 0)。
+                // Window with positioned layout: the canvas is the window content area; the window is drawn at (0, 0) in the preview.
                 if (_dragCanvas.ElementType == CuiElementType.Window)
                     _frameOrigin = CuiCanvasGeometry.WindowContent(_dragCanvas).TopLeft;
                 else if (layout.TryGetValue(_dragCanvas, out var canvasPlace))
@@ -1166,7 +1166,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 else
                     return;
                 _frameSize = CuiCanvasGeometry.InnerSize(_dragCanvas);
-                // 拖的是选中的元素（没按 Ctrl）：同一块画布里选中的都一起动，各自的组也一起。
+                // Dragging selected elements (without Ctrl): all selected elements in the same canvas move together, along with their groups.
                 List<CuiElement> members = new List<CuiElement> { target };
                 if (kind == DragKind.Move && !single)
                 {
@@ -1198,7 +1198,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
             else
             {
-                // 流式里的画布、面板：位置由流式决定，只能改尺寸。
+                // Canvas or panel in flow layout: its position comes from the flow, so it can only be resized.
                 if (kind != DragKind.Resize || !layout.TryGetValue(target, out var place))
                     return;
                 _frameOrigin = place.Position;
@@ -1215,7 +1215,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             CaptureMouse();
         }
 
-        // marqueeEnd：框选松手时鼠标的位置；鼠标被抢走（null）时框选作废。待定的 Ctrl 点、多选点击也在这里清掉，松手后不再生效。
+        // marqueeEnd: mouse position when the marquee is released; when the mouse is captured elsewhere (null), the marquee is canceled. Pending Ctrl clicks and multi-selection clicks are also cleared here and no longer apply after release.
         private void EndDrag(Point? marqueeEnd)
         {
             _pendingToggle = _pendingCollapse = null;
@@ -1242,7 +1242,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             InvalidateVisual();
         }
 
-        // 参考线候选：同一块画布里其它元素的左、中、右和上、中、下，再加画布本身的边和中线。
+        // Guide line candidates: left, center and right, and top, middle and bottom of other elements in the same canvas, plus the canvas's own edges and center lines.
         private void CollectGuides()
         {
             _guideXs.Clear();
@@ -1263,7 +1263,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        // 移动的那几条线里离某条参考线最近、又在吸附距离内的，返回要挪多少；没有时为 null。
+        // Among the moving lines, the one nearest a guide line and within snapping distance; returns how far to move, or null when none.
         private static double? SnapToGuides(IEnumerable<double> moving, List<double> guides, out double? guide)
         {
             guide = null;
@@ -1298,7 +1298,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (dy.HasValue)
                 rect.Y += dy.Value;
 
-            // 没被参考线吸住的方向按网格吸：吸的是锚点偏移（X、Y），贴右边、下边的元素离边的距离也是整格。
+            // Directions not caught by a guide line snap to the grid: what snaps is the anchor offset (X, Y), so elements stuck to the right or bottom edge are also a whole number of cells away.
             if (!dx.HasValue || !dy.HasValue)
             {
                 Point offset = CuiCanvasGeometry.OffsetFor(target.Anchor, rect, _frameSize);
@@ -1354,7 +1354,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return new Rect(left, top, right - left, bottom - top);
         }
 
-        // 选中元素能拖的把手：画布里能改尺寸的元素，以及流式里的画布、面板（只有右边、下边能拉，左上由流式决定）。
+        // Handles a selected element can drag: resizable elements in a canvas, and canvases and panels in flow layout (only right and bottom; the top-left comes from the flow).
         private int HandleAt(CuiElement element, Dictionary<CuiElement, (Point Position, Size Size)> layout, Point pos)
         {
             foreach ((int handle, Point center) in Handles(element, layout))
@@ -1375,7 +1375,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (!inCanvas && !CuiElement.IsRegionBegin(element.ElementType))
                 yield break;
 
-            // 画布里"占满到右边"的元素宽度是算出来的，左右不能拉。
+            // The width of a "fill to the right" element in a canvas is computed, so its left and right cannot be dragged.
             bool horizontal = !(element.FullWidth && (element.ElementType == CuiElementType.Text || element.ElementType == CuiElementType.Button));
             var r = new Rect(place.Position, place.Size);
             double cx = r.Left + r.Width / 2, cy = r.Top + r.Height / 2;
@@ -1419,10 +1419,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             };
         }
 
-        // 拖动时：画布里的网格（每 8 像素）、吸附到的参考线；选中元素的改尺寸把手。
+        // While dragging: the canvas grid (every 8 pixels) and the guide lines snapped to; resize handles of the selected element.
         private void RenderCanvasOverlay(DrawingContext dc)
         {
-            // 框选中：蓝色半透明的框，不吸附，也不画网格。
+            // While box-selecting: a translucent blue box, no snapping and no grid.
             if (_dragKind == DragKind.Marquee && _dragStarted)
                 dc.DrawRectangle(MarqueeFill, MarqueePen, new Rect(_dragStartMouse, _marqueeEnd));
 
@@ -1448,7 +1448,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
             var layout = CurrentLayout();
 
-            // 选中的元素和旁边的连成一组时，虚线框出整组：拖它时整组一起动（按住 Ctrl 只拖它）。
+            // When the selected element forms a group with its neighbors, a dashed frame surrounds the group: dragging it moves the whole group (Ctrl drags only it).
             List<CuiElement> group = CuiCanvasGeometry.GroupOf(Element, SelectedElement);
             if (group.Count > 1)
             {
@@ -1481,7 +1481,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             var (effWidth, effHeight) = ResolveSize(elem, windowWidth, knownSize);
             var rect = new Rect(x, y, effWidth, effHeight);
 
-            // 窗口里的元素可能画在窗口外面（按位置放到了外面、流式内容比窗口高）：先找元素，点没点在窗口里都要找。
+            // Elements in the window may be drawn outside it (positioned outside, flow content taller than the window): look for an element first, whether or not the click is inside the window.
             if (elem.ElementType == CuiElementType.Window)
             {
                 var frame = ContentFrame(elem);

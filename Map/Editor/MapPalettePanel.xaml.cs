@@ -15,43 +15,43 @@ using CradleToolkit.Map.Editor.Elements;
 
 namespace CradleToolkit.Map.Editor;
 
-/// <summary>芯片面板：按目录或搜索浏览芯片，点选即设为笔刷并切到 Brush 工具。</summary>
+/// <summary>Chip panel: browse chips by folder or search; clicking one sets it as the brush and switches to the Brush tool.</summary>
 public partial class MapPalettePanel : UserControl
 {
-    /// <summary>搜索结果上限；目录列表不设上限，靠行级虚拟化。</summary>
+    /// <summary>Limit on search results; the folder list has no limit and relies on row virtualization.</summary>
     private const int SearchLimit = 500;
 
     private const int RecentLimit = 12;
 
-    /// <summary>缩略图格 56 px，格与格之间没有间距；5 格在 320 px 面板里（扣掉滚动条）刚好放下。</summary>
+    /// <summary>Thumbnail cells are 56 px with no gap between cells; 5 cells fit exactly in a 320 px panel (minus the scroll bar).</summary>
     private const double CellStride = 56;
 
-    /// <summary>元素页分组的先后：前五组是常用的，其余归到最后一组，组内按原版 LP 数降序。</summary>
+    /// <summary>Order of groups on the Elements page: the first five are common ones, the rest go into the last group, sorted within groups by vanilla LP count descending.</summary>
     private static readonly string[] CommonGroups = { "Spawn", "Doors", "Events", "Walk-decline", "Camera" };
 
     private const string OtherGroup = "Other, by vanilla usage";
 
-    /// <summary>模组图片目录行的 Dir，和 image 串的前缀一致（res:）。</summary>
+    /// <summary>Dir of the mod images folder row, same as the prefix of the image string (res:).</summary>
     private const string ModDirectory = CradleLoader.Map.Authoring.CmapImageSource.ModPrefix;
 
     private MapEditSession? _session;
     private MapChipImages? _images;
     private string? _filePath;
     private string? _directory;
-    /// <summary>_directory 是自动选的（不是用户点的）。编辑器先给会话、后给素材目录，素材到了要重新按默认规则选。</summary>
+    /// <summary>_directory was chosen automatically (not clicked by the user). The editor sets the session before the asset catalog, so when assets arrive the default rule picks again.</summary>
     private bool _directoryIsDefault;
     private MapModImages? _modImages;
     private bool _suspendDirectorySelection;
     private int _perRow = 5;
     private readonly List<MapChipInfo> _recent = new List<MapChipInfo>();
 
-    /// <summary>最近一次右键点中的缩略图；菜单项执行时用它。右键没点到缩略图时为 null。</summary>
+    /// <summary>The thumbnail last right-clicked; used when a menu item runs. null when the right-click missed thumbnails.</summary>
     private PaletteCell? _menuCell;
 
     public MapPalettePanel()
     {
         InitializeComponent();
-        // 会话可能在面板显示前就已设置，此时 ScrollIntoView 要等加载后才生效。
+        // The session may be set before the panel is shown; ScrollIntoView then only takes effect after loading.
         Loaded += (s, e) => ScrollDirectoryIntoView();
 
         ChipsTab.Checked += (s, e) => ShowTab(elements: false);
@@ -61,7 +61,7 @@ public partial class MapPalettePanel : UserControl
         UpdateElementStatus();
     }
 
-    /// <summary>当前 .cmap 的路径：用来找所在项目里的模组原件。null 时只列原版。</summary>
+    /// <summary>Path of the current .cmap: used to find mod elements in its project. When null, only vanilla is listed.</summary>
     public string? FilePath
     {
         get => _filePath;
@@ -88,7 +88,7 @@ public partial class MapPalettePanel : UserControl
         }
     }
 
-    /// <summary>缩略图来源；换成新的 <see cref="MapChipImages"/> 后要重新赋值（会重建网格）。</summary>
+    /// <summary>Thumbnail source; reassign after switching to a new <see cref="MapChipImages"/> (rebuilds the grid).</summary>
     public MapChipImages? Images
     {
         get => _images;
@@ -99,7 +99,7 @@ public partial class MapPalettePanel : UserControl
         }
     }
 
-    /// <summary>项目的模组图片（Res 下的图）；null 时不列模组图片目录，也不显示导入按钮。设置后重建目录和网格。</summary>
+    /// <summary>The project's mod images (images under Res); when null, no mod images folder is listed and the import button is hidden. Setting it rebuilds the folders and grid.</summary>
     public MapModImages? ModImages
     {
         get => _modImages;
@@ -140,7 +140,7 @@ public partial class MapPalettePanel : UserControl
     private void BuildDirectories(MapChipCatalog? catalog)
     {
         var rows = new List<DirectoryRow>();
-        // 模组图片放在最前面；catalog 为 null（没提取原版芯片）时也要有这一行。
+        // Mod images come first; the row is needed even when catalog is null (vanilla chips not extracted).
         if (_modImages != null)
             rows.Add(new DirectoryRow(ModDirectory, _modImages.List().Count, "模组图片（Res 文件夹）"));
         if (catalog != null)
@@ -149,7 +149,7 @@ public partial class MapPalettePanel : UserControl
                 rows.Add(new DirectoryRow(dir, catalog.InDirectory(dir).Count));
         }
 
-        // 当前目录不在列表里、或者是自动选的时，默认选原版的第一个目录；只有模组图片时才选模组图片那一行。
+        // When the current folder isn't in the list or was chosen automatically, pick the first vanilla folder by default; pick the mod images row only when it is the only one.
         if (_directoryIsDefault || rows.All(r => r.Dir != _directory))
         {
             _directory = (rows.FirstOrDefault(r => r.Dir != ModDirectory) ?? rows.FirstOrDefault())?.Dir;
@@ -169,7 +169,7 @@ public partial class MapPalettePanel : UserControl
         ScrollDirectoryIntoView();
     }
 
-    /// <summary>把选中的目录滚到可见区；先强制一次布局，否则未布局时 ScrollIntoView 无效。</summary>
+    /// <summary>Scrolls the selected folder into view; forces a layout first, otherwise ScrollIntoView does nothing before layout.</summary>
     private void ScrollDirectoryIntoView()
     {
         if (DirectoryList.SelectedItem == null) return;
@@ -185,7 +185,7 @@ public partial class MapPalettePanel : UserControl
         _directory = row.Dir;
         _directoryIsDefault = false;
         if (SearchBox.Text.Length > 0) SearchBox.Text = "";
-        // 外面可能往 Res 里放了新图：选中模组图片目录时先清缓存，再重建网格。
+        // New images may have been put into Res from outside: clear the cache first when the mod images folder is selected, then rebuild the grid.
         if (row.Dir == ModDirectory) ModImages?.Refresh();
         RebuildChips();
     }
@@ -197,8 +197,8 @@ public partial class MapPalettePanel : UserControl
     }
 
     /// <summary>
-    /// 把选中的 PNG/JPG 复制进项目的 Res\MapImages，然后切到模组图片目录；最后一张导入的图设为笔刷。
-    /// 失败的文件汇总成一条提示。
+    /// Copies the selected PNG/JPG files into the project's Res\MapImages, then switches to the mod images folder; the last imported image becomes the brush.
+    /// Failed files are summed up in one message.
     /// </summary>
     private void OnImportImageClick(object sender, RoutedEventArgs e)
     {
@@ -235,7 +235,7 @@ public partial class MapPalettePanel : UserControl
             }
         }
 
-        // 清掉搜索，切到模组图片目录，并重建目录行和网格。
+        // Clear the search, switch to the mod images folder, and rebuild the folder rows and grid.
         SearchBox.Text = "";
         _directory = ModDirectory;
         _directoryIsDefault = false;
@@ -260,8 +260,8 @@ public partial class MapPalettePanel : UserControl
     }
 
     /// <summary>
-    /// 按搜索过滤种类（名字、前缀、说明），再分组排序。模组原件排在最前（组名按字母序），然后是原版分组。
-    /// 普通 LP 没有前缀，不列出。
+    /// Filters kinds by search (name, prefix, description), then groups and sorts. Mod elements come first (groups alphabetical), then the vanilla groups.
+    /// Plain LP has no prefix and isn't listed.
     /// </summary>
     private void RebuildElementList()
     {
@@ -292,7 +292,7 @@ public partial class MapPalettePanel : UserControl
             || kind.PrefixText.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
             || kind.Description.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
 
-    /// <summary>刷新会重读模组 DLL 和贴图，所以先清预览缓存；否则换了贴图后预览还是旧图。</summary>
+    /// <summary>Refresh rereads the mod DLL and textures, so the preview cache is cleared first; otherwise the preview stays old after textures change.</summary>
     private void OnElementRefreshClick(object sender, RoutedEventArgs e)
     {
         ModElementPreview.ClearCache();
@@ -315,7 +315,7 @@ public partial class MapPalettePanel : UserControl
         return index < 0 ? CommonGroups.Length : index;
     }
 
-    /// <summary>点一行：设为标记点模板并切到 LabelPoint 工具。</summary>
+    /// <summary>Clicking a row: sets it as the marker template and switches to the LabelPoint tool.</summary>
     private void OnElementRowClick(object sender, RoutedEventArgs e)
     {
         if (_session == null || ((FrameworkElement)sender).DataContext is not ElementRow row) return;
@@ -352,7 +352,7 @@ public partial class MapPalettePanel : UserControl
 
         if (query.Length > 0)
         {
-            // 模组图片排在原版结果前面，两者共用上限和总数。
+            // Mod images come before vanilla results; both share the limit and total.
             IEnumerable<MapChipInfo> candidates = (_modImages?.List() ?? Array.Empty<MapChipInfo>())
                 .Concat(catalog?.Chips ?? Array.Empty<MapChipInfo>());
             var matches = new List<MapChipInfo>();
@@ -370,7 +370,7 @@ public partial class MapPalettePanel : UserControl
         }
         else if (_directory == ModDirectory)
         {
-            // Res 下的全部图，不依赖原版目录（没提取时也能列）。
+            // All images under Res, independent of the vanilla catalog (listed even when not extracted).
             items = _modImages?.List() ?? Array.Empty<MapChipInfo>();
             caption = items.Count > 0
                 ? items.Count + " 张图片位于项目的 Res 文件夹"
@@ -421,11 +421,11 @@ public partial class MapPalettePanel : UserControl
         if (((FrameworkElement)sender).DataContext is PaletteCell cell) Pick(cell.Chip);
     }
 
-    /// <summary>右键时记下点中的缩略图，并按是否在搜索中设置「Show in directory」是否可用。</summary>
+    /// <summary>Records the right-clicked thumbnail on right-click and enables "Show in directory" depending on whether a search is active.</summary>
     private void OnCellRightButtonDown(object sender, MouseButtonEventArgs e)
         => PrepareCellMenu(FindAncestor<Button>(e.OriginalSource as DependencyObject));
 
-    /// <summary>记下右键点中的缩略图（button 为 null 时菜单全部禁用），并设置各菜单项的可用状态。</summary>
+    /// <summary>Records the right-clicked thumbnail (all menu items disabled when button is null) and sets each menu item's availability.</summary>
     private void PrepareCellMenu(Button? button)
     {
         _menuCell = button?.DataContext as PaletteCell;
@@ -453,7 +453,7 @@ public partial class MapPalettePanel : UserControl
         }
         catch (ExternalException)
         {
-            // 剪贴板被其它程序占用，放弃。
+            // The clipboard is held by another program; give up.
         }
     }
 
@@ -463,7 +463,7 @@ public partial class MapPalettePanel : UserControl
         ShowInDirectory(_menuCell.Chip);
     }
 
-    /// <summary>清空搜索，切到芯片所在目录，并滚动到它所在的那一行。</summary>
+    /// <summary>Clears the search, switches to the chip's folder, and scrolls to its row.</summary>
     private void ShowInDirectory(MapChipInfo chip)
     {
         _directory = chip.Directory;
@@ -513,7 +513,7 @@ public partial class MapPalettePanel : UserControl
         return current as T;
     }
 
-    /// <summary>元素页的一行。Group 决定分组标题；Tip 是悬停提示。</summary>
+    /// <summary>One row of the Elements page. Group decides the group heading; Tip is the hover tooltip.</summary>
     private sealed class ElementRow
     {
         private ImageSource? _thumb;
@@ -542,10 +542,10 @@ public partial class MapPalettePanel : UserControl
 
         public string Tip { get; }
 
-        /// <summary>首字母，色块里显示。</summary>
+        /// <summary>Initial letter, shown in the color block.</summary>
         public string Initial { get; }
 
-        /// <summary>预览图；第一次被绑定时才生成（原版行没有预览）。生成失败为 null。</summary>
+        /// <summary>Preview image; generated only on first binding (vanilla rows have no preview). null when generation fails.</summary>
         public ImageSource? Thumb
         {
             get
@@ -621,7 +621,7 @@ public partial class MapPalettePanel : UserControl
 
         public string Tip { get; }
 
-        /// <summary>第一次被绑定时才解码（由 MapChipImages 缓存），虚拟化滚出去的行不会读图。</summary>
+        /// <summary>Decoded only on first binding (cached by MapChipImages), so rows virtualized out of view don't read images.</summary>
         public ImageSource? Thumb
         {
             get
