@@ -11,6 +11,7 @@ using Nodify;
 using Nodify.Events;
 using Nodify.Interactivity;
 using CradleToolkit.Editors;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Connections;
 
@@ -55,7 +56,7 @@ public partial class CmapcEditorControl : UserControl
     public void Redo() => graph.Redo();
 
     /// <summary>When the original file could not be read, saving is not allowed because it would overwrite it; returns the reason. null when saving is allowed.</summary>
-    public string? SaveBlockedReason => graph.LoadError.Length == 0 ? null : "This file can't be read, so it can't be saved: " + graph.LoadError;
+    public string? SaveBlockedReason => graph.LoadError.Length == 0 ? null : Strings.Map_ThisFileCanTBeRead + graph.LoadError;
 
     public void LoadFile(string filePath, bool isReload)
     {

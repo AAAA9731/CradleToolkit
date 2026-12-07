@@ -11,6 +11,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Cui.CuiVisualEditor
 {
@@ -42,7 +43,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (sender is Button btn && btn.Tag is ToolboxItem item)
             {
                 if (ViewModel.AddElement(item.Type, item.Preset) is string refused)
-                    MessageBox.Show(refused, "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show(refused, Strings.Cui_CUIEditor, MessageBoxButton.OK, MessageBoxImage.Information);
                 else
                     PreviewRenderer.Focus();
             }
@@ -105,7 +106,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
             if (string.IsNullOrEmpty(ViewModel.FilePath))
             {
-                MessageBox.Show("Save the .cui file before creating callback methods.", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Cui_SaveTheCuiFileBeforeCreating, Strings.Cui_CUIEditor, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -125,7 +126,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             // No stub when the name is not a valid C# method name: writing it into .cui.cs would fail to compile, and the generator would report an error too. Generated names are already sanitized, so only hand-typed names get here.
             if (!CSharpLiteral.IsIdentifier(methodName))
             {
-                MessageBox.Show($"\"{methodName}\" isn't a valid C# method name. Change the callback name in the property panel, then create the method again.", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(string.Format(Strings.Cui_IsnTAValidCMethod, methodName), Strings.Cui_CUIEditor, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             signature.MethodName = methodName;
@@ -148,7 +149,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to create the callback method: {ex.Message}", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(string.Format(Strings.Cui_FailedToCreateTheCallbackMethod, ex.Message), Strings.Cui_CUIEditor, MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -189,7 +190,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to create the view model: {ex.Message}", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(string.Format(Strings.Cui_FailedToCreateTheViewModel, ex.Message), Strings.Cui_CUIEditor, MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -202,7 +203,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             ThreadHelper.ThrowIfNotOnUIThread();
             if (string.IsNullOrEmpty(ViewModel.FilePath))
             {
-                MessageBox.Show("Save the .cui file first.", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Cui_SaveTheCuiFileFirst, Strings.Cui_CUIEditor, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return null;
             }
 
@@ -237,9 +238,9 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             ViewModel.RefreshViewModelProperties();
             var menu = new ContextMenu { PlacementTarget = button, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
             if (ViewModel.IsInsideList(ViewModel.SelectedElement) && slot.Target != "Items")
-                menu.Items.Add(new MenuItem { Header = "Inside a list these are view model properties: add \", Source=ViewModel\" to use one", IsEnabled = false });
+                menu.Items.Add(new MenuItem { Header = Strings.Cui_InsideAListTheseAreView, IsEnabled = false });
             if (ViewModel.ViewModelProperties.Count == 0)
-                menu.Items.Add(new MenuItem { Header = "(no properties found in the view model)", IsEnabled = false });
+                menu.Items.Add(new MenuItem { Header = Strings.Cui_NoPropertiesFoundInTheView, IsEnabled = false });
             foreach ((string name, string type) in ViewModel.ViewModelProperties)
             {
                 var item = new MenuItem { Header = name + "   : " + type };
@@ -269,13 +270,13 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
             if (slot.Target == "CommandParameter")
             {
-                MessageBox.Show("A command parameter is usually the list item: type . (the item itself) or a property path.", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Strings.Cui_ACommandParameterIsUsuallyThe, Strings.Cui_CUIEditor, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
             if (ViewModel.IsInsideList(element) && slot.Target != "Items")
             {
-                MessageBox.Show("Inside a list, bindings refer to the item. Add the property to the item class yourself, or bind with Source=ViewModel.", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Strings.Cui_InsideAListBindingsReferTo, Strings.Cui_CUIEditor, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
@@ -286,7 +287,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     return;
 
                 string source = CuiViewModelSync.FindSource(ViewModel.FilePath, type)
-                    ?? throw new InvalidOperationException($"The source of {type} was not found.");
+                    ?? throw new InvalidOperationException(string.Format(Strings.Cui_TheSourceOfWasNotFound, type));
 
                 // Use a simple property name if one is already filled in; otherwise name it after the element and binding target.
                 string current = slot.Expression?.Split(',')[0].Trim() ?? "";
@@ -315,7 +316,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to add the property: {ex.Message}", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(string.Format(Strings.Cui_FailedToAddTheProperty, ex.Message), Strings.Cui_CUIEditor, MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -545,7 +546,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
             catch (System.Runtime.InteropServices.ExternalException)
             {
-                MessageBox.Show("The clipboard is busy (another program is using it). Try again.", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Strings.Cui_TheClipboardIsBusyAnotherProgram, Strings.Cui_CUIEditor, MessageBoxButton.OK, MessageBoxImage.Information);
                 return false;
             }
         }
@@ -567,9 +568,9 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         private void PasteFromClipboard()
         {
             string? text = ClipboardText();
-            string? error = text is null ? "The clipboard has no CUI elements to paste." : ViewModel.PasteXml(text);
+            string? error = text is null ? Strings.Cui_TheClipboardHasNoCUIElements : ViewModel.PasteXml(text);
             if (error != null)
-                MessageBox.Show(error, "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(error, Strings.Cui_CUIEditor, MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         private void ApplySource_Click(object sender, RoutedEventArgs e)
@@ -579,7 +580,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             _propertyChangePending = false;
             if (!ViewModel.ApplyXmlSource())
             {
-                MessageBox.Show("XML parsing failed; please check the format.", "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Cui_XMLParsingFailedPleaseCheckThe, Strings.Cui_CUIEditor, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -640,8 +641,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (ViewModel.LoadError != null)
             {
                 MessageBox.Show(
-                    $"{Path.GetFileName(path)} couldn't be read:\n{ViewModel.LoadError}\n\nThe editor won't save over it. Fix the XML in the Source panel and use Run > Apply source changes, or open the file with the XML editor.",
-                    "CUI Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    string.Format(Strings.Cui_CouldnTBeReadTheEditor, Path.GetFileName(path), ViewModel.LoadError),
+                    Strings.Cui_CUIEditor, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 

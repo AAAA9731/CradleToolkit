@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Lang
 {
@@ -80,7 +81,7 @@ namespace CradleToolkit.Lang
         {
             ViewModel.SaveToFile(path);
             filePath = path;
-            ViewModel.StatusMessage = $"Saved - {DateTime.Now:HH:mm:ss}";
+            ViewModel.StatusMessage = string.Format(Strings.Lang_Saved, DateTime.Now);
         }
 
         /// <summary>
@@ -116,12 +117,12 @@ namespace CradleToolkit.Lang
             List<ClangRowViewModel> selected = KeyGrid.SelectedItems.OfType<ClangRowViewModel>().ToList();
             if (selected.Count == 0)
             {
-                ViewModel.StatusMessage = "Select the rows to delete in the grid first";
+                ViewModel.StatusMessage = Strings.Lang_SelectTheRowsToDeleteIn;
                 return;
             }
 
-            string what = selected.Count == 1 ? $"\"{selected[0].Key}\"" : $"these {selected.Count} keys";
-            if (MessageBox.Show($"Delete {what}? The text already filled in for every language will be deleted too.", "CLang Editor",
+            string what = selected.Count == 1 ? $"\"{selected[0].Key}\"" : string.Format(Strings.Lang_TheseKeys, selected.Count);
+            if (MessageBox.Show(string.Format(Strings.Lang_DeleteTheTextAlreadyFilledIn, what), Strings.Lang_CLangEditor,
                                 MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
                 return;
 
@@ -167,7 +168,7 @@ namespace CradleToolkit.Lang
 
             if (KeyGrid.SelectedItem is not ClangRowViewModel row)
             {
-                ViewModel.StatusMessage = "Select a row in the grid first, then click \"Edit this row\"";
+                ViewModel.StatusMessage = Strings.Lang_SelectARowInTheGrid;
                 return;
             }
 
@@ -194,8 +195,8 @@ namespace CradleToolkit.Lang
 
             if (!keyKept)
             {
-                MessageBox.Show($"The key could not be changed to \"{dialog.Key}\" (duplicate or empty); keeping the original \"{row.Key}\". Other changes were saved.",
-                                "CLang Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(string.Format(Strings.Lang_TheKeyCouldNotBeChanged, dialog.Key, row.Key),
+                                Strings.Lang_CLangEditor, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
 
             KeyGrid.SelectedItem = row;
@@ -218,9 +219,9 @@ namespace CradleToolkit.Lang
 
             ViewModel.StatusMessage = added switch
             {
-                0 => "No languages added",
-                1 => "Added 1 language",
-                _ => $"Added {added} languages",
+                0 => Strings.Lang_NoLanguagesAdded,
+                1 => Strings.Lang_Added1Language,
+                _ => string.Format(Strings.Lang_AddedLanguages, added),
             };
         }
 
@@ -229,9 +230,9 @@ namespace CradleToolkit.Lang
             if (sender is not FrameworkElement fe || fe.Tag is not ClangLanguageViewModel lang) return;
 
             if (MessageBox.Show(
-                    $"Remove language \"{lang.Label}\" ({lang.Code})? This column disappears from the grid and no longer takes part in code generation, " +
-                    "but the text already filled in on each row stays in the file -- adding it back with the same code will bring it back.",
-                    "CLang Editor", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
+                    string.Format(Strings.Lang_RemoveLanguageThisColumnDisappearsFrom, lang.Label, lang.Code) +
+                    Strings.Lang_ButTheTextAlreadyFilledIn,
+                    Strings.Lang_CLangEditor, MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
                 return;
 
             ViewModel.RemoveLanguage(lang);
@@ -243,8 +244,8 @@ namespace CradleToolkit.Lang
 
             var dialog = new SaveFileDialog
             {
-                Title = "Export as CSV",
-                Filter = "CSV file (*.csv)|*.csv|All files (*.*)|*.*",
+                Title = Strings.Lang_ExportAsCSV,
+                Filter = Strings.Lang_CSVFileCsvCsvAllFiles,
                 DefaultExt = ".csv",
                 FileName = string.IsNullOrEmpty(filePath) ? "clang.csv" : Path.GetFileNameWithoutExtension(filePath) + ".csv",
                 OverwritePrompt = true,
@@ -255,11 +256,11 @@ namespace CradleToolkit.Lang
             try
             {
                 ClangCsvIo.Export(ViewModel, dialog.FileName);
-                ViewModel.StatusMessage = $"Exported to {Path.GetFileName(dialog.FileName)}";
+                ViewModel.StatusMessage = string.Format(Strings.Lang_ExportedTo, Path.GetFileName(dialog.FileName));
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Export failed: {ex.Message}", "CLang Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(string.Format(Strings.Lang_ExportFailed, ex.Message), Strings.Lang_CLangEditor, MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -267,8 +268,8 @@ namespace CradleToolkit.Lang
         {
             var dialog = new OpenFileDialog
             {
-                Title = "Import from CSV",
-                Filter = "CSV file (*.csv)|*.csv|All files (*.*)|*.*",
+                Title = Strings.Lang_ImportFromCSV,
+                Filter = Strings.Lang_CSVFileCsvCsvAllFiles,
                 DefaultExt = ".csv",
                 CheckFileExists = true,
                 Multiselect = false,
@@ -284,11 +285,11 @@ namespace CradleToolkit.Lang
                 {
                     (added, updated, newLanguages) = ClangCsvIo.Import(ViewModel, dialog.FileName);
                 }
-                ViewModel.StatusMessage = $"Import finished: {added} rows added, {updated} rows updated, {newLanguages} languages added";
+                ViewModel.StatusMessage = string.Format(Strings.Lang_ImportFinishedRowsAddedRowsUpdated, added, updated, newLanguages);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Import failed: {ex.Message}", "CLang Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(string.Format(Strings.Lang_ImportFailed, ex.Message), Strings.Lang_CLangEditor, MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -309,10 +310,10 @@ namespace CradleToolkit.Lang
             if (problem == null) return;
 
             box.Text = row.Key;
-            string message = problem + " The change was cancelled.";
+            string message = problem + Strings.Lang_TheChangeWasCancelled;
 #pragma warning disable VSTHRD001, VSTHRD110 // Intentionally queued after the edit ends at low priority; the result is not awaited
             Dispatcher.BeginInvoke(new Action(() =>
-                MessageBox.Show(message, "CLang Editor", MessageBoxButton.OK, MessageBoxImage.Warning)), DispatcherPriority.Background);
+                MessageBox.Show(message, Strings.Lang_CLangEditor, MessageBoxButton.OK, MessageBoxImage.Warning)), DispatcherPriority.Background);
 #pragma warning restore VSTHRD001, VSTHRD110
         }
 

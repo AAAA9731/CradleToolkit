@@ -2,6 +2,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using CradleToolkit.Editors;
 using Microsoft.VisualStudio.Shell;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Res.Cres;
 
@@ -32,9 +33,9 @@ public sealed class CresEditorPane : CradleDocumentPane
 
     protected override string EditorFactoryGuid => CresEditorFactory.GuidString;
 
-    protected override string EditorName => "Resource Editor";
+    protected override string EditorName => Strings.Res_ResourceEditor;
 
-    protected override string FormatList => "CradleLoader Resource List (*.cres)\n*.cres\n";
+    protected override string FormatList => Strings.Res_CradleLoaderResourceListCresCres;
 
     protected override bool IsDocumentDirty => control.ViewModel.IsDirty;
 
@@ -56,7 +57,7 @@ public sealed class CresEditorPane : CradleDocumentPane
 
     // Do not save when the file could not be read (read-only), so the original is not overwritten.
     protected override string? SaveBlockedReason() => control.ViewModel.IsReadOnly
-        ? $"{Path.GetFileName(FilePath)} couldn't be read ({control.ViewModel.StatusMessage}), so it isn't saved over."
+        ? string.Format(Strings.Res_CouldnTBeReadSoIt, Path.GetFileName(FilePath), control.ViewModel.StatusMessage)
         : null;
 
     protected override void Dispose(bool disposing)

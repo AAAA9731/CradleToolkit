@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using AicTmapToCmap;
 using CradleLoader.Map.Authoring;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Editor;
 
@@ -51,10 +52,10 @@ internal static class VanillaMaps
     /// <summary>Returns the reason when invalid (in English, shown in the dialog); null when valid.</summary>
     internal static string? CheckKey(string key, IReadOnlyCollection<string> vanillaKeys)
     {
-        if (string.IsNullOrEmpty(key)) return "The map key can't be empty.";
-        if (Encoding.UTF8.GetByteCount(key) > 255) return "The map key is longer than 255 bytes.";
-        if (!KeyPattern.IsMatch(key)) return "Use letters, digits, '_', '-' and '.' only; don't start with '.'.";
-        if (vanillaKeys.Contains(key, StringComparer.OrdinalIgnoreCase)) return "A vanilla map already uses this key.";
+        if (string.IsNullOrEmpty(key)) return Strings.Map_TheMapKeyCanTBe;
+        if (Encoding.UTF8.GetByteCount(key) > 255) return Strings.Map_TheMapKeyIsLongerThan;
+        if (!KeyPattern.IsMatch(key)) return Strings.Map_UseLettersDigitsAndOnlyDon;
+        if (vanillaKeys.Contains(key, StringComparer.OrdinalIgnoreCase)) return Strings.Map_AVanillaMapAlreadyUsesThis;
         return null;
     }
 
@@ -76,7 +77,7 @@ internal static class VanillaMaps
         foreach (ConversionDiagnostic item in diagnostics.Items)
             warnings.Add(item.ToString());
         if (diagnostics.HasErrors)
-            throw new InvalidDataException("The vanilla map could not be converted: " + string.Join("; ", warnings));
+            throw new InvalidDataException(Strings.Map_TheVanillaMapCouldNotBe2 + string.Join("; ", warnings));
         document.Key = newKey;
         document.Validate();
         return document;

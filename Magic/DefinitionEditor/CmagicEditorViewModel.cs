@@ -15,6 +15,7 @@ using CradleToolkit.Addons.ProjectSystem;
 using CradleToolkit.Cui.CuiVisualEditor;
 using CradleToolkit.Magic.Generation;
 using Microsoft.VisualStudio.Shell;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Magic.DefinitionEditor;
 
@@ -73,9 +74,9 @@ public partial class MagicPropertyRowViewModel : ObservableObject
 /// </summary>
 public partial class CmagicEditorViewModel : ObservableObject
 {
-    private const string WholeError = "Write a whole number, 0 or more.";
-    private const string NumberError = "Write a number, 0 or more.";
-    private const string RatioError = "Write a number from 0 to 1.";
+    private static readonly string WholeError = Strings.Magic_WriteAWholeNumber0Or;
+    private static readonly string NumberError = Strings.Magic_WriteANumber0OrMore;
+    private static readonly string RatioError = Strings.Magic_WriteANumberFrom0To;
     private const float FramesPerSecond = 60f;
     private const int MaxUndoSteps = 200;
 
@@ -147,7 +148,7 @@ public partial class CmagicEditorViewModel : ObservableObject
     /// <summary>The Id goes into the registry and determines the numeric Id assigned in saves, so it must be a dotted name with at least two parts.</summary>
     public string IdError => MagicIdentifier.IsValidMagicId(Trim(Id))
         ? string.Empty
-        : "Use at least two dot-separated parts, like mymod.fireball.";
+        : Strings.Magic_UseAtLeastTwoDotSeparated;
 
     public string NameResolved => AddonText.Resolution(Name, texts, out _);
 
@@ -184,10 +185,10 @@ public partial class CmagicEditorViewModel : ObservableObject
             IReadOnlyList<CradleImageResource> matches = IconMatches;
             if (matches.Count > 1)
             {
-                return "Several Res images are called this: " + string.Join(", ", matches.Select(image => image.Reference)) + ". Write the full name.";
+                return Strings.Magic_SeveralResImagesAreCalledThis + string.Join(Strings.Magic_Symbol2, matches.Select(image => image.Reference)) + Strings.Magic_WriteTheFullName;
             }
 
-            return Trim(Icon).Length > 0 && matches.Count == 0 ? "No Res image has this id." : string.Empty;
+            return Trim(Icon).Length > 0 && matches.Count == 0 ? Strings.Magic_NoResImageHasThisId : string.Empty;
         }
     }
 
@@ -197,7 +198,7 @@ public partial class CmagicEditorViewModel : ObservableObject
         get
         {
             CradleImageResource? image = IconResource;
-            return image == null ? string.Empty : "→ Res image " + image.DisplayName + ": " + image.Detail;
+            return image == null ? string.Empty : Strings.Magic_ResImage + image.DisplayName + Strings.Magic_Symbol3 + image.Detail;
         }
     }
 
@@ -227,7 +228,7 @@ public partial class CmagicEditorViewModel : ObservableObject
 
     /// <summary>When readable, the conversion under the field: frames and seconds.</summary>
     public string CastTimeHint => TryNumber(CastTime, out float frames)
-        ? MagicPropertyValue.FormatFloat(frames) + " frames ≈ " + Seconds(frames) + " s"
+        ? MagicPropertyValue.FormatFloat(frames) + Strings.Magic_Frames + Seconds(frames) + Strings.Magic_S
         : string.Empty;
 
     private bool HasNumberError => new[]
@@ -253,25 +254,25 @@ public partial class CmagicEditorViewModel : ObservableObject
             List<string> invalidNames = LabelsOf(issues, MagicPropertyIssueKind.InvalidName);
             if (invalidNames.Count > 0)
             {
-                parts.Add("Names must be C# identifiers: " + string.Join(", ", invalidNames) + ".");
+                parts.Add(Strings.Magic_NamesMustBeCIdentifiers + string.Join(Strings.Magic_Symbol2, invalidNames) + Strings.Magic_Symbol);
             }
 
             List<string> duplicates = LabelsOf(issues, MagicPropertyIssueKind.DuplicateName);
             if (duplicates.Count > 0)
             {
-                parts.Add("Names must be unique: " + string.Join(", ", duplicates) + ".");
+                parts.Add(Strings.Magic_NamesMustBeUnique + string.Join(Strings.Magic_Symbol2, duplicates) + Strings.Magic_Symbol);
             }
 
             List<string> reserved = LabelsOf(issues, MagicPropertyIssueKind.ReservedName);
             if (reserved.Count > 0)
             {
-                parts.Add("Names already used by the generated class: " + string.Join(", ", reserved) + ".");
+                parts.Add(Strings.Magic_NamesAlreadyUsedByTheGenerated + string.Join(Strings.Magic_Symbol2, reserved) + Strings.Magic_Symbol);
             }
 
             List<string> mismatched = LabelsOf(issues, MagicPropertyIssueKind.ValueMismatch);
             if (mismatched.Count > 0)
             {
-                parts.Add("Values don't match their type: " + string.Join(", ", mismatched) + ".");
+                parts.Add(Strings.Magic_ValuesDonTMatchTheirType + string.Join(Strings.Magic_Symbol2, mismatched) + Strings.Magic_Symbol);
             }
 
             return string.Join("  ", parts);
@@ -299,14 +300,14 @@ public partial class CmagicEditorViewModel : ObservableObject
 
     /// <summary>Note under the grid; the class name comes from the file name.</summary>
     public string CustomPropertiesHint =>
-        "Static values your code reads as " + ClassNameForText + ".<Name>, like " + ClassNameForText
-        + ".Damage. Row order is the order in the generated class.";
+        Strings.Magic_StaticValuesYourCodeReadsAs + ClassNameForText + Strings.Magic_NameLike + ClassNameForText
+        + Strings.Magic_DamageRowOrderIsTheOrder;
 
     // ==================== Code ====================
 
     public string CodeHint =>
-        "RunAsync runs once per cast. The magic lasts while its Task runs and ends when the Task finishes, is cancelled or throws. "
-        + "Players learn the magic when your code calls MagicAPI.Grant(" + ClassNameForText + ".Id).";
+        Strings.Magic_RunAsyncRunsOncePerCastThe
+        + Strings.Magic_PlayersLearnTheMagicWhenYour + ClassNameForText + Strings.Magic_Id;
 
     // ==================== Preview ====================
 
@@ -321,7 +322,7 @@ public partial class CmagicEditorViewModel : ObservableObject
                 return text;
             }
 
-            return Trim(Id).Length > 0 ? Trim(Id) : "(No name)";
+            return Trim(Id).Length > 0 ? Trim(Id) : Strings.Magic_NoName;
         }
     }
 
@@ -334,7 +335,7 @@ public partial class CmagicEditorViewModel : ObservableObject
     {
         get
         {
-            var parts = new List<string> { "Magic" };
+            var parts = new List<string> { Strings.Magic_Magic };
             if (TryWhole(MpCost, out int mp))
             {
                 parts.Add(MagicPropertyValue.FormatInt(mp) + " MP");
@@ -342,7 +343,7 @@ public partial class CmagicEditorViewModel : ObservableObject
 
             if (TryNumber(CastTime, out float frames))
             {
-                parts.Add("chant " + MagicPropertyValue.FormatFloat(frames) + " f (" + Seconds(frames) + " s)");
+                parts.Add(Strings.Magic_Chant + MagicPropertyValue.FormatFloat(frames) + Strings.Magic_F + Seconds(frames) + Strings.Magic_S2);
             }
 
             return string.Join("  ·  ", parts);
@@ -358,10 +359,10 @@ public partial class CmagicEditorViewModel : ObservableObject
         {
             if (HasNumberError)
             {
-                return "Fix the numbers marked in red first.";
+                return Strings.Magic_FixTheNumbersMarkedInRed;
             }
 
-            return CustomPropertiesError.Length > 0 ? "Fix the custom properties marked in red first." : string.Empty;
+            return CustomPropertiesError.Length > 0 ? Strings.Magic_FixTheCustomPropertiesMarkedIn : string.Empty;
         }
     }
 

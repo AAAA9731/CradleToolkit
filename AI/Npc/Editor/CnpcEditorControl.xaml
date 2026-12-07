@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
+             xmlns:loc="clr-namespace:CradleToolkit.Localization"
              mc:Ignorable="d" d:DesignHeight="760" d:DesignWidth="900"
              Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
              Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}">
@@ -50,7 +51,7 @@
                     BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorBorderBrushKey}}">
                 <TextBlock TextWrapping="Wrap" Style="{StaticResource CradleTextStyle}"
                            Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}">
-                    <Run Text="This file couldn't be read, so it's shown read-only:"/>
+                    <Run Text="{x:Static loc:Strings.AI_ThisFileCouldnTBeRead}"/>
                     <Run Text="{Binding StatusMessage, Mode=OneWay}"/>
                 </TextBlock>
             </Border>
@@ -89,32 +90,32 @@
             <StackPanel IsEnabled="{Binding IsEditable}">
 
                 <!-- Basics -->
-                <TextBlock Text="Basics" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <TextBlock Text="{x:Static loc:Strings.AI_Basics}" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel Style="{StaticResource CradleFieldStyle}">
                         <TextBlock Text="Id" Style="{StaticResource CradleFieldLabelStyle}"/>
                         <TextBox Style="{StaticResource CradleFormKeyTextBoxStyle}" Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}"/>
                         <TextBlock Text="{Binding IdError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Saves and scripts refer to this id; keep it stable."/>
+                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="{x:Static loc:Strings.AI_SavesAndScriptsReferToThis}"/>
                     </StackPanel>
                 </Border>
 
                 <!-- Character and initial pose -->
-                <TextBlock Text="Character" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <TextBlock Text="{x:Static loc:Strings.AI_Character}" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
                         <StackPanel Style="{StaticResource CradleFieldStyle}">
-                            <TextBlock Text="Character" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBlock Text="{x:Static loc:Strings.AI_Character}" Style="{StaticResource CradleFieldLabelStyle}"/>
                             <ComboBox Style="{StaticResource CradleFormComboBoxStyle}" IsEditable="True" IsTextSearchEnabled="True"
                                       ItemsSource="{Binding CharacterOptions}" ItemTemplate="{StaticResource CharacterItemTemplate}"
                                       Text="{Binding CharacterResource, UpdateSourceTrigger=PropertyChanged}"/>
                             <TextBlock Text="{Binding CharacterError}" Style="{StaticResource CradleErrorTextStyle}"/>
                             <TextBlock Style="{StaticResource CradleNoteStyle}"
-                                       Text="A PxlsCharacterHandle field in a [CLResourceFolder] class. Add .pxls files with a .cres file (kind Pxls)."/>
+                                       Text="{x:Static loc:Strings.AI_APxlsCharacterHandleFieldInACLResourceFolder}"/>
                         </StackPanel>
 
                         <StackPanel Style="{StaticResource CradleFieldStyle}">
-                            <TextBlock Text="Initial pose" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBlock Text="{x:Static loc:Strings.AI_InitialPose}" Style="{StaticResource CradleFieldLabelStyle}"/>
                             <ComboBox Style="{StaticResource CradleFormComboBoxStyle}" IsEditable="True" IsTextSearchEnabled="True"
                                       ItemsSource="{Binding PoseOptions}"
                                       Text="{Binding InitialPose, UpdateSourceTrigger=PropertyChanged}"/>
@@ -126,7 +127,7 @@
                 </Border>
 
                 <!-- Body: size, HP, MP, hit type -->
-                <TextBlock Text="Body" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <TextBlock Text="{x:Static loc:Strings.AI_Body}" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
                         <Grid>
@@ -136,16 +137,16 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                <TextBlock Text="Width" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="{x:Static loc:Strings.AI_Width}" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding WidthText, UpdateSourceTrigger=PropertyChanged}"/>
                                 <TextBlock Text="{Binding WidthError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Size of the body in tiles."/>
+                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="{x:Static loc:Strings.AI_SizeOfTheBodyInTiles}"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2" Style="{StaticResource CradleFieldStyle}">
-                                <TextBlock Text="Height" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="{x:Static loc:Strings.AI_Height}" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding HeightText, UpdateSourceTrigger=PropertyChanged}"/>
                                 <TextBlock Text="{Binding HeightError}" Style="{StaticResource CradleErrorTextStyle}"/>
-                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Size of the body in tiles."/>
+                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="{x:Static loc:Strings.AI_SizeOfTheBodyInTiles}"/>
                             </StackPanel>
                         </Grid>
 
@@ -176,24 +177,24 @@
                 </Border>
 
                 <!-- Faction and default behavior -->
-                <TextBlock Text="Behavior" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <TextBlock Text="{x:Static loc:Strings.AI_Behavior}" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
                         <StackPanel Style="{StaticResource CradleFieldStyle}">
-                            <TextBlock Text="Faction" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBlock Text="{x:Static loc:Strings.AI_Faction}" Style="{StaticResource CradleFieldLabelStyle}"/>
                             <ComboBox Style="{StaticResource CradleFormComboBoxStyle}" IsEditable="True"
                                       ItemsSource="{Binding FactionOptions}"
                                       Text="{Binding Faction, UpdateSourceTrigger=PropertyChanged}"/>
-                            <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Leave empty to write no Faction."/>
+                            <TextBlock Style="{StaticResource CradleNoteStyle}" Text="{x:Static loc:Strings.AI_LeaveEmptyToWriteNoFaction}"/>
                         </StackPanel>
 
                         <StackPanel Style="{StaticResource CradleFieldStyle}">
-                            <TextBlock Text="Default behavior" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBlock Text="{x:Static loc:Strings.AI_DefaultBehavior}" Style="{StaticResource CradleFieldLabelStyle}"/>
                             <ComboBox Style="{StaticResource CradleFormComboBoxStyle}" IsEditable="True" IsTextSearchEnabled="True"
                                       ItemsSource="{Binding BehaviorOptions}" ItemTemplate="{StaticResource BehaviorItemTemplate}"
                                       Text="{Binding DefaultBehavior, UpdateSourceTrigger=PropertyChanged}"/>
                             <TextBlock Text="{Binding BehaviorWarning}" Style="{StaticResource CradleNoteStyle}"/>
-                            <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Attached automatically when the NPC is set up. Leave empty to write none."/>
+                            <TextBlock Style="{StaticResource CradleNoteStyle}" Text="{x:Static loc:Strings.AI_AttachedAutomaticallyWhenTheNPCIs}"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>

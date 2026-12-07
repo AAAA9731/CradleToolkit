@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Magic.DefinitionEditor;
 
@@ -61,7 +62,7 @@ public sealed class CmagicEditorFactory : IVsEditorFactory
 
         ppunkDocView = Marshal.GetIUnknownForObject(pane);
         ppunkDocData = Marshal.GetIUnknownForObject(pane);
-        pbstrEditorCaption = " [CradleLoader Magic Definition]";
+        pbstrEditorCaption = Strings.Magic_CradleLoaderMagicDefinition;
 
         return VSConstants.S_OK;
     }

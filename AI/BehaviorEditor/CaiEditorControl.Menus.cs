@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using CradleLoader.AI.Authoring;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.AI.BehaviorEditor;
 
@@ -42,13 +43,13 @@ public partial class CaiEditorControl
         if (sender is not FrameworkElement owner || owner.ContextMenu is not ContextMenu menu) return;
         if (IsInsideNode(e.OriginalSource as DependencyObject)) return;
         menu.Items.Clear();
-        menu.Items.Add(Item("Fit to view", "Ctrl+0", true, FitToView));
-        menu.Items.Add(Item("Expand all", null, true, () => viewModel.SetCollapsedAll(false)));
-        menu.Items.Add(Item("Collapse all", null, true, () => viewModel.SetCollapsedAll(true)));
-        menu.Items.Add(Item("Auto arrange", null, true, AutoArrange));
+        menu.Items.Add(Item(Strings.AI_FitToView, "Ctrl+0", true, FitToView));
+        menu.Items.Add(Item(Strings.AI_ExpandAll, null, true, () => viewModel.SetCollapsedAll(false)));
+        menu.Items.Add(Item(Strings.AI_CollapseAll, null, true, () => viewModel.SetCollapsedAll(true)));
+        menu.Items.Add(Item(Strings.AI_AutoArrange, null, true, AutoArrange));
         menu.Items.Add(AddNodeHereItem());
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Paste as detached subtree", "Ctrl+V", GetClipboardText() != null,
+        menu.Items.Add(Item(Strings.AI_PasteAsDetachedSubtree, "Ctrl+V", GetClipboardText() != null,
             () => PasteFromClipboard(null)));
     }
 
@@ -61,10 +62,10 @@ public partial class CaiEditorControl
         CaiDropPlan addPlan = viewModel.PlanDrop(null, id, CaiDropPosition.Child);
         string? addReason = addPlan.IsValid ? null : addPlan.Message;
 
-        var add = new MenuItem { Header = "Add child" };
+        var add = new MenuItem { Header = Strings.AI_AddChild };
         foreach (CaiNodeKind kind in MenuKindOrder)
         {
-            var group = new MenuItem { Header = kind.ToString() };
+            var group = new MenuItem { Header = CaiPaletteItem.KindGroupLabel(kind) };
             foreach (CaiNodeDescriptor descriptor in viewModel.Descriptors.Where(d => d.Kind == kind))
                 group.Items.Add(Item(descriptor.DisplayName, null, addPlan.IsValid,
                     () => AddChild(id, descriptor), addReason));
@@ -72,10 +73,10 @@ public partial class CaiEditorControl
         }
         items.Add(add);
 
-        var wrap = new MenuItem { Header = "Insert parent" };
+        var wrap = new MenuItem { Header = Strings.AI_InsertParent };
         foreach (CaiNodeKind kind in new[] { CaiNodeKind.Composite, CaiNodeKind.Decorator })
         {
-            var group = new MenuItem { Header = kind.ToString() };
+            var group = new MenuItem { Header = CaiPaletteItem.KindGroupLabel(kind) };
             foreach (CaiNodeDescriptor descriptor in viewModel.Descriptors.Where(d => d.Kind == kind))
                 group.Items.Add(Item(descriptor.DisplayName, null, true, () => InsertParent(id, descriptor)));
             wrap.Items.Add(group);
@@ -83,31 +84,31 @@ public partial class CaiEditorControl
         items.Add(wrap);
         items.Add(new Separator());
 
-        items.Add(Item("Move left", null, hasParent && index > 0, () => MoveSibling(id, -1)));
-        items.Add(Item("Move right", null, hasParent && index < count - 1, () => MoveSibling(id, 1)));
+        items.Add(Item(Strings.AI_MoveLeft, null, hasParent && index > 0, () => MoveSibling(id, -1)));
+        items.Add(Item(Strings.AI_MoveRight, null, hasParent && index < count - 1, () => MoveSibling(id, 1)));
         items.Add(new Separator());
 
         bool collapsed = node.IsCollapsed;
-        items.Add(Item(collapsed ? "Expand subtree" : "Collapse subtree", null, node.OutputFilled,
+        items.Add(Item(collapsed ? Strings.AI_ExpandSubtree : Strings.AI_CollapseSubtree, null, node.OutputFilled,
             () => viewModel.SetCollapsed(id, !collapsed)));
         items.Add(new Separator());
 
         if (viewModel.TryGetSubTreeTarget(id, out string? target))
         {
             string? path = target == null ? null : viewModel.PathOfBehavior(target);
-            items.Add(Item("Open behavior", null, path != null, () => OpenBehaviorRequested?.Invoke(path!),
-                target == null ? "Set the behavior id first." : "Built-in, or not in this project."));
+            items.Add(Item(Strings.AI_OpenBehavior, null, path != null, () => OpenBehaviorRequested?.Invoke(path!),
+                target == null ? Strings.AI_SetTheBehaviorIdFirst : Strings.AI_BuiltInOrNotInThis));
             items.Add(new Separator());
         }
 
-        items.Add(Item("Copy", "Ctrl+C", true, () => CopyNode(id)));
-        items.Add(Item("Cut", "Ctrl+X", !isRoot, () => CutNode(id)));
-        items.Add(Item("Paste as child", "Ctrl+V", addPlan.IsValid && GetClipboardText() != null,
+        items.Add(Item(Strings.AI_Copy, "Ctrl+C", true, () => CopyNode(id)));
+        items.Add(Item(Strings.AI_Cut, "Ctrl+X", !isRoot, () => CutNode(id)));
+        items.Add(Item(Strings.AI_PasteAsChild, "Ctrl+V", addPlan.IsValid && GetClipboardText() != null,
             () => PasteFromClipboard(id), addReason));
         items.Add(new Separator());
 
-        items.Add(Item("Detach from parent", null, hasParent && !isRoot, () => DetachNode(id)));
-        items.Add(Item("Delete", "Delete", !isRoot, () => DeleteNodes(new List<string> { id })));
+        items.Add(Item(Strings.AI_DetachFromParent, null, hasParent && !isRoot, () => DetachNode(id)));
+        items.Add(Item(Strings.AI_Delete, "Delete", !isRoot, () => DeleteNodes(new List<string> { id })));
     }
 
     void AddChild(string parentId, CaiNodeDescriptor descriptor)

@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using CradleLoader.Map.Authoring;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Editor;
 
@@ -104,7 +105,7 @@ public partial class MapLayersPanel : UserControl
         SetMenuEnabled("lock", hasCurrent);
 
         MenuItem? lockItem = MenuItemFor("lock");
-        if (lockItem != null) lockItem.Header = locked ? "Unlock layer" : "Lock layer";
+        if (lockItem != null) lockItem.Header = locked ? Strings.Map_UnlockLayer : Strings.Map_LockLayer;
     }
 
     private MenuItem? MenuItemFor(string tag)

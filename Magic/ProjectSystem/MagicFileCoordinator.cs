@@ -8,6 +8,7 @@ using CradleToolkit.Addons.ProjectSystem;
 using CradleToolkit.Cui.CuiVisualEditor;
 using CradleToolkit.Magic.CodeBehind;
 using CradleToolkit.Map.Editor;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Magic;
 
@@ -49,7 +50,7 @@ internal static class MagicFileCoordinator
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error("couldn't set up " + Path.GetFileName(codeBehindPath) + ": " + ex.Message);
+            ToolkitOutput.Error(Strings.Magic_CouldnTSetUp + Path.GetFileName(codeBehindPath) + Strings.Magic_Symbol3 + ex.Message);
         }
 
         Nest(definitionItem, codeBehindPath, generated: false);
@@ -116,11 +117,11 @@ internal static class MagicFileCoordinator
         try
         {
             ProjectFileText.Write(path, document.ToXml(), new UTF8Encoding(false));
-            ToolkitOutput.Info("Set the Id of " + Path.GetFileName(path) + " to " + id + ".");
+            ToolkitOutput.Info(Strings.Magic_SetTheIdOf + Path.GetFileName(path) + Strings.Magic_To2 + id + Strings.Magic_Symbol);
         }
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
         {
-            ToolkitOutput.Error("couldn't set the Id of " + Path.GetFileName(path) + " to " + id + ": " + ex.Message + ". Set it by hand.");
+            ToolkitOutput.Error(Strings.Magic_CouldnTSetTheIdOf + Path.GetFileName(path) + Strings.Magic_To2 + id + Strings.Magic_Symbol3 + ex.Message + Strings.Magic_SetItByHand);
         }
     }
 
@@ -230,7 +231,7 @@ internal static class MagicFileCoordinator
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error("couldn't rename class " + oldClass + " to " + newClass + " in " + Path.GetFileName(codeBehindPath) + ": " + ex.Message + ". Rename it by hand.");
+            ToolkitOutput.Error(Strings.Magic_CouldnTRenameClass + oldClass + Strings.Magic_To3 + newClass + Strings.Magic_In + Path.GetFileName(codeBehindPath) + Strings.Magic_Symbol4 + ex.Message + Strings.Magic_RenameItByHand);
         }
     }
 
@@ -256,7 +257,7 @@ internal static class MagicFileCoordinator
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Warning("couldn't add " + Path.GetFileName(childPath) + " to the project yet (" + ex.Message + "). Toolkit will try again shortly.");
+            ToolkitOutput.Warning(Strings.Magic_CouldnTAdd + Path.GetFileName(childPath) + Strings.Magic_ToTheProjectYet + ex.Message + Strings.Magic_ToolkitWillTryAgainShortly);
         }
 
         ProjectItemNesting.Nest(solution, definitionPath, childPath, generated);
@@ -293,16 +294,16 @@ internal static class MagicFileCoordinator
                 // Let DTE do the rename: it changes both the disk file and the item in the project file, one less thing to fall out of sync than moving files and fixing project items ourselves.
                 child.Name = Path.GetFileName(newPath);
                 SetProperty(child, "DependentUpon", Path.GetFileName(TryGetPath(definitionItem)));
-                ToolkitOutput.Info("Renamed " + Path.GetFileName(oldPath) + " to " + Path.GetFileName(newPath) + ".");
+                ToolkitOutput.Info(Strings.Magic_Renamed + Path.GetFileName(oldPath) + Strings.Magic_To3 + Path.GetFileName(newPath) + Strings.Magic_Symbol);
                 return;
             }
 
             File.Move(oldPath, newPath);
-            ToolkitOutput.Info("Renamed " + Path.GetFileName(oldPath) + " to " + Path.GetFileName(newPath) + ".");
+            ToolkitOutput.Info(Strings.Magic_Renamed + Path.GetFileName(oldPath) + Strings.Magic_To3 + Path.GetFileName(newPath) + Strings.Magic_Symbol);
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error("couldn't rename " + Path.GetFileName(oldPath) + " to " + Path.GetFileName(newPath) + ": " + ex.Message + ". Rename both by hand.");
+            ToolkitOutput.Error(Strings.Magic_CouldnTRename + Path.GetFileName(oldPath) + Strings.Magic_To3 + Path.GetFileName(newPath) + Strings.Magic_Symbol3 + ex.Message + Strings.Magic_RenameBothByHand);
         }
     }
 

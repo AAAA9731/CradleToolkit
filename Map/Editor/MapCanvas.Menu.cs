@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using CradleLoader.Map.Authoring;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Editor;
 
@@ -45,8 +46,8 @@ internal sealed class MapCanvasMenuItem
 /// <summary>Context menu: builds items from what is under the cursor and replaces the canvas's own ContextMenu.</summary>
 public sealed partial class MapCanvas
 {
-    private const string EmptyClipboardReason = "Nothing copied. Ctrl+C copies the selection.";
-    private const string LockedLayerReason = "The layer is locked.";
+    private static readonly string EmptyClipboardReason = Strings.Map_NothingCopiedCtrlCCopiesThe;
+    private static readonly string LockedLayerReason = Strings.Map_TheLayerIsLocked;
 
     /// <summary>Request for "Edit in inspector"; the argument is the element to edit. The host subscribes and switches the inspector to it.</summary>
     internal event Action<MapElementRef>? InspectRequested;
@@ -76,7 +77,7 @@ public sealed partial class MapCanvas
     {
         return new List<MapCanvasMenuItem>
         {
-            new MapCanvasMenuItem("Delete", () => DeleteSelection()),
+            new MapCanvasMenuItem(Strings.Map_Delete, () => DeleteSelection()),
             MapCanvasMenuItem.Divider(),
             MoveToLayerMenu(session),
         };
@@ -89,11 +90,11 @@ public sealed partial class MapCanvas
         bool isChip = kind == CmapElementKind.Chip;
         bool locked = session.IsLayerLocked(target.LayerIndex);
 
-        items.Add(new MapCanvasMenuItem("Select", () => session.Select(new[] { target })));
-        items.Add(new MapCanvasMenuItem("Delete", () => DeleteSelection()));
+        items.Add(new MapCanvasMenuItem(Strings.Map_Select, () => session.Select(new[] { target })));
+        items.Add(new MapCanvasMenuItem(Strings.Map_Delete, () => DeleteSelection()));
         if (kind == CmapElementKind.LabelPoint)
         {
-            items.Add(new MapCanvasMenuItem("Edit in inspector", () =>
+            items.Add(new MapCanvasMenuItem(Strings.Map_EditInInspector, () =>
             {
                 session.Select(new[] { target });
                 InspectRequested?.Invoke(target);
@@ -102,17 +103,17 @@ public sealed partial class MapCanvas
         }
         if (isChip)
         {
-            items.Add(new MapCanvasMenuItem("Rotate", () => RotateSelectedChips()));
-            items.Add(new MapCanvasMenuItem("Flip", () => FlipSelectedChips()));
+            items.Add(new MapCanvasMenuItem(Strings.Map_Rotate, () => RotateSelectedChips()));
+            items.Add(new MapCanvasMenuItem(Strings.Map_Flip, () => FlipSelectedChips()));
         }
         items.Add(MapCanvasMenuItem.Divider());
         if (isChip)
         {
             string? lockReason = locked ? LockedLayerReason : null;
-            items.Add(new MapCanvasMenuItem("Bring to front", () => ReorderSelection(toFront: true), !locked, lockReason));
-            items.Add(new MapCanvasMenuItem("Send to back", () => ReorderSelection(toFront: false), !locked, lockReason));
+            items.Add(new MapCanvasMenuItem(Strings.Map_BringToFront, () => ReorderSelection(toFront: true), !locked, lockReason));
+            items.Add(new MapCanvasMenuItem(Strings.Map_SendToBack, () => ReorderSelection(toFront: false), !locked, lockReason));
             items.Add(MapCanvasMenuItem.Divider());
-            items.Add(new MapCanvasMenuItem("Pick as brush", () => PickElement(target)));
+            items.Add(new MapCanvasMenuItem(Strings.Map_PickAsBrush, () => PickElement(target)));
         }
         items.Add(MoveToLayerMenu(session));
         return items;
@@ -125,28 +126,28 @@ public sealed partial class MapCanvas
         string? pasteReason = CopiedElements.Count == 0 ? EmptyClipboardReason : (locked ? LockedLayerReason : null);
         return new List<MapCanvasMenuItem>
         {
-            new MapCanvasMenuItem("Paste", () => PasteAt(mapPixel), canPaste, pasteReason),
-            new MapCanvasMenuItem("Add label point here", () => AddLabelAt(mapPixel), !locked,
+            new MapCanvasMenuItem(Strings.Map_Paste, () => PasteAt(mapPixel), canPaste, pasteReason),
+            new MapCanvasMenuItem(Strings.Map_AddLabelPointHere, () => AddLabelAt(mapPixel), !locked,
                 locked ? LockedLayerReason : null),
             SpawnMenuItem(session, mapPixel),
             DoorMenuItem(session, mapPixel),
             MapCanvasMenuItem.Divider(),
-            new MapCanvasMenuItem("Fit to map", () => FitToMap()),
-            new MapCanvasMenuItem("Grid", () => session.ShowGrid = !session.ShowGrid) { IsChecked = session.ShowGrid },
-            new MapCanvasMenuItem("Labels", () => session.ShowLabels = !session.ShowLabels) { IsChecked = session.ShowLabels },
+            new MapCanvasMenuItem(Strings.Map_FitToMap, () => FitToMap()),
+            new MapCanvasMenuItem(Strings.Map_Grid, () => session.ShowGrid = !session.ShowGrid) { IsChecked = session.ShowGrid },
+            new MapCanvasMenuItem(Strings.Map_Labels, () => session.ShowLabels = !session.ShowLabels) { IsChecked = session.ShowLabels },
         };
     }
 
     /// <summary>The submenu lists each layer. Disabled when the target layer is locked, or when all selected elements are already on that layer.</summary>
     private MapCanvasMenuItem MoveToLayerMenu(MapEditSession session)
     {
-        var menu = new MapCanvasMenuItem("Move to layer");
+        var menu = new MapCanvasMenuItem(Strings.Map_MoveToLayer);
         for (int i = 0; i < session.Document.Layers.Count; i++)
         {
             int target = i;
             bool targetLocked = session.IsLayerLocked(target);
             bool allInTarget = session.Selection.Count > 0 && session.Selection.All(r => r.LayerIndex == target);
-            string? reason = targetLocked ? "That layer is locked." : (allInTarget ? "Already in this layer." : null);
+            string? reason = targetLocked ? Strings.Map_ThatLayerIsLocked : (allInTarget ? Strings.Map_AlreadyInThisLayer : null);
             menu.Children.Add(new MapCanvasMenuItem(target + ": " + session.Document.Layers[target].Name,
                 () => MoveSelectionToLayer(target), !targetLocked && !allInTarget, reason));
         }

@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using CradleToolkit.Res;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 {
@@ -104,7 +105,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 
             if (qualifiedName.Length == 0)
             {
-                SelectedText.Text = "(none)";
+                SelectedText.Text = Strings.Cui_None;
                 SelectedText.ToolTip = null;
                 return;
             }
@@ -117,7 +118,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             }
 
             SelectedText.Text = "⚠ " + qualifiedName;
-            SelectedText.ToolTip = "This type was not found in the project (or the project could not be scanned yet). It may have been renamed, removed, or not implement CradleLoader.UI.ICuiCustomControl.";
+            SelectedText.ToolTip = Strings.Cui_ThisTypeWasNotFoundIn;
         }
 
         private void OpenButton_Click(object sender, RoutedEventArgs e) => DropDown.IsOpen = !DropDown.IsOpen;
@@ -155,8 +156,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 
             EmptyHint.Visibility = Visibility.Visible;
             EmptyHint.Text = all.Count == 0
-                ? "This project has no class implementing CradleLoader.UI.ICuiCustomControl yet. Write one (public, non-abstract, non-generic, with a public parameterless constructor) and it will show up here."
-                : "No type matches the search.";
+                ? Strings.Cui_ThisProjectHasNoClassImplementing
+                : Strings.Cui_NoTypeMatchesTheSearch;
         }
 
         private static bool Matches(TypeImplementation type, string[] terms)

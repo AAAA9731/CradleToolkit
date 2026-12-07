@@ -16,6 +16,7 @@ using CradleToolkit.Map.Assets;
 using CradleToolkit.Mod;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Addons.ProjectSystem;
 
@@ -219,7 +220,7 @@ internal static class GameIconCache
             string exe = MapAssetCache.ExtractorPath;
             if (!File.Exists(exe))
             {
-                throw new InvalidOperationException("MapAssetExtractor.exe not found: " + exe);
+                throw new InvalidOperationException(Strings.Addons_MapAssetExtractorExeNotFound + exe);
             }
 
             // Create only the parent: the output folder itself is created by the extractor, the same convention as MapAssetCache.
@@ -227,12 +228,12 @@ internal static class GameIconCache
             (int exitCode, string stderr) = await RunExtractorAsync(run, exe).ConfigureAwait(false);
             if (exitCode != 0)
             {
-                throw new InvalidOperationException("Extracting game icons failed (exit code " + exitCode + ")." + Tail(stderr));
+                throw new InvalidOperationException(Strings.Addons_ExtractingGameIconsFailedExitCode + exitCode + Strings.Addons_Symbol10 + Tail(stderr));
             }
 
             if (!File.Exists(Path.Combine(run.Root, IndexFileName)))
             {
-                throw new InvalidOperationException("MapAssetExtractor finished without icons.json." + Tail(stderr));
+                throw new InvalidOperationException(Strings.Addons_MapAssetExtractorFinishedWithoutIconsJson + Tail(stderr));
             }
 
             run.Completion.TrySetResult(run.Root);
@@ -363,13 +364,13 @@ internal static class GameIconCache
         }
         catch (JsonException ex)
         {
-            throw new InvalidDataException("icons.json can't be parsed: " + file, ex);
+            throw new InvalidDataException(Strings.Addons_IconsJsonCanTBeParsed + file, ex);
         }
 
         int format = ReadInt(json, "format", -1);
         if (format != FormatVersion)
         {
-            throw new InvalidDataException("Unsupported icons.json format " + format + ": " + file);
+            throw new InvalidDataException(Strings.Addons_UnsupportedIconsJsonFormat + format + Strings.Addons_Symbol + file);
         }
 
         var items = new List<GameItemIcon>();
@@ -461,13 +462,13 @@ internal static class GameIconCache
     static int RequiredInt(JObject o, string name, string file)
         => o[name] is JValue { Type: JTokenType.Integer } value
             ? (int)value
-            : throw new InvalidDataException("icons.json: '" + name + "' is missing or not a number: " + file);
+            : throw new InvalidDataException(Strings.Addons_IconsJson + name + Strings.Addons_IsMissingOrNotANumber + file);
 
     static string? ReadString(JObject o, string name)
         => o[name] is JValue { Type: JTokenType.String } value ? value.Value as string : null;
 
     static string RequiredString(JObject o, string name, string file)
-        => ReadString(o, name) ?? throw new InvalidDataException("icons.json: '" + name + "' is missing: " + file);
+        => ReadString(o, name) ?? throw new InvalidDataException(Strings.Addons_IconsJson + name + Strings.Addons_IsMissing + file);
 
     /// <summary>One extraction run, shared by callers for the same root.</summary>
     sealed class ExtractionRun

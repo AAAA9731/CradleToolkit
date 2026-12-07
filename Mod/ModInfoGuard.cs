@@ -7,6 +7,7 @@ using EnvDTE;
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using CradleToolkit.Localization;
 using Task = System.Threading.Tasks.Task;
 
 namespace CradleToolkit.Mod;
@@ -18,8 +19,8 @@ namespace CradleToolkit.Mod;
 /// </summary>
 internal static class ModInfoGuard
 {
-    const string Title = "CradleLoader Mod Info";
-    const string KeepReason = "Main.cminfo holds the mod's Id, name and version; a CradleLoader mod project needs exactly this one file at its root.";
+    static readonly string Title = Strings.Mod_CradleLoaderModInfo;
+    static readonly string KeepReason = Strings.Mod_MainCminfoHoldsTheModS;
 
     // Ask "create it?" only once per project per VS session, so it does not pop up every time the solution opens.
     static readonly HashSet<string> asked = new(StringComparer.OrdinalIgnoreCase);
@@ -87,7 +88,7 @@ internal static class ModInfoGuard
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         int answer = VsShellUtilities.ShowMessageBox(asyncPackage,
-            $"{project.Name} has no Main.cminfo (the mod's Id, name and version). Create it now?",
+            string.Format(Strings.Mod_HasNoMainCminfoTheMod, project.Name),
             Title, OLEMSGICON.OLEMSGICON_QUERY, OLEMSGBUTTON.OLEMSGBUTTON_YESNO, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
         if (answer != 6)
         {

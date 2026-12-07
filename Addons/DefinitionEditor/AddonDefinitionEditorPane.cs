@@ -2,6 +2,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using CradleToolkit.Editors;
 using Microsoft.VisualStudio.Shell;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Addons.DefinitionEditor;
 
@@ -27,9 +28,9 @@ public sealed class AddonDefinitionEditorPane : CradleDocumentPane
 
     protected override string EditorFactoryGuid => AddonDefinitionEditorFactory.GuidString;
 
-    protected override string EditorName => "Addon Definition Editor";
+    protected override string EditorName => Strings.Addons_AddonDefinitionEditor;
 
-    protected override string FormatList => "CradleLoader Addons Definition (*.citem;*.cplugin;*.cskill)\n*.citem;*.cplugin;*.cskill\n";
+    protected override string FormatList => Strings.Addons_CradleLoaderAddonsDefinitionCitemCpluginCskill;
 
     protected override bool IsDocumentDirty => control.ViewModel.IsDirty;
 
@@ -105,11 +106,11 @@ public sealed class AddonDefinitionEditorPane : CradleDocumentPane
     {
         if (control.ViewModel.IsReadOnly)
         {
-            return $"{Path.GetFileName(FilePath)} couldn't be read ({control.ViewModel.StatusMessage}), so it isn't saved over.";
+            return string.Format(Strings.Addons_CouldnTBeReadSoIt, Path.GetFileName(FilePath), control.ViewModel.StatusMessage);
         }
 
         return control.ViewModel.SaveProblem.Length > 0
-            ? $"{Path.GetFileName(FilePath)} isn't saved. {control.ViewModel.SaveProblem}"
+            ? string.Format(Strings.Addons_IsnTSaved, Path.GetFileName(FilePath), control.ViewModel.SaveProblem)
             : null;
     }
 }

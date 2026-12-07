@@ -6,6 +6,7 @@ using CradleToolkit.Addons.ProjectSystem;
 using CradleToolkit.Magic.CodeBehind;
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Magic.DefinitionEditor;
 
@@ -15,7 +16,7 @@ namespace CradleToolkit.Magic.DefinitionEditor;
 /// </summary>
 public partial class CmagicEditorControl : UserControl
 {
-    private const string Caption = "Magic Definition Editor";
+    private static readonly string Caption = Strings.Magic_MagicDefinitionEditor;
 
     public CmagicEditorControl()
     {
@@ -103,7 +104,7 @@ public partial class CmagicEditorControl : UserControl
         if (!MagicFileGroup.HasUsableClassName(path))
         {
             MessageBox.Show(
-                "\"" + MagicFileGroup.ClassNameOf(path) + "\" can't be used as a C# class name. Rename the file first.",
+                "\"" + MagicFileGroup.ClassNameOf(path) + Strings.Magic_CanTBeUsedAsA,
                 Caption, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -139,7 +140,7 @@ public partial class CmagicEditorControl : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Couldn't open RunAsync: " + ex.Message, Caption, MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Strings.Magic_CouldnTOpenRunAsync + ex.Message, Caption, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 }

@@ -11,6 +11,7 @@ using System.Windows.Interop;
 using CradleToolkit.Editors;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Res.Cres;
 
@@ -56,7 +57,7 @@ public partial class CresEditorControl : UserControl
     {
         ResourceGrid.CommitEdit(DataGridEditingUnit.Row, true);
         ViewModel.SaveToFile(path);
-        ViewModel.StatusMessage = $"Saved {ViewModel.ClassName} - {DateTime.Now:HH:mm:ss}";
+        ViewModel.StatusMessage = string.Format(Strings.Res_Saved, ViewModel.ClassName, DateTime.Now);
     }
 
     public void UpdateFilePath(string path)
@@ -129,7 +130,7 @@ public partial class CresEditorControl : UserControl
     }
 
     private MessageBoxResult AskReplace(string fileName) => MessageBox.Show(
-        $"{ViewModel.FolderDisplay} already has a different {fileName}.\n\nYes: replace it with the new file.\nNo: keep the file that's already there.\nCancel: stop adding.",
+        string.Format(Strings.Res_AlreadyHasADifferentYesReplace, ViewModel.FolderDisplay, fileName),
         Caption, MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
 
     private void AddFiles(IEnumerable<string> paths)
@@ -142,9 +143,9 @@ public partial class CresEditorControl : UserControl
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Add files to " + ViewModel.FolderDisplay,
+            Title = Strings.Res_AddFilesTo + ViewModel.FolderDisplay,
             Multiselect = true,
-            Filter = "Resources (*.png;*.jpg;*.jpeg;*.ogg;*.wav;*.pxls;*.pxl;*.mp4)|*.png;*.jpg;*.jpeg;*.ogg;*.wav;*.pxls;*.pxl;*.mp4|All files (*.*)|*.*",
+            Filter = Strings.Res_ResourcesPngJpgJpegOggWav,
             InitialDirectory = ViewModel.FolderDir ?? "",
         };
 
@@ -187,7 +188,7 @@ public partial class CresEditorControl : UserControl
         List<CresRowViewModel> selected = SelectedRows();
         if (selected.Count == 0)
         {
-            ViewModel.StatusMessage = "Select the entries to remove first.";
+            ViewModel.StatusMessage = Strings.Res_SelectTheEntriesToRemoveFirst;
             return;
         }
 
@@ -222,11 +223,11 @@ public partial class CresEditorControl : UserControl
         try
         {
             Clipboard.SetText(text);
-            ViewModel.StatusMessage = "Copied " + (selected.Count == 1 ? text : selected.Count + " references");
+            ViewModel.StatusMessage = Strings.Res_Copied + (selected.Count == 1 ? text : selected.Count + Strings.Res_References);
         }
         catch (Exception ex)
         {
-            ViewModel.StatusMessage = "Couldn't copy: " + ex.Message;
+            ViewModel.StatusMessage = Strings.Res_CouldnTCopy + ex.Message;
         }
     }
 
@@ -241,7 +242,7 @@ public partial class CresEditorControl : UserControl
             }
             catch (Exception ex)
             {
-                ViewModel.StatusMessage = "Couldn't open the file: " + ex.Message;
+                ViewModel.StatusMessage = Strings.Res_CouldnTOpenTheFile + ex.Message;
             }
         }
     }

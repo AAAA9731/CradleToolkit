@@ -13,6 +13,7 @@ using CradleToolkit.Map.Editor.Elements;
 using CradleToolkit.Res;
 using CradleToolkit.Tools.MapAssetExtractor;
 using Microsoft.VisualStudio.Shell;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.AI.Npc.Editor;
 
@@ -66,9 +67,9 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
 
     private static readonly IReadOnlyList<CnpcHitTypeOption> hitTypeOptions = new[]
     {
-        new CnpcHitTypeOption("None", "Not hit by any attack."),
-        new CnpcHitTypeOption("Player", "Hit by the player's attacks."),
-        new CnpcHitTypeOption("Enemy", "Hit by enemy attacks."),
+        new CnpcHitTypeOption("None", Strings.AI_NotHitByAnyAttack),
+        new CnpcHitTypeOption("Player", Strings.AI_HitByThePlayerSAttacks),
+        new CnpcHitTypeOption("Enemy", Strings.AI_HitByEnemyAttacks),
     };
 
     private static readonly IReadOnlyList<string> factionOptions = new[] { "neutral", "player", "enemy" };
@@ -163,7 +164,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         {
             string pose = Trim(InitialPose);
             return pose.Length > 0 && poseOptions.Count > 0 && !poseOptions.Contains(pose, StringComparer.Ordinal)
-                ? "This pose isn't in the character file."
+                ? Strings.AI_ThisPoseIsnTInThe
                 : string.Empty;
         }
     }
@@ -171,13 +172,13 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
     /// <summary>Why poses cannot be listed (.pxls not found, unreadable, etc.), or an empty string.</summary>
     public string PoseNote => poseNote;
 
-    public string WidthError => TryTiles(WidthText, out _) ? string.Empty : "Width must be a positive number of tiles.";
+    public string WidthError => TryTiles(WidthText, out _) ? string.Empty : Strings.AI_WidthMustBeAPositiveNumber;
 
-    public string HeightError => TryTiles(HeightText, out _) ? string.Empty : "Height must be a positive number of tiles.";
+    public string HeightError => TryTiles(HeightText, out _) ? string.Empty : Strings.AI_HeightMustBeAPositiveNumber;
 
-    public string MaxHpError => TryInt(MaxHpText, out int hp) && hp > 0 ? string.Empty : "MaxHp must be a positive whole number.";
+    public string MaxHpError => TryInt(MaxHpText, out int hp) && hp > 0 ? string.Empty : Strings.AI_MaxHpMustBeAPositiveWhole;
 
-    public string MaxMpError => TryInt(MaxMpText, out int mp) && mp >= 0 ? string.Empty : "MaxMp must be a whole number, 0 or more.";
+    public string MaxMpError => TryInt(MaxMpText, out int mp) && mp >= 0 ? string.Empty : Strings.AI_MaxMpMustBeAWholeNumber;
 
     /// <summary>The default behavior id is found neither in the project nor built-in: a hint that does not block saving.</summary>
     public string BehaviorWarning
@@ -186,7 +187,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         {
             string id = Trim(DefaultBehavior);
             return id.Length > 0 && behaviors.Resolve(id) == null
-                ? "No .cai in this project defines this behavior id (it may come from another mod)."
+                ? Strings.AI_NoCaiInThisProjectDefines
                 : string.Empty;
         }
     }
@@ -198,11 +199,11 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         {
             var bad = new List<string>();
             if (IdError.Length > 0) bad.Add("Id");
-            if (WidthError.Length > 0) bad.Add("Width");
-            if (HeightError.Length > 0) bad.Add("Height");
+            if (WidthError.Length > 0) bad.Add(Strings.AI_Width);
+            if (HeightError.Length > 0) bad.Add(Strings.AI_Height);
             if (MaxHpError.Length > 0) bad.Add("MaxHp");
             if (MaxMpError.Length > 0) bad.Add("MaxMp");
-            return bad.Count == 0 ? string.Empty : "Fix " + string.Join(", ", bad) + " first.";
+            return bad.Count == 0 ? string.Empty : Strings.AI_Fix + string.Join(Strings.AI_Symbol3, bad) + Strings.AI_First;
         }
     }
 
@@ -216,12 +217,12 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
     public string PreviewMessage => previewMessage;
 
     /// <summary>Summary title: the Id (No id yet when not filled in). Uses the committed document, so it matches what is saved.</summary>
-    public string PreviewTitle => string.IsNullOrEmpty(document.Id) ? "No id yet" : document.Id;
+    public string PreviewTitle => string.IsNullOrEmpty(document.Id) ? Strings.AI_NoIdYet : document.Id;
 
     /// <summary>Second line of the summary: HitType, faction, HP and MP, size.</summary>
     public string PreviewDetails => string.Join("  ·  ",
         document.HitType,
-        string.IsNullOrEmpty(document.Faction) ? "no faction" : document.Faction,
+        string.IsNullOrEmpty(document.Faction) ? Strings.AI_NoFaction : document.Faction,
         "HP " + document.MaxHp.ToString(CultureInfo.InvariantCulture) + " · MP " + document.MaxMp.ToString(CultureInfo.InvariantCulture),
         Fmt(document.Width) + " × " + Fmt(document.Height) + " tiles");
 
@@ -508,18 +509,18 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         ResourceFieldDeclaration? field = character.Length == 0 ? null : index.Find(character);
         if (character.Length == 0)
         {
-            note = "Choose a character to see it here.";
+            note = Strings.AI_ChooseACharacterToSeeIt;
         }
         else if (field == null || !IsCharacterField(field))
         {
-            note = "Fix the character field to see it here.";
+            note = Strings.AI_FixTheCharacterFieldToSee;
         }
         else
         {
             string? root = index.RootDirectory;
             if (root == null)
             {
-                note = "This file isn't inside a project folder, so there's no Res folder to load the character from.";
+                note = Strings.AI_ThisFileIsnTInsideA;
             }
             else
             {
@@ -527,7 +528,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
                 path = ModElementPreview.ResolvePxls(Path.Combine(root, "Res", folder), field.ResourcePath);
                 if (path == null)
                 {
-                    note = "No " + field.ResourcePath + ".pxls in Res\\" + folder + ". Add it with a .cres file (kind Pxls).";
+                    note = string.Format(Strings.AI_NoPxlsInResFolder, field.ResourcePath, folder);
                 }
             }
         }
@@ -565,13 +566,13 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         }
         else if (pose.Length == 0)
         {
-            previewMessage = "Set an initial pose to see it here.";
+            previewMessage = Strings.AI_SetAnInitialPoseToSee;
         }
         else if (previewImage == null)
         {
             previewMessage = poseOptions.Count > 0 && !poseOptions.Contains(pose, StringComparer.Ordinal)
-                ? "This pose isn't in the character file."
-                : "Couldn't draw this pose.";
+                ? Strings.AI_ThisPoseIsnTInThe
+                : Strings.AI_CouldnTDrawThisPose;
         }
         else
         {
@@ -627,7 +628,7 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            error = "Couldn't read the poses in " + Path.GetFileName(path) + ": " + ex.Message;
+            error = Strings.AI_CouldnTReadThePosesIn + Path.GetFileName(path) + Strings.AI_Symbol4 + ex.Message;
             return Array.Empty<string>();
         }
     }
@@ -642,10 +643,10 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
         }
 
         ResourceFieldDeclaration? field = index.Find(reference);
-        if (field == null) return "CNPC1001: CharacterResource '" + reference + "' was not found in this project.";
-        if (!field.DeclaringTypeHasFolderAttribute) return "CNPC1002: CharacterResource must belong to a type marked [CLResourceFolder].";
-        if (!field.IsStatic || !field.IsAccessible) return "CNPC1003: CharacterResource must be an accessible static field.";
-        if (!field.IsTypeNamed("PxlsCharacterHandle")) return "CNPC1004: CharacterResource must be PxlsCharacterHandle, not '" + field.SimpleTypeName + "'.";
+        if (field == null) return Strings.AI_CNPC1001CharacterResource + reference + Strings.AI_WasNotFoundInThisProject;
+        if (!field.DeclaringTypeHasFolderAttribute) return Strings.AI_CNPC1002CharacterResourceMustBelongToA2;
+        if (!field.IsStatic || !field.IsAccessible) return Strings.AI_CNPC1003CharacterResourceMustBeAnAccessible2;
+        if (!field.IsTypeNamed("PxlsCharacterHandle")) return Strings.AI_CNPC1004CharacterResourceMustBePxlsCharacterHandleNot2 + field.SimpleTypeName + "'.";
         return string.Empty;
     }
 
@@ -654,10 +655,10 @@ public sealed partial class CnpcEditorViewModel : ObservableObject
 
     private static string IdProblem(string text)
     {
-        if (text.Length == 0) return "Id is required.";
+        if (text.Length == 0) return Strings.AI_IdIsRequired;
         string? format = ValidatorProblem("CNPC0003", d => d.Id = text);
         if (format != null) return format;
-        return Array.IndexOf(ReservedIds, text) >= 0 ? text + " is reserved by the game. Pick another id." : string.Empty;
+        return Array.IndexOf(ReservedIds, text) >= 0 ? text + Strings.AI_IsReservedByTheGamePick : string.Empty;
     }
 
     // Check one field with the rules of CnpcXml.Validate: only the entry with the given code counts, with other fields first filled with valid values.

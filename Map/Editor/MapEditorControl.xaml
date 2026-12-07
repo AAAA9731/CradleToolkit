@@ -4,6 +4,7 @@
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
              xmlns:local="clr-namespace:CradleToolkit.Map.Editor"
              xmlns:editors="clr-namespace:CradleToolkit.Editors"
+             xmlns:loc="clr-namespace:CradleToolkit.Localization"
              Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}"
              Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}">
     <UserControl.Resources>
@@ -31,74 +32,74 @@
         <Border Grid.Row="1" Style="{StaticResource CradleToolbarStyle}">
             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                 <StackPanel x:Name="ToolStrip" Orientation="Horizontal" IsEnabled="False">
-                    <Button x:Name="UndoButton" ToolTip="Undo (Ctrl+Z)" Style="{StaticResource CradleToolbarButtonStyle}" Click="UndoButton_Click">
+                    <Button x:Name="UndoButton" ToolTip="{x:Static loc:Strings.Map_UndoCtrlZ}" Style="{StaticResource CradleToolbarButtonStyle}" Click="UndoButton_Click">
                         <StackPanel Orientation="Horizontal">
                             <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Undo}"/>
-                            <TextBlock Text="Undo"/>
+                            <TextBlock Text="{x:Static loc:Strings.Map_Undo}"/>
                         </StackPanel>
                     </Button>
-                    <Button x:Name="RedoButton" ToolTip="Redo (Ctrl+Y)" Style="{StaticResource CradleToolbarButtonStyle}" Click="RedoButton_Click">
+                    <Button x:Name="RedoButton" ToolTip="{x:Static loc:Strings.Map_RedoCtrlY}" Style="{StaticResource CradleToolbarButtonStyle}" Click="RedoButton_Click">
                         <StackPanel Orientation="Horizontal">
                             <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Redo}"/>
-                            <TextBlock Text="Redo"/>
+                            <TextBlock Text="{x:Static loc:Strings.Map_Redo}"/>
                         </StackPanel>
                     </Button>
-                    <Button x:Name="DeleteButton" ToolTip="Delete selection (Del)" Style="{StaticResource CradleToolbarButtonStyle}" Click="DeleteButton_Click">
+                    <Button x:Name="DeleteButton" ToolTip="{x:Static loc:Strings.Map_DeleteSelectionDel}" Style="{StaticResource CradleToolbarButtonStyle}" Click="DeleteButton_Click">
                         <StackPanel Orientation="Horizontal">
                             <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Trash}"/>
-                            <TextBlock Text="Delete"/>
+                            <TextBlock Text="{x:Static loc:Strings.Map_Delete}"/>
                         </StackPanel>
                     </Button>
 
                     <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
-                    <TextBlock Text="Tool" Style="{StaticResource CradleToolbarLabelStyle}"/>
-                    <ToggleButton x:Name="ToolSelectButton" Tag="Select" Content="V" MinWidth="28" ToolTip="Select (V)" Style="{StaticResource CradleToolbarToggleStyle}" Click="ToolButton_Click"/>
-                    <ToggleButton x:Name="ToolBrushButton" Tag="Brush" Content="B" MinWidth="28" ToolTip="Brush (B)" Style="{StaticResource CradleToolbarToggleStyle}" Click="ToolButton_Click"/>
-                    <ToggleButton x:Name="ToolRectButton" Tag="Rect" Content="U" MinWidth="28" ToolTip="Rectangle fill (U)" Style="{StaticResource CradleToolbarToggleStyle}" Click="ToolButton_Click"/>
-                    <ToggleButton x:Name="ToolEraseButton" Tag="Erase" Content="E" MinWidth="28" ToolTip="Erase (E)" Style="{StaticResource CradleToolbarToggleStyle}" Click="ToolButton_Click"/>
-                    <ToggleButton x:Name="ToolPickerButton" Tag="Picker" Content="I" MinWidth="28" ToolTip="Picker (I)" Style="{StaticResource CradleToolbarToggleStyle}" Click="ToolButton_Click"/>
-                    <ToggleButton x:Name="ToolLabelButton" Tag="LabelPoint" Content="L" MinWidth="28" ToolTip="Label point (L)" Style="{StaticResource CradleToolbarToggleStyle}" Click="ToolButton_Click"/>
+                    <TextBlock Text="{x:Static loc:Strings.Map_Tool}" Style="{StaticResource CradleToolbarLabelStyle}"/>
+                    <ToggleButton x:Name="ToolSelectButton" Tag="Select" Content="V" MinWidth="28" ToolTip="{x:Static loc:Strings.Map_SelectV}" Style="{StaticResource CradleToolbarToggleStyle}" Click="ToolButton_Click"/>
+                    <ToggleButton x:Name="ToolBrushButton" Tag="Brush" Content="B" MinWidth="28" ToolTip="{x:Static loc:Strings.Map_BrushB}" Style="{StaticResource CradleToolbarToggleStyle}" Click="ToolButton_Click"/>
+                    <ToggleButton x:Name="ToolRectButton" Tag="Rect" Content="U" MinWidth="28" ToolTip="{x:Static loc:Strings.Map_RectangleFillU}" Style="{StaticResource CradleToolbarToggleStyle}" Click="ToolButton_Click"/>
+                    <ToggleButton x:Name="ToolEraseButton" Tag="Erase" Content="E" MinWidth="28" ToolTip="{x:Static loc:Strings.Map_EraseE}" Style="{StaticResource CradleToolbarToggleStyle}" Click="ToolButton_Click"/>
+                    <ToggleButton x:Name="ToolPickerButton" Tag="Picker" Content="I" MinWidth="28" ToolTip="{x:Static loc:Strings.Map_PickerI}" Style="{StaticResource CradleToolbarToggleStyle}" Click="ToolButton_Click"/>
+                    <ToggleButton x:Name="ToolLabelButton" Tag="LabelPoint" Content="L" MinWidth="28" ToolTip="{x:Static loc:Strings.Map_LabelPointL}" Style="{StaticResource CradleToolbarToggleStyle}" Click="ToolButton_Click"/>
 
                     <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
-                    <TextBlock Text="Brush" Style="{StaticResource CradleToolbarLabelStyle}"/>
-                    <Button x:Name="RotateButton" Content="R" MinWidth="28" ToolTip="Rotate brush 90 degrees (R)" Style="{StaticResource CradleToolbarButtonStyle}" Click="RotateButton_Click"/>
-                    <ToggleButton x:Name="FlipButton" Content="F" MinWidth="28" ToolTip="Flip brush (F)" Style="{StaticResource CradleToolbarToggleStyle}" Click="FlipButton_Click"/>
+                    <TextBlock Text="{x:Static loc:Strings.Map_Brush}" Style="{StaticResource CradleToolbarLabelStyle}"/>
+                    <Button x:Name="RotateButton" Content="R" MinWidth="28" ToolTip="{x:Static loc:Strings.Map_RotateBrush90DegreesR}" Style="{StaticResource CradleToolbarButtonStyle}" Click="RotateButton_Click"/>
+                    <ToggleButton x:Name="FlipButton" Content="F" MinWidth="28" ToolTip="{x:Static loc:Strings.Map_FlipBrushF}" Style="{StaticResource CradleToolbarToggleStyle}" Click="FlipButton_Click"/>
 
                     <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
-                    <TextBlock Text="Show" Style="{StaticResource CradleToolbarLabelStyle}"/>
-                    <ToggleButton x:Name="GridButton" Content="Grid" ToolTip="Show grid (Ctrl+Shift+G)" Style="{StaticResource CradleToolbarToggleStyle}" Click="ViewToggle_Click"/>
-                    <ToggleButton x:Name="LabelsButton" Content="Labels" ToolTip="Show label points (Ctrl+Shift+L)" Style="{StaticResource CradleToolbarToggleStyle}" Click="ViewToggle_Click"/>
-                    <ToggleButton x:Name="InvisibleButton" Content="Invisible" ToolTip="Show invisible chips (Ctrl+Shift+I)" Style="{StaticResource CradleToolbarToggleStyle}" Click="ViewToggle_Click"/>
-                    <ToggleButton x:Name="CollisionButton" Content="Collision" ToolTip="Show collision overlay (Ctrl+Shift+C)" Style="{StaticResource CradleToolbarToggleStyle}" Click="ViewToggle_Click"/>
+                    <TextBlock Text="{x:Static loc:Strings.Map_Show}" Style="{StaticResource CradleToolbarLabelStyle}"/>
+                    <ToggleButton x:Name="GridButton" Content="{x:Static loc:Strings.Map_Grid}" ToolTip="{x:Static loc:Strings.Map_ShowGridCtrlShiftG}" Style="{StaticResource CradleToolbarToggleStyle}" Click="ViewToggle_Click"/>
+                    <ToggleButton x:Name="LabelsButton" Content="{x:Static loc:Strings.Map_Labels}" ToolTip="{x:Static loc:Strings.Map_ShowLabelPointsCtrlShiftL}" Style="{StaticResource CradleToolbarToggleStyle}" Click="ViewToggle_Click"/>
+                    <ToggleButton x:Name="InvisibleButton" Content="{x:Static loc:Strings.Map_Invisible}" ToolTip="{x:Static loc:Strings.Map_ShowInvisibleChipsCtrlShiftI}" Style="{StaticResource CradleToolbarToggleStyle}" Click="ViewToggle_Click"/>
+                    <ToggleButton x:Name="CollisionButton" Content="{x:Static loc:Strings.Map_Collision}" ToolTip="{x:Static loc:Strings.Map_ShowCollisionOverlayCtrlShiftC}" Style="{StaticResource CradleToolbarToggleStyle}" Click="ViewToggle_Click"/>
 
                     <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
                     <TextBlock x:Name="ZoomText" MinWidth="40" TextAlignment="Right" VerticalAlignment="Center" Margin="4,0,2,0" Style="{StaticResource CradleCaptionStyle}"/>
-                    <Button x:Name="FitButton" ToolTip="Fit map to window (Ctrl+0)" Style="{StaticResource CradleToolbarButtonStyle}" Click="FitButton_Click">
+                    <Button x:Name="FitButton" ToolTip="{x:Static loc:Strings.Map_FitMapToWindowCtrl0}" Style="{StaticResource CradleToolbarButtonStyle}" Click="FitButton_Click">
                         <StackPanel Orientation="Horizontal">
                             <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.FitView}"/>
-                            <TextBlock Text="Fit"/>
+                            <TextBlock Text="{x:Static loc:Strings.Map_Fit}"/>
                         </StackPanel>
                     </Button>
 
                     <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
-                    <Button x:Name="MapScriptButton" ToolTip="Edit the map script, written in the game's event script language (File &gt; Map script)" Style="{StaticResource CradleToolbarButtonStyle}" Click="MapScriptButton_Click">
+                    <Button x:Name="MapScriptButton" ToolTip="{x:Static loc:Strings.Map_EditTheMapScriptWrittenIn}" Style="{StaticResource CradleToolbarButtonStyle}" Click="MapScriptButton_Click">
                         <StackPanel Orientation="Horizontal">
                             <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Script}"/>
-                            <TextBlock Text="Map script"/>
+                            <TextBlock Text="{x:Static loc:Strings.Map_MapScript}"/>
                         </StackPanel>
                     </Button>
-                    <Button x:Name="CSharpEventsButton" ToolTip="Open (or create) this map's .cmap.cs, where [CLMapEvent] methods handle its events in C# (File &gt; C# events)" Style="{StaticResource CradleToolbarButtonStyle}" Click="CSharpEventsButton_Click">
+                    <Button x:Name="CSharpEventsButton" ToolTip="{x:Static loc:Strings.Map_OpenOrCreateThisMapS}" Style="{StaticResource CradleToolbarButtonStyle}" Click="CSharpEventsButton_Click">
                         <StackPanel Orientation="Horizontal">
                             <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Code}"/>
-                            <TextBlock Text="C# events"/>
+                            <TextBlock Text="{x:Static loc:Strings.Map_CEvents}"/>
                         </StackPanel>
                     </Button>
 
                     <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
-                    <Button x:Name="SaveButton" ToolTip="Save (Ctrl+S)" Style="{StaticResource CradleToolbarButtonStyle}" Click="SaveButton_Click">
+                    <Button x:Name="SaveButton" ToolTip="{x:Static loc:Strings.Map_SaveCtrlS}" Style="{StaticResource CradleToolbarButtonStyle}" Click="SaveButton_Click">
                         <StackPanel Orientation="Horizontal">
                             <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Save}"/>
-                            <TextBlock Text="Save"/>
+                            <TextBlock Text="{x:Static loc:Strings.Map_Save}"/>
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -113,11 +114,11 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="BannerText" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                <Button x:Name="ExtractButton" Grid.Column="1" Content="Extract" Margin="10,0,0,0" Style="{StaticResource CradleDialogButtonStyle}" Visibility="Collapsed" Click="ExtractButton_Click"/>
+                <Button x:Name="ExtractButton" Grid.Column="1" Content="{x:Static loc:Strings.Map_Extract}" Margin="10,0,0,0" Style="{StaticResource CradleDialogButtonStyle}" Visibility="Collapsed" Click="ExtractButton_Click"/>
                 <StackPanel x:Name="ProgressRow" Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0" Visibility="Collapsed">
                     <ProgressBar x:Name="ExtractProgress" Width="220" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBlock x:Name="ExtractProgressText" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <Button x:Name="CancelExtractButton" Content="Cancel" Style="{StaticResource CradleDialogButtonStyle}" Click="CancelExtractButton_Click"/>
+                    <Button x:Name="CancelExtractButton" Content="{x:Static loc:Strings.Map_Cancel}" Style="{StaticResource CradleDialogButtonStyle}" Click="CancelExtractButton_Click"/>
                 </StackPanel>
             </Grid>
         </Border>

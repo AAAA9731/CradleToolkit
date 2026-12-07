@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Cui.CuiVisualEditor
 {
@@ -512,7 +513,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         {
             dc.DrawRectangle(Brushes.Transparent, isSelected ? new Pen(Brushes.Cyan, 1) : null, rect);
             var textBrush = new SolidColorBrush(RowTextColor);
-            DrawTextAligned(dc, "Search", new Rect(rect.X, rect.Y, 54, rect.Height), textBrush, 12, CuiTextAlign.Right);
+            DrawTextAligned(dc, Strings.Cui_Search, new Rect(rect.X, rect.Y, 54, rect.Height), textBrush, 12, CuiTextAlign.Right);
             double fieldWidth = elem.Width > 0 ? elem.Width : Math.Max(120, rect.Width - 58 - 132 - 12);
             var field = new Rect(rect.X + 64, rect.Y + 1, Math.Max(0, Math.Min(fieldWidth, rect.Width - 64)), Math.Max(0, rect.Height - 2));
             dc.DrawRoundedRectangle(Brushes.White, new Pen(Brushes.DimGray, 1), field, 2, 2);
@@ -520,7 +521,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (query.Length != 0)
                 DrawTextAligned(dc, "{" + query + "}", new Rect(field.X + 4, field.Y, Math.Max(0, field.Width - 8), field.Height), Brushes.Gray, 10, CuiTextAlign.Left);
             string status = elem.GetBindingBody("Status");
-            string hint = status.Length != 0 ? "{" + status + "}" : string.IsNullOrEmpty(elem.Label) ? "type to filter" : Display(elem.Label);
+            string hint = status.Length != 0 ? "{" + status + "}" : string.IsNullOrEmpty(elem.Label) ? Strings.Cui_TypeToFilter : Display(elem.Label);
             DrawTextAligned(dc, hint, new Rect(field.Right + 6, rect.Y, Math.Max(0, rect.Right - field.Right - 6), rect.Height),
                 new SolidColorBrush(Color.FromArgb(0xFF, 0x8A, 0x8A, 0x8A)), 10, CuiTextAlign.Left);
         }
@@ -533,7 +534,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             Brush border = isSelected ? Brushes.Cyan : canvas ? Brushes.SteelBlue : Brushes.SeaGreen;
             var fill = new SolidColorBrush(canvas ? Color.FromArgb(24, 70, 130, 180) : Color.FromArgb(24, 46, 139, 87));
             dc.DrawRectangle(fill, new Pen(border, isSelected ? 2 : 1) { DashStyle = DashStyles.Dash }, rect);
-            string label = (canvas ? "\u25A6 Canvas " : "\u2630 Panel ") + elem.Name + (elem.Scroll ? " (scroll)" : "");
+            string label = (canvas ? Strings.Cui_Canvas : Strings.Cui_Panel) + elem.Name + (elem.Scroll ? Strings.Cui_Scroll : "");
             var ft = new FormattedText(label, System.Globalization.CultureInfo.CurrentCulture,
                 FlowDirection.LeftToRight, new Typeface("Segoe UI"), 9, border, 1.0);
             dc.DrawText(ft, new Point(rect.X + 3, rect.Y + 2));
@@ -553,7 +554,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             dc.DrawLine(pen, new Point(stem, rect.Bottom), new Point(tick, rect.Bottom));
             if (begin)
             {
-                string label = "\u00D7 " + (items.Length == 0 ? "(Items not bound)" : "{" + items + "}");
+                string label = "\u00D7 " + (items.Length == 0 ? Strings.Cui_ItemsNotBound : "{" + items + "}");
                 var ft = new FormattedText(label, System.Globalization.CultureInfo.CurrentCulture,
                     FlowDirection.LeftToRight, new Typeface("Segoe UI"), 8, brush, 1.0);
                 dc.DrawText(ft, new Point(rect.Left, rect.Top - ft.Height - 1));

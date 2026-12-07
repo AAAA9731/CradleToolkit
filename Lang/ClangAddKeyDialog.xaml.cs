@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using Microsoft.VisualStudio.PlatformUI;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Lang
 {
@@ -34,7 +35,7 @@ namespace CradleToolkit.Lang
             string error = null;
             if (key.Length > 0 && keyExists != null && keyExists(key))
             {
-                error = $"\"{key}\" is already in this file; pick another name.";
+                error = string.Format(Strings.Lang_IsAlreadyInThisFilePick, key);
             }
 
             KeyError.Text = error ?? "";

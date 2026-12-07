@@ -6,6 +6,7 @@ using System.Xml.Linq;
 using CradleToolkit.Mod;
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.ProjectSystem;
 
@@ -69,7 +70,7 @@ internal static class CmapFileCoordinator
         catch (Exception ex)
         {
             // The new file is already in the project; this is only post-processing, and errors must not affect it.
-            ToolkitOutput.Warning("Could not add the mod Id prefix to the map key of " + path + ": " + ex.Message);
+            ToolkitOutput.Warning(Strings.Map_CouldNotAddTheModId + path + Strings.Map_Symbol8 + ex.Message);
         }
     }
 

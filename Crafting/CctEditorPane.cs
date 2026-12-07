@@ -2,6 +2,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using CradleToolkit.Editors;
 using Microsoft.VisualStudio.Shell;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Crafting;
 
@@ -33,9 +34,9 @@ public sealed class CctEditorPane : CradleDocumentPane
 
     protected override string EditorFactoryGuid => CctEditorFactory.GuidString;
 
-    protected override string EditorName => "Craft Table Editor";
+    protected override string EditorName => Strings.Crafting_CraftTableEditor;
 
-    protected override string FormatList => "CradleLoader Craft Table (*.cct)\n*.cct\n";
+    protected override string FormatList => Strings.Crafting_CradleLoaderCraftTableCctCct;
 
     protected override bool IsDocumentDirty => control.ViewModel.IsDirty;
 
@@ -47,7 +48,7 @@ public sealed class CctEditorPane : CradleDocumentPane
 
     // A file that could not be read when opened is read-only and not saved, so the original is not overwritten.
     protected override string? SaveBlockedReason() => control.ViewModel.IsReadOnly
-        ? $"{Path.GetFileName(FilePath)} couldn't be read ({control.ViewModel.StatusMessage}), so it isn't saved over."
+        ? string.Format(Strings.Crafting_CouldnTBeReadSoIt, Path.GetFileName(FilePath), control.ViewModel.StatusMessage)
         : null;
 
     protected override bool CanUndo => control.ViewModel.CanUndo;

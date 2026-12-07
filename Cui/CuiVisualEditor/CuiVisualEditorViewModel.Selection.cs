@@ -6,6 +6,7 @@ using System.Linq;
 using System.Windows;
 using System.Xml;
 using System.Xml.Linq;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Cui.CuiVisualEditor
 {
@@ -13,7 +14,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
     // Selection: _selection is in selection order, and the last one is SelectedElement (shown in the property panel).
     public partial class CuiVisualEditorViewModel
     {
-        private const string NotCuiClipboard = "The clipboard doesn't hold CUI elements.";
+        private static readonly string NotCuiClipboard = Strings.Cui_TheClipboardDoesnTHoldCUI;
 
         // Selected elements, in selection order.
         private readonly List<CuiElement> _selection = new List<CuiElement>();
@@ -41,7 +42,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 string label = (SelectedElement?.Name ?? "").Trim();
                 if (label.Length == 0 && SelectedElement != null)
                     label = SelectedElement.ElementType.ToString();
-                return $"{count} elements selected. Properties below are for {label}.";
+                return string.Format(Strings.Cui_ElementsSelectedPropertiesBelowAreFor, count, label);
             }
         }
 
@@ -187,7 +188,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         public string? PasteXml(string text)
         {
             if (RootElement == null)
-                return "Nothing to paste into.";
+                return Strings.Cui_NothingToPasteInto;
 
             var items = new List<CuiElement>();
             try
@@ -232,7 +233,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             {
                 items = FitIntoCanvas(items);
                 if (items.Count == 0)
-                    return "Line breaks and line styles don't apply in a canvas, so there is nothing to paste here.";
+                    return Strings.Cui_LineBreaksAndLineStylesDon;
             }
 
             SaveUndoState();

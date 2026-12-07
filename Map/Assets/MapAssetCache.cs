@@ -11,6 +11,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using CradleToolkit.Mod;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Assets;
 
@@ -46,7 +47,7 @@ internal static class MapAssetCache
         string chipTable = Path.Combine(GameFolder.Normalize(gameDirectory), "AliceInCradle_Data", "StreamingAssets", "m2d", "__m2d_chips.dat");
         if (!File.Exists(chipTable))
         {
-            throw new FileNotFoundException("Map chip table not found; not an AliceInCradle install: " + chipTable, chipTable);
+            throw new FileNotFoundException(Strings.Map_MapChipTableNotFoundNot + chipTable, chipTable);
         }
 
         using SHA1 sha1 = SHA1.Create();
@@ -216,19 +217,19 @@ internal static class MapAssetCache
             string exe = ExtractorPath;
             if (!File.Exists(exe))
             {
-                throw new MapAssetException("MapAssetExtractor.exe not found: " + exe, "");
+                throw new MapAssetException(Strings.Map_MapAssetExtractorExeNotFound + exe, "");
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(root)!);
             (int exitCode, string stderr) = await RunExtractorAsync(run, exe, gameDirectory, root);
             if (exitCode != 0 && exitCode != 2)
             {
-                throw new MapAssetException("MapAssetExtractor failed (exit code " + exitCode + ").", stderr);
+                throw new MapAssetException(Strings.Map_MapAssetExtractorFailedExitCode + exitCode + Strings.Map_Symbol, stderr);
             }
 
             if (!File.Exists(catalog))
             {
-                throw new MapAssetException("MapAssetExtractor finished without catalog.json.", stderr);
+                throw new MapAssetException(Strings.Map_MapAssetExtractorFinishedWithoutCatalogJson, stderr);
             }
 
             run.Completion.TrySetResult(root);

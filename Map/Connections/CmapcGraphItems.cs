@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Media;
 using CradleLoader.Map.Authoring;
 using Nodify;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Connections;
 
@@ -49,7 +50,7 @@ public sealed class CmapcNodeViewModel : CmapcObservable
 
     public bool IsMissing => FileName == null;
 
-    public string Subtitle => FileName ?? "not in this project";
+    public string Subtitle => FileName ?? Strings.Map_NotInThisProject;
 
     /// <summary>Ports: exits first (edges, doors), then landing points.</summary>
     public List<CmapcPortViewModel> Ports { get; } = new List<CmapcPortViewModel>();
@@ -98,8 +99,8 @@ public sealed class CmapcPortViewModel : CmapcObservable
             string text = Kind switch
             {
                 CmapcEndpointKind.Edge => "→ " + Lp,
-                CmapcEndpointKind.Door => "Door " + Lp,
-                _ => "Landing " + Lp,
+                CmapcEndpointKind.Door => Strings.Map_Door + Lp,
+                _ => Strings.Map_Landing + Lp,
             };
             return IsMissing ? text + " (missing)" : text;
         }
@@ -111,11 +112,11 @@ public sealed class CmapcPortViewModel : CmapcObservable
         {
             string kind = Kind switch
             {
-                CmapcEndpointKind.Edge => "Edge exit: lands on the opposite edge exit of the other map.",
-                CmapcEndpointKind.Door => "Door: lands on the chosen landing point (goto / jump_at).",
-                _ => "Landing point: can only be the end of a one-way link.",
+                CmapcEndpointKind.Edge => Strings.Map_EdgeExitLandsOnTheOpposite,
+                CmapcEndpointKind.Door => Strings.Map_DoorLandsOnTheChosenLanding,
+                _ => Strings.Map_LandingPointCanOnlyBeThe,
             };
-            return IsMissing ? kind + " The map has no label point with this key." : kind;
+            return IsMissing ? kind + Strings.Map_TheMapHasNoLabelPoint : kind;
         }
     }
 

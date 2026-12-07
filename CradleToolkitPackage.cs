@@ -35,6 +35,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.Threading;
 using VSLangProj;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit;
 
@@ -156,7 +157,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error("CradleToolkit couldn't start, so its generators and project tidying are off: " + ex.Message);
+            ToolkitOutput.Error(Strings.Package_CradleToolkitCouldnTStartSoIts + ex.Message);
         }
     }
 
@@ -262,7 +263,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
             if (File.Exists(sourcePath) || !File.Exists(outputPath) || !ProjectItemNesting.LooksGenerated(outputPath))
                 return;
             if (ProjectItemNesting.Delete(solution, outputPath))
-                ToolkitOutput.Info($"Deleted {Path.GetFileName(outputPath)}: it was generated from {Path.GetFileName(sourcePath)}, which is gone.");
+                ToolkitOutput.Info(string.Format(Strings.Package_DeletedItWasGeneratedFromWhich, Path.GetFileName(outputPath), Path.GetFileName(sourcePath)));
         });
     }
 
@@ -284,7 +285,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
             }
             catch (Exception ex)
             {
-                ToolkitOutput.Warning("a delayed project update failed: " + ex.Message);
+                ToolkitOutput.Warning(Strings.Package_ADelayedProjectUpdateFailed + ex.Message);
             }
         });
     }
@@ -412,7 +413,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
             return;
 
         if (ProjectItemNesting.Delete(solution, generatedPath))
-            ToolkitOutput.Info($"Deleted {Path.GetFileName(generatedPath)}: it was generated from {parent}, which no longer exists.");
+            ToolkitOutput.Info(string.Format(Strings.Package_DeletedItWasGeneratedFromWhich2, Path.GetFileName(generatedPath), parent));
     }
 
     private void OnDocumentSaved(Document document)
@@ -519,7 +520,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
                 if (!string.Equals(customToolProperty.Value as string, binding.GeneratorName, StringComparison.Ordinal))
                 {
                     customToolProperty.Value = binding.GeneratorName;
-                    ToolkitOutput.Info($"Set the Custom Tool of {Path.GetFileName(path)} to {binding.GeneratorName}.");
+                    ToolkitOutput.Info(string.Format(Strings.Package_SetTheCustomToolOfTo, Path.GetFileName(path), binding.GeneratorName));
                 }
 
                 binding.BeforeGenerate?.Invoke(projectItem);
@@ -530,7 +531,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
             }
             catch (Exception ex)
             {
-                ToolkitOutput.Error($"{Path.GetFileName(path)}: {binding.SourceExtension} code generation failed: {ex.Message}");
+                ToolkitOutput.Error(string.Format(Strings.Package_CodeGenerationFailed, Path.GetFileName(path), binding.SourceExtension, ex.Message));
             }
 
             if (!NestOutputs(solution, path))
@@ -578,7 +579,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
                 if (string.Equals(itemType, "EmbeddedResource", StringComparison.Ordinal))
                     return false;
                 projectItem.Properties.Item("ItemType").Value = "EmbeddedResource";
-                ToolkitOutput.Info($"Set {Path.GetFileName(filePath)} to Embedded Resource.");
+                ToolkitOutput.Info(string.Format(Strings.Package_SetToEmbeddedResource, Path.GetFileName(filePath)));
                 return true;
             }
 
@@ -586,12 +587,12 @@ public sealed class CradleToolkitPackage : AsyncPackage
             if (buildAction is null || Convert.ToInt32(buildAction.Value, CultureInfo.InvariantCulture) == (int)prjBuildAction.prjBuildActionEmbeddedResource)
                 return false;
             buildAction.Value = prjBuildAction.prjBuildActionEmbeddedResource;
-            ToolkitOutput.Info($"Set {Path.GetFileName(filePath)} to Embedded Resource.");
+            ToolkitOutput.Info(string.Format(Strings.Package_SetToEmbeddedResource, Path.GetFileName(filePath)));
             return true;
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error($"{Path.GetFileName(filePath)} is not an Embedded Resource, so the game won't read it. Set its Build Action to Embedded Resource by hand ({ex.Message}).");
+            ToolkitOutput.Error(string.Format(Strings.Package_IsNotAnEmbeddedResourceSo, Path.GetFileName(filePath), ex.Message));
             return false;
         }
     }
@@ -688,7 +689,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error($"couldn't set up {projectItem.Name}.cs, its code-behind file: {ex.Message}");
+            ToolkitOutput.Error(string.Format(Strings.Package_CouldnTSetUpCsIts, projectItem.Name, ex.Message));
         }
     }
 
@@ -702,11 +703,11 @@ public sealed class CradleToolkitPackage : AsyncPackage
                 vsProjectItem.RunCustomTool();
                 return;
             }
-            ToolkitOutput.Error($"{projectItem.Name}: Custom Tool can't run (the project item isn't a VSProjectItem), so its generated file wasn't updated.");
+            ToolkitOutput.Error(string.Format(Strings.Package_CustomToolCanTRunThe, projectItem.Name));
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error($"{projectItem.Name}: Run Custom Tool failed, so its generated file wasn't updated: {ex.Message}");
+            ToolkitOutput.Error(string.Format(Strings.Package_RunCustomToolFailedSoIts, projectItem.Name, ex.Message));
         }
     }
 }

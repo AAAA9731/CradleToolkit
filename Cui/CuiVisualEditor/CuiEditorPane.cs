@@ -1,6 +1,7 @@
 using CradleToolkit.Editors;
 using Microsoft.VisualStudio.Shell;
 using System.Runtime.InteropServices;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Cui.CuiVisualEditor
 {
@@ -24,9 +25,9 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         protected override string EditorFactoryGuid => CuiEditorFactory.GuidString;
 
-        protected override string EditorName => "CUI Editor";
+        protected override string EditorName => Strings.Cui_CUIEditor;
 
-        protected override string FormatList => "CUI File (*.cui)\n*.cui\n";
+        protected override string FormatList => Strings.Cui_CUIFileCuiCui;
 
         protected override bool IsDocumentDirty => _control.ViewModel.IsDirty;
 

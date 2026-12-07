@@ -8,6 +8,7 @@ using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using CradleToolkit.Cui;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Lang;
 
@@ -133,7 +134,7 @@ public sealed class CradleLangGenerator : IVsSingleFileGenerator
                 while (keyByMember.ContainsKey(identifier + "_" + n))
                     n++;
                 member = identifier + "_" + n;
-                report($"{fileName}: keys \"{firstKey}\" and \"{entry.Key}\" both map to the property name {identifier}; \"{entry.Key}\" is generated as {member}.", false, 0);
+                report(string.Format(Strings.Lang_KeysAndBothMapToThe, fileName, firstKey, entry.Key, identifier, member), false, 0);
             }
             keyByMember.Add(member, entry.Key);
 

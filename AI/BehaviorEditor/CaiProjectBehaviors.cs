@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Text;
 using CradleLoader.AI.Authoring;
 using CradleToolkit.Map.Connections;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.AI.BehaviorEditor;
 
@@ -98,7 +99,7 @@ public sealed class CaiProjectBehaviors
             try
             {
                 CaiDocument document = CaiJson.Parse(File.ReadAllText(path, Encoding.UTF8));
-                if (string.IsNullOrEmpty(document.Id)) entry.Error = "no id";
+                if (string.IsNullOrEmpty(document.Id)) entry.Error = Strings.AI_NoId;
                 else entry.Document = document;
             }
             catch (Exception ex)

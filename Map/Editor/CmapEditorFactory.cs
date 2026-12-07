@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Editor;
 
@@ -30,7 +31,7 @@ public sealed class CmapEditorFactory : IVsEditorFactory
         pane.LoadFile(document);
         view = Marshal.GetIUnknownForObject(pane);
         docData = Marshal.GetIUnknownForObject(pane);
-        caption = " [CMap Editor]";
+        caption = Strings.Map_CMapEditor;
         return VSConstants.S_OK;
     }
 

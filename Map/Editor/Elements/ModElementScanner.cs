@@ -9,6 +9,7 @@ using System.Reflection.PortableExecutable;
 using System.Text;
 using System.Xml.Linq;
 using CradleToolkit.Map.Connections;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Editor.Elements;
 
@@ -22,7 +23,7 @@ public static class ModElementScanner
     private const string ParamAttribute = "CradleLoader.Map.Elements.CLElementParamAttribute";
 
     /// <summary>Notice when there is no DLL.</summary>
-    public const string NoBuildNotice = "Build the project to list its custom elements.";
+    public static readonly string NoBuildNotice = Strings.Map_BuildTheProjectToListIts;
 
     private static readonly Dictionary<string, CacheEntry> Cache = new Dictionary<string, CacheEntry>(StringComparer.OrdinalIgnoreCase);
 
@@ -57,7 +58,7 @@ public static class ModElementScanner
         }
         catch (Exception ex)
         {
-            return new ModElementScanResult(Array.Empty<MapElementKind>(), "Could not read custom elements: " + ex.Message, null, null);
+            return new ModElementScanResult(Array.Empty<MapElementKind>(), Strings.Map_CouldNotReadCustomElements + ex.Message, null, null);
         }
     }
 
@@ -119,7 +120,7 @@ public static class ModElementScanner
         string className = reader.GetString(type.Name);
         if (string.IsNullOrEmpty(prefix))
         {
-            notes.Add("Skipped " + className + ": CLMapElement needs a prefix.");
+            notes.Add(Strings.Map_Skipped + className + Strings.Map_CLMapElementNeedsAPrefix);
             return null;
         }
 
@@ -146,19 +147,19 @@ public static class ModElementScanner
             string? key = paramArgs.FixedArguments.Length > 0 ? paramArgs.FixedArguments[0].Value as string : null;
             if (string.IsNullOrEmpty(key))
             {
-                notes.Add("Skipped " + className + "." + propertyName + ": CLElementParam needs a key.");
+                notes.Add(Strings.Map_Skipped + className + "." + propertyName + Strings.Map_CLElementParamNeedsAKey);
                 continue;
             }
 
             (string? valueType, MapEnumValues? enumValues) = ParamType(reader, getter);
             if (valueType == null)
             {
-                notes.Add("Skipped " + className + "." + propertyName + ": unsupported type.");
+                notes.Add(Strings.Map_Skipped + className + "." + propertyName + Strings.Map_UnsupportedType);
                 continue;
             }
 
             string meaning = Named(paramArgs, "Description") ?? "";
-            if (enumValues != null) meaning = (meaning.Length == 0 ? "" : meaning + " ") + "One of: " + string.Join(", ", enumValues.Members) + ".";
+            if (enumValues != null) meaning = (meaning.Length == 0 ? "" : meaning + " ") + Strings.Map_OneOf + string.Join(Strings.Map_Symbol5, enumValues.Members) + Strings.Map_Symbol4;
             metaKeys.Add(new MapElementMetaKey(key!, valueType, "-", meaning, enumValues));
         }
 

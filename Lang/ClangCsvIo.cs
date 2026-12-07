@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Lang
 {
@@ -55,7 +56,7 @@ namespace CradleToolkit.Lang
             // so the imported translations would all be garbage and overwrite existing ones; report an error before changing the editor.
             if (text.IndexOf('�') >= 0)
             {
-                throw new InvalidDataException("The CSV is not valid UTF-8 (it may be ANSI, e.g. saved by Excel). Save it again as \"CSV UTF-8\" and import again.");
+                throw new InvalidDataException(Strings.Lang_TheCSVIsNotValidUTF);
             }
 
             List<List<string>> rows = ParseCsv(text);
@@ -71,7 +72,7 @@ namespace CradleToolkit.Lang
             int idxLegacyType = header.IndexOf(ColLegacyType);
             if (idxKey < 0)
             {
-                throw new InvalidDataException("The CSV has no \"Key\" column; cannot import.");
+                throw new InvalidDataException(Strings.Lang_TheCSVHasNoKeyColumn);
             }
 
             var langColumns = new List<(int Index, string Code)>();

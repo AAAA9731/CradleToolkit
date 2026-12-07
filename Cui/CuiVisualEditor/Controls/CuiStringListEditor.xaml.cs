@@ -6,6 +6,7 @@ using System.Collections.Specialized;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 {
@@ -51,10 +52,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             nameof(IsPaired), typeof(bool), typeof(CuiStringListEditor), new PropertyMetadata(false));
 
         public static readonly DependencyProperty PrimaryCaptionProperty = DependencyProperty.Register(
-            nameof(PrimaryCaption), typeof(string), typeof(CuiStringListEditor), new PropertyMetadata("Key"));
+            nameof(PrimaryCaption), typeof(string), typeof(CuiStringListEditor), new PropertyMetadata(Strings.Cui_Key));
 
         public static readonly DependencyProperty SecondaryCaptionProperty = DependencyProperty.Register(
-            nameof(SecondaryCaption), typeof(string), typeof(CuiStringListEditor), new PropertyMetadata("Desc"));
+            nameof(SecondaryCaption), typeof(string), typeof(CuiStringListEditor), new PropertyMetadata(Strings.Cui_Desc));
 
         public string ItemsText
         {

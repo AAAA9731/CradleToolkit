@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
              xmlns:icons="clr-namespace:CradleToolkit.Editors"
+             xmlns:loc="clr-namespace:CradleToolkit.Localization"
              mc:Ignorable="d" d:DesignHeight="760" d:DesignWidth="900"
              Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
              Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}">
@@ -89,10 +90,10 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBox Grid.Column="0" Style="{StaticResource HintTextBoxStyle}" FontFamily="Consolas"
-                             Tag="Mod Id or plugin GUID" Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}"/>
+                             Tag="{x:Static loc:Strings.Mod_ModIdOrPluginGUID}" Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}"/>
                     <TextBox Grid.Column="2" Style="{StaticResource HintTextBoxStyle}" FontFamily="Consolas"
-                             Tag="Min version (optional)" Text="{Binding MinVersion, UpdateSourceTrigger=PropertyChanged}"/>
-                    <Button Grid.Column="4" Style="{StaticResource CradleIconButtonStyle}" ToolTip="Remove"
+                             Tag="{x:Static loc:Strings.Mod_MinVersionOptional}" Text="{Binding MinVersion, UpdateSourceTrigger=PropertyChanged}"/>
+                    <Button Grid.Column="4" Style="{StaticResource CradleIconButtonStyle}" ToolTip="{x:Static loc:Strings.Mod_Remove}"
                             Click="RemoveDependency_Click">
                         <Path Data="{x:Static icons:CradleIcons.Trash}" Style="{StaticResource CradleSmallIconStyle}" Margin="0"/>
                     </Button>
@@ -118,7 +119,7 @@
             <StackPanel IsEnabled="{Binding IsEditable}">
 
                 <!-- Mod info: written to Main.cminfo, which becomes About\About.xml in the package when packing. -->
-                <TextBlock Text="Mod info" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <TextBlock Text="{x:Static loc:Strings.Mod_ModInfo}" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
                         <Grid>
@@ -131,10 +132,10 @@
                                 <TextBlock Text="Id" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <TextBox Style="{StaticResource HintTextBoxStyle}" FontFamily="Consolas" Tag="author.modname"
                                          Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}"/>
-                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Saves and scripts refer to this id; keep it stable."/>
+                                <TextBlock Style="{StaticResource CradleNoteStyle}" Text="{x:Static loc:Strings.Mod_SavesAndScriptsReferToThis}"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2" Style="{StaticResource CradleFieldStyle}">
-                                <TextBlock Text="Version" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="{x:Static loc:Strings.Mod_Version}" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <TextBox Style="{StaticResource HintTextBoxStyle}" FontFamily="Consolas" Tag="1.0.0"
                                          Text="{Binding Version, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
@@ -147,12 +148,12 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                <TextBlock Text="Name" Style="{StaticResource CradleFieldLabelStyle}"/>
-                                <TextBox Style="{StaticResource HintTextBoxStyle}" Tag="Shown in the mod list (defaults to the Id)"
+                                <TextBlock Text="{x:Static loc:Strings.Mod_Name}" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBox Style="{StaticResource HintTextBoxStyle}" Tag="{x:Static loc:Strings.Mod_ShownInTheModListDefaults}"
                                          Text="{Binding ModName, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2" Style="{StaticResource CradleFieldStyle}">
-                                <TextBlock Text="Author" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBlock Text="{x:Static loc:Strings.Mod_Author}" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <TextBox Style="{StaticResource HintTextBoxStyle}" Text="{Binding Author, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
                         </Grid>
@@ -164,48 +165,48 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                <TextBlock Text="Url" Style="{StaticResource CradleFieldLabelStyle}"/>
-                                <TextBox Style="{StaticResource HintTextBoxStyle}" Tag="Home or release page"
+                                <TextBlock Text="{x:Static loc:Strings.Mod_Url}" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                <TextBox Style="{StaticResource HintTextBoxStyle}" Tag="{x:Static loc:Strings.Mod_HomeOrReleasePage}"
                                          Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2" Style="{StaticResource CradleFieldStyle}">
                                 <DockPanel LastChildFill="False">
-                                    <TextBlock DockPanel.Dock="Left" Text="Game version" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                    <TextBlock DockPanel.Dock="Left" Text="{x:Static loc:Strings.Mod_GameVersion}" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <Button DockPanel.Dock="Right" Style="{StaticResource LinkButtonStyle}" Margin="0,0,0,4"
                                             Content="{Binding UseDetectedGameVersionText}" Click="UseDetectedGameVersion_Click"
                                             Visibility="{Binding CanUseDetectedGameVersion, Converter={StaticResource BoolToVis}}"/>
                                 </DockPanel>
-                                <TextBox Style="{StaticResource HintTextBoxStyle}" FontFamily="Consolas" Tag="Any version"
+                                <TextBox Style="{StaticResource HintTextBoxStyle}" FontFamily="Consolas" Tag="{x:Static loc:Strings.Mod_AnyVersion}"
                                          Text="{Binding GameVersion, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
                         </Grid>
 
                         <StackPanel Style="{StaticResource CradleFieldStyle}" Margin="0">
-                            <TextBlock Text="Description" Style="{StaticResource CradleFieldLabelStyle}"/>
+                            <TextBlock Text="{x:Static loc:Strings.Mod_Description}" Style="{StaticResource CradleFieldLabelStyle}"/>
                             <TextBox Style="{StaticResource HintTextBoxStyle}" Height="80" AcceptsReturn="True" TextWrapping="Wrap"
                                      VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
-                                     Tag="Shown in the mod list and the details page"
+                                     Tag="{x:Static loc:Strings.Mod_ShownInTheModListAnd}"
                                      Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
 
                 <!-- Dependencies: other mods or BepInEx plugins (by GUID). -->
-                <TextBlock Text="Dependencies" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <TextBlock Text="{x:Static loc:Strings.Mod_Dependencies}" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
                         <DockPanel LastChildFill="True">
                             <Button DockPanel.Dock="Right" Style="{StaticResource CradleToolbarButtonStyle}" Margin="0" Click="AddDependency_Click">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="{x:Static icons:CradleIcons.Plus}" Style="{StaticResource CradleSmallIconStyle}"/>
-                                    <TextBlock Text="Add" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{x:Static loc:Strings.Mod_Add}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
                             <TextBlock Style="{StaticResource CradleNoteStyle}" HorizontalAlignment="Left" TextWrapping="Wrap"
-                                       Text="Other mods or BepInEx plugins (by GUID) this mod needs. CradleLoader itself is added automatically."/>
+                                       Text="{x:Static loc:Strings.Mod_OtherModsOrBepInExPluginsBy}"/>
                         </DockPanel>
 
-                        <TextBlock Text="No dependencies." Style="{StaticResource CradleNoteStyle}" HorizontalAlignment="Left" Margin="0,8,0,0"
+                        <TextBlock Text="{x:Static loc:Strings.Mod_NoDependencies}" Style="{StaticResource CradleNoteStyle}" HorizontalAlignment="Left" Margin="0,8,0,0"
                                    Visibility="{Binding HasNoDependencies, Converter={StaticResource BoolToVis}}"/>
 
                         <ItemsControl ItemsSource="{Binding Dependencies}" ItemTemplate="{StaticResource DependencyItemTemplate}" Focusable="False" Margin="0,4,0,0"/>
@@ -213,14 +214,14 @@
                 </Border>
 
                 <!-- Only for this computer: game folder and deploy after build, stored in .csproj.user. The heading is outside the card, like the two sections above. -->
-                <TextBlock Text="This computer" Style="{StaticResource CradleSectionTitleStyle}" Visibility="{Binding HasProject, Converter={StaticResource BoolToVis}}"/>
+                <TextBlock Text="{x:Static loc:Strings.Mod_ThisComputer}" Style="{StaticResource CradleSectionTitleStyle}" Visibility="{Binding HasProject, Converter={StaticResource BoolToVis}}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}" Visibility="{Binding HasProject, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
                         <TextBlock Text="{Binding LocalNote}" Style="{StaticResource CradleCaptionStyle}" HorizontalAlignment="Left" TextWrapping="Wrap" Margin="0,0,0,12"/>
 
-                        <TextBlock Text="AliceInCradle folder" Style="{StaticResource CradleFieldLabelStyle}"/>
+                        <TextBlock Text="{x:Static loc:Strings.Mod_AliceInCradleFolder}" Style="{StaticResource CradleFieldLabelStyle}"/>
                         <DockPanel LastChildFill="True">
-                            <Button DockPanel.Dock="Right" Content="Browse..." Style="{StaticResource CradleDialogButtonStyle}" Margin="8,0,0,0"
+                            <Button DockPanel.Dock="Right" Content="{x:Static loc:Strings.Mod_Browse}" Style="{StaticResource CradleDialogButtonStyle}" Margin="8,0,0,0"
                                     Click="Browse_Click"/>
                             <TextBox Style="{StaticResource HintTextBoxStyle}" Tag="{Binding GameDirHint}"
                                      Text="{Binding GameDir, UpdateSourceTrigger=PropertyChanged}"/>
@@ -240,7 +241,7 @@
                         </TextBlock>
 
                         <StackPanel Margin="1,8,0,0" Visibility="{Binding HasOtherInstalls, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Also found on this computer:" Style="{StaticResource CradleCaptionStyle}" HorizontalAlignment="Left"/>
+                            <TextBlock Text="{x:Static loc:Strings.Mod_AlsoFoundOnThisComputer}" Style="{StaticResource CradleCaptionStyle}" HorizontalAlignment="Left"/>
                             <ItemsControl ItemsSource="{Binding OtherInstalls}" Focusable="False">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -252,7 +253,7 @@
                         </StackPanel>
 
                         <CheckBox Margin="0,12,0,8" IsChecked="{Binding Deploy}"
-                                  Content="After every build, copy the .cmod into the game's Mods folder"/>
+                                  Content="{x:Static loc:Strings.Mod_AfterEveryBuildCopyTheCmod}"/>
                     </StackPanel>
                 </Border>
             </StackPanel>
@@ -272,11 +273,11 @@
             </TextBlock>
 
             <DockPanel Margin="0,14,0,0" LastChildFill="False">
-                <Button DockPanel.Dock="Left" Content="Export .cmod..." Style="{StaticResource CradleDialogButtonStyle}"
+                <Button DockPanel.Dock="Left" Content="{x:Static loc:Strings.Mod_ExportCmod2}" Style="{StaticResource CradleDialogButtonStyle}"
                         IsEnabled="{Binding CanExport}" Click="Export_Click"
-                        ToolTip="Save, build the mod (Release) and save the .cmod where you choose"/>
+                        ToolTip="{x:Static loc:Strings.Mod_SaveBuildTheModReleaseAnd}"/>
                 <TextBlock DockPanel.Dock="Right" Style="{StaticResource CradleNoteStyle}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                           Text="Ctrl+S saves Main.cminfo and this computer's settings."/>
+                           Text="{x:Static loc:Strings.Mod_CtrlSSavesMainCminfoAnd}"/>
             </DockPanel>
         </StackPanel>
     </ScrollViewer>

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CradleLoader.Crafting.Authoring;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Crafting;
 
@@ -9,60 +10,60 @@ internal static class CctLabels
 {
     public static readonly IReadOnlyList<CctOption> KindOptions = new[]
     {
-        new CctOption(CctRecipeKind.Cook, "Cooking"),
-        new CctOption(CctRecipeKind.Alchemy, "Alchemy pot"),
-        new CctOption(CctRecipeKind.Aroma, "Aroma"),
+        new CctOption(CctRecipeKind.Cook, Strings.Crafting_Cooking),
+        new CctOption(CctRecipeKind.Alchemy, Strings.Crafting_AlchemyPot),
+        new CctOption(CctRecipeKind.Aroma, Strings.Crafting_Aroma),
         new CctOption(CctRecipeKind.Actihol, "Actihol"),
     };
 
     public static readonly IReadOnlyList<CctOption> UnlockOptions = new[]
     {
-        new CctOption(CctUnlock.Start, "Start (known from the start of a game)"),
-        new CctOption(CctUnlock.Book, "Book (needs the recipe book)"),
+        new CctOption(CctUnlock.Start, Strings.Crafting_StartKnownFromTheStartOf),
+        new CctOption(CctUnlock.Book, Strings.Crafting_BookNeedsTheRecipeBook),
     };
 
     public static readonly IReadOnlyList<CctOption> TargetKindOptions = new[]
     {
-        new CctOption(CctTargetKind.Item, "Item"),
-        new CctOption(CctTargetKind.Category, "Category"),
-        new CctOption(CctTargetKind.ItemCategory, "Item category"),
-        new CctOption(CctTargetKind.Recipe, "Recipe"),
+        new CctOption(CctTargetKind.Item, Strings.Crafting_Item),
+        new CctOption(CctTargetKind.Category, Strings.Crafting_Category),
+        new CctOption(CctTargetKind.ItemCategory, Strings.Crafting_ItemCategory),
+        new CctOption(CctTargetKind.Recipe, Strings.Crafting_Recipe),
     };
 
     /// <summary>English names of ingredient categories, one to one with <see cref="CctCategories.RecipeCategories"/>.</summary>
     private static readonly Dictionary<string, string> RecipeCategoryNames = new Dictionary<string, string>
     {
-        ["WHEAT"] = "Wheat", ["VEGI"] = "Vegetable", ["MEAT"] = "Meat", ["FISH"] = "Fish", ["FRUIT"] = "Fruit",
-        ["MUSH"] = "Mushroom", ["EGG"] = "Egg", ["WATER"] = "Water", ["FROMNOEL"] = "From Noel", ["FLOWER"] = "Flower",
-        ["SEASONING"] = "Seasoning", ["HERB"] = "Herb", ["OTHER"] = "Other", ["CRAFTMATERIAL"] = "Craft material",
-        ["JEWEL"] = "Jewel", ["ENEMY"] = "Enemy", ["CUSHION"] = "Cushion", ["BEAN"] = "Bean", ["MILK"] = "Milk",
+        ["WHEAT"] = Strings.Crafting_Wheat, ["VEGI"] = Strings.Crafting_Vegetable, ["MEAT"] = Strings.Crafting_Meat, ["FISH"] = Strings.Crafting_Fish, ["FRUIT"] = Strings.Crafting_Fruit,
+        ["MUSH"] = Strings.Crafting_Mushroom, ["EGG"] = Strings.Crafting_Egg, ["WATER"] = Strings.Crafting_Water, ["FROMNOEL"] = Strings.Crafting_FromNoel, ["FLOWER"] = Strings.Crafting_Flower,
+        ["SEASONING"] = Strings.Crafting_Seasoning, ["HERB"] = Strings.Crafting_Herb, ["OTHER"] = Strings.Crafting_Other, ["CRAFTMATERIAL"] = Strings.Crafting_CraftMaterial,
+        ["JEWEL"] = Strings.Crafting_Jewel, ["ENEMY"] = Strings.Crafting_Enemy, ["CUSHION"] = Strings.Crafting_Cushion, ["BEAN"] = Strings.Crafting_Bean, ["MILK"] = Strings.Crafting_Milk,
     };
 
     /// <summary>English names of item categories, one to one with <see cref="CctCategories.ItemCategories"/>.</summary>
     private static readonly Dictionary<string, string> ItemCategoryNames = new Dictionary<string, string>
     {
-        ["INDIVIDUAL_GRADE"] = "Individual grade", ["CURE_HP"] = "Cures HP", ["CURE_MP"] = "Cures MP", ["CURE_EP"] = "Cures EP",
-        ["MTR"] = "Material", ["FOR_FISHING"] = "For fishing", ["WATER"] = "Water", ["CURE_MP_CRACK"] = "Cures MP (crack)",
-        ["SER_APPLY"] = "Serum apply", ["SER_CURE"] = "Serum cure", ["FRUIT"] = "Fruit", ["FOOD"] = "Food", ["DUST"] = "Dust",
-        ["ANC"] = "Ancient", ["TOOL"] = "Tool", ["SPECIAL"] = "Special", ["SPECIAL_USE"] = "Special use",
-        ["ENHANCER"] = "Enhancer", ["BOMB"] = "Bomb", ["BOTTLE"] = "Bottle",
+        ["INDIVIDUAL_GRADE"] = Strings.Crafting_IndividualGrade, ["CURE_HP"] = Strings.Crafting_CuresHP, ["CURE_MP"] = Strings.Crafting_CuresMP, ["CURE_EP"] = Strings.Crafting_CuresEP,
+        ["MTR"] = Strings.Crafting_Material, ["FOR_FISHING"] = Strings.Crafting_ForFishing, ["WATER"] = Strings.Crafting_Water, ["CURE_MP_CRACK"] = Strings.Crafting_CuresMPCrack,
+        ["SER_APPLY"] = Strings.Crafting_SerumApply, ["SER_CURE"] = Strings.Crafting_SerumCure, ["FRUIT"] = Strings.Crafting_Fruit, ["FOOD"] = Strings.Crafting_Food, ["DUST"] = Strings.Crafting_Dust,
+        ["ANC"] = Strings.Crafting_Ancient, ["TOOL"] = Strings.Crafting_Tool, ["SPECIAL"] = Strings.Crafting_Special, ["SPECIAL_USE"] = Strings.Crafting_SpecialUse,
+        ["ENHANCER"] = Strings.Crafting_Enhancer, ["BOMB"] = Strings.Crafting_Bomb, ["BOTTLE"] = Strings.Crafting_Bottle,
     };
 
     public static string KindLabel(CctRecipeKind kind) => kind switch
     {
-        CctRecipeKind.Cook => "Cooking",
-        CctRecipeKind.Alchemy => "Alchemy pot",
-        CctRecipeKind.Aroma => "Aroma",
+        CctRecipeKind.Cook => Strings.Crafting_Cooking,
+        CctRecipeKind.Alchemy => Strings.Crafting_AlchemyPot,
+        CctRecipeKind.Aroma => Strings.Crafting_Aroma,
         CctRecipeKind.Actihol => "Actihol",
         _ => kind.ToString(),
     };
 
     public static string TargetKindLabel(CctTargetKind kind) => kind switch
     {
-        CctTargetKind.Item => "Item",
-        CctTargetKind.Category => "Category",
-        CctTargetKind.ItemCategory => "Item category",
-        CctTargetKind.Recipe => "Recipe",
+        CctTargetKind.Item => Strings.Crafting_Item,
+        CctTargetKind.Category => Strings.Crafting_Category,
+        CctTargetKind.ItemCategory => Strings.Crafting_ItemCategory,
+        CctTargetKind.Recipe => Strings.Crafting_Recipe,
         _ => kind.ToString(),
     };
 
@@ -89,7 +90,7 @@ internal static class CctLabels
         switch (kind)
         {
             case CctTargetKind.Category:
-                return parts.Length == 0 ? "" : string.Join(" or ", parts.Select(RecipeCategoryName));
+                return parts.Length == 0 ? "" : string.Join(Strings.Crafting_Or, parts.Select(RecipeCategoryName));
             case CctTargetKind.ItemCategory:
                 return parts.Length == 0 ? "" : string.Join(" and ", parts.Select(ItemCategoryName));
             default:

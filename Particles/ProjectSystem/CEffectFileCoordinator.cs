@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using CradleToolkit.Mod;
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Particles.ProjectSystem;
 
@@ -86,7 +87,7 @@ internal static class CEffectFileCoordinator
         catch (Exception ex)
         {
             // The new file is already in the project; this is only cleanup, and errors must not affect it.
-            ToolkitOutput.Warning("Could not add the mod Id prefix to the section names of " + path + ": " + ex.Message);
+            ToolkitOutput.Warning(Strings.Particles_CouldNotAddTheModId + path + Strings.Particles_Symbol + ex.Message);
         }
     }
 

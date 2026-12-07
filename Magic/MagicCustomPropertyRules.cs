@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using CradleLoader.Magic.Authoring;
 using CradleToolkit.Magic.Generation;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Magic;
 
@@ -109,17 +110,17 @@ internal static class MagicCustomPropertyRules
         switch (kind)
         {
             case MagicPropertyIssueKind.InvalidName:
-                return "Property name '" + name + "' is not a valid C# identifier; rename it.";
+                return Strings.Magic_PropertyName + name + Strings.Magic_IsNotAValidCIdentifier;
 
             case MagicPropertyIssueKind.DuplicateName:
-                return "Property name '" + name + "' is used more than once; names must be unique.";
+                return Strings.Magic_PropertyName + name + Strings.Magic_IsUsedMoreThanOnceNames;
 
             case MagicPropertyIssueKind.ReservedName:
-                return "Property '" + name + "' has a name the generated class already uses; rename it.";
+                return Strings.Magic_Property + name + Strings.Magic_HasANameTheGeneratedClass;
 
             default:
-                return "Property '" + name + "' has value '" + (property.Value ?? string.Empty) + "', which is not a valid "
-                    + MagicPropertyValue.TypeToText(property.Type) + " value.";
+                return Strings.Magic_Property + name + Strings.Magic_HasValue + (property.Value ?? string.Empty) + Strings.Magic_WhichIsNotAValid
+                    + MagicPropertyValue.TypeToText(property.Type) + Strings.Magic_Value2;
         }
     }
 

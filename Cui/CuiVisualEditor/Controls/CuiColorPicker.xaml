@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
              xmlns:controls="clr-namespace:CradleToolkit.Cui.CuiVisualEditor.Controls"
+             xmlns:loc="clr-namespace:CradleToolkit.Localization"
              Focusable="False">
     <UserControl.Resources>
         <Style x:Key="ChannelLabelStyle" TargetType="TextBlock">
@@ -24,7 +25,7 @@
         <!-- Styles come from DynamicResource: this control sits in an editor that merges CradleTheme, so it does not merge its own copy. -->
         <Button x:Name="SwatchButton" Grid.Column="0" Width="26" Height="26" Margin="0,0,6,0"
                 Padding="2" Click="SwatchButton_Click" Style="{DynamicResource CradleIconButtonStyle}"
-                ToolTip="Adjust R, G, B and A">
+                ToolTip="{x:Static loc:Strings.Cui_AdjustRGBAndA}">
             <Border x:Name="SwatchPreview" Width="20" Height="20" CornerRadius="3"
                     BorderThickness="1" BorderBrush="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBorderBrushKey}}"/>
         </Button>

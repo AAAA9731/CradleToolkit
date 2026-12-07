@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using CradleLoader.AI.Authoring;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.AI.BehaviorEditor;
 
@@ -71,14 +72,14 @@ public partial class CaiEditorControl
         if (NodeElementAt(screen)?.DataContext is CaiNodeViewModel target)
         {
             bool attached = viewModel.AttachAt(session.SourceId, target.Id, out string message);
-            Report(attached ? message : "Rejected: " + message, !attached);
+            Report(attached ? message : Strings.AI_Rejected + message, !attached);
             return;
         }
 
         CaiDropPlan plan = viewModel.PlanDrop(null, session.SourceId, CaiDropPosition.Child);
         if (!plan.IsValid)
         {
-            Report("Rejected: " + plan.Message, true);
+            Report(Strings.AI_Rejected + plan.Message, true);
             return;
         }
         Point at = ToCanvas(screen);
@@ -86,7 +87,7 @@ public partial class CaiEditorControl
         OpenPicker(screen, descriptor =>
         {
             bool ok = viewModel.CreateNodeAt(parentId, descriptor, at, out string message);
-            Report(ok ? message : "Rejected: " + message, !ok);
+            Report(ok ? message : Strings.AI_Rejected + message, !ok);
         });
     }
 
@@ -94,7 +95,7 @@ public partial class CaiEditorControl
     {
         if (wireSession == null) return;
         EndWireVisuals();
-        Report("Wire cancelled.", false);
+        Report(Strings.AI_WireCancelled, false);
     }
 
     /// <summary>Ends the wire display and mouse capture. Sets wireSession to null before Mouse.Capture(null), so LostMouseCapture does not come back in.</summary>
@@ -122,7 +123,7 @@ public partial class CaiEditorControl
     MenuItem AddNodeHereItem()
     {
         Point screen = Mouse.GetPosition(Editor);
-        return Item("Add node here…", null, true, () => OpenFreeNodePicker(screen));
+        return Item(Strings.AI_AddNodeHere, null, true, () => OpenFreeNodePicker(screen));
     }
 
     void OpenFreeNodePicker(Point screen)
@@ -131,7 +132,7 @@ public partial class CaiEditorControl
         OpenPicker(screen, descriptor =>
         {
             bool ok = viewModel.CreateNodeAt(null, descriptor, at, out string message);
-            Report(ok ? message : "Rejected: " + message, !ok);
+            Report(ok ? message : Strings.AI_Rejected + message, !ok);
         });
     }
 
@@ -140,7 +141,7 @@ public partial class CaiEditorControl
     {
         Point at = ToCanvas(e.GetPosition(Editor));
         bool ok = viewModel.CreateNodeAt(null, palette.Descriptor, at, out string message);
-        Report(ok ? message : "Rejected: " + message, !ok);
+        Report(ok ? message : Strings.AI_Rejected + message, !ok);
     }
 
     // ---------- Picker ----------
@@ -172,6 +173,6 @@ public partial class CaiEditorControl
     {
         if (pickerChosen == null) return;
         pickerChosen = null;
-        Report("Cancelled.", false);
+        Report(Strings.AI_Cancelled, false);
     }
 }

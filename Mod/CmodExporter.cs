@@ -5,6 +5,7 @@ using EnvDTE;
 using EnvDTE80;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Mod;
 
@@ -14,7 +15,7 @@ namespace CradleToolkit.Mod;
 /// </summary>
 internal static class CmodExporter
 {
-    const string Title = "Export .cmod";
+    static readonly string Title = Strings.Mod_ExportCmod;
 
     public static void Export(IServiceProvider package, ModProject project)
     {
@@ -27,7 +28,7 @@ internal static class CmodExporter
         // The build must go through the project in the solution; a project not added to the solution can be viewed but not exported.
         if (project.Project == null)
         {
-            Warn(package, $"{project.Name} isn't part of the open solution, so it can't be built. Add it to the solution first.");
+            Warn(package, string.Format(Strings.Mod_IsnTPartOfTheOpen, project.Name));
             return;
         }
 
@@ -38,24 +39,24 @@ internal static class CmodExporter
         }
         catch (Exception ex)
         {
-            Warn(package, $"Main.cminfo can't be read:\n{ex.Message}");
+            Warn(package, string.Format(Strings.Mod_MainCminfoCanTBeRead, ex.Message));
             return;
         }
         if (about == null)
         {
-            Warn(package, "Main.cminfo not found in the project root. It holds the mod's Id, name and version.");
+            Warn(package, Strings.Mod_MainCminfoNotFoundInThe);
             return;
         }
         if (ModRules.CheckId(about.Id) is { } idProblem || !ModRules.IsVersion(about.Version))
         {
-            Warn(package, (ModRules.CheckId(about.Id) ?? $"Version '{about.Version}' is not a semantic version such as 1.0.0.") + "\n\nFix it in Main.cminfo.");
+            Warn(package, (ModRules.CheckId(about.Id) ?? string.Format(Strings.Mod_VersionIsNotASemanticVersion, about.Version)) + Strings.Mod_FixItInMainCminfo);
             return;
         }
 
         SolutionBuild build = dte.Solution.SolutionBuild;
         if (build.BuildState == vsBuildState.vsBuildStateInProgress)
         {
-            Warn(package, "A build is already running. Try again when it finishes.");
+            Warn(package, Strings.Mod_ABuildIsAlreadyRunningTry);
             return;
         }
 
@@ -86,7 +87,7 @@ internal static class CmodExporter
         }
         try
         {
-            dte.StatusBar.Text = $"Building {project.Name} ({configuration}) for export...";
+            dte.StatusBar.Text = string.Format(Strings.Mod_BuildingForExport, project.Name, configuration);
             build.BuildProject(configuration, project.Project.UniqueName, true);
         }
         finally
@@ -99,16 +100,16 @@ internal static class CmodExporter
 
         if (build.LastBuildInfo != 0)
         {
-            dte.StatusBar.Text = "Export .cmod: build failed.";
-            Warn(package, $"Building {project.Name} ({configuration}) failed. See the Error List.");
+            dte.StatusBar.Text = Strings.Mod_ExportCmodBuildFailed;
+            Warn(package, string.Format(Strings.Mod_BuildingFailedSeeTheErrorList, project.Name, configuration));
             return;
         }
 
         string? built = FindBuiltPackage(project, about.Id.Trim(), configuration, started);
         if (built == null)
         {
-            Warn(package, $"The build succeeded, but no {about.Id.Trim()}.cmod was produced under {project.Name}\\bin.\n\n" +
-                          "The packing step lives in CradleMod.targets; make sure the project still imports it.");
+            Warn(package, string.Format(Strings.Mod_TheBuildSucceededButNoCmod, about.Id.Trim(), project.Name) +
+                          Strings.Mod_ThePackingStepLivesInCradleMod);
             return;
         }
 
@@ -118,16 +119,16 @@ internal static class CmodExporter
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Warn(package, $"Copying the package to {destination} failed:\n{ex.Message}");
+            Warn(package, string.Format(Strings.Mod_CopyingThePackageToFailed, destination, ex.Message));
             return;
         }
 
         project.SetUserProperty(ModProject.ExportDirProperty, Path.GetDirectoryName(destination));
         project.SaveProjectFiles();
-        dte.StatusBar.Text = $"Exported {Path.GetFileName(destination)}";
+        dte.StatusBar.Text = string.Format(Strings.Mod_Exported, Path.GetFileName(destination));
 
         int answer = VsShellUtilities.ShowMessageBox(package,
-            $"Exported {about.Id.Trim()} {about.Version.Trim()} ({configuration}) to\n{destination}\n\nShow it in File Explorer?",
+            string.Format(Strings.Mod_ExportedToShowItInFile, about.Id.Trim(), about.Version.Trim(), configuration, destination),
             Title, OLEMSGICON.OLEMSGICON_INFO, OLEMSGBUTTON.OLEMSGBUTTON_YESNO, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_SECOND);
         if (answer == 6)
         {
@@ -146,7 +147,7 @@ internal static class CmodExporter
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
             Title = Title,
-            Filter = "CradleLoader mod package (*.cmod)|*.cmod",
+            Filter = Strings.Mod_CradleLoaderModPackageCmodCmod,
             DefaultExt = ".cmod",
             AddExtension = true,
             OverwritePrompt = true,

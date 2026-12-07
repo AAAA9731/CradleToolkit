@@ -12,6 +12,7 @@ using CradleLoader.Addons.Authoring;
 using CradleToolkit.Addons.ProjectSystem;
 using CradleToolkit.Cui.CuiVisualEditor;
 using Microsoft.VisualStudio.Shell;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Addons.DefinitionEditor;
 
@@ -205,24 +206,24 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     public bool IsEditable => !IsReadOnly;
 
-    public string KindLabel => IsStaff ? "Staff" : IsGrenade ? "Grenade" : IsChest ? "Chest" : IsFood ? (FoodDrink ? "Drink" : "Food") : Kind switch
+    public string KindLabel => IsStaff ? Strings.Addons_Staff : IsGrenade ? Strings.Addons_Grenade : IsChest ? Strings.Addons_Chest : IsFood ? (FoodDrink ? Strings.Addons_Drink : Strings.Addons_Food) : Kind switch
     {
-        AddonDocumentKind.Item => "Item",
-        AddonDocumentKind.Plugin => "Plugin",
-        _ => "Skill",
+        AddonDocumentKind.Item => Strings.Addons_Item,
+        AddonDocumentKind.Plugin => Strings.Addons_Plugin,
+        _ => Strings.Addons_Skill,
     };
 
-    public string NameLabel => IsItem ? "Name" : "Title";
+    public string NameLabel => IsItem ? Strings.Addons_Name : Strings.Addons_Title;
 
-    public string OwnerLabel => IsPlugin ? "Comes with item" : "Learned from item";
+    public string OwnerLabel => IsPlugin ? Strings.Addons_ComesWithItem : Strings.Addons_LearnedFromItem;
 
     // At runtime, items and skill books take their image by MTR.AItemIcon index (a skill's icon is drawn on its skill book), and plugins by enhancer_icon frame name; for a Res image id the runtime also puts the image into the icon atlas (see AddonIcons).
     public string IconHint => Kind switch
     {
-        AddonDocumentKind.Item when IsStaff => "Choose a Res image or import a PNG (it is copied to Res\\Icons), or pick one of the game's icons with Game icon… (or type its number). Leave empty to use the game's staff icon.",
-        AddonDocumentKind.Item => "Choose a Res image or import a PNG (it is copied to Res\\Icons), or pick one of the game's icons with Game icon… (or type its number). Leave empty to use the icon of the first category.",
-        AddonDocumentKind.Plugin => "Choose a Res image or import a PNG (it is copied to Res\\Icons), or pick one of the game's icons with Game icon… (or type its frame name). Leave empty for the default.",
-        _ => "Choose a Res image or import a PNG (it is copied to Res\\Icons), or pick one of the game's icons with Game icon… (or type its number). Shown on the skill book and as the skill's picture in the Skills menu. Leave empty for the default book icon.",
+        AddonDocumentKind.Item when IsStaff => Strings.Addons_ChooseAResImageOrImport,
+        AddonDocumentKind.Item => Strings.Addons_ChooseAResImageOrImport2,
+        AddonDocumentKind.Plugin => Strings.Addons_ChooseAResImageOrImport3,
+        _ => Strings.Addons_ChooseAResImageOrImport4,
     };
 
     /// <summary>Kind of "vanilla icon" in the icon picker: plugins use enhancer frame names (Enhancer); items and skills use item icon indices (Item).</summary>
@@ -236,7 +237,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         get
         {
             CradleImageResource? image = IconResource;
-            return image == null ? string.Empty : "→ Res image " + image.DisplayName + ": " + image.Detail;
+            return image == null ? string.Empty : Strings.Addons_ResImage + image.DisplayName + Strings.Addons_Symbol + image.Detail;
         }
     }
 
@@ -308,7 +309,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     public IReadOnlyList<AddonFlagOption> CauseOptions { get; } = AddonFlagOption.CreateAll(AddonItemEffects.Statuses);
 
     public IReadOnlyList<AddonFlagOption> CookingTypeOptions { get; } = AddonFlagOption.CreateAll(
-        new[] { new KeyValuePair<string, string>(string.Empty, "Not an ingredient") }.Concat(AddonItemEffects.CookingTypes));
+        new[] { new KeyValuePair<string, string>(string.Empty, Strings.Addons_NotAnIngredient) }.Concat(AddonItemEffects.CookingTypes));
 
     public IReadOnlyList<AddonFlagOption> CookingEffectOptions { get; } = AddonFlagOption.CreateAll(AddonItemEffects.CookingEffects);
 
@@ -340,11 +341,11 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     public IReadOnlyList<AddonStaffStatRow> AdvancedStaffStats { get; }
 
     /// <summary>The three grenade value rows: damage, MP damage, radius (cannot be 0).</summary>
-    public AddonGrenadeStatRow GrenadeDamage { get; } = new AddonGrenadeStatRow("Damage", notZero: false);
+    public AddonGrenadeStatRow GrenadeDamage { get; } = new AddonGrenadeStatRow(Strings.Addons_Damage, notZero: false);
 
-    public AddonGrenadeStatRow GrenadeMpDamage { get; } = new AddonGrenadeStatRow("MP damage", notZero: false);
+    public AddonGrenadeStatRow GrenadeMpDamage { get; } = new AddonGrenadeStatRow(Strings.Addons_MPDamage, notZero: false);
 
-    public AddonGrenadeStatRow GrenadeRadius { get; } = new AddonGrenadeStatRow("Radius (tiles)", notZero: true);
+    public AddonGrenadeStatRow GrenadeRadius { get; } = new AddonGrenadeStatRow(Strings.Addons_RadiusTiles, notZero: true);
 
     // Assigned in the constructor: field initializers cannot reference the three instance properties above; the list must stay the same object, or the UI rebuilds these three rows on every change.
     public IReadOnlyList<AddonGrenadeStatRow> GrenadeStats { get; }
@@ -356,13 +357,13 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     /// <summary>Text in the trigger key box: the keys pressed so far while recording, otherwise the current trigger key.</summary>
     public string TriggerBoxText => IsRecordingTrigger
-        ? (pressedKeys.Count == 0 ? "Press the keys…" : string.Join(" + ", pressedKeys.Select(AddonKeyRecorder.Label)) + " …")
-        : (HasTrigger ? TriggerText : "None (click to record keys)");
+        ? (pressedKeys.Count == 0 ? Strings.Addons_PressTheKeys : string.Join(" + ", pressedKeys.Select(AddonKeyRecorder.Label)) + " …")
+        : (HasTrigger ? TriggerText : Strings.Addons_NoneClickToRecordKeys);
 
     /// <summary>Message when the recorded combination cannot be used or the notation in the file is wrong; empty when there is no problem.</summary>
     public string TriggerError => recordProblem.Length > 0 ? recordProblem
         : HasTrigger && !AddonSkillKeys.IsValidOptional(Trim(TriggerKey))
-            ? "\"" + Trim(TriggerKey) + "\" isn't a valid trigger. Click the box and press the keys again."
+            ? "\"" + Trim(TriggerKey) + Strings.Addons_IsnTAValidTriggerClick
         : string.Empty;
 
     /// <summary>Hint about keys that clash with the game (when there is a trigger key and its notation is valid).</summary>
@@ -375,16 +376,16 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         {
             if (IsRecordingTrigger)
             {
-                return "Hold the keys together, then let go; Esc cancels. Z X C A S D, Left Shift and the arrow keys are recorded as game buttons, which follow the player's key config and gamepad. "
-                    + "With Ctrl, Alt or any other key, the whole combination is recorded as keyboard keys.";
+                return Strings.Addons_HoldTheKeysTogetherThenLet
+                    + Strings.Addons_WithCtrlAltOrAnyOther;
             }
 
             if (!HasTrigger)
             {
-                return "Passive: the skill only has OnEnable. Click the box and press keys to also run OnTrigger when the player presses them.";
+                return Strings.Addons_PassiveTheSkillOnlyHasOnEnable;
             }
 
-            const string first = "While the skill is on, pressing these keys together runs OnTrigger once.";
+            string first = Strings.Addons_WhileTheSkillIsOnPressing;
             if (!AddonSkillKeys.TryParse(Trim(TriggerKey), out string[] gameButtons, out AddonKeyModifiers modifiers, out string[] keys))
             {
                 return first;
@@ -393,15 +394,15 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             bool hasButtons = gameButtons.Length > 0;
             bool hasKeys = keys.Length > 0 || modifiers != AddonKeyModifiers.None;
             string kind = hasButtons && hasKeys
-                ? "Game buttons follow the player's key config and gamepad; Ctrl, Shift and Alt must match exactly."
+                ? Strings.Addons_GameButtonsFollowThePlayerS
                 : hasButtons
-                    ? "They're game buttons: they follow the player's key config and gamepad, and the game still does its own action for them."
-                    : "They're keyboard keys: Ctrl, Shift and Alt must match exactly.";
-            return first + " " + kind + " The Skills menu shows the keys.";
+                    ? Strings.Addons_TheyReGameButtonsTheyFollow
+                    : Strings.Addons_TheyReKeyboardKeysCtrlShift;
+            return first + " " + kind + Strings.Addons_TheSkillsMenuShowsTheKeys;
         }
     }
 
-    public string TriggerButtonLabel => "Go to " + SkillDefinitionDocument.TriggerCallbackName;
+    public string TriggerButtonLabel => Strings.Addons_GoTo + SkillDefinitionDocument.TriggerCallbackName;
 
     /// <summary>Clicking the trigger key box starts recording; the key is set once all held keys are released (see <see cref="RecordKey"/>).</summary>
     public void BeginRecording()
@@ -504,16 +505,16 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         {
             if (string.IsNullOrWhiteSpace(Id))
             {
-                return "Required. Other files and your code refer to this " + KindLabel.ToLowerInvariant() + " by its id.";
+                return Strings.Addons_RequiredOtherFilesAndYourCode + KindLabel.ToLowerInvariant() + Strings.Addons_ByItsId;
             }
 
             return AddonIdentifier.IsValidId(Id)
                 ? string.Empty
-                : "Use lowercase letters and digits, with a dot between parts, for example mymod.potion.";
+                : Strings.Addons_UseLowercaseLettersAndDigitsWith;
         }
     }
 
-    public string IdHint => "Keep it stable once players have saves: saves refer to this id.";
+    public string IdHint => Strings.Addons_KeepItStableOncePlayersHave;
 
     public string NameResolved => AddonText.Resolution(Name, texts, out _);
 
@@ -537,7 +538,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    public string TextHint => "Type the text, or &&key to use a key from a .clang file.";
+    public string TextHint => Strings.Addons_TypeTheTextOrKeyTo;
 
     /// <summary>All Res images matching the name in Icon (different namespaces may share a name).</summary>
     private IReadOnlyList<CradleImageResource> IconMatches => images == null ? Array.Empty<CradleImageResource>() : AddonIcons.Matches(images, Icon);
@@ -549,11 +550,11 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             IReadOnlyList<CradleImageResource> matches = IconMatches;
             if (matches.Count > 1)
             {
-                return "Several Res images are called " + Trim(Icon) + " (" + string.Join(", ", matches.Select(image => image.Reference)) + "). Write the full name.";
+                return Strings.Addons_SeveralResImagesAreCalled + Trim(Icon) + " (" + string.Join(Strings.Addons_Symbol3, matches.Select(image => image.Reference)) + Strings.Addons_WriteTheFullName2;
             }
 
             return !IsPlugin && !string.IsNullOrWhiteSpace(Icon) && !AddonIcons.IsGameIconNumber(Icon) && IconResource == null
-                ? "No Res image has this id, and it isn't a game icon number."
+                ? Strings.Addons_NoResImageHasThisId
                 : string.Empty;
         }
     }
@@ -572,7 +573,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     public Brush? StaffGlowFill => SwatchOf(Trim(StaffColor).Length == 0 ? AddonStaffStats.DefaultColor : StaffColor);
 
     /// <summary>Head position: both boxes must be numbers (may be negative).</summary>
-    public string HeadError => TryFloat(StaffHeadX, out _) && TryFloat(StaffHeadY, out _) ? string.Empty : "Write a number.";
+    public string HeadError => TryFloat(StaffHeadX, out _) && TryFloat(StaffHeadY, out _) ? string.Empty : Strings.Addons_WriteANumber;
 
     /// <summary>Message when the orb path is wrong; an empty path is valid and means the game's default round orb.</summary>
     public string GlowError => AddonStaffStats.TryParseGlowPath(Trim(StaffGlowPath), out string error) ? string.Empty : error;
@@ -619,11 +620,11 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    public string PriceError => TryInt(Price, out int value) && value >= 0 ? string.Empty : "Must be 0 or more.";
+    public string PriceError => TryInt(Price, out int value) && value >= 0 ? string.Empty : Strings.Addons_MustBe0OrMore;
 
-    public string StackLimitError => TryInt(StackLimit, out int value) && value >= 1 ? string.Empty : "Must be 1 or more.";
+    public string StackLimitError => TryInt(StackLimit, out int value) && value >= 1 ? string.Empty : Strings.Addons_MustBe1OrMore;
 
-    public string CostError => TryInt(Cost, out int value) && value >= 0 ? string.Empty : "Must be 0 or more.";
+    public string CostError => TryInt(Cost, out int value) && value >= 0 ? string.Empty : Strings.Addons_MustBe0OrMore;
 
     public string UseHpError => SignedNumberError(UseHp);
 
@@ -638,7 +639,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     public string UseStrengthError => ShowUseStrength ? WholeNumberError(UseStrength) : string.Empty;
 
-    public string UseGradeMultiplierError => TryMultiplier(UseGradeMultiplier, out _) ? string.Empty : "Write a number, 0 or more.";
+    public string UseGradeMultiplierError => TryMultiplier(UseGradeMultiplier, out _) ? string.Empty : Strings.Addons_WriteANumber0OrMore;
 
     public string CureError => UnknownError(unknownCures, "status");
 
@@ -648,7 +649,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     public bool IsIngredient => CookingTypeName.Length > 0;
 
     public string CookingTypeError => SelectedCookingType == null && unknownCookingType.Length > 0
-        ? "'" + unknownCookingType + "' isn't a known ingredient type; pick again."
+        ? "'" + unknownCookingType + Strings.Addons_IsnTAKnownIngredientType
         : string.Empty;
 
     public string CookingFullnessError => IsIngredient ? WholeNumberError(CookingFullness) : string.Empty;
@@ -663,14 +664,14 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             }
 
             AddonEffectRow? unknown = EffectRows.FirstOrDefault(row => row.Effect == null);
-            return unknown != null ? "'" + unknown.UnknownName + "' isn't a known effect; pick again." : EffectsProblem;
+            return unknown != null ? "'" + unknown.UnknownName + Strings.Addons_IsnTAKnownEffectPick : EffectsProblem;
         }
     }
 
     /// <summary>Problem in the effect rows that blocks saving: a duplicate effect or a non-integer power; empty when there is none.</summary>
     private string EffectsProblem => EffectRows.Select(row => row.EffectName).Distinct(StringComparer.Ordinal).Count() != EffectRows.Count
-        ? "Each effect only once."
-        : EffectRows.Any(row => !IsWhole(row.Power)) ? "Write a whole number, 0 or more." : string.Empty;
+        ? Strings.Addons_EachEffectOnlyOnce
+        : EffectRows.Any(row => !IsWhole(row.Power)) ? Strings.Addons_WriteAWholeNumber0Or : string.Empty;
 
     private CradleImageResource? StaffLookResource => images == null ? null : AddonIcons.Find(images, StaffLook);
 
@@ -690,18 +691,18 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             IReadOnlyList<CradleImageResource> matches = StaffLookMatches;
             if (matches.Count > 1)
             {
-                return "Several Res images are called " + Trim(StaffLook) + " (" + string.Join(", ", matches.Select(match => match.Reference)) + "). Write the full name.";
+                return Strings.Addons_SeveralResImagesAreCalled + Trim(StaffLook) + " (" + string.Join(Strings.Addons_Symbol3, matches.Select(match => match.Reference)) + Strings.Addons_WriteTheFullName2;
             }
 
             CradleImageResource? image = StaffLookResource;
             if (image == null)
             {
-                return "No Res image has this id. Upload a picture, or add one with a .cres file.";
+                return Strings.Addons_NoResImageHasThisId2;
             }
 
             if (image.FullImage is { } bitmap && (bitmap.PixelWidth != AddonStaffTemplate.Width || bitmap.PixelHeight != AddonStaffTemplate.Height))
             {
-                return $"The picture is {bitmap.PixelWidth}x{bitmap.PixelHeight}; it must be {AddonStaffTemplate.Width}x{AddonStaffTemplate.Height}, the size of the staff template.";
+                return string.Format(Strings.Addons_ThePictureIsXItMust, bitmap.PixelWidth, bitmap.PixelHeight, AddonStaffTemplate.Width, AddonStaffTemplate.Height);
             }
 
             return string.Empty;
@@ -714,7 +715,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         get
         {
             CradleImageResource? image = StaffLookResource;
-            return image == null ? string.Empty : "→ Res image " + image.DisplayName + ": " + image.Detail;
+            return image == null ? string.Empty : Strings.Addons_ResImage + image.DisplayName + Strings.Addons_Symbol + image.Detail;
         }
     }
 
@@ -730,7 +731,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     /// <summary>Message when the grenade type (a hand-written value read from the file) is not recognized; picking a type again fixes it.</summary>
     public string GrenadeTypeError => SelectedGrenadeType == null && unknownGrenadeType.Length > 0
-        ? "'" + unknownGrenadeType + "' isn't a known grenade type; pick again."
+        ? "'" + unknownGrenadeType + Strings.Addons_IsnTAKnownGrenadeType
         : string.Empty;
 
     public string GrenadeColorError => ColorProblem(GrenadeColor);
@@ -744,15 +745,15 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     public Brush? ChestColorSwatch => SwatchOf(Trim(ChestColor).Length == 0 ? AddonChestPrizes.DefaultColor : ChestColor);
 
     /// <summary>Message when the chest has no prizes; empty when it has prizes.</summary>
-    public string ChestPrizesError => ChestPrizes.Count == 0 ? "A chest needs at least one prize." : string.Empty;
+    public string ChestPrizesError => ChestPrizes.Count == 0 ? Strings.Addons_AChestNeedsAtLeastOne : string.Empty;
 
     /// <summary>Fullness is an integer from 1 to <see cref="AddonFoodEffects.MaxFullness"/>.</summary>
     public string FoodFullnessError => TryInt(FoodFullness, out int value) && value >= 1 && value <= AddonFoodEffects.MaxFullness
         ? string.Empty
-        : $"Write a whole number from 1 to {AddonFoodEffects.MaxFullness}.";
+        : string.Format(Strings.Addons_WriteAWholeNumberFrom1, AddonFoodEffects.MaxFullness);
 
     /// <summary>Digestion speed is a number greater than 0.</summary>
-    public string FoodDigestRateError => TryFloat(FoodDigestRate, out float rate) && rate > 0f ? string.Empty : "Write a number above 0.";
+    public string FoodDigestRateError => TryFloat(FoodDigestRate, out float rate) && rate > 0f ? string.Empty : Strings.Addons_WriteANumberAbove0;
 
     /// <summary>Problem in the effect rows that blocks saving: an unrecognized name, a duplicate effect, or a strength that is not an integer from -100 to 100; empty when there is none.</summary>
     public string FoodEffectsError
@@ -762,15 +763,15 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             AddonEffectRow? unknown = FoodEffectRows.FirstOrDefault(row => row.Effect == null);
             if (unknown != null)
             {
-                return "'" + unknown.UnknownName + "' isn't a known effect; pick again.";
+                return "'" + unknown.UnknownName + Strings.Addons_IsnTAKnownEffectPick;
             }
 
             if (FoodEffectRows.Select(row => row.EffectName).Distinct(StringComparer.Ordinal).Count() != FoodEffectRows.Count)
             {
-                return "Each effect only once.";
+                return Strings.Addons_EachEffectOnlyOnce;
             }
 
-            return FoodEffectRows.Any(row => !IsLevel(row.Power)) ? "Write a whole number from -100 to 100." : string.Empty;
+            return FoodEffectRows.Any(row => !IsLevel(row.Power)) ? Strings.Addons_WriteAWholeNumberFrom100 : string.Empty;
         }
     }
 
@@ -783,12 +784,12 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             {
                 if (PriceError.Length > 0)
                 {
-                    return "Price: " + PriceError;
+                    return Strings.Addons_Price2 + PriceError;
                 }
 
                 if (ShowStackLimit && StackLimitError.Length > 0)
                 {
-                    return "Stack limit: " + StackLimitError;
+                    return Strings.Addons_StackLimit2 + StackLimitError;
                 }
 
                 // Staffs, grenades, chests and food do not show uses and ingredients, so numbers in those two sections do not block saving.
@@ -819,7 +820,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
                 if (UseMpCrackError.Length > 0)
                 {
-                    return "MP crack: " + UseMpCrackError;
+                    return Strings.Addons_MPCrack2 + UseMpCrackError;
                 }
 
                 if (UseMpError.Length > 0)
@@ -834,12 +835,12 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
                 if (UseStrengthError.Length > 0)
                 {
-                    return "Strength: " + UseStrengthError;
+                    return Strings.Addons_Strength2 + UseStrengthError;
                 }
 
                 if (UseGradeMultiplierError.Length > 0)
                 {
-                    return "Best grade multiplier: " + UseGradeMultiplierError;
+                    return Strings.Addons_BestGradeMultiplier2 + UseGradeMultiplierError;
                 }
 
                 // Invalid ingredient numbers and effects also block saving; unrecognized hand-written values do not and are saved unchanged.
@@ -847,18 +848,18 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
                 {
                     if (CookingFullnessError.Length > 0)
                     {
-                        return "Fullness: " + CookingFullnessError;
+                        return Strings.Addons_Fullness2 + CookingFullnessError;
                     }
 
                     if (EffectsProblem.Length > 0)
                     {
-                        return "Effects: " + EffectsProblem;
+                        return Strings.Addons_Effects2 + EffectsProblem;
                     }
                 }
             }
             else if (IsPlugin && CostError.Length > 0)
             {
-                return "Slot cost: " + CostError;
+                return Strings.Addons_SlotCost2 + CostError;
             }
 
             return string.Empty;
@@ -878,15 +879,15 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
             if (HeadError.Length > 0)
             {
-                return "Head position: " + HeadError;
+                return Strings.Addons_HeadPosition2 + HeadError;
             }
 
             if (GlowError.Length > 0)
             {
-                return "Glow shape: " + GlowError;
+                return Strings.Addons_GlowShape2 + GlowError;
             }
 
-            return StaffLookError.Length > 0 ? "Look: " + StaffLookError : string.Empty;
+            return StaffLookError.Length > 0 ? Strings.Addons_Look2 + StaffLookError : string.Empty;
         }
     }
 
@@ -897,7 +898,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         {
             if (GrenadeTypeError.Length > 0)
             {
-                return "Type: " + GrenadeTypeError;
+                return Strings.Addons_Type2 + GrenadeTypeError;
             }
 
             AddonGrenadeStatRow? bad = GrenadeStats.FirstOrDefault(row => row.Error.Length > 0);
@@ -906,7 +907,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
                 return bad.Label + ": " + bad.Error;
             }
 
-            return GrenadeColorError.Length > 0 ? "Color: " + GrenadeColorError : string.Empty;
+            return GrenadeColorError.Length > 0 ? Strings.Addons_Color3 + GrenadeColorError : string.Empty;
         }
     }
 
@@ -924,11 +925,11 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             {
                 if (ChestPrizes[i].Error.Length > 0)
                 {
-                    return "Prize " + (i + 1).ToString(CultureInfo.InvariantCulture) + ": " + ChestPrizes[i].Error;
+                    return Strings.Addons_Prize + (i + 1).ToString(CultureInfo.InvariantCulture) + Strings.Addons_Symbol + ChestPrizes[i].Error;
                 }
             }
 
-            return ChestColorError.Length > 0 ? "Color: " + ChestColorError : string.Empty;
+            return ChestColorError.Length > 0 ? Strings.Addons_Color3 + ChestColorError : string.Empty;
         }
     }
 
@@ -939,15 +940,15 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         {
             if (FoodFullnessError.Length > 0)
             {
-                return "Fullness: " + FoodFullnessError;
+                return Strings.Addons_Fullness2 + FoodFullnessError;
             }
 
             if (FoodEffectsError.Length > 0)
             {
-                return "Effects: " + FoodEffectsError;
+                return Strings.Addons_Effects2 + FoodEffectsError;
             }
 
-            return FoodDigestRateError.Length > 0 ? "Digest rate: " + FoodDigestRateError : string.Empty;
+            return FoodDigestRateError.Length > 0 ? Strings.Addons_DigestRate2 + FoodDigestRateError : string.Empty;
         }
     }
 
@@ -957,7 +958,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         {
             var labels = Categories.Where(c => c.IsSelected).Select(c => c.Label).ToList();
             labels.AddRange(unknownCategories.Select(c => c + " (unknown)"));
-            return labels.Count == 0 ? "Other" : string.Join(", ", labels);
+            return labels.Count == 0 ? Strings.Addons_Other : string.Join(", ", labels);
         }
     }
 
@@ -968,13 +969,13 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             if (string.IsNullOrWhiteSpace(ItemId))
             {
                 return OwnerItems.Count == 0
-                    ? "Pick the item this " + KindLabel.ToLowerInvariant() + " belongs to. This project has no .citem files yet: add an Item Definition first."
-                    : "Pick the item this " + KindLabel.ToLowerInvariant() + " belongs to.";
+                    ? Strings.Addons_PickTheItemThis + KindLabel.ToLowerInvariant() + Strings.Addons_BelongsToThisProjectHasNo
+                    : Strings.Addons_PickTheItemThis + KindLabel.ToLowerInvariant() + Strings.Addons_BelongsTo;
             }
 
             if (!AddonIdentifier.IsValidId(ItemId))
             {
-                return "\"" + ItemId + "\" isn't a valid item id.";
+                return "\"" + ItemId + Strings.Addons_IsnTAValidItemId;
             }
 
             return string.Empty;
@@ -983,7 +984,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     /// <summary>The referenced item is not found in the project: it may be defined by another mod, so this is only a hint, not an error.</summary>
     public string OwnerNote => OwnerError.Length == 0 && !OwnerInProject
-        ? "No .citem in this project has the id \"" + ItemId + "\". That's fine if another mod defines it."
+        ? Strings.Addons_NoCitemInThisProjectHas + ItemId + Strings.Addons_ThatSFineIfAnotherMod
         : string.Empty;
 
     private bool OwnerInProject => OwnerItems.Any(o => o.Path.Length > 0 && string.Equals(o.Id, ItemId, StringComparison.Ordinal));
@@ -992,27 +993,27 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     public string UnlockHint => SelectedUnlock?.Hint ?? string.Empty;
 
-    public string CallbackButtonLabel => (HasCallback ? "Go to " : "Add ") + CallbackName;
+    public string CallbackButtonLabel => (HasCallback ? Strings.Addons_GoTo : Strings.Addons_Add) + CallbackName;
 
     public string CallbackHint => Kind switch
     {
         AddonDocumentKind.Item when IsGrenade => HasCallback
-            ? "OnExplode runs when this grenade explodes."
-            : "Without OnExplode the grenade just explodes. Add it to run your code when it explodes (where, which grade).",
+            ? Strings.Addons_OnExplodeRunsWhenThisGrenadeExplodes
+            : Strings.Addons_WithoutOnExplodeTheGrenadeJustExplodes,
         AddonDocumentKind.Item when IsFood => HasCallback
-            ? "OnEat runs when the player eats or drinks this food."
-            : "Without OnEat the food just goes into the stomach. Add it to run your code when it's eaten or drunk.",
+            ? Strings.Addons_OnEatRunsWhenThePlayerEats
+            : Strings.Addons_WithoutOnEatTheFoodJustGoes,
         AddonDocumentKind.Item => HasCallback
-            ? "OnUse runs when the player uses this item."
-            : "Without OnUse the item does nothing when used. Add it to write what happens.",
+            ? Strings.Addons_OnUseRunsWhenThePlayerUses
+            : Strings.Addons_WithoutOnUseTheItemDoesNothing,
         AddonDocumentKind.Plugin => HasCallback
-            ? "OnEquip runs while the plugin is equipped."
-            : "Without OnEquip the plugin only takes up a slot. Add it to write what it does.",
+            ? Strings.Addons_OnEquipRunsWhileThePluginIs
+            : Strings.Addons_WithoutOnEquipThePluginOnlyTakes,
         _ => HasCallback
-            ? "OnEnable runs while the skill is turned on."
+            ? Strings.Addons_OnEnableRunsWhileTheSkillIs
             : HasTrigger
-                ? "Without OnEnable nothing runs when the skill is turned on; OnTrigger below still runs on its key."
-                : "Without OnEnable the skill does nothing. Add it to write what it does.",
+                ? Strings.Addons_WithoutOnEnableNothingRunsWhenThe
+                : Strings.Addons_WithoutOnEnableTheSkillDoesNothing,
     };
 
     public string PreviewTitle
@@ -1047,7 +1048,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
                         parts.Add(ChestPrizes.Count == 1 ? "1 prize" : ChestPrizes.Count.ToString(CultureInfo.InvariantCulture) + " prizes");
                         if (ChestRare)
                         {
-                            parts.Add("Rare");
+                            parts.Add(Strings.Addons_Rare);
                         }
 
                         break;
@@ -1075,12 +1076,12 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
                     parts.Add(CategorySummary);
                     if (TryInt(Price, out int priceValue))
                     {
-                        parts.Add("Price " + priceValue.ToString(CultureInfo.InvariantCulture));
+                        parts.Add(Strings.Addons_Price3 + priceValue.ToString(CultureInfo.InvariantCulture));
                     }
 
                     if (TryInt(StackLimit, out int stackValue))
                     {
-                        parts.Add("Stacks to " + stackValue.ToString(CultureInfo.InvariantCulture));
+                        parts.Add(string.Format(Strings.Addons_StacksToN, stackValue.ToString(CultureInfo.InvariantCulture)));
                     }
 
                     parts.Add(UseSummary);
@@ -1090,7 +1091,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
                     parts.Add(OwnerSummary);
                     if (TryInt(Cost, out int costValue))
                     {
-                        parts.Add(costValue == 1 ? "1 slot" : costValue.ToString(CultureInfo.InvariantCulture) + " slots");
+                        parts.Add(string.Format(costValue == 1 ? Strings.Addons_NSlot : Strings.Addons_NSlots, costValue.ToString(CultureInfo.InvariantCulture)));
                     }
 
                     break;
@@ -1098,15 +1099,15 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
                     parts.Add(OwnerSummary);
                     if (SelectedUnlock != null)
                     {
-                        parts.Add("Learned " + SelectedUnlock.Label.ToLowerInvariant());
+                        parts.Add(string.Format(Strings.Addons_LearnedBy, SelectedUnlock.Label.ToLowerInvariant()));
                     }
 
                     if (SelectedTab != null)
                     {
-                        parts.Add(SelectedTab.Label + " tab");
+                        parts.Add(SelectedTab.Label + Strings.Addons_Tab);
                     }
 
-                    parts.Add(HasTrigger ? "Key " + TriggerText : "Passive");
+                    parts.Add(HasTrigger ? Strings.Addons_Key + TriggerText : Strings.Addons_Passive);
 
                     break;
             }
@@ -1121,11 +1122,11 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         {
             if (string.IsNullOrWhiteSpace(ItemId))
             {
-                return "No item";
+                return Strings.Addons_NoItem;
             }
 
             AddonProjectItem? owner = OwnerItems.FirstOrDefault(o => o.Path.Length > 0 && string.Equals(o.Id, ItemId, StringComparison.Ordinal));
-            return "From " + (owner?.Name ?? ItemId);
+            return Strings.Addons_From + (owner?.Name ?? ItemId);
         }
     }
 
@@ -1139,7 +1140,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         ThreadHelper.ThrowIfNotOnUIThread();
         AddonDocumentKind kind = AddonDocumentFiles.TryKindOf(path, out AddonDocumentKind k)
             ? k
-            : throw new AddonFormatException("Unsupported Addons file extension '" + Path.GetExtension(path) + "'.");
+            : throw new AddonFormatException(Strings.Addons_UnsupportedAddonsFileExtension + Path.GetExtension(path) + Strings.Addons_Symbol8);
 
         // Parse into locals first and touch the editor state only on success (Reset* also comes after this).
         AddonDefinitionDocument? document = null;
@@ -1289,7 +1290,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         string current = ItemId ?? string.Empty;
         if (current.Length > 0 && !items.Any(o => string.Equals(o.Id, current, StringComparison.Ordinal)))
         {
-            items.Insert(0, new AddonProjectItem(current, current, "Not in this project", string.Empty));
+            items.Insert(0, new AddonProjectItem(current, current, Strings.Addons_NotInThisProject, string.Empty));
         }
 
         suspend++;
@@ -1650,11 +1651,11 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     /// <summary>Food effect strength: an integer from -100 to 100.</summary>
     private static bool IsLevel(string? text) => TryInt(text, out int value) && value >= -100 && value <= 100;
 
-    private static string WholeNumberError(string? text) => IsWhole(text) ? string.Empty : "Write a whole number, 0 or more.";
+    private static string WholeNumberError(string? text) => IsWhole(text) ? string.Empty : Strings.Addons_WriteAWholeNumber0Or;
 
     /// <summary>Empty (unused) or an integer (may be negative) is valid.</summary>
     private static string SignedNumberError(string? text) =>
-        Trim(text).Length == 0 || TryInt(text, out _) ? string.Empty : "Write a whole number (it can be negative).";
+        Trim(text).Length == 0 || TryInt(text, out _) ? string.Empty : Strings.Addons_WriteAWholeNumberItCan;
 
     /// <summary>A non-negative finite decimal, such as 3 or 2.5.</summary>
     private static bool TryMultiplier(string? text, out float value) =>
@@ -1662,7 +1663,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         && value >= 0 && !float.IsInfinity(value);
 
     private static string UnknownError(IReadOnlyList<string> unknown, string noun) =>
-        unknown.Count == 0 ? string.Empty : "'" + unknown[0] + "' isn't a known " + noun + "; pick again.";
+        unknown.Count == 0 ? string.Empty : "'" + unknown[0] + Strings.Addons_IsnTAKnown + noun + Strings.Addons_PickAgain;
 
     private static IEnumerable<string> SelectedNames(IEnumerable<AddonFlagOption> options) => options.Where(o => o.IsSelected).Select(o => o.Name);
 
@@ -1959,7 +1960,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     /// <summary>Writes two grades as "55–130"; only Grade 0 when Grade 4 is empty.</summary>
     private static string GradeRange(string grade0, string grade4) => grade4.Length == 0 ? grade0 : grade0 + "–" + grade4;
 
-    private static string ColorProblem(string text) => AddonColor.IsValidOptional(text) ? string.Empty : "Use #RRGGBB or #AARRGGBB.";
+    private static string ColorProblem(string text) => AddonColor.IsValidOptional(text) ? string.Empty : Strings.Addons_UseRRGGBBOrAARRGGBB;
 
     /// <summary>Color swatch when the color is valid; null when it is wrong or empty.</summary>
     private static Brush? SwatchOf(string text) => AddonColor.TryParse(text, out uint argb)
@@ -2136,28 +2137,28 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         var parts = new List<string>();
         if (TryInt(UseHp, out int hp))
         {
-            parts.Add(hp < 0 ? "Takes " + Magnitude(hp) + " HP" : "Restores " + Magnitude(hp) + " HP");
+            parts.Add(hp < 0 ? Strings.Addons_Takes + Magnitude(hp) + " HP" : Strings.Addons_Restores + Magnitude(hp) + " HP");
         }
 
         if (TryInt(UseMpCrack, out _))
         {
-            parts.Add("Repairs MP cracks");
+            parts.Add(Strings.Addons_RepairsMPCracks);
         }
 
         if (TryInt(UseMp, out int mp))
         {
-            parts.Add(mp < 0 ? "Drains " + Magnitude(mp) + " MP" : "Restores " + Magnitude(mp) + " MP");
+            parts.Add(mp < 0 ? Strings.Addons_Drains + Magnitude(mp) + " MP" : Strings.Addons_Restores + Magnitude(mp) + " MP");
         }
 
         if (TryInt(UseEp, out int ep))
         {
-            parts.Add(ep < 0 ? "Lowers EP by " + Magnitude(ep) : "Raises EP by " + Magnitude(ep));
+            parts.Add(ep < 0 ? Strings.Addons_LowersEPBy + Magnitude(ep) : Strings.Addons_RaisesEPBy + Magnitude(ep));
         }
 
-        parts.AddRange(CureOptions.Where(o => o.IsSelected).Select(o => "Cures " + o.Label));
-        parts.AddRange(unknownCures.Select(name => "Cures " + name));
-        parts.AddRange(CauseOptions.Where(o => o.IsSelected).Select(o => "Causes " + o.Label));
-        parts.AddRange(unknownCauses.Select(name => "Causes " + name));
+        parts.AddRange(CureOptions.Where(o => o.IsSelected).Select(o => Strings.Addons_Cures2 + o.Label));
+        parts.AddRange(unknownCures.Select(name => Strings.Addons_Cures2 + name));
+        parts.AddRange(CauseOptions.Where(o => o.IsSelected).Select(o => Strings.Addons_Causes2 + o.Label));
+        parts.AddRange(unknownCauses.Select(name => Strings.Addons_Causes2 + name));
         return parts;
     }
 

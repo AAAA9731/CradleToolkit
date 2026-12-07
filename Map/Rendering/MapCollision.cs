@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Media;
 using CradleLoader.Map.Authoring;
 using CradleToolkit.Map.Assets;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Rendering;
 
@@ -196,42 +197,42 @@ public static class MapCollision
             (float l, float r) = SlopeHeights(v);
             string span = Math.Round(l * 100).ToString(CultureInfo.InvariantCulture) + "-"
                 + Math.Round(r * 100).ToString(CultureInfo.InvariantCulture);
-            name = (IsLiftSlope(v) ? "lift slope " : "slope ") + span;
+            name = (IsLiftSlope(v) ? Strings.Map_LiftSlope : Strings.Map_Slope) + span;
         }
         else
         {
             name = v switch
             {
-                Empty => "empty",
-                Through => "through",
-                Ground => "ground",
-                ImitateBox => "imitate box",
-                Thunder => "thunder",
-                BoxUnder => "box under",
-                MistfillStopper => "mistfill stopper",
-                Front => "front",
-                Water => "water",
-                GasStopper => "gas stopper",
-                WaterOnGasStopper => "water + gas stopper",
-                ImitateLiftBox => "imitate lift box",
-                Lift => "lift",
-                LiftBox => "lift box",
-                LiftOnThunder => "lift on thunder",
-                WaterCutLift => "water cut lift",
-                Fence => "fence",
-                Spike => "spike",
-                LiftOnWater => "lift on water",
-                Block => "block",
-                Hole => "hole",
-                SpikeTop => "spike top",
-                Ceil => "ceiling",
-                BlazingImitateBox => "blazing imitate box",
-                Blazing => "blazing",
-                BlazingLift => "blazing lift",
-                _ => "unknown",
+                Empty => Strings.Map_Empty,
+                Through => Strings.Map_Through,
+                Ground => Strings.Map_Ground,
+                ImitateBox => Strings.Map_ImitateBox,
+                Thunder => Strings.Map_Thunder,
+                BoxUnder => Strings.Map_BoxUnder,
+                MistfillStopper => Strings.Map_MistfillStopper,
+                Front => Strings.Map_Front,
+                Water => Strings.Map_Water,
+                GasStopper => Strings.Map_GasStopper,
+                WaterOnGasStopper => Strings.Map_WaterGasStopper,
+                ImitateLiftBox => Strings.Map_ImitateLiftBox,
+                Lift => Strings.Map_Lift,
+                LiftBox => Strings.Map_LiftBox,
+                LiftOnThunder => Strings.Map_LiftOnThunder,
+                WaterCutLift => Strings.Map_WaterCutLift,
+                Fence => Strings.Map_Fence,
+                Spike => Strings.Map_Spike,
+                LiftOnWater => Strings.Map_LiftOnWater,
+                Block => Strings.Map_Block,
+                Hole => Strings.Map_Hole,
+                SpikeTop => Strings.Map_SpikeTop,
+                Ceil => Strings.Map_Ceiling,
+                BlazingImitateBox => Strings.Map_BlazingImitateBox,
+                Blazing => Strings.Map_Blazing,
+                BlazingLift => Strings.Map_BlazingLift,
+                _ => Strings.Map_Unknown,
             };
         }
-        return name + " (" + v.ToString(CultureInfo.InvariantCulture) + ")";
+        return name + Strings.Map_Symbol9 + v.ToString(CultureInfo.InvariantCulture) + Strings.Map_Symbol10;
     }
 
     /// <summary>

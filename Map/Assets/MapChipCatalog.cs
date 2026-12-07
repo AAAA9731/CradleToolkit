@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Newtonsoft.Json.Linq;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Assets;
 
@@ -36,13 +37,13 @@ public sealed class MapChipCatalog
     /// <summary>Reads catalog.json under root. Throws <see cref="InvalidDataException"/> when the file is missing or format is not 1.</summary>
     public static MapChipCatalog Load(string root)
     {
-        if (string.IsNullOrEmpty(root)) throw new ArgumentException("Catalog root is required.", nameof(root));
+        if (string.IsNullOrEmpty(root)) throw new ArgumentException(Strings.Map_CatalogRootIsRequired, nameof(root));
 
         string file = Path.Combine(root, "catalog.json");
         JObject json = JObject.Parse(File.ReadAllText(file, Encoding.UTF8));
         int format = ReadInt(json, "format", 0);
         if (format != 1)
-            throw new InvalidDataException("Unsupported catalog.json format " + format + ": " + file);
+            throw new InvalidDataException(Strings.Map_UnsupportedCatalogJsonFormat + format + Strings.Map_Symbol2 + file);
 
         var catalog = new MapChipCatalog(root, ReadInt(json, "chipTableVersion", 0));
         if (json["chips"] is JArray chips)
@@ -186,7 +187,7 @@ public sealed class MapChipCatalog
     {
         if (Field(o, name) is JToken t) return (string?)t ?? "";
         if (fallback != null) return fallback;
-        throw new InvalidDataException("catalog.json entry is missing '" + name + "'.");
+        throw new InvalidDataException(Strings.Map_CatalogJsonEntryIsMissing + name + Strings.Map_Symbol3);
     }
 }
 

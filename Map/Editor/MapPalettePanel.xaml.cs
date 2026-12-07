@@ -12,6 +12,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using CradleToolkit.Map.Assets;
 using CradleToolkit.Map.Editor.Elements;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Editor;
 
@@ -142,7 +143,7 @@ public partial class MapPalettePanel : UserControl
         var rows = new List<DirectoryRow>();
         // Mod images come first; the row is needed even when catalog is null (vanilla chips not extracted).
         if (_modImages != null)
-            rows.Add(new DirectoryRow(ModDirectory, _modImages.List().Count, "Mod images (Res folder)"));
+            rows.Add(new DirectoryRow(ModDirectory, _modImages.List().Count, Strings.Map_ModImagesResFolder));
         if (catalog != null)
         {
             foreach (string dir in catalog.Directories)
@@ -207,9 +208,9 @@ public partial class MapPalettePanel : UserControl
 
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Filter = "Images (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg",
+            Filter = Strings.Map_ImagesPngJpgJpegPngJpg,
             Multiselect = true,
-            Title = "Import images into the mod project",
+            Title = Strings.Map_ImportImagesIntoTheModProject,
         };
         if (dialog.ShowDialog() != true) return;
 
@@ -244,7 +245,7 @@ public partial class MapPalettePanel : UserControl
         if (lastImage != null && images.Resolve(lastImage) is MapChipInfo chip) Pick(chip);
 
         if (errors.Count > 0)
-            MessageBox.Show(string.Join(Environment.NewLine, errors), "Import image", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(string.Join(Environment.NewLine, errors), Strings.Map_ImportImage2, MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private void ShowTab(bool elements)
@@ -284,7 +285,7 @@ public partial class MapPalettePanel : UserControl
         var view = new ListCollectionView(rows);
         view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ElementRow.Group)));
         ElementList.ItemsSource = view;
-        ElementCaption.Text = rows.Count + " of " + keyed.Count + " kinds. Counts are LP totals in vanilla maps.";
+        ElementCaption.Text = rows.Count + Strings.Map_Of + keyed.Count + Strings.Map_KindsCountsAreLPTotalsIn;
     }
 
     private static bool MatchesQuery(MapElementKind kind, string query)
@@ -327,11 +328,11 @@ public partial class MapPalettePanel : UserControl
     {
         MapElementKind? template = _session?.LabelTemplate;
         if (_session == null)
-            ElementStatus.Text = "No map loaded.";
+            ElementStatus.Text = Strings.Map_NoMapLoaded2;
         else if (template == null)
-            ElementStatus.Text = "Label template: none. The label point tool (L) names new points Ev_new.";
+            ElementStatus.Text = Strings.Map_LabelTemplateNoneTheLabelPoint;
         else
-            ElementStatus.Text = "Label template: " + template.Name + " (" + template.PrefixText + "). The label point tool (L) places this kind. Click a row to change it.";
+            ElementStatus.Text = Strings.Map_LabelTemplate + template.Name + Strings.Map_Symbol9 + template.PrefixText + Strings.Map_TheLabelPointToolLPlaces;
     }
 
     private void OnChipListSizeChanged(object sender, SizeChangedEventArgs e)
@@ -365,21 +366,21 @@ public partial class MapPalettePanel : UserControl
             }
             items = matches;
             caption = total > matches.Count
-                ? "Showing first " + matches.Count + " of " + total + " matches; refine the search"
-                : total + " matches for \"" + query + "\"";
+                ? string.Format(Strings.Map_ShowingFirstOfMatches, matches.Count, total)
+                : string.Format(Strings.Map_MatchesForQuery, total, query);
         }
         else if (_directory == ModDirectory)
         {
             // All images under Res, independent of the vanilla catalog (listed even when not extracted).
             items = _modImages?.List() ?? Array.Empty<MapChipInfo>();
             caption = items.Count > 0
-                ? items.Count + " images in the project's Res folder"
-                : "No images yet. Click Import image... to add one.";
+                ? items.Count + Strings.Map_ImagesInTheProjectSRes
+                : Strings.Map_NoImagesYetClickImportImage;
         }
         else if (catalog != null)
         {
             if (_directory != null) items = catalog.InDirectory(_directory);
-            caption = items.Count + " chips in " + (string.IsNullOrEmpty(_directory) ? "(root)" : _directory);
+            caption = items.Count + Strings.Map_ChipsIn + (string.IsNullOrEmpty(_directory) ? Strings.Map_Root : _directory);
         }
         else
         {
@@ -412,8 +413,8 @@ public partial class MapPalettePanel : UserControl
         MapEditSession? session = _session;
         MapChipInfo? brush = session?.BrushChip;
         BrushStatus.Text = session == null || brush == null
-            ? "Brush: none"
-            : "Brush: " + brush.Path + "   (" + session.Tool + ")";
+            ? Strings.Map_BrushNone
+            : Strings.Map_Brush3 + brush.Path + "   (" + session.Tool + ")";
     }
 
     private void OnCellClick(object sender, RoutedEventArgs e)
@@ -570,16 +571,16 @@ public partial class MapPalettePanel : UserControl
             var sb = new StringBuilder(kind.Description);
             if (kind.Requirements.Count > 0)
             {
-                sb.Append("\n\nRequires:");
+                sb.Append(Strings.Map_Requires);
                 foreach (string requirement in kind.Requirements) sb.Append("\n- ").Append(requirement);
             }
             if (kind.IsMod)
             {
-                sb.Append("\n\nCustom element from the project (").Append(kind.Group).Append(")");
+                sb.Append(Strings.Map_CustomElementFromTheProject).Append(kind.Group).Append(Strings.Map_Symbol10);
                 return sb.ToString();
             }
-            sb.Append("\n\nVanilla: ").Append(kind.LpCount.ToString(CultureInfo.InvariantCulture))
-                .Append(" LP in ").Append(kind.MapCount.ToString(CultureInfo.InvariantCulture)).Append(" maps");
+            sb.Append(Strings.Map_Vanilla).Append(kind.LpCount.ToString(CultureInfo.InvariantCulture))
+                .Append(Strings.Map_LPIn).Append(kind.MapCount.ToString(CultureInfo.InvariantCulture)).Append(Strings.Map_Maps);
             return sb.ToString();
         }
     }

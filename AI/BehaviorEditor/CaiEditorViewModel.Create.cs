@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using CradleLoader.AI.Authoring;
 using Newtonsoft.Json.Linq;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.AI.BehaviorEditor;
 
@@ -54,7 +55,7 @@ public partial class CaiEditorViewModel
             FindIn(tree, sourceId)!.Children.Add(nodeId);
         }, pos => SortChildrenByX(FindIn(tree, sourceId)!, pos));
         SelectOnly(nodeId);
-        message = $"Attached {NodeLabel(nodeId)} under {NodeLabel(sourceId)}.";
+        message = string.Format(Strings.AI_AttachedUnder, NodeLabel(nodeId), NodeLabel(sourceId));
         return true;
     }
 
@@ -67,7 +68,7 @@ public partial class CaiEditorViewModel
         CaiTree? tree = MainTree;
         if (tree == null)
         {
-            message = "The document has no main tree.";
+            message = Strings.AI_TheDocumentHasNoMainTree;
             return false;
         }
         if (parentId != null)
@@ -95,8 +96,8 @@ public partial class CaiEditorViewModel
         });
         SelectOnly(nodeId);
         message = parentId == null
-            ? $"Added {descriptor.DisplayName} at the pointer. It is detached until you drag a parent's output point onto it."
-            : $"Added {descriptor.DisplayName} as a child of {NodeLabel(parentId)}.";
+            ? string.Format(Strings.AI_AddedAtThePointerItIs, descriptor.DisplayName)
+            : string.Format(Strings.AI_AddedAsAChildOf, descriptor.DisplayName, NodeLabel(parentId));
         return true;
     }
 

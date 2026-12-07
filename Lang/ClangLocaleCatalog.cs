@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Lang
 {
@@ -43,10 +44,10 @@ namespace CradleToolkit.Lang
     {
         public static IReadOnlyList<ClangLocaleInfo> BuiltIn { get; } = new[]
         {
-            new ClangLocaleInfo("_", "JP", "Japanese", "The game's default language; the family key really is a single underscore"),
-            new ClangLocaleInfo("en", "EN", "English", "Used as the fallback when no system language matches"),
+            new ClangLocaleInfo("_", "JP", "Japanese", Strings.Lang_TheGameSDefaultLanguageThe),
+            new ClangLocaleInfo("en", "EN", "English", Strings.Lang_UsedAsTheFallbackWhenNo),
             new ClangLocaleInfo("zh-cn", "CN", "Chinese (Simplified)"),
-            new ClangLocaleInfo("zh-tc", "TC", "Chinese (Traditional)", "Note it is zh-tc, not zh-tw"),
+            new ClangLocaleInfo("zh-tc", "TC", "Chinese (Traditional)", Strings.Lang_NoteItIsZhTcNot),
             new ClangLocaleInfo("ko-kr", "KR", "Korean"),
             new ClangLocaleInfo("th", "TH", "Thai"),
         };

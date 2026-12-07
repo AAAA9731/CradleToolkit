@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
@@ -159,9 +160,9 @@ internal static class CuiViewModelSync
         // The file exists but does not contain this class (class renamed, file not): overwriting would lose its code, so do not write and leave it to the author.
         string path = Path.Combine(Path.GetDirectoryName(cuiPath) ?? "", shortName + ".cs");
         if (ProjectFileText.Exists(path))
-            throw new InvalidOperationException($"{shortName}.cs already exists but doesn't declare class {shortName}, so it was not overwritten. Rename the class in it, or set ViewModel to the class it declares.");
+            throw new InvalidOperationException(string.Format(Strings.Cui_CsAlreadyExistsButDoesnT, shortName));
         ProjectFileText.Write(path, Skeleton(ns, shortName, Path.GetFileName(cuiPath)), new UTF8Encoding(true));
-        ToolkitOutput.Info($"Created {Path.GetFileName(path)} for the ViewModel of {Path.GetFileName(cuiPath)}.");
+        ToolkitOutput.Info(string.Format(Strings.Cui_CreatedForTheViewModelOf, Path.GetFileName(path), Path.GetFileName(cuiPath)));
         created = true;
         return path;
     }
@@ -220,7 +221,7 @@ internal static class CuiViewModelSync
 
         string text = ProjectFileText.Read(path);
         if (ClassBody(path, shortName, out int closeBrace) == null)
-            throw new InvalidOperationException($"class {shortName} was not found in {Path.GetFileName(path)}.");
+            throw new InvalidOperationException(string.Format(Strings.Cui_ClassWasNotFoundIn, shortName, Path.GetFileName(path)));
 
         // Indentation of class members: the class declaration line's indentation plus one level (one Tab if the file indents with tabs, otherwise four spaces).
         int classLine = text.LastIndexOf('\n', ClassStart(text, shortName)) + 1;
@@ -409,7 +410,7 @@ internal static class CuiViewModelSync
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Warning($"couldn't nest {fileName} under {cuiName}: {ex.Message}");
+            ToolkitOutput.Warning(string.Format(Strings.Cui_CouldnTNestUnder, fileName, cuiName, ex.Message));
         }
     }
 
@@ -428,7 +429,7 @@ internal static class CuiViewModelSync
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Warning($"couldn't add {Path.GetFileName(viewModelPath)} to the project: {ex.Message}");
+            ToolkitOutput.Warning(string.Format(Strings.Cui_CouldnTAddToTheProject, Path.GetFileName(viewModelPath), ex.Message));
         }
     }
 }

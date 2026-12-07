@@ -10,6 +10,7 @@ using CradleToolkit.Map.Connections;
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Crafting;
 
@@ -103,14 +104,14 @@ public sealed class CradleCctGenerator : IVsSingleFileGenerator
             foreach (CctRecipe recipe in document.Recipes)
             {
                 if (recipe.Id.Length > 0 && otherDocument.Recipes.Any(r => r.Id == recipe.Id))
-                    clashes.Add("'" + recipe.Id + "' is also in " + Path.GetFileName(other));
+                    clashes.Add("'" + recipe.Id + Strings.Crafting_IsAlsoIn + Path.GetFileName(other));
             }
         }
 
         if (clashes.Count > 0)
         {
             throw new InvalidOperationException(
-                fileName + ": recipe Ids must be unique in a project. " + string.Join("; ", clashes) + ".");
+                fileName + Strings.Crafting_RecipeIdsMustBeUniqueIn + string.Join(Strings.Crafting_Symbol, clashes) + Strings.Crafting_Symbol2);
         }
     }
 }

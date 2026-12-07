@@ -8,6 +8,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Editors;
 
@@ -19,7 +20,7 @@ namespace CradleToolkit.Editors;
 /// </summary>
 internal static class ExternalChangePrompt
 {
-    private const string Title = "File Modification Detected";
+    private static readonly string Title = Strings.Editors_FileModificationDetected;
 
     // On an IO error while reading the file, wait 300 ms and retry, up to 10 times (about 3 seconds), then treat it as "changed".
     private const int MaxBusyRetries = 10;
@@ -113,7 +114,7 @@ internal static class ExternalChangePrompt
 
         foreach (CradleDocumentPane pane in deleted)
         {
-            string message = pane.FilePath + "\n\nThis file has been deleted or moved outside of the editor.\nDo you want to keep it open in the editor?";
+            string message = pane.FilePath + Strings.Editors_ThisFileHasBeenDeletedOr;
             // The file is no longer on disk, so the editor content is the only copy. Esc and × must also count as "keep",
             // otherwise one accidental Esc would discard all unsaved changes.
             if (Ask(message, offerAll: false, escapeAnswer: Answer.Yes) == Answer.Yes)
@@ -141,8 +142,8 @@ internal static class ExternalChangePrompt
             else
             {
                 string message = pane.HasUnsavedChanges
-                    ? pane.FilePath + "\n\nThis file has unsaved changes inside this editor and has been changed externally.\nDo you want to reload it and lose the changes made in this editor?"
-                    : pane.FilePath + "\n\nThis file has been modified outside of the editor.\nDo you want to reload it?";
+                    ? pane.FilePath + Strings.Editors_ThisFileHasUnsavedChangesInside
+                    : pane.FilePath + Strings.Editors_ThisFileHasBeenModifiedOutside;
                 Answer answer = Ask(message, offerAll: asking.Count - i > 1);
                 reload = answer == Answer.Yes || answer == Answer.YesToAll;
                 if (answer == Answer.YesToAll || answer == Answer.NoToAll)
@@ -249,12 +250,12 @@ internal static class ExternalChangePrompt
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             // Esc must trigger the button for escapeAnswer; "No" cannot be fixed as the cancel button, or Esc would become No again.
-            buttons.Children.Add(CreateButton("_Yes", Answer.Yes, isDefault: true, isCancel: escapeAnswer == Answer.Yes));
+            buttons.Children.Add(CreateButton(Strings.Editors_Yes, Answer.Yes, isDefault: true, isCancel: escapeAnswer == Answer.Yes));
             if (offerAll)
-                buttons.Children.Add(CreateButton("Yes to _All", Answer.YesToAll));
-            buttons.Children.Add(CreateButton("_No", Answer.No, isCancel: escapeAnswer == Answer.No));
+                buttons.Children.Add(CreateButton(Strings.Editors_YesToAll, Answer.YesToAll));
+            buttons.Children.Add(CreateButton(Strings.Editors_No, Answer.No, isCancel: escapeAnswer == Answer.No));
             if (offerAll)
-                buttons.Children.Add(CreateButton("N_o to All", Answer.NoToAll));
+                buttons.Children.Add(CreateButton(Strings.Editors_NOToAll, Answer.NoToAll));
 
             var root = new StackPanel { Margin = new Thickness(20, 16, 20, 16) };
             root.Children.Add(text);

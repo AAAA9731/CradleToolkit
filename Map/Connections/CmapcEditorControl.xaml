@@ -5,6 +5,7 @@
              xmlns:local="clr-namespace:CradleToolkit.Map.Connections"
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
              xmlns:editors="clr-namespace:CradleToolkit.Editors"
+             xmlns:loc="clr-namespace:CradleToolkit.Localization"
              x:Name="Root"
              Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}"
              Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
@@ -147,43 +148,43 @@
         <!-- Toolbar -->
         <Border Grid.Row="0" Style="{StaticResource CradleToolbarStyle}">
             <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Undo_Click" ToolTip="Undo (Ctrl+Z)">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Undo_Click" ToolTip="{x:Static loc:Strings.Map_UndoCtrlZ}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Undo}"/>
-                        <TextBlock Text="Undo"/>
+                        <TextBlock Text="{x:Static loc:Strings.Map_Undo}"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Redo_Click" ToolTip="Redo (Ctrl+Y)">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Redo_Click" ToolTip="{x:Static loc:Strings.Map_RedoCtrlY}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Redo}"/>
-                        <TextBlock Text="Redo"/>
+                        <TextBlock Text="{x:Static loc:Strings.Map_Redo}"/>
                     </StackPanel>
                 </Button>
                 <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="AutoArrange_Click" ToolTip="Lay out every map node again">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="AutoArrange_Click" ToolTip="{x:Static loc:Strings.Map_LayOutEveryMapNodeAgain}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Arrange}"/>
-                        <TextBlock Text="Auto arrange"/>
+                        <TextBlock Text="{x:Static loc:Strings.Map_AutoArrange}"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Fit_Click" ToolTip="Fit to view (Ctrl+0)">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Fit_Click" ToolTip="{x:Static loc:Strings.Map_FitToViewCtrl0}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.FitView}"/>
-                        <TextBlock Text="Fit to view"/>
+                        <TextBlock Text="{x:Static loc:Strings.Map_FitToView}"/>
                     </StackPanel>
                 </Button>
                 <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Reload_Click" ToolTip="Read the .cmap files again (labels, exits and landing points)">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Reload_Click" ToolTip="{x:Static loc:Strings.Map_ReadTheCmapFilesAgainLabels}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Refresh}"/>
-                        <TextBlock Text="Reload maps"/>
+                        <TextBlock Text="{x:Static loc:Strings.Map_ReloadMaps}"/>
                     </StackPanel>
                 </Button>
                 <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Save_Click" ToolTip="Save (Ctrl+S)">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Save_Click" ToolTip="{x:Static loc:Strings.Map_SaveCtrlS}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Save}"/>
-                        <TextBlock Text="Save"/>
+                        <TextBlock Text="{x:Static loc:Strings.Map_Save}"/>
                     </StackPanel>
                 </Button>
             </StackPanel>
@@ -234,7 +235,7 @@
         <!-- Diagnostics: double-click a row to select its connection. -->
         <DockPanel Grid.Row="4" LastChildFill="True">
             <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
-                <TextBlock Text="Diagnostics" Style="{StaticResource CradlePanelTitleStyle}"/>
+                <TextBlock Text="{x:Static loc:Strings.Map_Diagnostics}" Style="{StaticResource CradlePanelTitleStyle}"/>
             </Border>
             <ListBox ItemsSource="{Binding Diagnostics}" MouseDoubleClick="Diagnostics_MouseDoubleClick" BorderThickness="0">
                 <ListBox.ItemTemplate>
@@ -258,10 +259,10 @@
         <!-- Status bar: result of the last action, error count, and action hints on the right. -->
         <Border Grid.Row="5" Style="{StaticResource CradleStatusBarStyle}">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding ErrorCount, StringFormat='{}{0} error(s)'}"/>
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding ErrorCount, StringFormat={x:Static loc:Strings.Map_ErrorCount}}"/>
                 <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding Status}" MaxWidth="520"/>
                 <TextBlock Style="{StaticResource CradleStatusTextStyle}" Margin="0" TextAlignment="Right"
-                           Text="Right-drag: menu. Middle-drag: pan. Ctrl+wheel: zoom. Del: delete link. Ctrl+0: fit."/>
+                           Text="{x:Static loc:Strings.Map_RightDragMenuMiddleDragPan}"/>
             </DockPanel>
         </Border>
     </Grid>

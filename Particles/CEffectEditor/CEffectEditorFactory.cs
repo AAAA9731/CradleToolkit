@@ -3,6 +3,7 @@ using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using System;
 using System.Runtime.InteropServices;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Particles.CEffectEditor;
 
@@ -31,7 +32,7 @@ public sealed class CEffectEditorFactory : IVsEditorFactory
         pane.LoadFile(pszMkDocument);
         ppunkDocView = Marshal.GetIUnknownForObject(pane);
         ppunkDocData = Marshal.GetIUnknownForObject(pane);
-        pbstrEditorCaption = " [CEffect Editor]";
+        pbstrEditorCaption = Strings.Particles_CEffectEditor2;
         return VSConstants.S_OK;
     }
 

@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
@@ -65,7 +66,7 @@ internal static class CuiCodeBehindSync
         {
             string skeleton = CradleCuiGenerator.GenerateCodeBehindSkeleton(cuiPath, defaultNamespace);
             ProjectFileText.Write(codeBehindPath, skeleton, Encoding.UTF8);
-            ToolkitOutput.Info($"Created {Path.GetFileName(codeBehindPath)}.");
+            ToolkitOutput.Info(string.Format(Strings.Cui_Created, Path.GetFileName(codeBehindPath)));
         }
 
         // Nest under the .cui if not already (AddFromFile adds files already in the project again, so HasChildNamed guards first).
@@ -89,7 +90,7 @@ internal static class CuiCodeBehindSync
             return line;
 
         if (CuiViewModelSync.ClassBodyOf(text, className, out int lastBrace) == null)
-            throw new InvalidOperationException($"{Path.GetFileName(codeBehindPath)} has no \"partial class {className}\" to add {handler.MethodName} to.");
+            throw new InvalidOperationException(string.Format(Strings.Cui_HasNoPartialClassToAdd, Path.GetFileName(codeBehindPath), className, handler.MethodName));
 
         // Write with the file's existing line endings so a CRLF file does not get LF mixed in.
         string newline = text.Contains("\r\n") ? "\r\n" : "\n";
@@ -105,7 +106,7 @@ internal static class CuiCodeBehindSync
         string stubText = stub.ToString().Replace("\n", newline);
         string updated = text.Substring(0, lastBrace) + stubText + text.Substring(lastBrace);
         ProjectFileText.Write(codeBehindPath, updated, Encoding.UTF8);
-        ToolkitOutput.Info($"Added {handler.MethodName} to {Path.GetFileName(codeBehindPath)}.");
+        ToolkitOutput.Info(string.Format(Strings.Cui_AddedTo, handler.MethodName, Path.GetFileName(codeBehindPath)));
 
         return FindClassMethodLine(updated, className, handler.MethodName);
     }
@@ -189,7 +190,7 @@ internal static class CuiCodeBehindSync
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Warning($"couldn't nest {codeBehindItem.Name} under {Path.GetFileName(cuiPath)}: {ex.Message}. Set its DependentUpon by hand.");
+            ToolkitOutput.Warning(string.Format(Strings.Cui_CouldnTNestUnderSetIts, codeBehindItem.Name, Path.GetFileName(cuiPath), ex.Message));
         }
     }
 }

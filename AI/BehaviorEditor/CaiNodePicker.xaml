@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
              xmlns:editors="clr-namespace:CradleToolkit.Editors"
+             xmlns:loc="clr-namespace:CradleToolkit.Localization"
              Width="288" Height="348"
              Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.CommandBarTextActiveBrushKey}}">
     <!-- Looks like the context menu (CradleMenuPopupTemplate: rounded corners, shadow, 8 px left at the right and bottom for the shadow); its Popup needs AllowsTransparency.
@@ -11,11 +12,11 @@
         <DockPanel>
             <Grid DockPanel.Dock="Top" Margin="4,4,4,6">
                 <TextBox x:Name="SearchBox" Style="{DynamicResource CradleTextBoxStyle}" Padding="26,4,6,4"
-                         ToolTip="Type to filter. Up/Down to pick, Enter to add, Esc to cancel."
+                         ToolTip="{x:Static loc:Strings.AI_TypeToFilterUpDownTo}"
                          TextChanged="SearchBox_TextChanged" PreviewKeyDown="SearchBox_PreviewKeyDown"/>
                 <Path Style="{DynamicResource CradleSmallIconStyle}" Data="{x:Static editors:CradleIcons.Search}"
                       HorizontalAlignment="Left" Margin="9,0,0,0" Opacity="0.6" IsHitTestVisible="False"/>
-                <TextBlock Text="Search nodes" Margin="27,0,0,0" IsHitTestVisible="False" VerticalAlignment="Center" FontSize="11"
+                <TextBlock Text="{x:Static loc:Strings.AI_SearchNodes}" Margin="27,0,0,0" IsHitTestVisible="False" VerticalAlignment="Center" FontSize="11"
                            Foreground="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxWatermarkBrushKey}}">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
@@ -30,7 +31,7 @@
                 </TextBlock>
             </Grid>
             <TextBlock x:Name="EmptyText" DockPanel.Dock="Bottom" Margin="8,4" Style="{DynamicResource CradleCaptionStyle}" Visibility="Collapsed"
-                       Text="No node matches."/>
+                       Text="{x:Static loc:Strings.AI_NoNodeMatches}"/>
             <ListBox x:Name="List" BorderThickness="0" Focusable="False" Background="Transparent"
                      ItemContainerStyle="{DynamicResource CradleMenuListItemStyle}"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"

@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using CradleLoader.Crafting.Authoring;
 using CradleToolkit.Editors;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Crafting;
 
@@ -37,7 +38,7 @@ public partial class CctEditorControl : UserControl
         Keyboard.ClearFocus();
         if (ViewModel.HasReadErrors)
         {
-            throw new InvalidOperationException("Some numbers can't be read; fix the red problems before saving.");
+            throw new InvalidOperationException(Strings.Crafting_SomeNumbersCanTBeRead);
         }
 
         SafeFile.WriteAllText(path, ViewModel.ToXml());
@@ -103,12 +104,12 @@ public partial class CctEditorControl : UserControl
         try
         {
             Clipboard.SetText(key);
-            ViewModel.StatusMessage = "Copied " + key;
+            ViewModel.StatusMessage = Strings.Crafting_Copied + key;
         }
         catch (ExternalException)
         {
             // When another program holds the clipboard, do not block editing; copy again next time.
-            ViewModel.StatusMessage = "The clipboard is busy; try Copy again.";
+            ViewModel.StatusMessage = Strings.Crafting_TheClipboardIsBusyTryCopy;
         }
     }
 
@@ -156,19 +157,19 @@ public partial class CctEditorControl : UserControl
         CradleTheme.Apply(menu);
         if (!ReferenceEquals(from, recipe.Ingredients))
         {
-            AddMoveItem(menu, "Main list", () => ViewModel.MoveIngredientTo(from, item, recipe.Ingredients));
+            AddMoveItem(menu, Strings.Crafting_MainList, () => ViewModel.MoveIngredientTo(from, item, recipe.Ingredients));
         }
 
         foreach (CctChoiceEditor group in recipe.Choices)
         {
             if (ReferenceEquals(from, group.Options)) continue;
             CctChoiceEditor target = group;
-            AddMoveItem(menu, "Choice group " + group.Number, () => ViewModel.MoveIngredientToChoice(from, item, target));
+            AddMoveItem(menu, Strings.Crafting_ChoiceGroup + group.Number, () => ViewModel.MoveIngredientToChoice(from, item, target));
         }
 
         if (menu.Items.Count == 0)
         {
-            AddMoveItem(menu, "No other place to move to", () => { });
+            AddMoveItem(menu, Strings.Crafting_NoOtherPlaceToMoveTo, () => { });
             ((MenuItem)menu.Items[0]).IsEnabled = false;
         }
 

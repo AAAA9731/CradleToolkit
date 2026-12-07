@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using CradleLoader.Addons.Authoring;
 using CradleToolkit.Cui;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Addons.Generation;
 
@@ -46,7 +47,7 @@ internal static class AddonCSharpEmitter
                 EmitSkill(text, skill, className, register, iconImage);
                 break;
             default:
-                throw new AddonFormatException("Unsupported Addons document type.");
+                throw new AddonFormatException(Strings.Addons_UnsupportedAddonsDocumentType);
         }
 
         text.Append('}').Append(Nl);

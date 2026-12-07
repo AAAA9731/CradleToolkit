@@ -6,6 +6,7 @@ using CradleLoader.Addons.Authoring;
 using CradleToolkit.Cui.CuiVisualEditor;
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Addons.ProjectSystem;
 
@@ -50,11 +51,11 @@ internal static class AddonFileCoordinator
         try
         {
             ProjectFileText.Write(path, AddonDocumentFiles.ToXml(document), new UTF8Encoding(false));
-            ToolkitOutput.Info("Set the Id of " + Path.GetFileName(path) + " to " + id + ".");
+            ToolkitOutput.Info(Strings.Addons_SetTheIdOf + Path.GetFileName(path) + Strings.Addons_To + id + Strings.Addons_Symbol5);
         }
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
         {
-            ToolkitOutput.Error("couldn't set the Id of " + Path.GetFileName(path) + " to " + id + ": " + ex.Message + ". Set it by hand.");
+            ToolkitOutput.Error(Strings.Addons_CouldnTSetTheIdOf + Path.GetFileName(path) + Strings.Addons_To + id + Strings.Addons_Symbol + ex.Message + Strings.Addons_SetItByHand);
         }
     }
 
@@ -108,12 +109,12 @@ internal static class AddonFileCoordinator
                 {
                     // Let DTE do the rename: the disk file and the project item change together.
                     child.Name = Path.GetFileName(newCodeBehind);
-                    ToolkitOutput.Info("Renamed " + Path.GetFileName(oldCodeBehind) + " to " + Path.GetFileName(newCodeBehind) + ".");
+                    ToolkitOutput.Info(Strings.Addons_Renamed + Path.GetFileName(oldCodeBehind) + Strings.Addons_To2 + Path.GetFileName(newCodeBehind) + Strings.Addons_Symbol5);
                 }
                 else
                 {
                     File.Move(oldCodeBehind, newCodeBehind);
-                    ToolkitOutput.Info("Renamed " + Path.GetFileName(oldCodeBehind) + " to " + Path.GetFileName(newCodeBehind) + ".");
+                    ToolkitOutput.Info(Strings.Addons_Renamed + Path.GetFileName(oldCodeBehind) + Strings.Addons_To2 + Path.GetFileName(newCodeBehind) + Strings.Addons_Symbol5);
                 }
             }
 
@@ -139,7 +140,7 @@ internal static class AddonFileCoordinator
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error("couldn't carry " + Path.GetFileName(oldCodeBehind) + " along with the rename to " + Path.GetFileName(newCodeBehind) + ": " + ex.Message + ". Rename both by hand.");
+            ToolkitOutput.Error(Strings.Addons_CouldnTCarry + Path.GetFileName(oldCodeBehind) + Strings.Addons_AlongWithTheRenameTo + Path.GetFileName(newCodeBehind) + Strings.Addons_Symbol + ex.Message + Strings.Addons_RenameBothByHand);
         }
     }
 
@@ -176,7 +177,7 @@ internal static class AddonFileCoordinator
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error("couldn't set up " + Path.GetFileName(AddonCodeBehind.PathOf(path)) + ": " + ex.Message);
+            ToolkitOutput.Error(Strings.Addons_CouldnTSetUp + Path.GetFileName(AddonCodeBehind.PathOf(path)) + Strings.Addons_Symbol + ex.Message);
         }
     }
 

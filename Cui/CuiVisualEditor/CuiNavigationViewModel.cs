@@ -9,6 +9,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
@@ -136,7 +137,7 @@ public sealed partial class CuiNavigationViewModel : ObservableObject
 
         if (to.Canvas != from.Node.Canvas)
         {
-            Message = "Links only connect controls in the same canvas.";
+            Message = Strings.Cui_LinksOnlyConnectControlsInThe;
             return;
         }
 
@@ -323,10 +324,10 @@ public sealed class CuiNavConnectorViewModel
         string to = target.To?.Label ?? "";
         ToolTip = target.Kind switch
         {
-            CuiNavigationGraph.TargetKind.Manual => $"{direction} → {to} (linked; {to} comes back with {CuiNavigationPlanner.Opposite(direction)}). Drag to link elsewhere, right-click to reset.",
-            CuiNavigationGraph.TargetKind.Auto => $"{direction} → {to} (automatic: nearest control in that direction). Drag to another control to link.",
-            CuiNavigationGraph.TargetKind.Blocked => $"{direction}: stops here (None). Right-click to make it automatic again.",
-            _ => $"{direction}: nothing in this canvas that way; the game links it to controls outside the canvas, if any.",
+            CuiNavigationGraph.TargetKind.Manual => string.Format(Strings.Cui_LinkedComesBackWithDragTo, direction, to, CuiNavigationPlanner.Opposite(direction)),
+            CuiNavigationGraph.TargetKind.Auto => string.Format(Strings.Cui_AutomaticNearestControlInThatDirection, direction, to),
+            CuiNavigationGraph.TargetKind.Blocked => string.Format(Strings.Cui_StopsHereNoneRightClickTo, direction),
+            _ => string.Format(Strings.Cui_NothingInThisCanvasThatWay, direction),
         };
         StopHereCommand = new RelayCommand(() => owner.SetDirection(this, CuiNavigationPlanner.None));
         AutomaticCommand = new RelayCommand(() => owner.SetDirection(this, ""));

@@ -5,6 +5,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Lang
 {
@@ -167,7 +168,7 @@ namespace CradleToolkit.Lang
 
                 // A row without a Key must not be dropped silently (all its text would be lost): fail the whole save, keep the file as is, and let the user add the Key or delete the row.
                 if (strict && string.IsNullOrWhiteSpace(row.Key))
-                    throw new InvalidOperationException($"Row {i + 1} has no key. Fill in its key or delete the row, then save again.");
+                    throw new InvalidOperationException(string.Format(Strings.Lang_RowHasNoKeyFillIn, i + 1));
 
                 var entry = new ClangEntry(row.Key, row.NeutralValue, row.Comment);
                 foreach (var kv in row.LanguageValues)
@@ -210,8 +211,8 @@ namespace CradleToolkit.Lang
         /// <summary>Checks whether <paramref name="newKey"/> can be this row's Key: not empty and not a duplicate of another row. Returns null when usable, otherwise the reason (English, shown to the user directly).</summary>
         public string? KeyProblem(ClangRowViewModel row, string newKey)
         {
-            if (string.IsNullOrWhiteSpace(newKey)) return "Key cannot be empty.";
-            if (Rows.Any(r => r != row && r.Key == newKey)) return $"\"{newKey}\" is already the key of another row.";
+            if (string.IsNullOrWhiteSpace(newKey)) return Strings.Lang_KeyCannotBeEmpty;
+            if (Rows.Any(r => r != row && r.Key == newKey)) return string.Format(Strings.Lang_IsAlreadyTheKeyOfAnother, newKey);
             return null;
         }
 

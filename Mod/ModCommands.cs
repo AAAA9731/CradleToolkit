@@ -7,6 +7,7 @@ using EnvDTE;
 using EnvDTE80;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using CradleToolkit.Localization;
 using Task = System.Threading.Tasks.Task;
 
 namespace CradleToolkit.Mod;
@@ -35,8 +36,8 @@ internal static class ModCommands
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
         if (await package.GetServiceAsync(typeof(IMenuCommandService)) is OleMenuCommandService commands)
         {
-            commands.AddCommand(new MenuCommand((_, _) => Run(package, settings: true, fromContextMenu: false), new CommandID(CommandSet, SettingsMenuId)));
-            commands.AddCommand(new MenuCommand((_, _) => Run(package, settings: false, fromContextMenu: false), new CommandID(CommandSet, ExportMenuId)));
+            commands.AddCommand(MainMenuCommand(package, SettingsMenuId, settings: true));
+            commands.AddCommand(MainMenuCommand(package, ExportMenuId, settings: false));
             AddContextCommand(commands, package, SettingsContextId, settings: true);
             AddContextCommand(commands, package, ExportContextId, settings: false);
         }
@@ -55,6 +56,20 @@ internal static class ModCommands
         }
     }
 
+    /// <summary>
+    /// Main menu command. Menu text follows the UI language through Strings (the buttons have TextChanges); the .vsct text is the English
+    /// shown until this package loads, since the VSSDK builds only one command table.
+    /// </summary>
+    static OleMenuCommand MainMenuCommand(AsyncPackage package, int id, bool settings)
+    {
+        var command = new OleMenuCommand((_, _) => Run(package, settings, fromContextMenu: false), new CommandID(CommandSet, id));
+        command.BeforeQueryStatus += (sender, _) =>
+        {
+            if (sender is OleMenuCommand menuCommand) menuCommand.Text = settings ? Strings.Mod_MenuModInfo : Strings.Mod_MenuExportCmod;
+        };
+        return command;
+    }
+
     static void AddContextCommand(OleMenuCommandService commands, AsyncPackage package, int id, bool settings)
     {
         var command = new OleMenuCommand((_, _) => Run(package, settings, fromContextMenu: true), new CommandID(CommandSet, id));
@@ -63,6 +78,7 @@ internal static class ModCommands
             ThreadHelper.ThrowIfNotOnUIThread();
             if (sender is OleMenuCommand menuCommand)
             {
+                menuCommand.Text = settings ? Strings.Mod_MenuCradleLoaderModInfo : Strings.Mod_MenuExportCmod;
                 bool visible = Dte() is { } dte && ModProject.Selected(dte) != null;
                 menuCommand.Visible = visible;
                 menuCommand.Enabled = visible;
@@ -91,9 +107,9 @@ internal static class ModCommands
             {
                 VsShellUtilities.ShowMessageBox(package,
                     all.Count == 0
-                        ? "This solution has no CradleLoader mod project (a project with Main.cminfo in its root).\n\nCreate one with File > New > Project > CradleLoader Mod."
-                        : "This solution has several mod projects. Select one in Solution Explorer first.",
-                    settings ? "CradleLoader Mod Info" : "Export .cmod",
+                        ? Strings.Mod_ThisSolutionHasNoCradleLoaderMod
+                        : Strings.Mod_ThisSolutionHasSeveralModProjects,
+                    settings ? Strings.Mod_CradleLoaderModInfo : Strings.Mod_ExportCmod,
                     OLEMSGICON.OLEMSGICON_INFO, OLEMSGBUTTON.OLEMSGBUTTON_OK, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
                 return;
             }

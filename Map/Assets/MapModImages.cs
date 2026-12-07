@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows.Media.Imaging;
 using CradleLoader.Map.Authoring;
 using CradleToolkit.Map.Connections;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Assets;
 
@@ -25,7 +26,7 @@ public sealed class MapModImages
 
     public MapModImages(string projectDirectory)
     {
-        if (string.IsNullOrEmpty(projectDirectory)) throw new ArgumentException("Project directory is required.", nameof(projectDirectory));
+        if (string.IsNullOrEmpty(projectDirectory)) throw new ArgumentException(Strings.Map_ProjectDirectoryIsRequired, nameof(projectDirectory));
         ProjectDirectory = Path.GetFullPath(projectDirectory);
         ResRoot = Path.Combine(ProjectDirectory, "Res");
     }
@@ -109,16 +110,16 @@ public sealed class MapModImages
     /// </summary>
     public string Import(string sourceFile)
     {
-        if (string.IsNullOrEmpty(sourceFile)) throw new ArgumentException("Source file is required.", nameof(sourceFile));
+        if (string.IsNullOrEmpty(sourceFile)) throw new ArgumentException(Strings.Map_SourceFileIsRequired, nameof(sourceFile));
         string name = Path.GetFileName(sourceFile);
         if (!CmapImageSource.TryGetModPath(CmapImageSource.ModPrefix + ImportFolder + "/" + name, out _, out string error))
             throw new InvalidOperationException(error);
 
         (int width, int height) = ReadSize(sourceFile)
-            ?? throw new InvalidOperationException("'" + name + "' is not a readable image.");
+            ?? throw new InvalidOperationException("'" + name + Strings.Map_IsNotAReadableImage);
         if (width > CmapImageSource.MaxModImageSize || height > CmapImageSource.MaxModImageSize)
-            throw new InvalidOperationException("'" + name + "' is " + width + "x" + height + " pixels; map images can be at most "
-                + CmapImageSource.MaxModImageSize + "x" + CmapImageSource.MaxModImageSize + ".");
+            throw new InvalidOperationException("'" + name + Strings.Map_Is + width + "x" + height + Strings.Map_PixelsMapImagesCanBeAt
+                + CmapImageSource.MaxModImageSize + "x" + CmapImageSource.MaxModImageSize + Strings.Map_Symbol4);
 
         string folder = Path.Combine(ResRoot, ImportFolder);
         Directory.CreateDirectory(folder);

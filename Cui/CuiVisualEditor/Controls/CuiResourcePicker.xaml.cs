@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 {
@@ -103,7 +104,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 
             if (reference.Length == 0)
             {
-                SelectedText.Text = "(none)";
+                SelectedText.Text = Strings.Cui_None;
                 SelectedText.ToolTip = null;
                 SelectedThumbBorder.Visibility = Visibility.Collapsed;
                 SelectedThumb.Source = null;
@@ -120,7 +121,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
             }
 
             SelectedText.Text = "⚠ " + reference;
-            SelectedText.ToolTip = "This resource field was not found in the project. It may have been renamed or removed.";
+            SelectedText.ToolTip = Strings.Cui_ThisResourceFieldWasNotFound;
             SelectedThumbBorder.Visibility = Visibility.Collapsed;
             SelectedThumb.Source = null;
         }
@@ -160,8 +161,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 
             EmptyHint.Visibility = Visibility.Visible;
             EmptyHint.Text = all.Count == 0
-                ? "This project has no MImage resource fields. Add [CLResource(\"file\")] MImage fields to a class tagged with [CLResourceFolder(\"folder\")]."
-                : "No resource matches the search.";
+                ? Strings.Cui_ThisProjectHasNoMImageResource
+                : Strings.Cui_NoResourceMatchesTheSearch;
         }
 
         private static string[] SplitTerms(string search)

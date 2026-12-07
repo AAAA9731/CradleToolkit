@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Xml.Linq;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Cui.CuiVisualEditor
 {
@@ -512,23 +513,23 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         /// <summary>Bindable parts per element type (XML attribute name, description shown in the panel). Matches the range for which CuiTreeWalker/CSharpTextEmitter generate binding code.</summary>
         public static IReadOnlyList<(string Target, string Label)> BindingTargetsOf(CuiElementType type) => type switch
         {
-            CuiElementType.Text => new[] { ("Text", "Text"), ("Visible", "Visible") },
+            CuiElementType.Text => new[] { ("Text", Strings.Cui_Text), ("Visible", Strings.Cui_Visible) },
             CuiElementType.Button => new[]
             {
-                ("Text", "Title"), ("Checked", "Checked (two-way)"), ("Enabled", "Enabled"),
-                ("Command", "Command (click)"), ("CommandParameter", "Command parameter"),
-                ("Description", "Description (shown beside the window on hover)"),
-                ("DescriptionColor", "Description text color (RRGGBBAA, or a Color32)"), ("Visible", "Visible"),
+                ("Text", Strings.Cui_Title), ("Checked", Strings.Cui_CheckedTwoWay), ("Enabled", Strings.Cui_Enabled),
+                ("Command", Strings.Cui_CommandClick), ("CommandParameter", Strings.Cui_CommandParameter),
+                ("Description", Strings.Cui_DescriptionShownBesideTheWindowOn),
+                ("DescriptionColor", Strings.Cui_DescriptionTextColorRRGGBBAAOrA), ("Visible", Strings.Cui_Visible),
             },
-            CuiElementType.SearchBar => new[] { ("Text", "Query (two-way)"), ("Status", "Status text (right side)"), ("Visible", "Visible") },
-            CuiElementType.Slider => new[] { ("Value", "Value (two-way)"), ("Text", "Title"), ("Enabled", "Enabled"), ("Visible", "Visible") },
-            CuiElementType.Input => new[] { ("Text", "Text (two-way)"), ("Enabled", "Enabled"), ("Visible", "Visible") },
-            CuiElementType.Radio => new[] { ("Selected", "Selected index (two-way)") },
-            CuiElementType.Image => new[] { ("Visible", "Visible") },
-            CuiElementType.Custom => new[] { ("Visible", "Visible") },
-            CuiElementType.ListBegin => new[] { ("Items", "Items (one copy of the list area per item)") },
-            CuiElementType.CanvasBegin => new[] { ("Visible", "Visible (the whole canvas)") },
-            CuiElementType.PanelBegin => new[] { ("Visible", "Visible (the whole panel)") },
+            CuiElementType.SearchBar => new[] { ("Text", Strings.Cui_QueryTwoWay), ("Status", Strings.Cui_StatusTextRightSide), ("Visible", Strings.Cui_Visible) },
+            CuiElementType.Slider => new[] { ("Value", Strings.Cui_ValueTwoWay), ("Text", Strings.Cui_Title), ("Enabled", Strings.Cui_Enabled), ("Visible", Strings.Cui_Visible) },
+            CuiElementType.Input => new[] { ("Text", Strings.Cui_TextTwoWay), ("Enabled", Strings.Cui_Enabled), ("Visible", Strings.Cui_Visible) },
+            CuiElementType.Radio => new[] { ("Selected", Strings.Cui_SelectedIndexTwoWay) },
+            CuiElementType.Image => new[] { ("Visible", Strings.Cui_Visible) },
+            CuiElementType.Custom => new[] { ("Visible", Strings.Cui_Visible) },
+            CuiElementType.ListBegin => new[] { ("Items", Strings.Cui_ItemsOneCopyOfTheList) },
+            CuiElementType.CanvasBegin => new[] { ("Visible", Strings.Cui_VisibleTheWholeCanvas) },
+            CuiElementType.PanelBegin => new[] { ("Visible", Strings.Cui_VisibleTheWholePanel) },
             _ => Array.Empty<(string, string)>(),
         };
 
@@ -734,7 +735,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             switch (ElementType)
             {
                 case CuiElementType.Window:
-                    Add("OnBuildCompleted", "OnBuildCompleted (build finished)", nameof(OnBuildCompleted),
+                    Add("OnBuildCompleted", Strings.Cui_OnBuildCompletedBuildFinished, nameof(OnBuildCompleted),
                         e => e.OnBuildCompleted, (e, v) => e.OnBuildCompleted = v);
                     break;
 
@@ -742,22 +743,22 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 case CuiElementType.ButtonMulti:
                 case CuiElementType.Checks:
                 case CuiElementType.NumCounter:
-                    Add("OnClick", "OnClick (click)", nameof(OnClick), e => e.OnClick, (e, v) => e.OnClick = v);
+                    Add("OnClick", Strings.Cui_OnClickClick, nameof(OnClick), e => e.OnClick, (e, v) => e.OnClick = v);
                     break;
 
                 case CuiElementType.Radio:
                 case CuiElementType.Slider:
-                    Add("OnClick", "OnClick (click)", nameof(OnClick), e => e.OnClick, (e, v) => e.OnClick = v);
-                    Add("OnChanged", "OnChanged (changed)", nameof(OnChanged), e => e.OnChanged, (e, v) => e.OnChanged = v);
+                    Add("OnClick", Strings.Cui_OnClickClick, nameof(OnClick), e => e.OnClick, (e, v) => e.OnClick = v);
+                    Add("OnChanged", Strings.Cui_OnChangedChanged, nameof(OnChanged), e => e.OnChanged, (e, v) => e.OnChanged = v);
                     break;
 
                 case CuiElementType.Input:
-                    Add("OnChanged", "OnChanged (content changed)", nameof(OnChanged), e => e.OnChanged, (e, v) => e.OnChanged = v);
-                    Add("OnChangedDelay", "OnChangedDelay (delayed change)", nameof(OnChangedDelay), e => e.OnChangedDelay, (e, v) => e.OnChangedDelay = v);
+                    Add("OnChanged", Strings.Cui_OnChangedContentChanged, nameof(OnChanged), e => e.OnChanged, (e, v) => e.OnChanged = v);
+                    Add("OnChangedDelay", Strings.Cui_OnChangedDelayDelayedChange, nameof(OnChangedDelay), e => e.OnChangedDelay, (e, v) => e.OnChangedDelay = v);
                     break;
 
                 case CuiElementType.ColorCell:
-                    Add("OnColorChanged", "OnColorChanged (color changed)", nameof(OnColorPromptDone), e => e.OnColorPromptDone, (e, v) => e.OnColorPromptDone = v);
+                    Add("OnColorChanged", Strings.Cui_OnColorChangedColorChanged, nameof(OnColorPromptDone), e => e.OnColorPromptDone, (e, v) => e.OnColorPromptDone = v);
                     break;
             }
 
@@ -1199,7 +1200,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             {
                 // Unknown elements (misspelled, wrong case) are errors: if skipped silently, they would be lost on save.
                 var child = FromXml(childElem, e)
-                    ?? throw new System.IO.InvalidDataException($"Unknown element <{childElem.Name.LocalName}> (line {((System.Xml.IXmlLineInfo)childElem).LineNumber}).");
+                    ?? throw new System.IO.InvalidDataException(string.Format(Strings.Cui_UnknownElementLine, childElem.Name.LocalName, ((System.Xml.IXmlLineInfo)childElem).LineNumber));
                 e.Children.Add(child);
             }
             return e;

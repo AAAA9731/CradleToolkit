@@ -16,6 +16,7 @@ using System.Windows.Threading;
 using CradleToolkit.Addons.ProjectSystem;
 using CradleToolkit.Cui.CuiVisualEditor;
 using Microsoft.VisualStudio.Shell;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Addons.DefinitionEditor;
 
@@ -65,12 +66,12 @@ public partial class AddonIconPicker : UserControl
     private readonly ObservableCollection<GameIconTile> _gameResults = new ObservableCollection<GameIconTile>();
 
     // Popup and status line text; action names in hints (Main.cminfo, Game icon…) match the button text in the UI.
-    private const string NoGameFolderText = "Set the game folder in Main.cminfo to browse the game's icons.";
-    private const string NoGameIconsText = "No game icons of this kind were found.";
-    private const string NoMatchText = "No icon matches the search.";
-    private const string ExtractingText = "Extracting icons from the game…";
-    private const string LoadingText = "Loading the game's icons…";
-    private const string LoadFailedText = "Couldn't read the game's icons: ";
+    private static readonly string NoGameFolderText = Strings.Addons_SetTheGameFolderInMain;
+    private static readonly string NoGameIconsText = Strings.Addons_NoGameIconsOfThisKind;
+    private static readonly string NoMatchText = Strings.Addons_NoIconMatchesTheSearch;
+    private static readonly string ExtractingText = Strings.Addons_ExtractingIconsFromTheGame;
+    private static readonly string LoadingText = Strings.Addons_LoadingTheGameSIcons;
+    private static readonly string LoadFailedText = Strings.Addons_CouldnTReadTheGameS;
     private const int MaxUsersInToolTip = 6;
 
     public AddonIconPicker()
@@ -199,8 +200,8 @@ public partial class AddonIconPicker : UserControl
 
         EmptyHint.Visibility = Visibility.Visible;
         EmptyHint.Text = all.Count == 0
-            ? "No Res images yet. Use Import PNG… to add one, or list pictures in a .cres file."
-            : "No Res image matches the search.";
+            ? Strings.Addons_NoResImagesYetUseImport
+            : Strings.Addons_NoResImageMatchesTheSearch;
     }
 
     // Every word must appear in the display name or the field reference (case-insensitive); with no words everything matches.
@@ -332,7 +333,7 @@ public partial class AddonIconPicker : UserControl
             return;
         }
 
-        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "PNG picture (*.png)|*.png" };
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = Strings.Addons_PNGPicturePngPng };
         if (dialog.ShowDialog() != true)
         {
             return;
@@ -346,8 +347,8 @@ public partial class AddonIconPicker : UserControl
                 Path.GetFullPath(target), Path.GetFullPath(picturePath), StringComparison.OrdinalIgnoreCase);
             if (File.Exists(target) && !samePicture)
             {
-                MessageBoxResult answer = MessageBox.Show("Replace Res\\Icons\\" + Path.GetFileName(target) + "?",
-                    "Addon Definition Editor", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                MessageBoxResult answer = MessageBox.Show(Strings.Addons_ReplaceResIcons + Path.GetFileName(target) + Strings.Addons_Symbol2,
+                    Strings.Addons_AddonDefinitionEditor, MessageBoxButton.YesNo, MessageBoxImage.Question);
                 if (answer != MessageBoxResult.Yes)
                 {
                     return;
@@ -358,8 +359,8 @@ public partial class AddonIconPicker : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Couldn't add the picture: " + ex.Message,
-                "Addon Definition Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Strings.Addons_CouldnTAddThePicture + ex.Message,
+                Strings.Addons_AddonDefinitionEditor, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -500,7 +501,7 @@ public partial class AddonIconPicker : UserControl
                 // A failed background load for the preview is ignored (the preview stays collapsed); a failure for the grid is reported to the user.
                 if (ReferenceEquals(task, _gameLoad) && GamePopup.IsOpen)
                 {
-                    string message = task.IsFaulted ? task.Exception!.GetBaseException().Message : "The load was canceled.";
+                    string message = task.IsFaulted ? task.Exception!.GetBaseException().Message : Strings.Addons_TheLoadWasCanceled;
                     ShowGameStatus(LoadFailedText + message, progress: false, retry: true);
                 }
 
@@ -558,7 +559,7 @@ public partial class AddonIconPicker : UserControl
 
                 bool isCurrent = string.Equals(current, icon.Name, StringComparison.Ordinal);
                 tiles.Add(new GameIconTile(icon.Name, icon.Image, icon.Width, icon.Height,
-                    "Enhancer icon " + icon.Name, icon.Name, isCurrent));
+                    Strings.Addons_EnhancerIcon + icon.Name, icon.Name, isCurrent));
             }
 
             return tiles;
@@ -593,20 +594,20 @@ public partial class AddonIconPicker : UserControl
     // Tooltip: the index, then the items using it (at most MaxUsersInToolTip, with a count for the rest).
     private static string ItemToolTip(GameItemIcon icon)
     {
-        string header = "Item icon " + icon.Index.ToString(CultureInfo.InvariantCulture);
+        string header = Strings.Addons_ItemIcon + icon.Index.ToString(CultureInfo.InvariantCulture);
         if (icon.UsedBy.Count == 0)
         {
-            return header + Environment.NewLine + "Not used by any item";
+            return header + Environment.NewLine + Strings.Addons_NotUsedByAnyItem;
         }
 
         string users = string.Join(", ", icon.UsedBy.Take(MaxUsersInToolTip)
             .Select(usage => GameIconSet.DisplayName(usage) + " (" + usage.Key + ")"));
         if (icon.UsedBy.Count > MaxUsersInToolTip)
         {
-            users += ", and " + (icon.UsedBy.Count - MaxUsersInToolTip).ToString(CultureInfo.InvariantCulture) + " more";
+            users += Strings.Addons_And + (icon.UsedBy.Count - MaxUsersInToolTip).ToString(CultureInfo.InvariantCulture) + Strings.Addons_More;
         }
 
-        return header + Environment.NewLine + "Used by: " + users;
+        return header + Environment.NewLine + Strings.Addons_UsedBy + users;
     }
 
     private void ApplyGameFilter()

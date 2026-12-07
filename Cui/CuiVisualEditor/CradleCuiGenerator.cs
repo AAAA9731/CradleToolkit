@@ -8,6 +8,7 @@ using System.Xml.Linq;
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
@@ -82,7 +83,7 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
         }
 
         if (parsed == null || parsed.ElementType != CuiElementType.Window)
-            throw new InvalidDataException($"The root element must be <Window>, not <{doc.Name.LocalName}>.");
+            throw new InvalidDataException(string.Format(Strings.Cui_TheRootElementMustBeWindow, doc.Name.LocalName));
         return parsed;
     }
 
@@ -254,7 +255,7 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
                 continue;
 
             if (ComputeClassName(other) == className)
-                throw new InvalidOperationException($"{self} and {otherName} both generate the class {className}; rename one of them.");
+                throw new InvalidOperationException(string.Format(Strings.Cui_AndBothGenerateTheClassRename, self, otherName, className));
         }
     }
 
@@ -274,7 +275,7 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
         string codeBehindPath = inputFilePath + ".cs";
         int namespaces = CuiViewModelSync.NamespaceCount(codeBehindPath);
         if (namespaces > 1)
-            throw new InvalidOperationException($"{Path.GetFileName(codeBehindPath)} declares {namespaces} namespaces, so partial class {className} in it can't merge with the generated class. Put partial class {className} in one file-scoped namespace (namespace X;).");
+            throw new InvalidOperationException(string.Format(Strings.Cui_DeclaresNamespacesSoPartialClassIn, Path.GetFileName(codeBehindPath), namespaces, className));
         string ns = CuiViewModelSync.NamespaceOf(codeBehindPath) ?? ResolveNamespace(defaultNamespace);
 
         CuiElement root = ParseRoot(inputFileContents, name);

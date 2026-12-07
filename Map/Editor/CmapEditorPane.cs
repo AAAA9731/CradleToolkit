@@ -1,6 +1,7 @@
 using CradleToolkit.Editors;
 using Microsoft.VisualStudio.Shell;
 using System.Runtime.InteropServices;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Editor;
 
@@ -28,9 +29,9 @@ public sealed class CmapEditorPane : CradleDocumentPane
 
     protected override string EditorFactoryGuid => CmapEditorFactory.GuidString;
 
-    protected override string EditorName => "CMap Editor";
+    protected override string EditorName => Strings.Map_CMapEditor2;
 
-    protected override string FormatList => "CradleLoader Map (*.cmap)\n*.cmap\n";
+    protected override string FormatList => Strings.Map_CradleLoaderMapCmapCmap;
 
     protected override bool IsDocumentDirty => _control.IsDirty;
 

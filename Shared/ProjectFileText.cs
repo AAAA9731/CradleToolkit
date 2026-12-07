@@ -3,6 +3,7 @@ using System.IO;
 using System.Text;
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit;
 
@@ -82,7 +83,7 @@ internal static class ProjectFileText
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Warning("couldn't look up the open editor buffer of " + Path.GetFileName(path) + ", so the file on disk is used: " + ex.Message);
+            ToolkitOutput.Warning(Strings.Shared_CouldnTLookUpTheOpen + Path.GetFileName(path) + Strings.Shared_SoTheFileOnDiskIs + ex.Message);
         }
 
         return null;

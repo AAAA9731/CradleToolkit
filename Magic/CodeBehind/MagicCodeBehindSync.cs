@@ -8,6 +8,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.VisualStudio.Shell;
 using CradleLoader.Magic.Authoring;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Magic.CodeBehind;
 
@@ -39,7 +40,7 @@ internal static class MagicCodeBehindSync
                 codeBehindPath,
                 MagicCodeBehindContract.BuildSkeleton(namespaceName, className),
                 new UTF8Encoding(false));
-            ToolkitOutput.Info("Created " + Path.GetFileName(codeBehindPath) + ".");
+            ToolkitOutput.Info(Strings.Magic_Created + Path.GetFileName(codeBehindPath) + Strings.Magic_Symbol);
         }
     }
 
@@ -138,6 +139,6 @@ internal static class MagicCodeBehindSync
 
         // Keep the BOM if the original has one, don't add one otherwise: the file is under source control and encoding churn makes noise diffs. This is ProjectFileText.Write's default behavior.
         ProjectFileText.Write(codeBehindPath, updated);
-        ToolkitOutput.Info("Added " + MagicCodeBehindContract.RunMethodName + " to " + Path.GetFileName(codeBehindPath) + ".");
+        ToolkitOutput.Info(Strings.Magic_Added + MagicCodeBehindContract.RunMethodName + Strings.Magic_To + Path.GetFileName(codeBehindPath) + Strings.Magic_Symbol);
     }
 }

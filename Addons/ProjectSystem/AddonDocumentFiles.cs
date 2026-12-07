@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using CradleLoader.Addons.Authoring;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Addons.ProjectSystem;
 
@@ -51,6 +52,6 @@ internal static class AddonDocumentFiles
         ItemDefinitionDocument item => item.ToXml(),
         PluginDefinitionDocument plugin => plugin.ToXml(),
         SkillDefinitionDocument skill => skill.ToXml(),
-        _ => throw new AddonFormatException("Unsupported Addons document type."),
+        _ => throw new AddonFormatException(Strings.Addons_UnsupportedAddonsDocumentType),
     };
 }

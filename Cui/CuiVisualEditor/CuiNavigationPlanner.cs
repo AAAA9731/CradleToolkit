@@ -2,6 +2,7 @@ using CradleToolkit.Cui.Wire;
 using System;
 using System.Collections.Generic;
 using System.Windows;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
@@ -123,8 +124,8 @@ internal static class CuiNavigationPlanner
 
                 Node? target = Find(nodes, targetName);
                 string? problem = target == null
-                    ? $"{Describe(node)}: Navi{direction} points at \"{targetName}\", which isn't a button-like element in the same canvas."
-                    : target == node ? $"{Describe(node)}: Navi{direction} points at itself; use \"{None}\" to stop there." : null;
+                    ? string.Format(Strings.Cui_NaviPointsAtWhichIsnT, Describe(node), direction, targetName)
+                    : target == node ? string.Format(Strings.Cui_NaviPointsAtItselfUseTo, Describe(node), direction, None) : null;
                 if (problem != null)
                 {
                     if (problems == null)
@@ -240,7 +241,7 @@ internal static class CuiNavigationPlanner
         return null;
     }
 
-    private static string Describe(Node node) => string.IsNullOrEmpty(node.Name) ? "An element in a canvas" : node.Name;
+    private static string Describe(Node node) => string.IsNullOrEmpty(node.Name) ? Strings.Cui_AnElementInACanvas : node.Name;
 
 
     /// <summary>

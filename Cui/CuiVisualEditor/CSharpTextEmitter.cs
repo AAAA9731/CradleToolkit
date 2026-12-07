@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
@@ -348,7 +349,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
     {
         if (string.IsNullOrEmpty(p.BackendType))
         {
-            throw new InvalidOperationException($"Custom element \"{p.Name}\" has no BackendType set; pick a type implementing CradleLoader.UI.ICuiCustomControl in the property panel.");
+            throw new InvalidOperationException(string.Format(Strings.Cui_CustomElementHasNoBackendTypeSet, p.Name));
         }
 
         string varName = NextVar();
@@ -609,7 +610,7 @@ internal sealed class CSharpTextEmitter : ICuiEmitter
         else
         {
             if (viewModelType == null)
-                throw new InvalidOperationException($"{what} is bound to \"{b.Path}\", but the Window has no ViewModel. Set the Window's ViewModel to the view model class first.");
+                throw new InvalidOperationException(string.Format(Strings.Cui_IsBoundToButTheWindow, what, b.Path));
             context = "__vm";
         }
 

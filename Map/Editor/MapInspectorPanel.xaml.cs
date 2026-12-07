@@ -11,6 +11,7 @@ using System.Windows.Media;
 using CradleLoader.Map.Authoring;
 using CradleToolkit.Map.Assets;
 using CradleToolkit.Map.Editor.Elements;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Editor;
 
@@ -78,9 +79,9 @@ public partial class MapInspectorPanel : UserControl
         _elementY = Track(ElementYBox, ElementYError, f => CommitElement(f,
             v => MapText.ValidateNumber(v, -CellLimit, CellLimit, "Y"), (e, v) => e.Y = MapText.ToFloat(v)));
         _elementOpacity = Track(ElementOpacityBox, ElementOpacityError, f => CommitElement(f,
-            v => MapText.ValidateInt(v, 1, 100, "Opacity"), (e, v) => e.Opacity = MapText.ToInt(v)));
+            v => MapText.ValidateInt(v, 1, 100, Strings.Map_Opacity), (e, v) => e.Opacity = MapText.ToInt(v)));
         _pictureRotation = Track(PictureRotationBox, PictureRotationError, f => CommitElement(f,
-            v => MapText.ValidateInt(v, short.MinValue, short.MaxValue, "Rotation"), (e, v) => e.Rotation = MapText.ToInt(v)));
+            v => MapText.ValidateInt(v, short.MinValue, short.MaxValue, Strings.Map_Rotation2), (e, v) => e.Rotation = MapText.ToInt(v)));
 
         _labelKeySuffix = Track(LabelKeySuffixBox, LabelKeyError, _ => CommitLabelKey());
         _lpX = Track(LpXBox, LpXError, f => CommitElement(f,
@@ -88,15 +89,15 @@ public partial class MapInspectorPanel : UserControl
         _lpY = Track(LpYBox, LpYError, f => CommitElement(f,
             v => MapText.ValidateNumber(v, -CellLimit, CellLimit, "Y"), (e, v) => e.Y = MapText.ToFloat(v)));
         _lpWidth = Track(LpWBox, LpWError, f => CommitElement(f,
-            v => MapText.ValidateNumber(v, 0, CellLimit, "Width"), (e, v) => e.Width = MapText.ToFloat(v)));
+            v => MapText.ValidateNumber(v, 0, CellLimit, Strings.Map_Width), (e, v) => e.Width = MapText.ToFloat(v)));
         _lpHeight = Track(LpHBox, LpHError, f => CommitElement(f,
-            v => MapText.ValidateNumber(v, 0, CellLimit, "Height"), (e, v) => e.Height = MapText.ToFloat(v)));
+            v => MapText.ValidateNumber(v, 0, CellLimit, Strings.Map_Height), (e, v) => e.Height = MapText.ToFloat(v)));
         _lpFocusX = Track(LpFocusXBox, LpFocusXError, f => CommitElement(f,
-            v => MapText.ValidateNumber(v, -CellLimit, CellLimit, "Focus X"), (e, v) => e.FocusX = MapText.ToFloat(v)));
+            v => MapText.ValidateNumber(v, -CellLimit, CellLimit, Strings.Map_FocusX), (e, v) => e.FocusX = MapText.ToFloat(v)));
         _lpFocusY = Track(LpFocusYBox, LpFocusYError, f => CommitElement(f,
-            v => MapText.ValidateNumber(v, -CellLimit, CellLimit, "Focus Y"), (e, v) => e.FocusY = MapText.ToFloat(v)));
+            v => MapText.ValidateNumber(v, -CellLimit, CellLimit, Strings.Map_FocusY), (e, v) => e.FocusY = MapText.ToFloat(v)));
         _doorTarget = Track(DoorTargetBox, DoorTargetError, f => CommitElement(f,
-            v => v.Length == 0 ? "Enter the target map key." : MapText.ValidateKey(v),
+            v => v.Length == 0 ? Strings.Map_EnterTheTargetMapKey : MapText.ValidateKey(v),
             (e, v) => e.Comment = MapMeta.Set(e.Comment, "goto", "goto " + v)));
         _lpComment = Track(LpCommentBox, LpCommentError, f => CommitElement(f,
             MapText.ValidateLong, (e, v) => e.Comment = MapMeta.Normalize(v)), singleLine: false);
@@ -113,9 +114,9 @@ public partial class MapInspectorPanel : UserControl
         _mapKey = Track(MapKeyBox, MapKeyError, f => CommitMap(f,
             MapText.ValidateKey, (d, v) => d.Key = v));
         _mapWidth = Track(MapWidthBox, MapWidthError, f => CommitMap(f,
-            v => MapText.ValidateInt(v, 1, MapCellLimit, "Width"), (d, v) => d.Width = MapText.ToInt(v)));
+            v => MapText.ValidateInt(v, 1, MapCellLimit, Strings.Map_Width), (d, v) => d.Width = MapText.ToInt(v)));
         _mapHeight = Track(MapHeightBox, MapHeightError, f => CommitMap(f,
-            v => MapText.ValidateInt(v, 1, MapCellLimit, "Height"), (d, v) => d.Height = MapText.ToInt(v)));
+            v => MapText.ValidateInt(v, 1, MapCellLimit, Strings.Map_Height), (d, v) => d.Height = MapText.ToInt(v)));
         _mapBackground = Track(MapBackgroundBox, MapBackgroundError, f => CommitMap(f,
             v => MapText.ValidateColor(v, allowAlpha: false), (d, v) => d.Background = CmapDocument.NormalizeColor(v)));
         _mapComment = Track(MapCommentBox, MapCommentError, f => CommitMap(f,
@@ -183,7 +184,7 @@ public partial class MapInspectorPanel : UserControl
             if (session == null)
             {
                 ShowSections();
-                HeaderText.Text = "No map loaded";
+                HeaderText.Text = Strings.Map_NoMapLoaded;
             }
             else if (selection.Count == 0)
             {
@@ -192,8 +193,8 @@ public partial class MapInspectorPanel : UserControl
             else if (selection.Count > 1)
             {
                 ShowSections(multi: true);
-                HeaderText.Text = "Selection";
-                MultiText.Text = selection.Count + " elements selected";
+                HeaderText.Text = Strings.Map_Selection;
+                MultiText.Text = selection.Count + Strings.Map_ElementsSelected;
             }
             else
             {
@@ -222,7 +223,7 @@ public partial class MapInspectorPanel : UserControl
     private void PopulateNothingSelected(MapEditSession session)
     {
         ShowSections(layer: true, map: true);
-        HeaderText.Text = "Map and current layer";
+        HeaderText.Text = Strings.Map_MapAndCurrentLayer;
 
         CmapDocument document = session.Document;
         int count = document.Layers.Count;
@@ -230,7 +231,7 @@ public partial class MapInspectorPanel : UserControl
         _layerIndex = index;
         CmapLayer layer = document.Layers[index];
 
-        LayerTitle.Text = "Layer " + (index + 1) + " of " + count + (layer.IsKeyLayer ? " (key layer)" : "");
+        LayerTitle.Text = Strings.Map_Layer2 + (index + 1) + Strings.Map_Of + count + (layer.IsKeyLayer ? Strings.Map_KeyLayer : "");
         _layerName.Show(layer.Name);
         _layerColor.Show(layer.Color);
         _layerComment.Show(layer.Comment);
@@ -271,7 +272,7 @@ public partial class MapInspectorPanel : UserControl
     {
         bool chip = element.Kind == CmapElementKind.Chip;
         ShowSections(element: true);
-        HeaderText.Text = chip ? "Chip" : "Picture";
+        HeaderText.Text = chip ? Strings.Map_Chip : Strings.Map_Picture;
 
         MapChipInfo? info = session.Catalog?.Resolve(element.Image);
         ElementThumb.Source = info == null ? null : _images?.Get(info);
@@ -282,12 +283,12 @@ public partial class MapInspectorPanel : UserControl
         _elementY.Show(MapText.Format(element.Y));
         _elementOpacity.Show(element.Opacity.ToString(CultureInfo.InvariantCulture));
         ElementFlipBox.IsChecked = element.Flip;
-        ElementPatternText.Text = element.PatternId == 0 ? "0 (none)" : element.PatternId.ToString(CultureInfo.InvariantCulture);
+        ElementPatternText.Text = element.PatternId == 0 ? Strings.Map_N0None : element.PatternId.ToString(CultureInfo.InvariantCulture);
 
         ChipRotationBox.Visibility = Vis(chip);
         PictureRotationBox.Visibility = Vis(!chip);
         PictureRotationError.Visibility = Visibility.Collapsed;
-        RotationLabel.Text = chip ? "Rotation (90 degree steps)" : "Rotation (degrees)";
+        RotationLabel.Text = chip ? Strings.Map_Rotation90DegreeSteps : Strings.Map_RotationDegrees;
         if (chip)
         {
             ChipRotationBox.SelectedIndex = ((element.Rotation % 4) + 4) % 4;
@@ -301,7 +302,7 @@ public partial class MapInspectorPanel : UserControl
     private void PopulateLabelPoint(CmapElement element)
     {
         ShowSections(label: true);
-        HeaderText.Text = "Label point";
+        HeaderText.Text = Strings.Map_LabelPoint2;
 
         LabelKind kind = MapText.KindOf(element.Key);
         LabelTypeBox.SelectedIndex = (int)kind;
@@ -310,7 +311,7 @@ public partial class MapInspectorPanel : UserControl
         LabelKeyFixedText.Visibility = Vis(isStart);
         LabelKeyFixedText.Text = element.Key;
         LabelKeyPrefixText.Text = MapText.PrefixOf(kind);
-        LabelKeyLabel.Text = kind == LabelKind.Other ? "Key" : "Name";
+        LabelKeyLabel.Text = kind == LabelKind.Other ? Strings.Map_Key : Strings.Map_Name;
         _labelKeySuffix.Show(MapText.SuffixOf(element.Key, kind));
 
         _lpX.Show(MapText.Format(element.X));
@@ -409,31 +410,31 @@ public partial class MapInspectorPanel : UserControl
         switch (element.Kind)
         {
             case CmapElementKind.Gradation:
-                HeaderText.Text = "Gradation";
-                SummaryTitle.Text = "Gradation (read-only)";
-                text = "key: " + element.Key + "\n"
-                    + "position: x " + MapText.Format(element.X) + ", y " + MapText.Format(element.Y) + "\n"
-                    + "size: " + MapText.Format(element.Width) + " x " + MapText.Format(element.Height) + " cells\n"
+                HeaderText.Text = Strings.Map_Gradation;
+                SummaryTitle.Text = Strings.Map_GradationReadOnly;
+                text = Strings.Map_Key2 + element.Key + "\n"
+                    + Strings.Map_PositionX + MapText.Format(element.X) + Strings.Map_Y + MapText.Format(element.Y) + "\n"
+                    + Strings.Map_Size + MapText.Format(element.Width) + " x " + MapText.Format(element.Height) + Strings.Map_Cells
                     + "order " + element.Order + ", direction " + element.Direction + "\n"
                     + "colors: " + element.StartColor + " -> " + element.EndColor;
                 if (element.Direction == 13)
                     text += "\nslicer: " + element.SlicerColumns + " x " + element.SlicerRows;
                 break;
             case CmapElementKind.SubMap:
-                HeaderText.Text = "Sub-map";
-                SummaryTitle.Text = "Sub-map (read-only)";
-                text = "target: " + element.TargetMap + "\n"
-                    + "position: x " + MapText.Format(element.X) + ", y " + MapText.Format(element.Y) + "\n"
-                    + "base: " + MapText.Format(element.BaseX) + ", " + MapText.Format(element.BaseY)
+                HeaderText.Text = Strings.Map_SubMap;
+                SummaryTitle.Text = Strings.Map_SubMapReadOnly;
+                text = Strings.Map_Target + element.TargetMap + "\n"
+                    + Strings.Map_PositionX + MapText.Format(element.X) + Strings.Map_Y + MapText.Format(element.Y) + "\n"
+                    + Strings.Map_Base + MapText.Format(element.BaseX) + ", " + MapText.Format(element.BaseY)
                     + "   scale: " + MapText.Format(element.ScaleX) + ", " + MapText.Format(element.ScaleY) + "\n"
                     + "scroll: " + MapText.Format(element.ScrollX) + ", " + MapText.Format(element.ScrollY) + "\n"
                     + "order " + element.Order + ", repeat " + element.RepeatX + " x " + element.RepeatY;
                 break;
             default:
-                HeaderText.Text = "Joint";
-                SummaryTitle.Text = "Joint (read-only)";
-                text = "thickness " + element.Thickness + ", " + element.Points.Count + " points\n"
-                    + "position: x " + MapText.Format(element.X) + ", y " + MapText.Format(element.Y);
+                HeaderText.Text = Strings.Map_Joint;
+                SummaryTitle.Text = Strings.Map_JointReadOnly;
+                text = Strings.Map_Thickness + element.Thickness + ", " + element.Points.Count + Strings.Map_Points
+                    + Strings.Map_PositionX + MapText.Format(element.X) + Strings.Map_Y + MapText.Format(element.Y);
                 break;
         }
         SummaryText.Text = text;
@@ -539,7 +540,7 @@ public partial class MapInspectorPanel : UserControl
         string key = MapText.PrefixOf(kind) + text;
         if (kind != LabelKind.Other && text.Length == 0)
         {
-            _labelKeySuffix.SetError("Enter a name after " + MapText.PrefixOf(kind) + ".");
+            _labelKeySuffix.SetError(Strings.Map_EnterANameAfter + MapText.PrefixOf(kind) + Strings.Map_Symbol6);
             return;
         }
         string? error = MapText.ValidateKey(key);
@@ -755,14 +756,14 @@ public partial class MapInspectorPanel : UserControl
     private static string? ImageProblem(CmapElement element, MapChipInfo? info)
     {
         if (!CmapImageSource.IsModImage(element.Image))
-            return info == null ? "Not found in the chip catalog; kept as-is." : null;
+            return info == null ? Strings.Map_NotFoundInTheChipCatalog : null;
         if (element.Kind == CmapElementKind.Chip)
-            return "Mod images can only be placed as pictures; this map will not load until it is fixed.";
+            return Strings.Map_ModImagesCanOnlyBePlaced;
         if (info == null)
-            return "File not found in the project's Res folder; the game skips this picture.";
+            return Strings.Map_FileNotFoundInTheProject;
         if (info.Width > CmapImageSource.MaxModImageSize || info.Height > CmapImageSource.MaxModImageSize)
-            return "The image is " + info.Width + "x" + info.Height + " pixels; the game skips pictures larger than "
-                + CmapImageSource.MaxModImageSize + "x" + CmapImageSource.MaxModImageSize + ".";
+            return Strings.Map_TheImageIs + info.Width + "x" + info.Height + Strings.Map_PixelsTheGameSkipsPicturesLarger
+                + CmapImageSource.MaxModImageSize + "x" + CmapImageSource.MaxModImageSize + Strings.Map_Symbol4;
         return null;
     }
 
@@ -838,22 +839,22 @@ internal static class MapText
     /// <summary>Key rules same as <see cref="MapFormat"/>: ASCII letters, digits, _ - ., not starting with ., at most 255 bytes in UTF-8.</summary>
     public static string? ValidateKey(string key)
     {
-        if (key.Length == 0) return "Key cannot be empty.";
-        if (!KeyPattern.IsMatch(key)) return "Use only letters, digits, _, - and . (not starting with .).";
-        if (Encoding.UTF8.GetByteCount(key) > 255) return "Key is longer than 255 bytes.";
+        if (key.Length == 0) return Strings.Map_KeyCannotBeEmpty;
+        if (!KeyPattern.IsMatch(key)) return Strings.Map_UseOnlyLettersDigitsAndNot;
+        if (Encoding.UTF8.GetByteCount(key) > 255) return Strings.Map_KeyIsLongerThan255Bytes;
         return null;
     }
 
     public static string? ValidateName(string name)
     {
-        if (string.IsNullOrWhiteSpace(name)) return "Name cannot be empty.";
-        if (Encoding.UTF8.GetByteCount(name) > 255) return "Name is longer than 255 bytes.";
+        if (string.IsNullOrWhiteSpace(name)) return Strings.Map_NameCannotBeEmpty;
+        if (Encoding.UTF8.GetByteCount(name) > 255) return Strings.Map_NameIsLongerThan255Bytes;
         return null;
     }
 
     /// <summary>META and script: at most 65535 bytes in UTF-8.</summary>
     public static string? ValidateLong(string text)
-        => Encoding.UTF8.GetByteCount(MapMeta.Normalize(text)) > 65535 ? "Text is longer than 65535 bytes." : null;
+        => Encoding.UTF8.GetByteCount(MapMeta.Normalize(text)) > 65535 ? Strings.Map_TextIsLongerThan65535Bytes : null;
 
     public static string? ValidateColor(string text, bool allowAlpha)
     {
@@ -861,7 +862,7 @@ internal static class MapText
         if (digits.StartsWith("#", StringComparison.Ordinal)) digits = digits.Substring(1);
         bool ok = ColorPattern.IsMatch(digits) && (digits.Length == 6 || (allowAlpha && digits.Length == 8));
         if (ok) return null;
-        return allowAlpha ? "Use #RRGGBB or #RRGGBBAA." : "Use #RRGGBB.";
+        return allowAlpha ? Strings.Map_UseRRGGBBOrRRGGBBAA : Strings.Map_UseRRGGBB;
     }
 
     /// <summary>Layer colors are stored as #RRGGBBAA; alpha is FF when only RRGGBB is given.</summary>
@@ -875,16 +876,16 @@ internal static class MapText
 
     public static string? ValidateNumber(string text, double min, double max, string what)
     {
-        if (!TryParse(text, out double value)) return "Enter a number.";
-        if (value < min || value > max) return what + " must be between " + min + " and " + max + ".";
+        if (!TryParse(text, out double value)) return Strings.Map_EnterANumber;
+        if (value < min || value > max) return what + Strings.Map_MustBeBetween + min + Strings.Map_And + max + Strings.Map_Symbol7;
         return null;
     }
 
     public static string? ValidateInt(string text, int min, int max, string what)
     {
         if (!int.TryParse(text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int value))
-            return "Enter a whole number.";
-        if (value < min || value > max) return what + " must be between " + min + " and " + max + ".";
+            return Strings.Map_EnterAWholeNumber;
+        if (value < min || value > max) return what + Strings.Map_MustBeBetween + min + Strings.Map_And + max + Strings.Map_Symbol7;
         return null;
     }
 
@@ -906,15 +907,15 @@ internal static class MapText
     /// </summary>
     public static string? ValidateMetaValue(MapElementMetaKey meta, string value)
     {
-        if (value.IndexOfAny(new[] { '\r', '\n' }) >= 0) return "Use one line.";
+        if (value.IndexOfAny(new[] { '\r', '\n' }) >= 0) return Strings.Map_UseOneLine;
         if (value.Length == 0) return null;
         if (meta.IsWholeNumber)
-            return int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _) ? null : "Enter a whole number.";
+            return int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _) ? null : Strings.Map_EnterAWholeNumber;
         if (meta.IsZeroOneBool)
-            return IsZeroOneText(value) ? null : "Enter 0, 1, true or false.";
+            return IsZeroOneText(value) ? null : Strings.Map_Enter01TrueOrFalse;
         if (meta.EnumValues is { } choices)
-            return choices.Accepts(value) ? null : "Enter one of: " + string.Join(", ", choices.Members) + ".";
-        if (meta.IsNumber && !TryParse(value, out _)) return "Enter a number.";
+            return choices.Accepts(value) ? null : Strings.Map_EnterOneOf + string.Join(Strings.Map_Symbol5, choices.Members) + Strings.Map_Symbol4;
+        if (meta.IsNumber && !TryParse(value, out _)) return Strings.Map_EnterANumber;
         return null;
     }
 
@@ -929,10 +930,10 @@ internal static class MapText
 
     public static string MetaTip(MapElementMetaKey meta)
     {
-        string meaning = meta.Meaning.Length == 0 ? "(no description)" : meta.Meaning;
+        string meaning = meta.Meaning.Length == 0 ? Strings.Map_NoDescription : meta.Meaning;
         // The type name of a mod bool says bool(0/1), but both spellings are accepted; the hint says so, so users don't think only 0 and 1 work.
-        string accepts = meta.IsZeroOneBool ? "\naccepts 0/1 or true/false"
-            : meta.EnumValues != null ? "\naccepts a member name (any case) or its number"
+        string accepts = meta.IsZeroOneBool ? Strings.Map_Accepts01OrTrueFalse
+            : meta.EnumValues != null ? Strings.Map_AcceptsAMemberNameAnyCase
             : "";
         return meaning + "\ntype: " + meta.Type + "\ndefault: " + meta.Default + accepts;
     }

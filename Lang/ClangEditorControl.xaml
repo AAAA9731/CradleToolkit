@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
              xmlns:icons="clr-namespace:CradleToolkit.Editors"
+             xmlns:loc="clr-namespace:CradleToolkit.Localization"
              mc:Ignorable="d" d:DesignHeight="450" d:DesignWidth="900"
              Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
              Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}">
@@ -116,7 +117,7 @@
                              Padding="26,4,22,4" TextChanged="SearchBox_TextChanged"/>
                     <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static icons:CradleIcons.Search}"
                           HorizontalAlignment="Left" Margin="8,0,0,0" Opacity="0.6" IsHitTestVisible="False"/>
-                    <TextBlock Text="Search keys or text" Margin="27,0,0,0">
+                    <TextBlock Text="{x:Static loc:Strings.Lang_SearchKeysOrText}" Margin="27,0,0,0">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource CradleWatermarkStyle}">
                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -129,7 +130,7 @@
                         </TextBlock.Style>
                     </TextBlock>
                     <Button HorizontalAlignment="Right" Margin="0,0,3,0"
-                            Click="ClearSearch_Click" ToolTip="Clear search">
+                            Click="ClearSearch_Click" ToolTip="{x:Static loc:Strings.Lang_ClearSearch}">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource CradleIconButtonStyle}">
                                 <Setter Property="Visibility" Value="Visible"/>
@@ -145,48 +146,48 @@
                 </Grid>
 
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="AddKey_Click"
-                        ToolTip="Add a key: fill in the key, description and neutral value at once in the dialog">
+                        ToolTip="{x:Static loc:Strings.Lang_AddAKeyFillInThe}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Plus}"/>
-                        <TextBlock Text="Add Key"/>
+                        <TextBlock Text="{x:Static loc:Strings.Lang_AddKey}"/>
                     </StackPanel>
                 </Button>
-                <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="RemoveKey_Click" ToolTip="Delete the selected keys (multi-select allowed)">
+                <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="RemoveKey_Click" ToolTip="{x:Static loc:Strings.Lang_DeleteTheSelectedKeysMultiSelect}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Trash}"/>
-                        <TextBlock Text="Delete Key"/>
+                        <TextBlock Text="{x:Static loc:Strings.Lang_DeleteKey}"/>
                     </StackPanel>
                 </Button>
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="EditRow_Click"
-                        ToolTip="Edit all text of the selected row (description, neutral value and every enabled language) in one window">
+                        ToolTip="{x:Static loc:Strings.Lang_EditAllTextOfTheSelected}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Pencil}"/>
-                        <TextBlock Text="Edit this row"/>
+                        <TextBlock Text="{x:Static loc:Strings.Lang_EditThisRow}"/>
                     </StackPanel>
                 </Button>
 
                 <Rectangle DockPanel.Dock="Left" Style="{StaticResource CradleToolbarSeparatorStyle}"/>
 
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="Save_Click"
-                        ToolTip="Save and generate the C# class (code generation runs automatically on save)">
+                        ToolTip="{x:Static loc:Strings.Lang_SaveAndGenerateTheCClass}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Save}"/>
-                        <TextBlock Text="Save"/>
+                        <TextBlock Text="{x:Static loc:Strings.Lang_Save}"/>
                     </StackPanel>
                 </Button>
 
                 <Rectangle DockPanel.Dock="Left" Style="{StaticResource CradleToolbarSeparatorStyle}"/>
 
-                <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="ExportCsv_Click" ToolTip="Export the current grid as CSV (to send to translators)">
+                <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="ExportCsv_Click" ToolTip="{x:Static loc:Strings.Lang_ExportTheCurrentGridAsCSV}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Export}"/>
-                        <TextBlock Text="Export CSV"/>
+                        <TextBlock Text="{x:Static loc:Strings.Lang_ExportCSV}"/>
                     </StackPanel>
                 </Button>
-                <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="ImportCsv_Click" ToolTip="Import/merge from CSV (overrides by key; a new language code automatically adds a column)">
+                <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="ImportCsv_Click" ToolTip="{x:Static loc:Strings.Lang_ImportMergeFromCSVOverridesBy}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Import}"/>
-                        <TextBlock Text="Import CSV"/>
+                        <TextBlock Text="{x:Static loc:Strings.Lang_ImportCSV}"/>
                     </StackPanel>
                 </Button>
             </DockPanel>
@@ -197,17 +198,17 @@
              × removes it, and the small badge at the top right is "how many entries this language is still missing". -->
         <Border Grid.Row="1" Style="{StaticResource CradleToolbarStyle}" Visibility="{Binding CanEdit, Converter={StaticResource boolToVis}}">
             <DockPanel LastChildFill="True">
-                <TextBlock DockPanel.Dock="Left" Text="Language" Style="{StaticResource CradleToolbarLabelStyle}" VerticalAlignment="Center" Margin="6,0,10,0"/>
+                <TextBlock DockPanel.Dock="Left" Text="{x:Static loc:Strings.Lang_Language}" Style="{StaticResource CradleToolbarLabelStyle}" VerticalAlignment="Center" Margin="6,0,10,0"/>
                 <Button DockPanel.Dock="Right" Style="{StaticResource CradleToolbarButtonStyle}" Margin="4,0,0,0"
-                        Click="AddLanguage_Click" ToolTip="Pick from the languages shipped with the game, or type a third-party language pack code">
+                        Click="AddLanguage_Click" ToolTip="{x:Static loc:Strings.Lang_PickFromTheLanguagesShippedWith}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Plus}"/>
-                        <TextBlock Text="Add language"/>
+                        <TextBlock Text="{x:Static loc:Strings.Lang_AddLanguage}"/>
                     </StackPanel>
                 </Button>
 
                 <!-- A hint when no language has been added, so an empty bar does not leave the user wondering what to do. -->
-                <TextBlock DockPanel.Dock="Left" Text="No languages yet -- click &quot;Add language&quot; on the right. With only a neutral value, every language in the game shows the same text."
+                <TextBlock DockPanel.Dock="Left" Text="{x:Static loc:Strings.Lang_NoLanguagesYetClickAddLanguage}"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock" BasedOn="{StaticResource CradleCaptionStyle}">
@@ -233,7 +234,7 @@
                                 <Border Style="{StaticResource LanguageChipBorderStyle}">
                                     <StackPanel Orientation="Horizontal">
                                         <ToggleButton Style="{StaticResource LanguageChipToggleStyle}" IsChecked="{Binding Enabled}"
-                                                      ToolTip="Click to disable/enable this language: disabling only collapses its column and excludes it from code generation; text already filled in is not lost">
+                                                      ToolTip="{x:Static loc:Strings.Lang_ClickToDisableEnableThisLanguage}">
                                             <StackPanel Orientation="Horizontal">
                                                 <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static icons:CradleIcons.Check}"
                                                       Width="8" Height="8" Margin="0,0,5,0" StrokeThickness="1.8"
@@ -246,7 +247,7 @@
                                                         VerticalAlignment="Center" BorderThickness="1" Background="Transparent"
                                                         BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorBorderBrushKey}}"
                                                         Visibility="{Binding HasMissing, Converter={StaticResource boolToVis}}"
-                                                        ToolTip="This many rows are still empty for this language (lookups fall back to the neutral value)">
+                                                        ToolTip="{x:Static loc:Strings.Lang_ThisManyRowsAreStillEmpty}">
                                                     <TextBlock Text="{Binding MissingCount}" FontSize="9" VerticalAlignment="Center" HorizontalAlignment="Center"
                                                                Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}"/>
                                                 </Border>
@@ -254,7 +255,7 @@
                                         </ToggleButton>
                                         <Button Style="{StaticResource CradleIconButtonStyle}" Click="RemoveLanguage_Click" Tag="{Binding}"
                                                 Margin="0,0,3,0" VerticalAlignment="Center"
-                                                ToolTip="Remove this language (text already filled in is kept; adding it back with the same code restores it)">
+                                                ToolTip="{x:Static loc:Strings.Lang_RemoveThisLanguageTextAlreadyFilled}">
                                             <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static icons:CradleIcons.Close}" Width="8" Height="8"/>
                                         </Button>
                                     </StackPanel>
@@ -277,15 +278,15 @@
                       CellEditEnding="KeyGrid_CellEditEnding">
                 <DataGrid.Columns>
                     <!-- Key uses the default trigger (writes back only on commit or losing focus), so pressing Esc halfway or having the commit rejected leaves the table's Key unchanged. -->
-                    <DataGridTextColumn x:Name="KeyColumn" Header="Key" Width="230"
+                    <DataGridTextColumn x:Name="KeyColumn" Header="{x:Static loc:Strings.Lang_Key}" Width="230"
                                         Binding="{Binding Key}"
                                         ElementStyle="{StaticResource KeyCellStyle}"
                                         EditingElementStyle="{StaticResource KeyCellEditStyle}"/>
-                    <DataGridTextColumn Header="Description" Width="170"
+                    <DataGridTextColumn Header="{x:Static loc:Strings.Lang_Description}" Width="170"
                                         Binding="{Binding Comment, UpdateSourceTrigger=PropertyChanged}"
                                         ElementStyle="{StaticResource TextCellStyle}"
                                         EditingElementStyle="{StaticResource CommentCellEditStyle}"/>
-                    <DataGridTextColumn x:Name="NeutralColumn" Header="Neutral" Width="240"
+                    <DataGridTextColumn x:Name="NeutralColumn" Header="{x:Static loc:Strings.Lang_Neutral}" Width="240"
                                         Binding="{Binding NeutralValue, UpdateSourceTrigger=PropertyChanged}"
                                         ElementStyle="{StaticResource TextCellStyle}"
                                         EditingElementStyle="{StaticResource TextCellEditStyle}"/>
@@ -310,19 +311,19 @@
                         </Style.Triggers>
                     </Style>
                 </StackPanel.Style>
-                <TextBlock Text="No keys yet" Style="{StaticResource CradleEmptyTitleStyle}"/>
-                <TextBlock Text="Click &quot;Add Key&quot; in the top-left to add the first entry" HorizontalAlignment="Center" Margin="0,6,0,0"
+                <TextBlock Text="{x:Static loc:Strings.Lang_NoKeysYet}" Style="{StaticResource CradleEmptyTitleStyle}"/>
+                <TextBlock Text="{x:Static loc:Strings.Lang_ClickAddKeyInTheTop}" HorizontalAlignment="Center" Margin="0,6,0,0"
                            Style="{StaticResource CradleCaptionStyle}"/>
             </StackPanel>
 
             <!-- Unreadable (read-only): explains why. No empty table is shown, so nobody thinks the file is empty and overwrites the original by saving. -->
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="32,0" MaxWidth="560"
                         Visibility="{Binding IsReadOnly, Converter={StaticResource boolToVis}}">
-                <TextBlock Text="This file couldn't be read, so it is open read-only" Style="{StaticResource CradleEmptyTitleStyle}"
+                <TextBlock Text="{x:Static loc:Strings.Lang_ThisFileCouldnTBeRead}" Style="{StaticResource CradleEmptyTitleStyle}"
                            TextWrapping="Wrap" TextAlignment="Center"/>
                 <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0"
                            Style="{StaticResource CradleCaptionStyle}"/>
-                <TextBlock Text="Fix the file, then reopen it. Nothing is saved over it while it is read-only." TextWrapping="Wrap" TextAlignment="Center"
+                <TextBlock Text="{x:Static loc:Strings.Lang_FixTheFileThenReopenIt}" TextWrapping="Wrap" TextAlignment="Center"
                            Margin="0,2,0,0" Style="{StaticResource CradleCaptionStyle}"/>
             </StackPanel>
         </Grid>
@@ -331,10 +332,10 @@
         <Border Grid.Row="3" Style="{StaticResource CradleStatusBarStyle}">
             <DockPanel LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}"
-                           Text="{Binding RowCount, StringFormat='{}{0} keys'}"/>
+                           Text="{Binding RowCount, StringFormat={x:Static loc:Strings.Lang_KeyCount}}"/>
                 <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}"
-                           Text="{Binding EnabledLanguageCount, StringFormat='{}{0} languages enabled'}"/>
-                <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="● Unsaved"
+                           Text="{Binding EnabledLanguageCount, StringFormat={x:Static loc:Strings.Lang_LanguagesEnabled}}"/>
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{x:Static loc:Strings.Lang_Unsaved}"
                            Visibility="{Binding IsDirty, Converter={StaticResource boolToVis}}"/>
                 <TextBlock DockPanel.Dock="Right" Style="{StaticResource CradleStatusTextStyle}" Margin="0" Text="{Binding StatusMessage}"/>
             </DockPanel>

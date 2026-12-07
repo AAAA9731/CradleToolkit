@@ -13,6 +13,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using CradleLoader.AI.Authoring;
 using Nodify.Interactivity;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.AI.BehaviorEditor;
 
@@ -310,7 +311,7 @@ public partial class CaiEditorControl : UserControl
         Vector delta = MoveDelta(e.GetPosition(Editor));
         moveSession = null;
         Mouse.Capture(null);
-        if (viewModel.EndMove(session, delta)) Report($"Moved {session.Moved.Count} node(s).", false);
+        if (viewModel.EndMove(session, delta)) Report(string.Format(Strings.AI_MovedNodeS, session.Moved.Count), false);
     }
 
     void Editor_LostMouseCapture(object sender, MouseEventArgs e)
@@ -328,7 +329,7 @@ public partial class CaiEditorControl : UserControl
         moveSession = null;
         Mouse.Capture(null);
         viewModel.CancelMove();
-        Report("Move cancelled.", false);
+        Report(Strings.AI_MoveCancelled, false);
     }
 
     // ---------- Drag and drop ----------
@@ -350,7 +351,7 @@ public partial class CaiEditorControl : UserControl
         string? parentId = viewModel.SelectedNode?.Id;
         if (parentId == null)
         {
-            Report("Select a node first. Double-click adds the palette node as its last child.", true);
+            Report(Strings.AI_SelectANodeFirstDoubleClick, true);
             return;
         }
         bool ok = viewModel.TryAddChild(parentId, item.Descriptor, out string message);
@@ -374,8 +375,8 @@ public partial class CaiEditorControl : UserControl
         {
             e.Effects = fromPalette ? DragDropEffects.Copy : DragDropEffects.None;
             Report(fromPalette
-                ? "Release to add a free node here."
-                : "Drop onto a node: its centre adds a last child, its left or right edge inserts beside it.", false);
+                ? Strings.AI_ReleaseToAddAFreeNode
+                : Strings.AI_DropOntoANodeItsCentre, false);
             return;
         }
 
@@ -386,7 +387,7 @@ public partial class CaiEditorControl : UserControl
         e.Effects = plan.IsValid
             ? (movingId != null ? DragDropEffects.Move : DragDropEffects.Copy)
             : DragDropEffects.None;
-        Report(plan.IsValid ? plan.Message : "Rejected: " + plan.Message, !plan.IsValid);
+        Report(plan.IsValid ? plan.Message : Strings.AI_Rejected + plan.Message, !plan.IsValid);
     }
 
     void Editor_DragLeave(object sender, DragEventArgs e) => ClearDropMarkers();
@@ -401,7 +402,7 @@ public partial class CaiEditorControl : UserControl
         if (element == null)
         {
             if (palette != null) DropPaletteOnBlank(e, palette);
-            else Report("Nothing dropped: drop onto a node.", true);
+            else Report(Strings.AI_NothingDroppedDropOntoANode, true);
             return;
         }
 
@@ -415,7 +416,7 @@ public partial class CaiEditorControl : UserControl
             ok = viewModel.TryDrop(null, palette.Descriptor, node.Id, position, out message);
         else
             message = string.Empty;
-        Report(ok ? message : "Rejected: " + message, !ok);
+        Report(ok ? message : Strings.AI_Rejected + message, !ok);
     }
 
     void ClearDropMarkers()
@@ -568,8 +569,8 @@ public partial class CaiEditorControl : UserControl
         if (ids.Count == 0) return;
         int total = ids.Sum(id => viewModel.SubtreeSize(id));
         if (total > 1 &&
-            MessageBox.Show($"Delete {ids.Count} node(s) and their children? {total} node(s) in total will be removed.",
-                "Delete nodes", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            MessageBox.Show(string.Format(Strings.AI_DeleteNodeSAndTheirChildren, ids.Count, total),
+                Strings.AI_DeleteNodes, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             return;
         bool ok = viewModel.TryDelete(ids, out string message);
         Report(message, !ok);
@@ -580,14 +581,14 @@ public partial class CaiEditorControl : UserControl
         string? text = viewModel.CopySubtree(id);
         if (text == null) return false;
         SetClipboard(text);
-        Report($"Copied {viewModel.SubtreeSize(id)} node(s).", false);
+        Report(string.Format(Strings.AI_CopiedNodeS, viewModel.SubtreeSize(id)), false);
         return true;
     }
 
     void CopySelected()
     {
         CaiNodeViewModel? node = viewModel.SelectedNode;
-        if (node == null) Report("Select a node to copy.", true);
+        if (node == null) Report(Strings.AI_SelectANodeToCopy, true);
         else CopyNode(node.Id);
     }
 
@@ -596,7 +597,7 @@ public partial class CaiEditorControl : UserControl
         CaiNodeViewModel? node = viewModel.SelectedNode;
         if (node == null)
         {
-            Report("Select a node to cut.", true);
+            Report(Strings.AI_SelectANodeToCut, true);
             return;
         }
         CutNode(node.Id);
@@ -606,7 +607,7 @@ public partial class CaiEditorControl : UserControl
     {
         if (viewModel.IsRoot(id))
         {
-            Report("The root cannot be cut.", true);
+            Report(Strings.AI_TheRootCannotBeCut, true);
             return;
         }
         if (CopyNode(id)) DeleteNodes(new List<string> { id });
@@ -616,7 +617,7 @@ public partial class CaiEditorControl : UserControl
     void PasteFromClipboard(string? parentId)
     {
         bool ok = viewModel.TryPaste(parentId, GetClipboardText(), out string message);
-        if (ok && parentId == null) message += " It is detached until you attach it or delete it.";
+        if (ok && parentId == null) message += Strings.AI_ItIsDetachedUntilYouAttach;
         Report(message, !ok);
     }
 
@@ -629,7 +630,7 @@ public partial class CaiEditorControl : UserControl
         }
         catch (ExternalException)
         {
-            Report("The clipboard is busy. The copy is kept in the editor; paste again.", true);
+            Report(Strings.AI_TheClipboardIsBusyTheCopy, true);
         }
     }
 

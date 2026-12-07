@@ -29,6 +29,8 @@ internal static class GeneratorOutput
         new Regex(@"\(line (\d+)\)", RegexOptions.CultureInvariant),
         // "... on line N." (unknown entries in CresDocument).
         new Regex(@"\bon line (\d+)\b", RegexOptions.CultureInvariant),
+        // The Chinese UI's form of "line N" (Strings.zh-Hans.resx); written with \u escapes so this file stays ASCII.
+        new Regex(@"\u7B2C (\d+) \u884C", RegexOptions.CultureInvariant),
         // "source(N): ..." (CctDocument).
         new Regex(@"^[^(\r\n]*\((\d+)\): ", RegexOptions.CultureInvariant),
         // "source:N: ..." (CEffectSyntax).
@@ -100,12 +102,12 @@ internal static class GeneratorOutput
 
     /// <summary>
     /// Output on failure. The first line is still the hash (it matches the source, so CradleMod.targets does not report a second error); the second line is #error,
-    /// which fails the build and points to the reason. Line breaks in the reason and file name (any line terminator C# recognizes) become spaces so #error is not cut at the first line.
+    /// which fails the build and points to the Error List. The reason is not written into the file: it follows the UI language, and generated files stay English.
+    /// Line breaks in the file name (any line terminator C# recognizes) become spaces so #error is not cut at the first line.
     /// </summary>
     internal static string Failed(string sourceFileName, string sourceText, string reason) =>
         HashLine(sourceText) + "\n" +
-        "#error " + OneLine(sourceFileName) + ": code generation failed (" + OneLine(reason) +
-        "). Fix the errors in the Error List and save the file again.\n";
+        "#error " + OneLine(sourceFileName) + ": code generation failed. Fix the errors in the Error List and save the file again.\n";
 
     private static string OneLine(string text)
     {

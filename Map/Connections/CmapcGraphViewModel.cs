@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using CradleLoader.Map.Authoring;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Connections;
 
@@ -87,10 +88,10 @@ public sealed class CmapcGraphViewModel : CmapcObservable
     {
         get
         {
-            if (LoadError.Length > 0) return "This file can't be read, so it can't be saved: " + LoadError;
+            if (LoadError.Length > 0) return Strings.Map_ThisFileCanTBeRead + LoadError;
             if (otherConnectionFiles.Count == 0) return "";
-            return "This project has more than one .cmapc file: " + string.Join(", ", new[] { Path.GetFileName(FilePath) }.Concat(otherConnectionFiles.Select(f => Path.GetFileName(f))))
-                   + ". The generator stops the build until only one is left.";
+            return Strings.Map_ThisProjectHasMoreThanOne + string.Join(", ", new[] { Path.GetFileName(FilePath) }.Concat(otherConnectionFiles.Select(f => Path.GetFileName(f))))
+                   + Strings.Map_TheGeneratorStopsTheBuildUntil;
         }
     }
 
@@ -152,7 +153,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
     {
         ScanMaps();
         Rebuild(keepLocations: true);
-        Status = "Reloaded " + files.Count + " map file(s).";
+        Status = Strings.Map_Reloaded + files.Count + Strings.Map_MapFileS;
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -197,13 +198,13 @@ public sealed class CmapcGraphViewModel : CmapcObservable
     {
         if (a.MapKey == b.MapKey && a.Lp == b.Lp)
         {
-            message = "A point can't be linked to itself.";
+            message = Strings.Map_APointCanTBeLinked;
             return false;
         }
 
         if (!a.IsExit && !b.IsExit)
         {
-            message = "At least one end must be an exit (ExitL/T/R/B_ or ExitD_).";
+            message = Strings.Map_AtLeastOneEndMustBe;
             return false;
         }
 
@@ -217,14 +218,14 @@ public sealed class CmapcGraphViewModel : CmapcObservable
 
         if (document.Links.Any(l => SameEnds(l, link)))
         {
-            message = "These two points are already linked.";
+            message = Strings.Map_TheseTwoPointsAreAlreadyLinked;
             return false;
         }
 
         document.Links.Add(link);
         Rebuild(keepLocations: true);
         Commit();
-        message = "Linked " + link.Describe() + ".";
+        message = Strings.Map_Linked + link.Describe() + Strings.Map_Symbol4;
         return true;
     }
 
@@ -238,17 +239,17 @@ public sealed class CmapcGraphViewModel : CmapcObservable
             if (!link.Source.IsExit && link.Target.IsExit)
                 Swap(model);
             model.OneWay = true;
-            Status = "Made one-way: " + model.Describe() + ".";
+            Status = Strings.Map_MadeOneWay + model.Describe() + Strings.Map_Symbol4;
         }
         else
         {
             if (!(link.Source.IsExit && link.Target.IsExit))
             {
-                Status = "Only a link between two exits can be two-way.";
+                Status = Strings.Map_OnlyALinkBetweenTwoExits;
                 return;
             }
             model.OneWay = false;
-            Status = "Made two-way: " + model.Describe() + ".";
+            Status = Strings.Map_MadeTwoWay + model.Describe() + Strings.Map_Symbol4;
         }
 
         Rebuild(keepLocations: true);
@@ -262,7 +263,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
         Swap(link.Model);
         Rebuild(keepLocations: true);
         Commit();
-        Status = "Reversed: " + link.Model.Describe() + ".";
+        Status = Strings.Map_Reversed + link.Model.Describe() + Strings.Map_Symbol4;
     }
 
     public void DeleteLinks(IEnumerable<CmapcLinkViewModel> links)
@@ -273,7 +274,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
             document.Links.Remove(model);
         Rebuild(keepLocations: true);
         Commit();
-        Status = "Deleted " + models.Count + " link(s).";
+        Status = Strings.Map_Deleted + models.Count + Strings.Map_LinkS;
     }
 
     public void RemoveLinksOf(CmapcNodeViewModel node)
@@ -332,7 +333,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
         }
 
         Commit();
-        Status = "Arranged " + Nodes.Count + " map(s).";
+        Status = Strings.Map_Arranged + Nodes.Count + Strings.Map_MapS;
     }
 
     /// <summary>One .cmap in the editor (or a .cmap that failed to parse).</summary>
@@ -514,7 +515,7 @@ public sealed class CmapcGraphViewModel : CmapcObservable
         foreach (MapFile file in files.Where(f => f.Error != null))
             Diagnostics.Add(new CmapcDiagnosticItem("Error", file.Error!.StartsWith(file.FileName, StringComparison.Ordinal) ? file.Error! : file.FileName + ": " + file.Error, null));
         foreach (IGrouping<string, MapFile> group in files.Where(f => f.Document != null).GroupBy(f => f.Document!.Key).Where(g => g.Count() > 1))
-            Diagnostics.Add(new CmapcDiagnosticItem("Error", "Map key '" + group.Key + "' is used by more than one .cmap: " + string.Join(", ", group.Select(f => f.FileName)) + ".", null));
+            Diagnostics.Add(new CmapcDiagnosticItem("Error", Strings.Map_MapKey + group.Key + Strings.Map_IsUsedByMoreThanOne + string.Join(", ", group.Select(f => f.FileName)) + Strings.Map_Symbol4, null));
         foreach (CmapcDiagnostic d in diagnostics)
         {
             CmapcLinkViewModel? link = Links.FirstOrDefault(l => ReferenceEquals(l.Model, document.Links[d.LinkIndex]));

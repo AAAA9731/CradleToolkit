@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
              xmlns:editors="clr-namespace:CradleToolkit.Editors"
+             xmlns:loc="clr-namespace:CradleToolkit.Localization"
              Focusable="False">
     <!-- All styles come from CradleTheme, looked up by key with DynamicResource:
          this control sits in an editor that merges CradleTheme, so it does not merge its own copy. -->
@@ -16,7 +17,7 @@
         <!-- Collapsed: the selected resource (thumbnail + field reference); click to open the search list. -->
         <Button x:Name="OpenButton" Grid.Column="0" Click="OpenButton_Click"
                 Style="{DynamicResource CradlePickerButtonStyle}"
-                ToolTip="Pick an MImage resource field ([CLResource] inside a [CLResourceFolder] class)">
+                ToolTip="{x:Static loc:Strings.Cui_PickAnMImageResourceFieldCLResource}">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
@@ -28,7 +29,7 @@
                         BorderThickness="1" BorderBrush="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxBorderBrushKey}}">
                     <Image x:Name="SelectedThumb" Stretch="Uniform"/>
                 </Border>
-                <TextBlock x:Name="SelectedText" Grid.Column="1" Text="(none)" VerticalAlignment="Center"
+                <TextBlock x:Name="SelectedText" Grid.Column="1" Text="{x:Static loc:Strings.Cui_None}" VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis" FontSize="11"/>
                 <Path Grid.Column="2" Data="M0,0 L4,4 L8,0 Z" Width="8" Height="4"
                       HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -38,7 +39,7 @@
 
         <Button x:Name="ClearButton" Grid.Column="1" Width="24" Padding="0" Margin="4,0,0,0"
                 Style="{DynamicResource CradleIconButtonStyle}" Visibility="Collapsed" Click="ClearButton_Click"
-                ToolTip="Clear the image resource (DsnDataImg.MI stays null)">
+                ToolTip="{x:Static loc:Strings.Cui_ClearTheImageResourceDsnDataImgMI}">
             <Path Data="{x:Static editors:CradleIcons.Close}" Style="{DynamicResource CradleSmallIconStyle}"/>
         </Button>
 

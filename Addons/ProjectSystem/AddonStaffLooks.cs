@@ -6,6 +6,7 @@ using CradleLoader.Addons.Authoring;
 using CradleToolkit.Res.Cres;
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Addons.ProjectSystem;
 
@@ -40,7 +41,7 @@ internal static class AddonStaffLooks
         catch (Exception)
         {
             // IO and decoding errors both mean the file cannot be read.
-            return "This file can't be read as a picture.";
+            return Strings.Addons_ThisFileCanTBeRead;
         }
 
         if (width == AddonStaffTemplate.Width && height == AddonStaffTemplate.Height)
@@ -48,7 +49,7 @@ internal static class AddonStaffLooks
             return null;
         }
 
-        return $"The picture is {width}x{height}; it must be {AddonStaffTemplate.Width}x{AddonStaffTemplate.Height}, the size of the staff template.";
+        return string.Format(Strings.Addons_ThePictureIsXItMust, width, height, AddonStaffTemplate.Width, AddonStaffTemplate.Height);
     }
 
     /// <summary>The Res image for a definition file: ProjectRoot\Res\Staffs\&lt;ClassName&gt;.png.</summary>
@@ -116,14 +117,14 @@ internal static class AddonStaffLooks
         catch (Exception ex)
         {
             // The files are already written; a failure to add them to the project is only logged to debug output.
-            ToolkitOutput.Warning("couldn't add " + Path.GetFileName(picturePath) + " to the project: " + ex.Message + ". Add it by hand.");
+            ToolkitOutput.Warning(Strings.Addons_CouldnTAdd2 + Path.GetFileName(picturePath) + Strings.Addons_ToTheProject + ex.Message + Strings.Addons_AddItByHand);
         }
     }
 
     /// <summary>Writes an embedded resource to path by name.</summary>
     private static void WriteResource(string resourceName, string path)
     {
-        using Stream source = typeof(AddonStaffLooks).Assembly.GetManifestResourceStream(resourceName) ?? throw new InvalidOperationException("Missing embedded resource " + resourceName + ".");
+        using Stream source = typeof(AddonStaffLooks).Assembly.GetManifestResourceStream(resourceName) ?? throw new InvalidOperationException(Strings.Addons_MissingEmbeddedResource + resourceName + Strings.Addons_Symbol5);
         using FileStream target = File.Create(path);
         source.CopyTo(target);
     }
@@ -139,6 +140,6 @@ internal static class AddonStaffLooks
             }
         }
 
-        throw new InvalidOperationException("The .citem isn't inside a project folder.");
+        throw new InvalidOperationException(Strings.Addons_TheCitemIsnTInsideA);
     }
 }

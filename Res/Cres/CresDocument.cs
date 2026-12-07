@@ -7,6 +7,7 @@ using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 using CradleToolkit.Cui;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Res.Cres;
 
@@ -67,19 +68,19 @@ internal sealed class CresDocument
         }
         catch (XmlException ex)
         {
-            throw new InvalidDataException("Not valid XML: " + ex.Message, ex);
+            throw new InvalidDataException(Strings.Res_NotValidXML + ex.Message, ex);
         }
 
         XElement? root = xml.Root;
         if (root == null || root.Name.LocalName != RootName)
         {
-            throw new InvalidDataException($"The root element must be <{RootName}>.");
+            throw new InvalidDataException(string.Format(Strings.Res_TheRootElementMustBe, RootName));
         }
 
         string? versionText = (string?)root.Attribute("Version");
         if (versionText != null && (!int.TryParse(versionText, out int version) || version > CurrentVersion))
         {
-            throw new InvalidDataException($"Version {versionText} was written by a newer CradleToolkit.");
+            throw new InvalidDataException(string.Format(Strings.Res_VersionWasWrittenByANewer, versionText));
         }
 
         foreach (XElement element in root.Elements())
@@ -87,7 +88,7 @@ internal sealed class CresDocument
             int line = ((IXmlLineInfo)element).LineNumber;
             if (!Enum.TryParse(element.Name.LocalName, false, out CresKind kind) || !Enum.IsDefined(typeof(CresKind), kind))
             {
-                throw new InvalidDataException($"Unknown entry <{element.Name.LocalName}> on line {line}.");
+                throw new InvalidDataException(string.Format(Strings.Res_UnknownEntryOnLine, element.Name.LocalName, line));
             }
 
             doc.Entries.Add(new CresEntry
@@ -170,14 +171,29 @@ internal static class CresKinds
         _ => "byte[]",
     };
 
+    /// <summary>Kind name shown in the UI.</summary>
+    public static string Label(CresKind kind) => kind switch
+    {
+        CresKind.Image => Strings.Cui_Image,
+        CresKind.Texture => Strings.Res_KindTexture,
+        CresKind.Audio => Strings.Res_KindAudio,
+        CresKind.Pxls => Strings.Res_KindPxls,
+        CresKind.Video => Strings.Res_KindVideo,
+        CresKind.Bytes => Strings.Res_KindBytes,
+        _ => kind.ToString(),
+    };
+
+    /// <summary>Kind name in messages: the enum name in English (Pxls, not PXLS), the same Chinese label as <see cref="Label"/>.</summary>
+    public static string Name(CresKind kind) => kind == CresKind.Pxls ? Strings.Res_KindPxlsName : Label(kind);
+
     public static string Description(CresKind kind) => kind switch
     {
-        CresKind.Image => "A game mesh image. Use it for CUI Image and the game's own drawing.",
-        CresKind.Texture => "A plain Unity texture.",
-        CresKind.Audio => "A Unity audio clip.",
-        CresKind.Pxls => "A PixelLiner character with its poses. Loaded once the game is ready.",
-        CresKind.Video => "A video handle.",
-        _ => "The raw bytes of the file.",
+        CresKind.Image => Strings.Res_AGameMeshImageUseIt,
+        CresKind.Texture => Strings.Res_APlainUnityTexture,
+        CresKind.Audio => Strings.Res_AUnityAudioClip,
+        CresKind.Pxls => Strings.Res_APixelLinerCharacterWithItsPoses,
+        CresKind.Video => Strings.Res_AVideoHandle,
+        _ => Strings.Res_TheRawBytesOfTheFile,
     };
 
     private static bool Has(string[] extensions, string? file)
@@ -291,7 +307,7 @@ internal sealed class CresLocation
         string? projectDir = FindProjectDir(location.FolderDir);
         if (projectDir == null)
         {
-            location.Error = "This file isn't inside a project folder, so there's no Res folder to load it from.";
+            location.Error = Strings.Res_ThisFileIsnTInsideA;
             return location;
         }
 
@@ -304,7 +320,7 @@ internal sealed class CresLocation
         string? folder = CresPaths.RelativeTo(location.ResDir, location.FolderDir);
         if (folder == null)
         {
-            location.Error = "Move this file into the project's Res folder or a folder inside it. Only files under Res go into the mod package.";
+            location.Error = Strings.Res_MoveThisFileIntoTheProject;
             return location;
         }
 
@@ -369,43 +385,44 @@ internal static class CresValidation
     {
         if (string.IsNullOrEmpty(entry.Name))
         {
-            return new CresProblem("Give it a name.", true);
+            return new CresProblem(Strings.Res_GiveItAName, true);
         }
 
         if (!CSharpLiteral.IsIdentifier(entry.Name))
         {
-            return new CresProblem("The name must be a valid C# name: letters, digits and _, not starting with a digit.", true);
+            return new CresProblem(Strings.Res_TheNameMustBeAValid, true);
         }
 
         if (entry.Name == className)
         {
-            return new CresProblem($"The name can't be the same as the class name ({className}).", true);
+            return new CresProblem(string.Format(Strings.Res_TheNameCanTBeThe, className), true);
         }
 
         if (!seen.Add(entry.Name))
         {
-            return new CresProblem("An entry above already uses this name.", true);
+            return new CresProblem(Strings.Res_AnEntryAboveAlreadyUsesThis, true);
         }
 
         if (string.IsNullOrEmpty(entry.File))
         {
-            return new CresProblem("No file.", true);
+            return new CresProblem(Strings.Res_NoFile, true);
         }
 
         if (!CresPaths.StaysInside(entry.File))
         {
-            return new CresProblem("The file must be inside this folder.", true);
+            return new CresProblem(Strings.Res_TheFileMustBeInsideThis, true);
         }
 
         if (!CresKinds.AllowedFor(entry.File).Contains(entry.Kind))
         {
             string ext = Path.GetExtension(entry.File);
-            return new CresProblem($"A {(ext.Length == 0 ? "file without an extension" : ext + " file")} can't be loaded as {entry.Kind}.", true);
+            string fileText = ext.Length == 0 ? Strings.Res_FileWithoutAnExtension : string.Format(Strings.Res_ExtensionFile, ext);
+            return new CresProblem(string.Format(Strings.Res_FileCannotBeLoadedAs, fileText, CresKinds.Name(entry.Kind)), true);
         }
 
         if (location.Error == null && !File.Exists(CresPaths.ToFullPath(location.FolderDir, entry.File)))
         {
-            return new CresProblem("File not found.", false);
+            return new CresProblem(Strings.Res_FileNotFound, false);
         }
 
         return null;

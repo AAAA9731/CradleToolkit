@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit;
 
@@ -60,7 +61,7 @@ internal static class ProjectItemNesting
         bool nestedBefore = string.Equals(GetString(child, "DependentUpon"), parentName, StringComparison.OrdinalIgnoreCase);
         bool ok = SetIfDifferent(child, "DependentUpon", parentName);
         if (ok && !nestedBefore)
-            ToolkitOutput.Info($"Nested {Path.GetFileName(childPath)} under {parentName}.");
+            ToolkitOutput.Info(string.Format(Strings.Shared_NestedUnder, Path.GetFileName(childPath), parentName));
         if (generated)
         {
             // Generated output is boilerplate: the author only looks at their own files. Some project systems lack AutoGen and DesignTime; failing to set them is not a failure.
@@ -135,7 +136,7 @@ internal static class ProjectItemNesting
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Warning("couldn't delete " + path + ": " + ex.Message + ". Delete it by hand.");
+            ToolkitOutput.Warning(Strings.Shared_CouldnTDelete + path + Strings.Shared_Symbol + ex.Message + Strings.Shared_DeleteItByHand);
             return false;
         }
     }

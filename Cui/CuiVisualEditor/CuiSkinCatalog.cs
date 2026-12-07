@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
@@ -49,28 +50,28 @@ internal static class CuiSkinCatalog
 {
     public static readonly IReadOnlyList<CuiSkin> Buttons = new[]
     {
-        new CuiSkin("normal", "Button", CuiSkinKind.Normal, centered: true),
-        new CuiSkin("normal_dark", "Button (dark)", CuiSkinKind.NormalDark, centered: true),
-        new CuiSkin("row", "Row (list item)", CuiSkinKind.Row),
-        new CuiSkin("row_center", "Row, centered", CuiSkinKind.Row, centered: true),
-        new CuiSkin("row_dark", "Row (dark)", CuiSkinKind.RowDark),
-        new CuiSkin("row_dark_center", "Row (dark), centered", CuiSkinKind.RowDark, centered: true),
-        new CuiSkin("row_tab", "Tab", CuiSkinKind.Tab, centered: true),
-        new CuiSkin("row_toggle", "Row with on/off switch", CuiSkinKind.Toggle),
-        new CuiSkin("checkbox", "Check box", CuiSkinKind.CheckBox),
-        new CuiSkin("checkbox_small", "Check box (small)", CuiSkinKind.CheckBox),
-        new CuiSkin("checkbox_dark", "Check box (dark)", CuiSkinKind.CheckBoxDark),
-        new CuiSkin("radio", "Radio dot", CuiSkinKind.Radio),
-        new CuiSkin("mini", "Mini button", CuiSkinKind.Mini, centered: true),
-        new CuiSkin("mini_dark", "Mini button (dark)", CuiSkinKind.MiniDark, centered: true),
-        new CuiSkin("mini_sort", "Mini sort button", CuiSkinKind.Mini, centered: true),
-        new CuiSkin("url", "Link", CuiSkinKind.Link),
-        new CuiSkin("mini_link", "Link (small)", CuiSkinKind.Link),
-        new CuiSkin("popper", "Pop-up selector", CuiSkinKind.Popper),
-        new CuiSkin("transparent", "Text only (no frame)", CuiSkinKind.Transparent),
-        new CuiSkin("kadomaru_icon", "Rounded icon", CuiSkinKind.Icon, centered: true),
-        new CuiSkin("keycon_label", "Key label", CuiSkinKind.KeyCap, centered: true),
-        new CuiSkin("blackwin", "Row (black window)", CuiSkinKind.RowDark),
+        new CuiSkin("normal", Strings.Cui_Button, CuiSkinKind.Normal, centered: true),
+        new CuiSkin("normal_dark", Strings.Cui_ButtonDark, CuiSkinKind.NormalDark, centered: true),
+        new CuiSkin("row", Strings.Cui_RowListItem, CuiSkinKind.Row),
+        new CuiSkin("row_center", Strings.Cui_RowCentered, CuiSkinKind.Row, centered: true),
+        new CuiSkin("row_dark", Strings.Cui_RowDark, CuiSkinKind.RowDark),
+        new CuiSkin("row_dark_center", Strings.Cui_RowDarkCentered, CuiSkinKind.RowDark, centered: true),
+        new CuiSkin("row_tab", Strings.Cui_Tab, CuiSkinKind.Tab, centered: true),
+        new CuiSkin("row_toggle", Strings.Cui_RowWithOnOffSwitch, CuiSkinKind.Toggle),
+        new CuiSkin("checkbox", Strings.Cui_CheckBox, CuiSkinKind.CheckBox),
+        new CuiSkin("checkbox_small", Strings.Cui_CheckBoxSmall, CuiSkinKind.CheckBox),
+        new CuiSkin("checkbox_dark", Strings.Cui_CheckBoxDark, CuiSkinKind.CheckBoxDark),
+        new CuiSkin("radio", Strings.Cui_RadioDot, CuiSkinKind.Radio),
+        new CuiSkin("mini", Strings.Cui_MiniButton, CuiSkinKind.Mini, centered: true),
+        new CuiSkin("mini_dark", Strings.Cui_MiniButtonDark, CuiSkinKind.MiniDark, centered: true),
+        new CuiSkin("mini_sort", Strings.Cui_MiniSortButton, CuiSkinKind.Mini, centered: true),
+        new CuiSkin("url", Strings.Cui_Link, CuiSkinKind.Link),
+        new CuiSkin("mini_link", Strings.Cui_LinkSmall, CuiSkinKind.Link),
+        new CuiSkin("popper", Strings.Cui_PopUpSelector, CuiSkinKind.Popper),
+        new CuiSkin("transparent", Strings.Cui_TextOnlyNoFrame, CuiSkinKind.Transparent),
+        new CuiSkin("kadomaru_icon", Strings.Cui_RoundedIcon, CuiSkinKind.Icon, centered: true),
+        new CuiSkin("keycon_label", Strings.Cui_KeyLabel, CuiSkinKind.KeyCap, centered: true),
+        new CuiSkin("blackwin", Strings.Cui_RowBlackWindow, CuiSkinKind.RowDark),
     };
 
     /// <summary>

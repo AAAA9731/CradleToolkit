@@ -1,6 +1,7 @@
 using CradleToolkit.Cui.Wire;
 using System;
 using System.Collections.Generic;
+using CradleToolkit.Localization;
 
 
 namespace CradleToolkit.Cui.CuiVisualEditor;
@@ -28,7 +29,7 @@ internal static class CuiTreeWalker
         {
             string viewModel = root.ViewModel.Trim();
             if (!CSharpLiteral.IsQualifiedName(viewModel))
-                throw new InvalidOperationException($"Window: ViewModel \"{viewModel}\" isn't a C# class name (write the full name, e.g. MyMod.SettingsViewModel).");
+                throw new InvalidOperationException(string.Format(Strings.Cui_WindowViewModelIsnTAC, viewModel));
             emitter.SetViewModel(viewModel);
         }
         if (root.Scroll)
@@ -65,10 +66,10 @@ internal static class CuiTreeWalker
             if (type == CuiElementType.ListBegin)
             {
                 if (inCanvas)
-                    throw new InvalidOperationException("A list area can't sit directly in a canvas (elements there are placed by X and Y); put it in a Panel inside the canvas.");
+                    throw new InvalidOperationException(Strings.Cui_AListAreaCanTSit);
 
                 CuiBindingSpec itemsSpec = ParseBindings(child)?.Find(b => b.Target == "Items")
-                    ?? throw new InvalidOperationException("A list area (ListBegin) needs Items=\"{Binding ...}\" pointing at a collection.");
+                    ?? throw new InvalidOperationException(Strings.Cui_AListAreaListBeginNeedsItems);
                 emitter.BeginList(new CuiListParams { Items = itemsSpec });
                 regions.Push(new Region { Kind = type, Begin = child });
                 listDepth++;
@@ -88,7 +89,7 @@ internal static class CuiTreeWalker
                     }
                     else if (HasNavigation(child))
                     {
-                        throw new InvalidOperationException($"{Describe(child)}: NaviUp/NaviDown/NaviLeft/NaviRight need a button, slider, input or color cell placed directly in this {type}; buttons inside groups or inner panels don't count.");
+                        throw new InvalidOperationException(string.Format(Strings.Cui_NaviUpNaviDownNaviLeftNaviRightNeedA, Describe(child), type));
                     }
                 }
                 else
@@ -129,8 +130,8 @@ internal static class CuiTreeWalker
                     : CuiElementType.PanelBegin;
                 if (innermost == null || innermost.IsWindow || innermost.Kind != expected)
                 {
-                    string open = innermost == null || innermost.IsWindow ? "nothing is open" : innermost.Kind + " is still open";
-                    throw new InvalidOperationException($"{type} has no matching {expected} ({open}).");
+                    string open = innermost == null || innermost.IsWindow ? Strings.Cui_NothingIsOpen : innermost.Kind + Strings.Cui_IsStillOpen;
+                    throw new InvalidOperationException(string.Format(Strings.Cui_HasNoMatching, type, expected, open));
                 }
 
                 regions.Pop();
@@ -155,7 +156,7 @@ internal static class CuiTreeWalker
             if (inCanvas)
             {
                 if (type == CuiElementType.LineBreak || CuiElement.IsMarker(type))
-                    throw new InvalidOperationException($"{type} can't sit directly in a canvas (elements there are placed by X and Y); put rows in a Panel inside the canvas.");
+                    throw new InvalidOperationException(string.Format(Strings.Cui_CanTSitDirectlyInA, type));
 
                 System.Windows.Size size = CuiCanvasGeometry.SizeIn(child, new System.Windows.Size(innermost!.Width, innermost.Height));
                 double w = size.Width, h = size.Height;
@@ -185,7 +186,7 @@ internal static class CuiTreeWalker
         }
 
         if (regions.Count > (windowCanvas ? 1 : 0))
-            throw new InvalidOperationException($"{regions.Peek().Kind} has no matching {CuiElement.EndOf(regions.Peek().Kind)}.");
+            throw new InvalidOperationException(string.Format(Strings.Cui_HasNoMatching2, regions.Peek().Kind, CuiElement.EndOf(regions.Peek().Kind)));
 
         if (windowCanvas)
         {
@@ -236,7 +237,7 @@ internal static class CuiTreeWalker
         if (HasNavigation(e))
         {
             string who = Describe(e);
-            throw new InvalidOperationException($"{who}: NaviUp/NaviDown/NaviLeft/NaviRight only work for elements placed directly in a canvas.");
+            throw new InvalidOperationException(string.Format(Strings.Cui_NaviUpNaviDownNaviLeftNaviRightOnlyWork, who));
         }
     }
 
@@ -275,7 +276,7 @@ internal static class CuiTreeWalker
         if (inList || name == null || name.Length == 0)
             return null;
         if (!names.Used.Add(name))
-            throw new InvalidOperationException($"Two elements are named \"{name}\"; names must be unique in a window.");
+            throw new InvalidOperationException(string.Format(Strings.Cui_TwoElementsAreNamedNamesMust, name));
         if (!CSharpLiteral.IsIdentifier(name) || names.Reserved.Contains(name) || name.StartsWith("__", StringComparison.Ordinal))
             return null;
         return name;
@@ -288,7 +289,7 @@ internal static class CuiTreeWalker
         if (name == null || name.Length == 0)
             return null;
         if (!CSharpLiteral.IsIdentifier(name))
-            throw new InvalidOperationException($"{Describe(e)}: {property} \"{name}\" isn't a C# method name.");
+            throw new InvalidOperationException(string.Format(Strings.Cui_IsnTACMethodName, Describe(e), property, name));
         return name;
     }
 
@@ -592,7 +593,7 @@ internal static class CuiTreeWalker
                     Height = e.Height,
                     BackendType = string.IsNullOrWhiteSpace(e.BackendType) || CSharpLiteral.IsQualifiedName(e.BackendType.Trim())
                         ? e.BackendType?.Trim()
-                        : throw new InvalidOperationException($"{Describe(e)}: BackendType \"{e.BackendType.Trim()}\" isn't a C# class name."),
+                        : throw new InvalidOperationException(string.Format(Strings.Cui_BackendTypeIsnTACClass, Describe(e), e.BackendType.Trim())),
                 });
                 break;
         }

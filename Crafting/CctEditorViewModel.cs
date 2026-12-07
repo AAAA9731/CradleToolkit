@@ -8,6 +8,7 @@ using System.Runtime.CompilerServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CradleLoader.Crafting.Authoring;
 using CradleToolkit.Map.Connections;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Crafting;
 
@@ -129,17 +130,17 @@ public sealed class CctIngredientEditor : CctEditable
 
     internal CctIngredient ToModel(List<string> readErrors, string recipeId)
     {
-        string what = "ingredient " + TargetKind + " '" + Target + "'";
+        string what = string.Format(Strings.Crafting_IngredientDescription, TargetKindName(TargetKind), Target);
         return new CctIngredient
         {
             TargetKind = TargetKind,
             Target = Target,
-            Need = ReadInt(Need, 1, "Need", readErrors, recipeId, what),
-            Extra = ReadInt(Extra, 0, "Extra", readErrors, recipeId, what),
+            Need = ReadInt(Need, 1, Strings.Crafting_Need, readErrors, recipeId, what),
+            Extra = ReadInt(Extra, 0, Strings.Crafting_Extra, readErrors, recipeId, what),
             NoOverfillPenalty = NoOverfillPenalty,
-            Influence = ReadFloat(Influence, "Influence", readErrors, recipeId, what),
-            Grade = ReadInt(Grade, 0, "Grade", readErrors, recipeId, what),
-            NameRule = ReadOptionalInt(NameRule, "NameRule", readErrors, recipeId, what),
+            Influence = ReadFloat(Influence, Strings.Crafting_Influence, readErrors, recipeId, what),
+            Grade = ReadInt(Grade, 0, Strings.Crafting_Grade, readErrors, recipeId, what),
+            NameRule = ReadOptionalInt(NameRule, Strings.Crafting_NameRule2, readErrors, recipeId, what),
         };
     }
 
@@ -148,7 +149,7 @@ public sealed class CctIngredientEditor : CctEditable
         string t = (text ?? "").Trim();
         if (t.Length == 0) return fallback;
         if (int.TryParse(t, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value)) return value;
-        errors.Add(RecipeLabel(recipeId) + WhatLabel(what) + field + " must be a whole number, not '" + t + "'.");
+        errors.Add(RecipeLabel(recipeId) + WhatLabel(what) + field + Strings.Crafting_MustBeAWholeNumberNot + t + Strings.Crafting_Symbol4);
         return fallback;
     }
 
@@ -157,7 +158,7 @@ public sealed class CctIngredientEditor : CctEditable
         string t = (text ?? "").Trim();
         if (t.Length == 0) return null;
         if (int.TryParse(t, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value)) return value;
-        errors.Add(RecipeLabel(recipeId) + WhatLabel(what) + field + " must be a whole number, not '" + t + "'.");
+        errors.Add(RecipeLabel(recipeId) + WhatLabel(what) + field + Strings.Crafting_MustBeAWholeNumberNot + t + Strings.Crafting_Symbol4);
         return null;
     }
 
@@ -166,9 +167,19 @@ public sealed class CctIngredientEditor : CctEditable
         string t = (text ?? "").Trim();
         if (t.Length == 0) return null;
         if (float.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out float value)) return value;
-        errors.Add(RecipeLabel(recipeId) + WhatLabel(what) + field + " must be a number, not '" + t + "'.");
+        errors.Add(RecipeLabel(recipeId) + WhatLabel(what) + field + Strings.Crafting_MustBeANumberNot + t + Strings.Crafting_Symbol4);
         return null;
     }
+
+    /// <summary>Kind name in ingredient descriptions: the enum name in English, the Chinese label in zh-cn.</summary>
+    private static string TargetKindName(CctTargetKind kind) => kind switch
+    {
+        CctTargetKind.Item => Strings.Crafting_Item,
+        CctTargetKind.Category => Strings.Crafting_Category,
+        CctTargetKind.ItemCategory => Strings.Crafting_ItemCategoryKind,
+        CctTargetKind.Recipe => Strings.Crafting_Recipe,
+        _ => kind.ToString(),
+    };
 
     internal static string RecipeLabel(string recipeId) => string.IsNullOrEmpty(recipeId) ? "" : recipeId + ": ";
 
@@ -334,8 +345,8 @@ public sealed class CctRecipeEditor : CctEditable
     public string KindLabel => CctLabels.KindLabel(Kind);
 
     public string UnlockNote => Unlock == CctUnlock.Start
-        ? "Known from the start of a game: the recipe book is put in the player's inventory when the save is first loaded."
-        : "The player must get the recipe book first (an event command, a chest prize or the C# API).";
+        ? Strings.Crafting_KnownFromTheStartOfA
+        : Strings.Crafting_ThePlayerMustGetTheRecipe;
 
     /// <summary>The recipe key in the game, computed by the view model from the mod Id. null when there is no mod Id.</summary>
     public string GameKey { get; internal set; } = "";
@@ -396,17 +407,17 @@ public sealed class CctRecipeEditor : CctEditable
             Kind = Kind,
             Unlock = Unlock,
             BookPrice = ReadOpt(BookPrice, "BookPrice"),
-            Cost = ReadOpt(Cost, "Cost"),
+            Cost = ReadOpt(Cost, Strings.Crafting_Cost),
             AfterPrice = ReadOpt(AfterPrice, "AfterPrice"),
             CostReduceRatio = ReadOptFloat(CostReduceRatio, "CostReduceRatio"),
-            Stockable = ReadOpt(Stockable, "Stockable"),
+            Stockable = ReadOpt(Stockable, Strings.Crafting_Stockable),
             DoNotRot = DoNotRot,
             IsWater = IsWater,
             EdibleInBattle = EdibleInBattle,
             Title = IsAlchemy || string.IsNullOrWhiteSpace(Title) ? null : Title.Trim(),
             Description = string.IsNullOrWhiteSpace(Description) ? null : Description.Trim(),
             ResultItem = IsAlchemy && ResultItem.Length > 0 ? ResultItem : null,
-            ResultCount = CctIngredientEditor.ReadInt(ResultCount, 1, "Result count", readErrors, Id, ""),
+            ResultCount = CctIngredientEditor.ReadInt(ResultCount, 1, Strings.Crafting_ResultCount, readErrors, Id, ""),
         };
         foreach (CctIngredientEditor ingredient in Ingredients) recipe.Ingredients.Add(ingredient.ToModel(readErrors, Id));
         foreach (CctChoiceEditor group in Choices)
@@ -553,16 +564,16 @@ public sealed class CctEditorViewModel : ObservableObject
     }
 
     public string ModHint => modId == null
-        ? "No Main.cminfo was found in the project folder, so the mod Id isn't known yet; the key shows a placeholder."
-        : "Use this key for CL_RECIPE_UNLOCK and CLAPI.Crafting.";
+        ? Strings.Crafting_NoMainCminfoWasFoundIn
+        : Strings.Crafting_UseThisKeyForCLRECIPE;
 
     public string Summary
     {
         get
         {
-            string text = Recipes.Count == 1 ? "1 recipe" : Recipes.Count + " recipes";
-            if (errorCount > 0) text += errorCount == 1 ? " · 1 error" : " · " + errorCount + " errors";
-            if (warningCount > 0) text += warningCount == 1 ? " · 1 warning" : " · " + warningCount + " warnings";
+            string text = string.Format(Recipes.Count == 1 ? Strings.Crafting_RecipeCountSingular : Strings.Crafting_RecipeCountPlural, Recipes.Count);
+            if (errorCount > 0) text += " · " + string.Format(errorCount == 1 ? Strings.Crafting_ErrorCountSingular : Strings.Crafting_ErrorCountPlural, errorCount);
+            if (warningCount > 0) text += " · " + string.Format(warningCount == 1 ? Strings.Crafting_WarningCountSingular : Strings.Crafting_WarningCountPlural, warningCount);
             return text;
         }
     }
@@ -621,7 +632,7 @@ public sealed class CctEditorViewModel : ObservableObject
     {
         filePath = path;
         IsDirty = false;
-        StatusMessage = "Saved " + Path.GetFileName(path) + " - " + DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+        StatusMessage = Strings.Crafting_Saved + Path.GetFileName(path) + " - " + DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
     }
 
     public bool HasReadErrors

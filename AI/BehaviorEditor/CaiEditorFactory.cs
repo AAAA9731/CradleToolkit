@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.AI.BehaviorEditor;
 
@@ -30,7 +31,7 @@ public sealed class CaiEditorFactory : IVsEditorFactory
         pane.LoadFile(document);
         view = Marshal.GetIUnknownForObject(pane);
         docData = Marshal.GetIUnknownForObject(pane);
-        caption = " [CradleLoader AI Tree]";
+        caption = Strings.AI_CradleLoaderAITree;
         commandUi = new Guid(GuidString);
         return VSConstants.S_OK;
     }

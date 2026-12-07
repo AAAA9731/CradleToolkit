@@ -2,6 +2,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using CradleToolkit.Editors;
 using Microsoft.VisualStudio.Shell;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Magic.DefinitionEditor;
 
@@ -28,9 +29,9 @@ public sealed class CmagicEditorPane : CradleDocumentPane
 
     protected override string EditorFactoryGuid => CmagicEditorFactory.GuidString;
 
-    protected override string EditorName => "Magic Definition Editor";
+    protected override string EditorName => Strings.Magic_MagicDefinitionEditor;
 
-    protected override string FormatList => "CradleLoader Magic Definition (*.cmagic)\n*.cmagic\n";
+    protected override string FormatList => Strings.Magic_CradleLoaderMagicDefinitionCmagicCmagic;
 
     protected override bool IsDocumentDirty => control.ViewModel.IsDirty;
 
@@ -73,11 +74,11 @@ public sealed class CmagicEditorPane : CradleDocumentPane
     {
         if (control.ViewModel.IsReadOnly)
         {
-            return $"{Path.GetFileName(FilePath)} couldn't be read ({control.ViewModel.StatusMessage}), so it isn't saved over.";
+            return string.Format(Strings.Magic_CouldnTBeReadSoIt, Path.GetFileName(FilePath), control.ViewModel.StatusMessage);
         }
 
         return control.ViewModel.SaveProblem.Length > 0
-            ? $"{Path.GetFileName(FilePath)} isn't saved. {control.ViewModel.SaveProblem}"
+            ? string.Format(Strings.Magic_IsnTSaved, Path.GetFileName(FilePath), control.ViewModel.SaveProblem)
             : null;
     }
 }

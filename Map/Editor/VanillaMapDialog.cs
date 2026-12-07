@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using CradleToolkit.Editors;
 using Microsoft.VisualStudio.PlatformUI;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Editor;
 
@@ -20,7 +21,7 @@ internal sealed class VanillaMapDialog : DialogWindow
     private readonly ListBox _list = new ListBox();
     private readonly TextBox _key = new TextBox();
     private readonly TextBlock _error = new TextBlock();
-    private readonly Button _ok = new Button { Content = "Open", IsDefault = true };
+    private readonly Button _ok = new Button { Content = Strings.Map_Open, IsDefault = true };
     private string _lastSuggestion = "";
 
     public VanillaMapDialog(IReadOnlyList<VanillaMaps.Entry> maps, string? documentPath)
@@ -29,7 +30,7 @@ internal sealed class VanillaMapDialog : DialogWindow
         _vanillaKeys = new HashSet<string>(maps.Select(m => m.Key), StringComparer.OrdinalIgnoreCase);
         _documentPath = documentPath;
 
-        Title = "New from vanilla map";
+        Title = Strings.Map_NewFromVanillaMap2;
         Width = 460;
         Height = 560;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -41,12 +42,12 @@ internal sealed class VanillaMapDialog : DialogWindow
         // Same look as the other dialogs: title, gray description, content, buttons at the bottom right.
         var root = new DockPanel { Margin = new Thickness(20, 16, 20, 16) };
 
-        var title = new TextBlock { Text = "New from vanilla map", Style = CradleTheme.Style("CradleDialogTitleStyle") };
+        var title = new TextBlock { Text = Strings.Map_NewFromVanillaMap2, Style = CradleTheme.Style("CradleDialogTitleStyle") };
         DockPanel.SetDock(title, Dock.Top);
         root.Children.Add(title);
         var note = new TextBlock
         {
-            Text = "Pick a vanilla map. Its content replaces this document (one undo step).",
+            Text = Strings.Map_PickAVanillaMapItsContent,
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 4, 0, 12),
             Style = CradleTheme.Style("CradleCaptionStyle"),
@@ -58,7 +59,7 @@ internal sealed class VanillaMapDialog : DialogWindow
         var searchBox = new Grid { Margin = new Thickness(0, 0, 0, 6) };
         _search.Style = CradleTheme.Style("CradleTextBoxStyle");
         _search.Padding = new Thickness(26, 4, 6, 4);
-        _search.ToolTip = "Filter by map key";
+        _search.ToolTip = Strings.Map_FilterByMapKey;
         searchBox.Children.Add(_search);
         searchBox.Children.Add(new System.Windows.Shapes.Path
         {
@@ -69,7 +70,7 @@ internal sealed class VanillaMapDialog : DialogWindow
             Opacity = 0.6,
             IsHitTestVisible = false,
         });
-        var watermark = new TextBlock { Text = "Search maps", Style = CradleTheme.Style("CradleWatermarkStyle"), Margin = new Thickness(27, 0, 0, 0) };
+        var watermark = new TextBlock { Text = Strings.Map_SearchMaps, Style = CradleTheme.Style("CradleWatermarkStyle"), Margin = new Thickness(27, 0, 0, 0) };
         searchBox.Children.Add(watermark);
         _search.TextChanged += (_, _) =>
         {
@@ -80,7 +81,7 @@ internal sealed class VanillaMapDialog : DialogWindow
         root.Children.Add(searchBox);
 
         var bottom = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
-        bottom.Children.Add(new TextBlock { Text = "Map key for this document", Style = CradleTheme.Style("CradleFieldLabelStyle") });
+        bottom.Children.Add(new TextBlock { Text = Strings.Map_MapKeyForThisDocument, Style = CradleTheme.Style("CradleFieldLabelStyle") });
         _key.Style = CradleTheme.Style("CradleKeyTextBoxStyle");
         _key.TextChanged += (_, _) => Validate();
         bottom.Children.Add(_key);
@@ -89,7 +90,7 @@ internal sealed class VanillaMapDialog : DialogWindow
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
         _ok.Style = CradleTheme.Style("CradleDialogButtonStyle");
         _ok.Click += (_, _) => { DialogResult = true; };
-        var cancel = new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(8, 0, 0, 0), Style = CradleTheme.Style("CradleDialogButtonStyle") };
+        var cancel = new Button { Content = Strings.Map_Cancel, IsCancel = true, Margin = new Thickness(8, 0, 0, 0), Style = CradleTheme.Style("CradleDialogButtonStyle") };
         buttons.Children.Add(_ok);
         buttons.Children.Add(cancel);
         bottom.Children.Add(buttons);
@@ -139,7 +140,7 @@ internal sealed class VanillaMapDialog : DialogWindow
 
     private void Validate()
     {
-        string? error = SelectedMap == null ? "Select a map." : VanillaMaps.CheckKey(MapKey, _vanillaKeys);
+        string? error = SelectedMap == null ? Strings.Map_SelectAMap : VanillaMaps.CheckKey(MapKey, _vanillaKeys);
         _error.Text = error ?? "";
         _ok.IsEnabled = error == null;
     }

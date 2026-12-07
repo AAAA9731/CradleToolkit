@@ -1,5 +1,6 @@
 using CradleLoader.Particles;
 using System.Globalization;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Particles.CEffectEditor;
 
@@ -11,13 +12,13 @@ internal sealed class CEffectSectionRow
         Kind = section.Kind;
         KindLabel = section.Kind switch
         {
-            CEffectSectionKind.Timeline => "Timeline",
-            CEffectSectionKind.AttackGhost => "Attack ghost",
-            _ => "Particle",
+            CEffectSectionKind.Timeline => Strings.Particles_Timeline2,
+            CEffectSectionKind.AttackGhost => Strings.Particles_AttackGhost2,
+            _ => Strings.Particles_Particle2,
         };
         Name = section.Key;
         Line = section.Line;
-        LineLabel = "line " + section.Line.ToString(CultureInfo.InvariantCulture);
+        LineLabel = string.Format(Strings.Particles_LineNumber, section.Line.ToString(CultureInfo.InvariantCulture));
     }
 
     internal CEffectSectionKind Kind { get; }

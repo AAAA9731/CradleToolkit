@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using CradleToolkit.Editors;
 using Microsoft.VisualStudio.PlatformUI;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Editor;
 
@@ -13,7 +14,7 @@ internal sealed class MapScriptDialog : DialogWindow
 
     public MapScriptDialog(string mapKey, string script)
     {
-        Title = "Map script - " + mapKey;
+        Title = Strings.Map_MapScript3 + mapKey;
         Width = 760;
         Height = 620;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -24,14 +25,14 @@ internal sealed class MapScriptDialog : DialogWindow
 
         // Same look as the other dialogs: title, gray description, content, buttons at the bottom right.
         var root = new DockPanel { Margin = new Thickness(20, 16, 20, 16) };
-        var title = new TextBlock { Text = "Map script", Style = CradleTheme.Style("CradleDialogTitleStyle") };
+        var title = new TextBlock { Text = Strings.Map_MapScript, Style = CradleTheme.Style("CradleDialogTitleStyle") };
         DockPanel.SetDock(title, Dock.Top);
         root.Children.Add(title);
         var note = new TextBlock
         {
-            Text = "Written in the game's own event script language (the .cmd files next to vanilla maps). "
-                 + "When the map is entered, CradleLoader saves it as m2d/" + mapKey + ".cmd for the game to read. "
-                 + "Bind events to label points with %DEFINE_ON_POINT <layer>..<key>. Leave empty for no script.",
+            Text = Strings.Map_WrittenInTheGameSOwn
+                 + Strings.Map_WhenTheMapIsEnteredCradleLoader + mapKey + Strings.Map_CmdForTheGameToRead
+                 + Strings.Map_BindEventsToLabelPointsWith,
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 4, 0, 12),
             Style = CradleTheme.Style("CradleCaptionStyle"),
@@ -41,9 +42,9 @@ internal sealed class MapScriptDialog : DialogWindow
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
         // OK is not the default button: Enter in the box inserts a line break.
-        var ok = new Button { Content = "OK", IsDefault = false, Style = CradleTheme.Style("CradleDialogButtonStyle") };
+        var ok = new Button { Content = Strings.Map_OK, IsDefault = false, Style = CradleTheme.Style("CradleDialogButtonStyle") };
         ok.Click += (_, _) => DialogResult = true;
-        var cancel = new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(8, 0, 0, 0), Style = CradleTheme.Style("CradleDialogButtonStyle") };
+        var cancel = new Button { Content = Strings.Map_Cancel, IsCancel = true, Margin = new Thickness(8, 0, 0, 0), Style = CradleTheme.Style("CradleDialogButtonStyle") };
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
         DockPanel.SetDock(buttons, Dock.Bottom);

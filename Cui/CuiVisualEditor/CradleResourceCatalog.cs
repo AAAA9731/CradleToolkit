@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using CradleToolkit.Res;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Cui.CuiVisualEditor
 {
@@ -56,7 +57,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             string mountPath = string.IsNullOrEmpty(Folder)
                 ? displayPath
                 : Folder.Replace('\\', '/').TrimEnd('/') + "/" + displayPath;
-            Detail = filePath == null ? mountPath + "  (file not found)" : mountPath;
+            Detail = filePath == null ? mountPath + Strings.Cui_FileNotFound : mountPath;
             _searchText = (reference + " " + mountPath).ToLowerInvariant();
         }
 

@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Res.Cres;
 
@@ -46,7 +47,7 @@ public sealed class CresEditorFactory : IVsEditorFactory
         pane.LoadFile(documentPath);
         docView = Marshal.GetIUnknownForObject(pane);
         docData = Marshal.GetIUnknownForObject(pane);
-        editorCaption = " [Resources]";
+        editorCaption = Strings.Res_Resources;
         return VSConstants.S_OK;
     }
 

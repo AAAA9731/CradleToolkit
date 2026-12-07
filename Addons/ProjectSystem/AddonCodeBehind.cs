@@ -6,6 +6,7 @@ using CradleLoader.Addons.Authoring;
 using CradleToolkit.Cui.CuiVisualEditor;
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Addons.ProjectSystem;
 
@@ -79,7 +80,7 @@ internal static class AddonCodeBehind
         if (!ProjectFileText.Exists(codeBehindPath))
         {
             ProjectFileText.Write(codeBehindPath, Skeleton(namespaceName, className, callback, signature), new UTF8Encoding(true));
-            ToolkitOutput.Info("Created " + Path.GetFileName(codeBehindPath) + " with " + callback + ".");
+            ToolkitOutput.Info(Strings.Addons_Created + Path.GetFileName(codeBehindPath) + Strings.Addons_With + callback + Strings.Addons_Symbol5);
         }
 
         string text = ProjectFileText.Read(codeBehindPath);
@@ -90,7 +91,7 @@ internal static class AddonCodeBehind
             if (CuiViewModelSync.ClassBodyOf(code, className, out int closeBrace) == null)
             {
                 throw new InvalidOperationException(
-                    Path.GetFileName(codeBehindPath) + " has no \"partial class " + className + "\" to add " + callback + " to.");
+                    string.Format(Strings.Addons_NoPartialClassToAdd, Path.GetFileName(codeBehindPath), className, callback));
             }
 
             // Insert before the line with the class's closing brace, indented one level deeper than that line; if code precedes the brace on that line, insert right before the brace.
@@ -113,7 +114,7 @@ internal static class AddonCodeBehind
 
             string updated = text.Substring(0, insertAt) + stub + text.Substring(insertAt);
             ProjectFileText.Write(codeBehindPath, updated, new UTF8Encoding(true));
-            ToolkitOutput.Info("Added " + callback + " to " + Path.GetFileName(codeBehindPath) + ".");
+            ToolkitOutput.Info(Strings.Addons_Added + callback + Strings.Addons_To4 + Path.GetFileName(codeBehindPath) + Strings.Addons_Symbol5);
             line = FindMethodLine(updated, className, callback);
         }
 
@@ -280,7 +281,7 @@ internal static class AddonCodeBehind
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Warning("couldn't nest " + Path.GetFileName(codeBehindPath) + " under " + Path.GetFileName(definitionPath) + ": " + ex.Message);
+            ToolkitOutput.Warning(Strings.Addons_CouldnTNest + Path.GetFileName(codeBehindPath) + Strings.Addons_Under + Path.GetFileName(definitionPath) + Strings.Addons_Symbol9 + ex.Message);
         }
     }
 

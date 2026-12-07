@@ -10,6 +10,7 @@ using System.Windows.Data;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using CradleLoader.AI.Authoring;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.AI.BehaviorEditor;
 
@@ -104,7 +105,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     public string Status { get => status; set => SetField(ref status, value); }
 
     /// <summary>Returns why saving is blocked when the structure has errors; null when saving is possible.</summary>
-    public string? SaveBlockedReason => errorCount == 0 ? null : $"Cannot save: {errorCount} error(s). First: {firstError}";
+    public string? SaveBlockedReason => errorCount == 0 ? null : string.Format(Strings.AI_CannotSaveErrorSFirst, errorCount, firstError);
 
     public IReadOnlyList<string> BindingKeys => Document.BehaviorParameters.Keys.ToList();
 
@@ -248,14 +249,14 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     public CaiDropPlan PlanDrop(string? movingId, string targetId, CaiDropPosition position)
     {
         CaiTree? tree = MainTree;
-        if (tree == null) return Invalid("The document has no main tree.");
+        if (tree == null) return Invalid(Strings.AI_TheDocumentHasNoMainTree);
         Dictionary<string, CaiNode> nodes = IndexNodes(tree);
-        if (!nodes.ContainsKey(targetId)) return Invalid("The drop target does not exist.");
+        if (!nodes.ContainsKey(targetId)) return Invalid(Strings.AI_TheDropTargetDoesNotExist);
         if (movingId != null)
         {
-            if (!nodes.ContainsKey(movingId)) return Invalid("The node to move does not exist.");
-            if (movingId == tree.Root) return Invalid("The root cannot be moved or detached.");
-            if (movingId == targetId) return Invalid("A node cannot be dropped onto itself.");
+            if (!nodes.ContainsKey(movingId)) return Invalid(Strings.AI_TheNodeToMoveDoesNot);
+            if (movingId == tree.Root) return Invalid(Strings.AI_TheRootCannotBeMovedOr);
+            if (movingId == targetId) return Invalid(Strings.AI_ANodeCannotBeDroppedOnto);
         }
 
         string parentId;
@@ -269,22 +270,22 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
             if (owner == null)
             {
                 return Invalid(targetId == tree.Root
-                    ? "The root has no parent to insert beside."
-                    : "A detached node has no parent. Drop onto a node to attach it.");
+                    ? Strings.AI_TheRootHasNoParentTo
+                    : Strings.AI_ADetachedNodeHasNoParent);
             }
             parentId = owner.Id;
         }
 
         CaiNode parent = nodes[parentId];
         CaiNodeDescriptor? parentDescriptor = Describe(parent.Type);
-        if (parentDescriptor == null) return Invalid($"Unknown node type '{parent.Type}'.");
+        if (parentDescriptor == null) return Invalid(string.Format(Strings.AI_UnknownNodeType, parent.Type));
         if (parentDescriptor.Kind == CaiNodeKind.Action || parentDescriptor.Kind == CaiNodeKind.Condition ||
             parentDescriptor.Kind == CaiNodeKind.SubTree)
-            return Invalid($"{NodeLabelOf(parent)} is a leaf and cannot have children.");
+            return Invalid(string.Format(Strings.AI_IsALeafAndCannotHave, NodeLabelOf(parent)));
         if (parentDescriptor.Kind == CaiNodeKind.Decorator && parent.Children.Count > 0)
-            return Invalid($"{NodeLabelOf(parent)} already has a child. Delete that connection first.");
+            return Invalid(string.Format(Strings.AI_AlreadyHasAChildDeleteThat, NodeLabelOf(parent)));
         if (movingId != null && Collect(nodes, movingId).Contains(parentId))
-            return Invalid("A node cannot be dropped into its own subtree.");
+            return Invalid(Strings.AI_ANodeCannotBeDroppedInto);
 
         List<string> rest = parent.Children.Where(c => c != movingId).ToList();
         int index;
@@ -295,14 +296,14 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         else
         {
             int at = rest.IndexOf(targetId);
-            if (at < 0) return Invalid("The drop target is not a child of its parent.");
+            if (at < 0) return Invalid(Strings.AI_TheDropTargetIsNotA);
             index = position == CaiDropPosition.Before ? at : at + 1;
         }
 
         string where = position == CaiDropPosition.Child
-            ? $"as last child of {NodeLabelOf(parent)}"
-            : $"{(position == CaiDropPosition.Before ? "before" : "after")} {NodeLabelOf(nodes[targetId])} under {NodeLabelOf(parent)}";
-        return new CaiDropPlan(true, "Drop " + where, parentId, index);
+            ? string.Format(Strings.AI_AsLastChildOfNode, NodeLabelOf(parent))
+            : string.Format(position == CaiDropPosition.Before ? Strings.AI_BeforeNodeUnder : Strings.AI_AfterNodeUnder, NodeLabelOf(nodes[targetId]), NodeLabelOf(parent));
+        return new CaiDropPlan(true, Strings.AI_Drop + where, parentId, index);
     }
 
     // ---------- Structural operations ----------
@@ -345,9 +346,9 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     public bool TryInsertParent(string nodeId, CaiNodeDescriptor descriptor, out string message)
     {
         CaiTree? tree = MainTree;
-        if (tree == null || FindIn(tree, nodeId) == null) return Fail(out message, "The node does not exist.");
+        if (tree == null || FindIn(tree, nodeId) == null) return Fail(out message, Strings.AI_TheNodeDoesNotExist);
         if (descriptor.Kind != CaiNodeKind.Composite && descriptor.Kind != CaiNodeKind.Decorator)
-            return Fail(out message, "Only composite or decorator nodes can wrap a node.");
+            return Fail(out message, Strings.AI_OnlyCompositeOrDecoratorNodesCan);
 
         CaiTree target = tree;
         CaiNode? owner = ParentOf(tree, nodeId);
@@ -367,7 +368,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
             }
         }, pos => PlaceWrapper(target, pos, nodeId, wrapperId));
         SelectOnly(wrapperId);
-        message = $"Wrapped {NodeLabel(nodeId)} in {descriptor.DisplayName}.";
+        message = string.Format(Strings.AI_WrappedIn, NodeLabel(nodeId), descriptor.DisplayName);
         return true;
     }
 
@@ -375,14 +376,14 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     public bool TryDetach(string nodeId, out string message)
     {
         CaiTree? tree = MainTree;
-        if (tree == null || FindIn(tree, nodeId) == null) return Fail(out message, "The node does not exist.");
-        if (nodeId == tree.Root) return Fail(out message, "The root cannot be detached.");
-        if (ParentOf(tree, nodeId) == null) return Fail(out message, "The node is already detached.");
+        if (tree == null || FindIn(tree, nodeId) == null) return Fail(out message, Strings.AI_TheNodeDoesNotExist);
+        if (nodeId == tree.Root) return Fail(out message, Strings.AI_TheRootCannotBeDetached);
+        if (ParentOf(tree, nodeId) == null) return Fail(out message, Strings.AI_TheNodeIsAlreadyDetached);
 
         CaiTree target = tree;
         Apply(() => RemoveFromParents(target, nodeId));
         SelectOnly(nodeId);
-        message = "Detached. Attach it again or delete it before saving.";
+        message = Strings.AI_DetachedAttachItAgainOrDelete;
         return true;
     }
 
@@ -390,14 +391,14 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     public bool TryDelete(IReadOnlyCollection<string> nodeIds, out string message)
     {
         CaiTree? tree = MainTree;
-        if (tree == null) return Fail(out message, "The document has no main tree.");
-        if (nodeIds.Contains(tree.Root)) return Fail(out message, "The root cannot be deleted.");
+        if (tree == null) return Fail(out message, Strings.AI_TheDocumentHasNoMainTree);
+        if (nodeIds.Contains(tree.Root)) return Fail(out message, Strings.AI_TheRootCannotBeDeleted);
 
         Dictionary<string, CaiNode> nodes = IndexNodes(tree);
         var doomed = new HashSet<string>(StringComparer.Ordinal);
         foreach (string id in nodeIds)
             if (nodes.ContainsKey(id)) doomed.UnionWith(Collect(nodes, id));
-        if (doomed.Count == 0) return Fail(out message, "Nothing to delete.");
+        if (doomed.Count == 0) return Fail(out message, Strings.AI_NothingToDelete);
 
         Apply(() =>
         {
@@ -405,7 +406,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
             tree.Nodes.RemoveAll(n => doomed.Contains(n.Id));
             foreach (string id in doomed) Document.Editor.Nodes.Remove(id);
         });
-        message = $"Deleted {doomed.Count} node(s).";
+        message = string.Format(Strings.AI_DeletedNodeS, doomed.Count);
         return true;
     }
 
@@ -413,13 +414,13 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     {
         CaiTree? tree = MainTree;
         CaiNode? owner = tree == null ? null : ParentOf(tree, nodeId);
-        if (tree == null || owner == null) return Fail(out message, "Only children can move among siblings.");
+        if (tree == null || owner == null) return Fail(out message, Strings.AI_OnlyChildrenCanMoveAmongSiblings);
 
         CaiTree target = tree;
         CaiNode parent = owner;
         int from = parent.Children.IndexOf(nodeId);
         int to = Math.Max(0, Math.Min(parent.Children.Count - 1, from + delta));
-        if (to == from) return Fail(out message, "Already at the edge.");
+        if (to == from) return Fail(out message, Strings.AI_AlreadyAtTheEdge);
 
         List<string> oldOrder = parent.Children.ToList();
         ApplyWithLayout(target, () =>
@@ -428,7 +429,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
             parent.Children.Insert(to, nodeId);
         }, pos => ReflowSiblings(target, pos, oldOrder, parent.Children));
         SelectOnly(nodeId);
-        message = $"Moved to position {to + 1} of {parent.Children.Count}.";
+        message = string.Format(Strings.AI_MovedToPositionOf, to + 1, parent.Children.Count);
         return true;
     }
 
@@ -458,7 +459,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     public bool TrySetNodeText(string nodeId, string? name, string? description, out string message)
     {
         CaiNode? node = FindModel(nodeId);
-        if (node == null) return Fail(out message, "The node does not exist.");
+        if (node == null) return Fail(out message, Strings.AI_TheNodeDoesNotExist);
         CaiNode target = node;
         string? newName = Blank(name);
         string? newDescription = Blank(description);
@@ -491,14 +492,14 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
                 case CaiPortEditKind.Number:
                     if (!double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) ||
                         double.IsNaN(number) || double.IsInfinity(number))
-                        return Fail(out message, "Enter a number or a {behavior.key} binding.");
+                        return Fail(out message, Strings.AI_EnterANumberOrABehavior);
                     if ((minimum.HasValue && number < minimum.Value) || (maximum.HasValue && number > maximum.Value))
                         return Fail(out message, RangeText(minimum, maximum));
                     value = new JValue(number);
                     break;
                 case CaiPortEditKind.Integer:
                     if (!long.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out long integer))
-                        return Fail(out message, "Enter an integer or a {behavior.key} binding.");
+                        return Fail(out message, Strings.AI_EnterAnIntegerOrABehavior);
                     if ((minimum.HasValue && integer < minimum.Value) || (maximum.HasValue && integer > maximum.Value))
                         return Fail(out message, RangeText(minimum, maximum));
                     value = new JValue(integer);
@@ -518,7 +519,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
                     }
                     break;
                 default:
-                    return Fail(out message, "This port cannot be edited as text.");
+                    return Fail(out message, Strings.AI_ThisPortCannotBeEditedAs);
             }
         }
         return TrySetPortValue(nodeId, portName, value, out message);
@@ -528,7 +529,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     public bool TrySetPortValue(string nodeId, string portName, JToken? value, out string message)
     {
         CaiNode? node = FindModel(nodeId);
-        if (node == null) return Fail(out message, "The node does not exist.");
+        if (node == null) return Fail(out message, Strings.AI_TheNodeDoesNotExist);
         CaiNode target = node;
         bool same = target.Ports.TryGetValue(portName, out JToken? current)
             ? value != null && JToken.DeepEquals(current!, value)
@@ -548,7 +549,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     {
         if (choice == LiteralChoice) return TrySetPortValue(nodeId, portName, null, out message);
         if (!Document.BehaviorParameters.ContainsKey(choice))
-            return Fail(out message, $"Unknown behavior parameter '{choice}'.");
+            return Fail(out message, string.Format(Strings.AI_UnknownBehaviorParameter, choice));
         return TrySetPortValue(nodeId, portName, new JValue("{behavior." + choice + "}"), out message);
     }
 
@@ -564,8 +565,8 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         foreach (CaiParameterRowViewModel row in ParameterRows)
         {
             string key = (row.Key ?? string.Empty).Trim();
-            if (key.Length == 0) return Fail(out message, "Every behavior parameter needs a key.");
-            if (result.ContainsKey(key)) return Fail(out message, $"Duplicate behavior parameter '{key}'.");
+            if (key.Length == 0) return Fail(out message, Strings.AI_EveryBehaviorParameterNeedsAKey);
+            if (result.ContainsKey(key)) return Fail(out message, string.Format(Strings.AI_DuplicateBehaviorParameter, key));
             result.Add(key, new CaiBehaviorParameter
             {
                 Type = row.TypeName,
@@ -597,7 +598,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     public bool TryPaste(string? parentId, string? json, out string message)
     {
         CaiTree? tree = MainTree;
-        if (tree == null) return Fail(out message, "The document has no main tree.");
+        if (tree == null) return Fail(out message, Strings.AI_TheDocumentHasNoMainTree);
         if (!CaiSubtreeFragment.TryParse(json, out CaiSubtreeFragment? fragment, out string error))
             return Fail(out message, error);
         if (parentId != null)
@@ -639,7 +640,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
             else PlaceDetached(target, pos, rootId);
         });
         SelectOnly(rootId);
-        message = $"Pasted {pasted.Count} node(s).";
+        message = string.Format(Strings.AI_PastedNodeS, pasted.Count);
         return true;
     }
 
@@ -887,7 +888,7 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
             {
                 warnings++;
             }
-            Diagnostics.Add(new CaiDiagnosticItem((isError ? "ERROR " : "WARN  ") + diagnostic, isError, diagnostic.NodeId));
+            Diagnostics.Add(new CaiDiagnosticItem((isError ? Strings.AI_ERROR : Strings.AI_WARN) + diagnostic, isError, diagnostic.NodeId));
             if (diagnostic.NodeId == null) continue;
             Dictionary<string, List<string>> map = isError ? errorsByNode : warningsByNode;
             if (!map.TryGetValue(diagnostic.NodeId, out List<string>? list))
@@ -913,10 +914,10 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
         var result = CaiValidator.Validate(Document, catalog, behaviors.Resolve).ToList();
         foreach (string file in behaviors.FilesWithId(Document.Id))
             result.Add(new CaiDiagnostic("CED001", CaiDiagnosticSeverity.Warning,
-                $"Behavior id '{Document.Id}' is also used by {file} in this project. SubTree references to it are ambiguous."));
+                string.Format(Strings.AI_BehaviorIdIsAlsoUsedBy, Document.Id, file)));
         foreach (string text in behaviors.Unreadable)
             result.Add(new CaiDiagnostic("CED002", CaiDiagnosticSeverity.Warning,
-                $"Project file is not a readable behavior and is skipped: {text}."));
+                string.Format(Strings.AI_ProjectFileIsNotAReadable, text)));
         return result;
     }
 
@@ -1030,13 +1031,13 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     /// <summary>Clears all positions and returns to auto layout. Collapse is kept. One undo step. Returns false when already auto layout.</summary>
     public bool AutoArrange(out string message)
     {
-        if (!manualLayout) return Fail(out message, "The layout is already automatic.");
+        if (!manualLayout) return Fail(out message, Strings.AI_TheLayoutIsAlreadyAutomatic);
         Apply(() =>
         {
             manualLayout = false;
             NormalizeEditorState();
         });
-        message = "Arranged automatically.";
+        message = Strings.AI_ArrangedAutomatically;
         return true;
     }
 
@@ -1276,9 +1277,9 @@ public sealed partial class CaiEditorViewModel : CaiNotifyObject
     }
 
     static string RangeText(double? minimum, double? maximum)
-        => minimum.HasValue && maximum.HasValue ? "Must be between " + minimum.Value + " and " + maximum.Value + "."
-           : minimum.HasValue ? "Must be at least " + minimum.Value + "."
-           : "Must be at most " + maximum!.Value + ".";
+        => minimum.HasValue && maximum.HasValue ? Strings.AI_MustBeBetween + minimum.Value + Strings.AI_And + maximum.Value + Strings.AI_Symbol
+           : minimum.HasValue ? Strings.AI_MustBeAtLeast + minimum.Value + "."
+           : Strings.AI_MustBeAtMost + maximum!.Value + ".";
 
     static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text!.Trim();
 

@@ -7,6 +7,7 @@ using CradleToolkit.Cui.CuiVisualEditor;
 using CradleToolkit.Lang;
 using CradleToolkit.Magic;
 using CradleToolkit.Map.Editor;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit;
 
@@ -102,7 +103,7 @@ internal static class GeneratedNameClash
             // Type names are case-sensitive (as in C#), so Ordinal is used here.
             string? siblingType = TypeNameOf(sibling);
             if (ownType is not null && siblingType is not null && string.Equals(ownType, siblingType, StringComparison.Ordinal))
-                throw new InvalidOperationException($"{self} and {siblingName} are in the same folder and would both generate class {ownType}; rename one of them.");
+                throw new InvalidOperationException(string.Format(Strings.Shared_AndAreInTheSameFolder, self, siblingName, ownType));
         }
     }
 

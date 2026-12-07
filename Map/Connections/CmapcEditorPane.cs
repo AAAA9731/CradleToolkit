@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using CradleToolkit.Editors;
 using Microsoft.VisualStudio.Shell;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Connections;
 
@@ -33,9 +34,9 @@ public sealed class CmapcEditorPane : CradleDocumentPane
 
     protected override string EditorFactoryGuid => CmapcEditorFactory.GuidString;
 
-    protected override string EditorName => "CMap Connections";
+    protected override string EditorName => Strings.Map_CMapConnections2;
 
-    protected override string FormatList => "CradleLoader Map Connections (*.cmapc)\n*.cmapc\n";
+    protected override string FormatList => Strings.Map_CradleLoaderMapConnectionsCmapcCmapc;
 
     protected override bool IsDocumentDirty => control.IsDirty;
 

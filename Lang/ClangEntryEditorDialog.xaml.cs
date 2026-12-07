@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.VisualStudio.PlatformUI;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Lang
 {
@@ -48,7 +49,7 @@ namespace CradleToolkit.Lang
             this.keyTakenByOthers = keyTakenByOthers;
             InitializeComponent();
 
-            TitleText.Text = string.IsNullOrEmpty(row.Key) ? "Edit this row" : row.Key;
+            TitleText.Text = string.IsNullOrEmpty(row.Key) ? Strings.Lang_EditThisRow : row.Key;
             KeyBox.Text = row.Key ?? "";
             CommentBox.Text = row.Comment ?? "";
             NeutralBox.Text = row.NeutralValue ?? "";
@@ -63,7 +64,7 @@ namespace CradleToolkit.Lang
             int disabled = all.Count(l => !l.Enabled);
             if (disabled > 0)
             {
-                DisabledHint.Text = $"There are {disabled} more languages currently disabled and not listed here -- re-enable them on the language bar to make them appear.";
+                DisabledHint.Text = string.Format(Strings.Lang_ThereAreMoreLanguagesCurrentlyDisabled, disabled);
                 DisabledHint.Visibility = Visibility.Visible;
             }
 
@@ -90,11 +91,11 @@ namespace CradleToolkit.Lang
             string error = null;
             if (key.Length == 0)
             {
-                error = "Key cannot be empty.";
+                error = Strings.Lang_KeyCannotBeEmpty;
             }
             else if (keyTakenByOthers != null && keyTakenByOthers(key))
             {
-                error = $"\"{key}\" is already the key of another row; pick another name.";
+                error = string.Format(Strings.Lang_IsAlreadyTheKeyOfAnother2, key);
             }
 
             KeyError.Text = error ?? "";

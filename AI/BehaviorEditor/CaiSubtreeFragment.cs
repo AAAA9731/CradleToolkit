@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json;
 using CradleLoader.AI.Authoring;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.AI.BehaviorEditor;
 
@@ -47,7 +48,7 @@ public sealed class CaiSubtreeFragment
         fragment = null;
         if (string.IsNullOrWhiteSpace(json))
         {
-            error = "The clipboard has no .cai subtree.";
+            error = Strings.AI_TheClipboardHasNoCaiSubtree;
             return false;
         }
 
@@ -57,14 +58,14 @@ public sealed class CaiSubtreeFragment
         }
         catch (JsonException ex)
         {
-            error = "The clipboard has no .cai subtree (" + ex.Message + ").";
+            error = Strings.AI_TheClipboardHasNoCaiSubtree2 + ex.Message + Strings.AI_Symbol2;
             return false;
         }
 
         if (fragment == null || fragment.Format != FormatName || fragment.Version != CurrentVersion)
         {
             fragment = null;
-            error = "The clipboard has no .cai subtree.";
+            error = Strings.AI_TheClipboardHasNoCaiSubtree;
             return false;
         }
 
@@ -77,7 +78,7 @@ public sealed class CaiSubtreeFragment
             if (string.IsNullOrEmpty(node.Id) || !ids.Add(node.Id))
             {
                 fragment = null;
-                error = "The copied subtree has a missing or duplicate node id.";
+                error = Strings.AI_TheCopiedSubtreeHasAMissing;
                 return false;
             }
         }
@@ -85,7 +86,7 @@ public sealed class CaiSubtreeFragment
         if (!ids.Contains(fragment.Root))
         {
             fragment = null;
-            error = "The copied subtree has no root node.";
+            error = Strings.AI_TheCopiedSubtreeHasNoRoot;
             return false;
         }
 

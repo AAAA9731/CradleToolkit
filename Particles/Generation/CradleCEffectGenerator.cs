@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using CradleLoader.Particles;
 using CradleToolkit.Cui;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Particles.Generation;
 
@@ -62,7 +63,7 @@ public sealed class CradleCEffectGenerator : IVsSingleFileGenerator
 
         // No silent renaming: the generated class name must match the file name, so the author renames the file.
         if (Array.IndexOf(NestedGroupNames, className) >= 0)
-            throw new InvalidDataException($"The file name '{className}' clashes with the nested class {className} in the generated code; rename the .ceffect file.");
+            throw new InvalidDataException(string.Format(Strings.Particles_TheFileNameClashesWithThe, className));
         string namespaceName = string.IsNullOrWhiteSpace(defaultNamespace)
             ? "Cradle.Generated"
             : defaultNamespace;
@@ -121,7 +122,7 @@ public sealed class CradleCEffectGenerator : IVsSingleFileGenerator
             while (usedNames.Contains(name + "_" + n))
                 n++;
             member = name + "_" + n;
-            warnings?.Add(($"The section \"{key}\" maps to the field name {name}, which an earlier section already uses; it is generated as {member}.", line));
+            warnings?.Add((string.Format(Strings.Particles_TheSectionMapsToTheField, key, name, member), line));
         }
 
         usedNames.Add(member);

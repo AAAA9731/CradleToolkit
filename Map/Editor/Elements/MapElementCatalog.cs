@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Newtonsoft.Json.Linq;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Editor.Elements;
 
@@ -63,9 +64,10 @@ public static class MapElementCatalog
     private static IReadOnlyList<MapElementKind> Load()
     {
         using Stream stream = typeof(MapElementCatalog).Assembly.GetManifestResourceStream(ResourceName)
-            ?? throw new InvalidOperationException("Embedded resource not found: " + ResourceName);
+            ?? throw new InvalidOperationException(Strings.Map_EmbeddedResourceNotFound + ResourceName);
         using var reader = new StreamReader(stream, Encoding.UTF8);
         JObject root = JObject.Parse(reader.ReadToEnd());
+        ApplyTranslation(root);
 
         var kinds = new List<MapElementKind>();
         if (root["kinds"] is JArray array)
@@ -85,6 +87,29 @@ public static class MapElementCatalog
             }
         }
         return kinds.AsReadOnly();
+    }
+
+    /// <summary>
+    /// Replaces descriptions, requirements and META key meanings with the UI language's text from lp-catalog-&lt;language&gt;.json
+    /// (matched by kind name and META key name). <see cref="Strings.Map_CatalogTranslation"/> names that language; "-" means the catalog's own English.
+    /// </summary>
+    private static void ApplyTranslation(JObject root)
+    {
+        string language = Strings.Map_CatalogTranslation;
+        if (language == "-" || root["kinds"] is not JArray kinds) return;
+        using Stream? stream = typeof(MapElementCatalog).Assembly.GetManifestResourceStream("CradleToolkit.Map.Editor.Elements.lp-catalog-" + language + ".json");
+        if (stream == null) return;
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+        if (JObject.Parse(reader.ReadToEnd())["kinds"] is not JObject translated) return;
+        foreach (JObject kind in kinds.OfType<JObject>())
+        {
+            if (translated[Text(kind, "kind")] is not JObject text) continue;
+            if (text["description"] is JToken description) kind["description"] = description.DeepClone();
+            if (text["requirements"] is JToken requirements) kind["requirements"] = requirements.DeepClone();
+            if (text["metaKeys"] is JObject meanings && kind["metaKeys"] is JArray metaKeys)
+                foreach (JObject meta in metaKeys.OfType<JObject>())
+                    if (meanings[Text(meta, "name")] is JToken meaning) meta["meaning"] = meaning.DeepClone();
+        }
     }
 
     private static string Text(JObject o, string name) => o[name]?.ToString() ?? "";

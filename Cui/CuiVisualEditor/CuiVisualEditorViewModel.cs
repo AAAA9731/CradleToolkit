@@ -12,6 +12,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Input;
 using System.Xml.Linq;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Cui.CuiVisualEditor
 {
@@ -43,70 +44,70 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         {
             new ToolboxGroup
             {
-                GroupName = "Basic controls",
+                GroupName = Strings.Cui_BasicControls,
                 Items = new ObservableCollection<ToolboxItem>
                 {
-                    new ToolboxItem { Type = CuiElementType.Button, DisplayName = "Button" },
-                    new ToolboxItem { Type = CuiElementType.Text, DisplayName = "Text" },
-                    new ToolboxItem { Type = CuiElementType.LineBreak, DisplayName = "Line break" },
-                    new ToolboxItem { Type = CuiElementType.Separator, DisplayName = "Separator" }
+                    new ToolboxItem { Type = CuiElementType.Button, DisplayName = Strings.Cui_Button },
+                    new ToolboxItem { Type = CuiElementType.Text, DisplayName = Strings.Cui_Text },
+                    new ToolboxItem { Type = CuiElementType.LineBreak, DisplayName = Strings.Cui_LineBreak },
+                    new ToolboxItem { Type = CuiElementType.Separator, DisplayName = Strings.Cui_Separator }
                 }
             },
             new ToolboxGroup
             {
-                GroupName = "Game-style controls",
+                GroupName = Strings.Cui_GameStyleControls,
                 Items = new ObservableCollection<ToolboxItem>
                 {
-                    new ToolboxItem { Type = CuiElementType.Button, Preset = "row", DisplayName = "Row (list item)" },
-                    new ToolboxItem { Type = CuiElementType.Button, Preset = "row_toggle", DisplayName = "Row with switch" },
-                    new ToolboxItem { Type = CuiElementType.Button, Preset = "checkbox", DisplayName = "Check box" },
-                    new ToolboxItem { Type = CuiElementType.Button, Preset = "row_tab", DisplayName = "Tab" },
-                    new ToolboxItem { Type = CuiElementType.Button, Preset = "mini", DisplayName = "Mini button" },
-                    new ToolboxItem { Type = CuiElementType.Button, Preset = "url", DisplayName = "Link" },
-                    new ToolboxItem { Type = CuiElementType.Button, Preset = "popper", DisplayName = "Pop-up selector" },
-                    new ToolboxItem { Type = CuiElementType.Text, Preset = "section", DisplayName = "Section header" },
-                    new ToolboxItem { Type = CuiElementType.Text, Preset = "note", DisplayName = "Note" },
-                    new ToolboxItem { Type = CuiElementType.SearchBar, DisplayName = "Search bar" }
+                    new ToolboxItem { Type = CuiElementType.Button, Preset = "row", DisplayName = Strings.Cui_RowListItem },
+                    new ToolboxItem { Type = CuiElementType.Button, Preset = "row_toggle", DisplayName = Strings.Cui_RowWithSwitch },
+                    new ToolboxItem { Type = CuiElementType.Button, Preset = "checkbox", DisplayName = Strings.Cui_CheckBox },
+                    new ToolboxItem { Type = CuiElementType.Button, Preset = "row_tab", DisplayName = Strings.Cui_Tab },
+                    new ToolboxItem { Type = CuiElementType.Button, Preset = "mini", DisplayName = Strings.Cui_MiniButton },
+                    new ToolboxItem { Type = CuiElementType.Button, Preset = "url", DisplayName = Strings.Cui_Link },
+                    new ToolboxItem { Type = CuiElementType.Button, Preset = "popper", DisplayName = Strings.Cui_PopUpSelector },
+                    new ToolboxItem { Type = CuiElementType.Text, Preset = "section", DisplayName = Strings.Cui_SectionHeader },
+                    new ToolboxItem { Type = CuiElementType.Text, Preset = "note", DisplayName = Strings.Cui_Note },
+                    new ToolboxItem { Type = CuiElementType.SearchBar, DisplayName = Strings.Cui_SearchBar }
                 }
             },
             new ToolboxGroup
             {
-                GroupName = "Selection and lists",
+                GroupName = Strings.Cui_SelectionAndLists,
                 Items = new ObservableCollection<ToolboxItem>
                 {
-                    new ToolboxItem { Type = CuiElementType.ButtonMulti, DisplayName = "Multi-button" },
-                    new ToolboxItem { Type = CuiElementType.Checks, DisplayName = "Checkbox group" },
-                    new ToolboxItem { Type = CuiElementType.Radio, DisplayName = "Radio group" }
+                    new ToolboxItem { Type = CuiElementType.ButtonMulti, DisplayName = Strings.Cui_MultiButton },
+                    new ToolboxItem { Type = CuiElementType.Checks, DisplayName = Strings.Cui_CheckboxGroup },
+                    new ToolboxItem { Type = CuiElementType.Radio, DisplayName = Strings.Cui_RadioGroup }
                 }
             },
             new ToolboxGroup
             {
-                GroupName = "Numbers and input",
+                GroupName = Strings.Cui_NumbersAndInput,
                 Items = new ObservableCollection<ToolboxItem>
                 {
-                    new ToolboxItem { Type = CuiElementType.Slider, DisplayName = "Slider" },
-                    new ToolboxItem { Type = CuiElementType.Input, DisplayName = "Input box" },
-                    new ToolboxItem { Type = CuiElementType.NumCounter, DisplayName = "Number counter" }
+                    new ToolboxItem { Type = CuiElementType.Slider, DisplayName = Strings.Cui_Slider },
+                    new ToolboxItem { Type = CuiElementType.Input, DisplayName = Strings.Cui_InputBox },
+                    new ToolboxItem { Type = CuiElementType.NumCounter, DisplayName = Strings.Cui_NumberCounter }
                 }
             },
             new ToolboxGroup
             {
-                GroupName = "Images and colors",
+                GroupName = Strings.Cui_ImagesAndColors,
                 Items = new ObservableCollection<ToolboxItem>
                 {
-                    new ToolboxItem { Type = CuiElementType.Image, DisplayName = "Image" },
-                    new ToolboxItem { Type = CuiElementType.ColorCell, DisplayName = "Color cell" }
+                    new ToolboxItem { Type = CuiElementType.Image, DisplayName = Strings.Cui_Image },
+                    new ToolboxItem { Type = CuiElementType.ColorCell, DisplayName = Strings.Cui_ColorCell }
                 }
             },
             new ToolboxGroup
             {
-                GroupName = "Advanced",
+                GroupName = Strings.Cui_Advanced,
                 Items = new ObservableCollection<ToolboxItem>
                 {
-                    new ToolboxItem { Type = CuiElementType.Custom, DisplayName = "Custom control" },
-                    new ToolboxItem { Type = CuiElementType.ListBegin, DisplayName = "List (repeat per item)" },
-                    new ToolboxItem { Type = CuiElementType.CanvasBegin, DisplayName = "Canvas (place by position)" },
-                    new ToolboxItem { Type = CuiElementType.PanelBegin, DisplayName = "Panel (rows, inside a canvas)" }
+                    new ToolboxItem { Type = CuiElementType.Custom, DisplayName = Strings.Cui_CustomControl },
+                    new ToolboxItem { Type = CuiElementType.ListBegin, DisplayName = Strings.Cui_ListRepeatPerItem },
+                    new ToolboxItem { Type = CuiElementType.CanvasBegin, DisplayName = Strings.Cui_CanvasPlaceByPosition },
+                    new ToolboxItem { Type = CuiElementType.PanelBegin, DisplayName = Strings.Cui_PanelRowsInsideACanvas }
                 }
             }
         };
@@ -417,8 +418,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             {
                 var choices = new List<CuiNavigationChoice>
                 {
-                    new CuiNavigationChoice("", "Automatic"),
-                    new CuiNavigationChoice(CuiNavigationPlanner.None, "Stop here (None)"),
+                    new CuiNavigationChoice("", Strings.Cui_Automatic),
+                    new CuiNavigationChoice(CuiNavigationPlanner.None, Strings.Cui_StopHereNone),
                 };
                 if (SelectedIsNavigationNode)
                 {
@@ -880,7 +881,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
             bool inCanvas = CuiCanvasGeometry.CanvasAt(RootElement, insertIndex) != null;
             if (inCanvas && (type == CuiElementType.LineBreak || CuiElement.IsMarker(type)))
-                return "A canvas places elements by X and Y, so line breaks and line styles don't apply there. Add a Panel to the canvas and put rows in it.";
+                return Strings.Cui_ACanvasPlacesElementsByX;
 
             SaveUndoState();
             SelectedLine = null;
@@ -1280,7 +1281,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 var doc = XDocument.Parse(XmlSource);
                 var root = CuiElement.FromXml(doc.Root);
                 if (root == null || root.ElementType != CuiElementType.Window)
-                    throw new InvalidDataException($"The root element must be <Window>, not <{doc.Root?.Name.LocalName}>.");
+                    throw new InvalidDataException(string.Format(Strings.Cui_TheRootElementMustBeWindow, doc.Root?.Name.LocalName));
                 RootElement = root;
                 SelectedElement = root;
                 IsDirty = true;
@@ -1329,7 +1330,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         /// <summary>Why the file cannot be saved: a file that could not be read on open (<see cref="LoadError"/>) is not written, so the original is not overwritten. Null when saving is allowed.</summary>
         public string? SaveBlockedReason(string path)
-            => _loadFailed ? $"{Path.GetFileName(path)} couldn't be read ({LoadError}), so it isn't saved over. Fix the XML in the Source panel and use Run > Apply source changes first." : null;
+            => _loadFailed ? string.Format(Strings.Cui_CouldnTBeReadSoIt, Path.GetFileName(path), LoadError) : null;
 
         /// <summary>Saves a copy to <paramref name="path"/>; the editor keeps editing the original file (VS "Save Copy").</summary>
         public void SaveCopyToFile(string path)

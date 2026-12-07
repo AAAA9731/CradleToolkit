@@ -29,18 +29,21 @@
 		<Buttons>
 			<Button guid="guidCradleToolkitPackageCmdSet" id="ModSettingsMenuCommandId" priority="0x0100" type="Button">
 				<Parent guid="guidCradleToolkitPackageCmdSet" id="ModMenuGroupId"/>
+				<CommandFlag>TextChanges</CommandFlag>
 				<Strings>
 					<ButtonText>Mod Info (Main.cminfo)</ButtonText>
 				</Strings>
 			</Button>
 			<Button guid="guidCradleToolkitPackageCmdSet" id="ExportCmodMenuCommandId" priority="0x0200" type="Button">
 				<Parent guid="guidCradleToolkitPackageCmdSet" id="ModMenuGroupId"/>
+				<CommandFlag>TextChanges</CommandFlag>
 				<Strings>
 					<ButtonText>Export .cmod...</ButtonText>
 				</Strings>
 			</Button>
 			<Button guid="guidCradleToolkitPackageCmdSet" id="ModSettingsContextCommandId" priority="0x0100" type="Button">
 				<Parent guid="guidCradleToolkitPackageCmdSet" id="ProjectContextGroupId"/>
+				<CommandFlag>TextChanges</CommandFlag>
 				<CommandFlag>DynamicVisibility</CommandFlag>
 				<CommandFlag>DefaultInvisible</CommandFlag>
 				<Strings>
@@ -49,6 +52,7 @@
 			</Button>
 			<Button guid="guidCradleToolkitPackageCmdSet" id="ExportCmodContextCommandId" priority="0x0200" type="Button">
 				<Parent guid="guidCradleToolkitPackageCmdSet" id="ProjectContextGroupId"/>
+				<CommandFlag>TextChanges</CommandFlag>
 				<CommandFlag>DynamicVisibility</CommandFlag>
 				<CommandFlag>DefaultInvisible</CommandFlag>
 				<Strings>

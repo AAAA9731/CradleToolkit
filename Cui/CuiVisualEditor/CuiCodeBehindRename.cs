@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using CradleToolkit.Addons.ProjectSystem;
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
@@ -41,7 +42,7 @@ internal static class CuiCodeBehindRename
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error($"couldn't carry the code-behind and view model of {oldName} along with the rename: {ex.Message}. Rename their files and classes by hand.");
+            ToolkitOutput.Error(string.Format(Strings.Cui_CouldnTCarryTheCodeBehind, oldName, ex.Message));
         }
     }
 
@@ -114,7 +115,7 @@ internal static class CuiCodeBehindRename
             // Keep the namespace prefix (TestMod.ShopViewModel → TestMod.StoreViewModel) and change only the final class name. Do not add ViewModel where it was not written.
             string type = typed.Substring(0, typed.Length - oldClass.Length) + newClass;
             ProjectFileText.Write(newCui, cuiText.Substring(0, value.Index) + type + cuiText.Substring(value.Index + value.Length));
-            ToolkitOutput.Info($"Changed the ViewModel of {Path.GetFileName(newCui)} from {typed} to {type}.");
+            ToolkitOutput.Info(string.Format(Strings.Cui_ChangedTheViewModelOfFromTo, Path.GetFileName(newCui), typed, type));
         }
     }
 
@@ -153,12 +154,12 @@ internal static class CuiCodeBehindRename
 
         if (newHere)
         {
-            ToolkitOutput.Warning($"{Path.GetFileName(oldPath)} and {Path.GetFileName(newPath)} both exist, so neither was renamed. Merge them by hand.");
+            ToolkitOutput.Warning(string.Format(Strings.Cui_AndBothExistSoNeitherWas, Path.GetFileName(oldPath), Path.GetFileName(newPath)));
             return false;
         }
 
         MoveFile(item, oldPath, newPath);
-        ToolkitOutput.Info($"Renamed {Path.GetFileName(oldPath)} to {Path.GetFileName(newPath)}.");
+        ToolkitOutput.Info(string.Format(Strings.Cui_RenamedTo, Path.GetFileName(oldPath), Path.GetFileName(newPath)));
         return true;
     }
 
@@ -201,6 +202,6 @@ internal static class CuiCodeBehindRename
         }
 
         ProjectFileText.Write(path, updated.ToString());
-        ToolkitOutput.Info($"Renamed class {oldClass} to {newClass} in {Path.GetFileName(path)}.");
+        ToolkitOutput.Info(string.Format(Strings.Cui_RenamedClassToIn, oldClass, newClass, Path.GetFileName(path)));
     }
 }

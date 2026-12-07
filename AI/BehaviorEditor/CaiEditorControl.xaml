@@ -5,6 +5,7 @@
              xmlns:local="clr-namespace:CradleToolkit.AI.BehaviorEditor"
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
              xmlns:editors="clr-namespace:CradleToolkit.Editors"
+             xmlns:loc="clr-namespace:CradleToolkit.Localization"
              x:Name="Root"
              Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}"
              Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
@@ -237,7 +238,7 @@
                             </TextBlock.Style>
                         </TextBlock>
                         <TextBlock FontSize="11.5" Opacity="0.7" Text="{Binding TypeName, StringFormat=' ({0})'}"/>
-                        <TextBlock FontSize="11.5" Text="not in catalog" Foreground="{StaticResource CaiWarnBrush}" Margin="6,0,0,0">
+                        <TextBlock FontSize="11.5" Text="{x:Static loc:Strings.AI_NotInCatalog}" Foreground="{StaticResource CaiWarnBrush}" Margin="6,0,0,0">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -286,7 +287,7 @@
                         </TextBox.Style>
                     </TextBox>
 
-                    <CheckBox Content="true / false" IsChecked="{Binding BoolValue}">
+                    <CheckBox Content="{x:Static loc:Strings.AI_TrueFalse}" IsChecked="{Binding BoolValue}">
                         <CheckBox.Style>
                             <Style TargetType="CheckBox">
                                 <Style.Triggers>
@@ -299,7 +300,7 @@
                     </CheckBox>
 
                     <ComboBox ItemsSource="{Binding BehaviorOptions}" SelectionChanged="BehaviorPick_SelectionChanged"
-                              ToolTip="Pick a behavior from this project or the built-in ones. Type an id above for a behavior from another mod.">
+                              ToolTip="{x:Static loc:Strings.AI_PickABehaviorFromThisProject}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate>
                                 <DockPanel LastChildFill="False">
@@ -332,7 +333,7 @@
                     </ComboBox>
 
                     <DockPanel Margin="0,4,0,0" LastChildFill="True">
-                        <Button DockPanel.Dock="Right" Content="Remove" Margin="6,0,0,0" Click="PortRemove_Click"
+                        <Button DockPanel.Dock="Right" Content="{x:Static loc:Strings.AI_Remove}" Margin="6,0,0,0" Click="PortRemove_Click"
                                 >
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource CradleToolbarButtonStyle}">
@@ -345,7 +346,7 @@
                             </Button.Style>
                         </Button>
                         <ComboBox ItemsSource="{Binding BindOptions}" SelectedItem="{Binding BindChoice}"
-                                  ToolTip="Bind this port to a behavior parameter">
+                                  ToolTip="{x:Static loc:Strings.AI_BindThisPortToABehavior}">
                             <ComboBox.Style>
                                 <Style TargetType="ComboBox" BasedOn="{StaticResource CradleComboBoxStyle}">
                                     <Style.Triggers>
@@ -388,20 +389,20 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <TextBox Grid.Column="0" Text="{Binding Key, UpdateSourceTrigger=Explicit}" LostFocus="ParameterText_LostFocus"
-                             Style="{StaticResource CradleTextBoxStyle}" ToolTip="Key"/>
+                             Style="{StaticResource CradleTextBoxStyle}" ToolTip="{x:Static loc:Strings.AI_Key}"/>
                     <ComboBox Grid.Column="1" ItemsSource="{x:Static local:CaiParameterRowViewModel.TypeNames}"
                               SelectedItem="{Binding TypeName, Mode=OneWay}" DropDownClosed="ParameterType_DropDownClosed"
                               Style="{StaticResource CradleComboBoxStyle}"/>
                     <Button Grid.Column="2" Margin="4,0,0,0" Padding="6" Click="ParameterRemove_Click"
-                            Style="{StaticResource CradleIconButtonStyle}" ToolTip="Remove parameter">
+                            Style="{StaticResource CradleIconButtonStyle}" ToolTip="{x:Static loc:Strings.AI_RemoveParameter}">
                         <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static editors:CradleIcons.Close}"/>
                     </Button>
                     <TextBox Grid.Row="1" Grid.ColumnSpan="2" Margin="0,4,0,0" FontFamily="Consolas"
                              Text="{Binding DefaultText, UpdateSourceTrigger=Explicit}" LostFocus="ParameterText_LostFocus"
-                             Style="{StaticResource CradleTextBoxStyle}" ToolTip="Default value"/>
+                             Style="{StaticResource CradleTextBoxStyle}" ToolTip="{x:Static loc:Strings.AI_DefaultValue}"/>
                     <TextBox Grid.Row="2" Grid.ColumnSpan="3" Margin="0,4,0,0"
                              Text="{Binding Description, UpdateSourceTrigger=Explicit}" LostFocus="ParameterText_LostFocus"
-                             Style="{StaticResource CradleTextBoxStyle}" ToolTip="Description"/>
+                             Style="{StaticResource CradleTextBoxStyle}" ToolTip="{x:Static loc:Strings.AI_Description}"/>
                 </Grid>
             </DataTemplate>
 
@@ -423,35 +424,35 @@
         <!-- Toolbar -->
         <Border Grid.Row="0" Style="{StaticResource CradleToolbarStyle}">
             <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Undo_Click" ToolTip="Undo (Ctrl+Z)">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Undo_Click" ToolTip="{x:Static loc:Strings.AI_UndoCtrlZ}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Undo}"/>
-                        <TextBlock Text="Undo"/>
+                        <TextBlock Text="{x:Static loc:Strings.AI_Undo}"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Redo_Click" ToolTip="Redo (Ctrl+Y)">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Redo_Click" ToolTip="{x:Static loc:Strings.AI_RedoCtrlY}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Redo}"/>
-                        <TextBlock Text="Redo"/>
+                        <TextBlock Text="{x:Static loc:Strings.AI_Redo}"/>
                     </StackPanel>
                 </Button>
                 <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Fit_Click" ToolTip="Fit to view (Ctrl+0)">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Fit_Click" ToolTip="{x:Static loc:Strings.AI_FitToViewCtrl0}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.FitView}"/>
-                        <TextBlock Text="Fit to view"/>
+                        <TextBlock Text="{x:Static loc:Strings.AI_FitToView}"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="ExpandAll_Click" ToolTip="Expand every collapsed subtree">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="ExpandAll_Click" ToolTip="{x:Static loc:Strings.AI_ExpandEveryCollapsedSubtree}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.ExpandAll}"/>
-                        <TextBlock Text="Expand all"/>
+                        <TextBlock Text="{x:Static loc:Strings.AI_ExpandAll}"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="CollapseAll_Click" ToolTip="Collapse every subtree under the root">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="CollapseAll_Click" ToolTip="{x:Static loc:Strings.AI_CollapseEverySubtreeUnderTheRoot}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.CollapseAll}"/>
-                        <TextBlock Text="Collapse all"/>
+                        <TextBlock Text="{x:Static loc:Strings.AI_CollapseAll}"/>
                     </StackPanel>
                 </Button>
                 <Rectangle Style="{StaticResource CradleToolbarSeparatorStyle}"/>
@@ -460,7 +461,7 @@
                         IsEnabled="{Binding CanSave}" ToolTip="{Binding SaveBlockedReason}" ToolTipService.ShowOnDisabled="True">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Save}"/>
-                        <TextBlock Text="Save"/>
+                        <TextBlock Text="{x:Static loc:Strings.AI_Save}"/>
                     </StackPanel>
                 </Button>
             </StackPanel>
@@ -478,14 +479,14 @@
             <!-- Node catalog, grouped by kind -->
             <DockPanel Grid.Column="0">
                 <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
-                    <TextBlock Text="Node palette" Style="{StaticResource CradlePanelTitleStyle}"/>
+                    <TextBlock Text="{x:Static loc:Strings.AI_NodePalette}" Style="{StaticResource CradlePanelTitleStyle}"/>
                 </Border>
                 <Grid DockPanel.Dock="Top" Margin="6,6,6,4">
                     <TextBox x:Name="PaletteSearch" Style="{StaticResource CradleTextBoxStyle}" Padding="26,4,6,4"
-                             TextChanged="PaletteSearch_TextChanged" ToolTip="Search by name or type"/>
+                             TextChanged="PaletteSearch_TextChanged" ToolTip="{x:Static loc:Strings.AI_SearchByNameOrType}"/>
                     <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static editors:CradleIcons.Search}"
                           HorizontalAlignment="Left" Margin="9,0,0,0" Opacity="0.6" IsHitTestVisible="False"/>
-                    <TextBlock Text="Search nodes" Margin="27,0,0,0">
+                    <TextBlock Text="{x:Static loc:Strings.AI_SearchNodes}" Margin="27,0,0,0">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource CradleWatermarkStyle}">
                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -594,13 +595,13 @@
             <!-- Inspector: name, description and ports of the selected node; behavior parameter table below. -->
             <DockPanel Grid.Column="4">
                 <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
-                    <TextBlock Text="Properties" Style="{StaticResource CradlePanelTitleStyle}"/>
+                    <TextBlock Text="{x:Static loc:Strings.AI_Properties}" Style="{StaticResource CradlePanelTitleStyle}"/>
                 </Border>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10,0,10,10">
-                        <TextBlock Style="{StaticResource CaiCardHeader}" Text="Node"/>
+                        <TextBlock Style="{StaticResource CaiCardHeader}" Text="{x:Static loc:Strings.AI_Node}"/>
 
-                        <TextBlock Text="Select a node to edit its properties.">
+                        <TextBlock Text="{x:Static loc:Strings.AI_SelectANodeToEditIts}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource CradleCaptionStyle}">
                                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -626,26 +627,26 @@
                             </StackPanel.Style>
                             <TextBlock Style="{StaticResource CradleTextStyle}" Opacity="0.75" Text="{Binding TypeLabel}"/>
                             <TextBlock Text="{Binding TypeDescription}" Style="{StaticResource CradleNoteStyle}" Margin="0,3,0,0"/>
-                            <TextBlock Style="{StaticResource CradleFieldLabelStyle}" Text="Name" Margin="0,8,0,2"/>
+                            <TextBlock Style="{StaticResource CradleFieldLabelStyle}" Text="{x:Static loc:Strings.AI_Name}" Margin="0,8,0,2"/>
                             <TextBox x:Name="NameBox" Style="{StaticResource CradleTextBoxStyle}" Text="{Binding Name, Mode=OneWay}"
                                      LostFocus="NodeText_LostFocus" KeyDown="NodeText_KeyDown"/>
-                            <TextBlock Style="{StaticResource CradleFieldLabelStyle}" Text="Description" Margin="0,8,0,2"/>
+                            <TextBlock Style="{StaticResource CradleFieldLabelStyle}" Text="{x:Static loc:Strings.AI_Description}" Margin="0,8,0,2"/>
                             <TextBox x:Name="DescriptionBox" Style="{StaticResource CradleTextBoxStyle}" Text="{Binding Description, Mode=OneWay}"
                                      AcceptsReturn="True" TextWrapping="Wrap" Height="54" VerticalScrollBarVisibility="Auto"
                                      LostFocus="NodeText_LostFocus"/>
-                            <TextBlock Style="{StaticResource CaiCardHeader}" Text="Parameters"/>
+                            <TextBlock Style="{StaticResource CaiCardHeader}" Text="{x:Static loc:Strings.AI_Parameters}"/>
                             <ItemsControl ItemsSource="{Binding DataContext.PortRows, ElementName=Root}"
                                           ItemTemplate="{StaticResource CaiPortRowTemplate}"/>
                         </StackPanel>
 
-                        <TextBlock Style="{StaticResource CaiCardHeader}" Text="Behavior parameters"/>
+                        <TextBlock Style="{StaticResource CaiCardHeader}" Text="{x:Static loc:Strings.AI_BehaviorParameters}"/>
                         <ItemsControl ItemsSource="{Binding DataContext.ParameterRows, ElementName=Root}"
                                       ItemTemplate="{StaticResource CaiParameterRowTemplate}"/>
                         <Button Style="{StaticResource CradleToolbarButtonStyle}" HorizontalAlignment="Left" Margin="-6,0,0,0"
                                 Click="ParameterAdd_Click">
                             <StackPanel Orientation="Horizontal">
                                 <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Plus}"/>
-                                <TextBlock Text="Add parameter"/>
+                                <TextBlock Text="{x:Static loc:Strings.AI_AddParameter}"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -656,7 +657,7 @@
         <!-- Diagnostics: click a row to select its node -->
         <DockPanel Grid.Row="2" Height="140">
             <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}" BorderThickness="0,1,0,1">
-                <TextBlock Style="{StaticResource CradlePanelTitleStyle}" Text="{Binding ErrorCount, StringFormat='Diagnostics: {0} error(s)'}"/>
+                <TextBlock Style="{StaticResource CradlePanelTitleStyle}" Text="{Binding ErrorCount, StringFormat={x:Static loc:Strings.AI_DiagnosticsErrorCount}}"/>
             </Border>
             <ListBox x:Name="DiagnosticsList" ItemsSource="{Binding Diagnostics}" FontFamily="Consolas" BorderThickness="0"
                      SelectionChanged="Diagnostics_SelectionChanged"/>
@@ -667,9 +668,9 @@
             <DockPanel>
                 <TextBlock x:Name="StatusBlock" DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding Status}" MaxWidth="520"/>
                 <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}"
-                           Text="{Binding WarningCount, StringFormat='{}{0} warning(s)'}"/>
+                           Text="{Binding WarningCount, StringFormat={x:Static loc:Strings.AI_WarningCount}}"/>
                 <TextBlock Style="{StaticResource CradleStatusTextStyle}" Margin="0" TextAlignment="Right"
-                           Text="Drag a node to move it. Shift+drag a node or drop from the palette: centre adds a last child, edge inserts beside. Drag from a node's bottom output point to add or attach a child; double-click empty canvas to add a node."/>
+                           Text="{x:Static loc:Strings.AI_DragANodeToMoveIt}"/>
             </DockPanel>
         </Border>
     </Grid>

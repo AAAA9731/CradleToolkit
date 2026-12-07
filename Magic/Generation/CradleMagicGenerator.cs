@@ -7,6 +7,7 @@ using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using CradleLoader.Magic.Authoring;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Magic.Generation;
 
@@ -74,13 +75,13 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
         if (!MagicIdentifier.IsValidName(className))
         {
             throw new MagicFormatException(
-                "'" + className + "' cannot be used as a C# class name; rename the .cmagic file.");
+                "'" + className + Strings.Magic_CannotBeUsedAsAC);
         }
 
         string namespaceName = ResolveNamespace(defaultNamespace);
         if (!MagicIdentifier.IsValidNamespace(namespaceName))
         {
-            throw new MagicFormatException("'" + namespaceName + "' is not a valid C# namespace.");
+            throw new MagicFormatException("'" + namespaceName + Strings.Magic_IsNotAValidCNamespace);
         }
 
         MagicDefinitionDocument document = MagicDefinitionDocument.Parse(inputFileContents);
@@ -90,8 +91,8 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
         if (!MagicIdentifier.IsValidMagicId(document.Id))
         {
             throw new MagicFormatException(
-                "'" + document.Id + "' is not a usable magic id; use at least two dot-separated segments, " +
-                "for example 'mymod.fireball'.");
+                "'" + document.Id + Strings.Magic_IsNotAUsableMagicId +
+                Strings.Magic_ForExampleMymodFireball);
         }
 
         // Basic float fields must be finite in generated code: NaN and infinity become NaNf and Infinityf, which do not compile.
@@ -119,8 +120,8 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
             // On the normal path MagicFileCoordinator creates the skeleton first; getting here means the author deleted it.
             // Without it, the generated half of the partial class cannot reference RunAsync.
             throw new MagicFormatException(
-                "Missing " + Path.GetFileName(codeBehindPath) + "; it must declare 'partial class " +
-                className + "' with " + MagicCodeBehindContract.SignatureText + ".");
+                Strings.Magic_Missing + Path.GetFileName(codeBehindPath) + Strings.Magic_ItMustDeclarePartialClass +
+                className + Strings.Magic_With + MagicCodeBehindContract.SignatureText + Strings.Magic_Symbol);
         }
 
         return MagicCSharpEmitter.Emit(document, className, namespaceName, iconImage);
@@ -130,7 +131,7 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
     {
         if (!MagicCustomPropertyRules.IsFinite(value))
         {
-            throw new MagicFormatException("'" + fieldName + "' must be a finite number, not NaN or Infinity.");
+            throw new MagicFormatException("'" + fieldName + Strings.Magic_MustBeAFiniteNumberNot);
         }
     }
 
@@ -162,10 +163,10 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
         if (images.Count > 1)
         {
             throw new MagicFormatException(
-                "Several Res images are called " + icon + " (" + string.Join(", ", images.Select(x => x.Reference)) + "). Write the full name.");
+                Strings.Magic_SeveralResImagesAreCalled + icon + " (" + string.Join(Strings.Magic_Symbol2, images.Select(x => x.Reference)) + Strings.Magic_WriteTheFullName2);
         }
 
         throw new MagicFormatException(
-            "Icon '" + icon + "': no Res image has this id (like Icons.Fireball: an Image entry in a .cres file).");
+            Strings.Magic_Icon2 + icon + Strings.Magic_NoResImageHasThisId2);
     }
 }

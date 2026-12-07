@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Cui.Wire
 {
@@ -104,7 +105,7 @@ namespace CradleToolkit.Cui.Wire
             Match match = Markup.Match(markup ?? "");
             if (!match.Success)
             {
-                error = $"{target}=\"{markup}\" is not a {{Binding ...}} expression.";
+                error = string.Format(Strings.Cui_IsNotABindingExpression, target, markup);
                 return null;
             }
 
@@ -119,7 +120,7 @@ namespace CradleToolkit.Cui.Wire
                 {
                     if (i != 0)
                     {
-                        error = $"{target}: the path must come first in \"{markup}\".";
+                        error = string.Format(Strings.Cui_ThePathMustComeFirstIn, target, markup);
                         return null;
                     }
 
@@ -143,14 +144,14 @@ namespace CradleToolkit.Cui.Wire
                 }
                 else
                 {
-                    error = $"{target}: unknown option \"{part}\" in \"{markup}\" (supported: Mode=OneWay|TwoWay, Source=ViewModel|Item).";
+                    error = string.Format(Strings.Cui_UnknownOptionInSupportedModeOneWay, target, part, markup);
                     return null;
                 }
             }
 
             if (spec.Path.Length != 0 && !PathPattern.IsMatch(spec.Path))
             {
-                error = $"{target}: \"{spec.Path}\" is not a property path (names separated by dots).";
+                error = string.Format(Strings.Cui_IsNotAPropertyPathNames, target, spec.Path);
                 return null;
             }
 

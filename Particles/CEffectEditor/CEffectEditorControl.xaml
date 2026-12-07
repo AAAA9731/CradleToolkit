@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
              xmlns:editors="clr-namespace:CradleToolkit.Editors"
+             xmlns:loc="clr-namespace:CradleToolkit.Localization"
              Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
              Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}">
     <UserControl.Resources>
@@ -62,10 +63,10 @@
         <!-- Toolbar -->
         <Border DockPanel.Dock="Top" Style="{StaticResource CradleToolbarStyle}">
             <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Save_Click" ToolTip="Save this .ceffect file">
+                <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Save_Click" ToolTip="{x:Static loc:Strings.Particles_SaveThisCeffectFile}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static editors:CradleIcons.Save}"/>
-                        <TextBlock Text="Save"/>
+                        <TextBlock Text="{x:Static loc:Strings.Particles_Save}"/>
                     </StackPanel>
                 </Button>
             </StackPanel>
@@ -73,7 +74,7 @@
 
         <!-- Status bar: the file path after opening, the save result after saving. -->
         <Border DockPanel.Dock="Bottom" Style="{StaticResource CradleStatusBarStyle}">
-            <TextBlock x:Name="StatusText" Text="Ready" Style="{StaticResource CradleStatusTextStyle}" Margin="0"/>
+            <TextBlock x:Name="StatusText" Text="{x:Static loc:Strings.Particles_Ready}" Style="{StaticResource CradleStatusTextStyle}" Margin="0"/>
         </Border>
 
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
@@ -92,16 +93,16 @@
                             <Path Data="{StaticResource CEffectIconGeometry}" Style="{StaticResource CEffectIconStyle}"/>
                         </Border>
                         <StackPanel Grid.Column="1">
-                            <TextBlock x:Name="TitleText" Text="CEffect Editor" Style="{StaticResource CradleTextStyle}"
+                            <TextBlock x:Name="TitleText" Text="{x:Static loc:Strings.Particles_CEffectEditor}" Style="{StaticResource CradleTextStyle}"
                                        FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock x:Name="DetailsText" Text="No effects yet" Style="{StaticResource CradleCaptionStyle}"
+                            <TextBlock x:Name="DetailsText" Text="{x:Static loc:Strings.Particles_NoEffectsYet}" Style="{StaticResource CradleCaptionStyle}"
                                        Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </Grid>
                 </Border>
 
                 <!-- One row per section in the file; click to jump to its line in the source. -->
-                <TextBlock Text="Effects in this file" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <TextBlock Text="{x:Static loc:Strings.Particles_EffectsInThisFile}" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
                         <ItemsControl x:Name="EffectList" Focusable="False">
@@ -128,7 +129,7 @@
                 </Border>
 
                 <!-- Source: the whole file text; reparsed 300 ms after edits stop. -->
-                <TextBlock Text="Source" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <TextBlock Text="{x:Static loc:Strings.Particles_Source}" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}" Padding="10">
                     <TextBox x:Name="SourceEditor" Style="{StaticResource SourceBox}"
                              AcceptsReturn="True" AcceptsTab="True"
@@ -137,7 +138,7 @@
                 </Border>
 
                 <!-- Parse errors, the same ones the generator reports at build time. -->
-                <TextBlock Text="Problems" Style="{StaticResource CradleSectionTitleStyle}"/>
+                <TextBlock Text="{x:Static loc:Strings.Particles_Problems}" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
                         <ItemsControl x:Name="ProblemList" Focusable="False">

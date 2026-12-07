@@ -1,6 +1,7 @@
 using CradleToolkit.Editors;
 using Microsoft.VisualStudio.Shell;
 using System.Runtime.InteropServices;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Particles.CEffectEditor;
 
@@ -28,9 +29,9 @@ public sealed class CEffectEditorPane : CradleDocumentPane
 
     protected override string EditorFactoryGuid => CEffectEditorFactory.GuidString;
 
-    protected override string EditorName => "CEffect Editor";
+    protected override string EditorName => Strings.Particles_CEffectEditor;
 
-    protected override string FormatList => "CEffect File (*.ceffect)\n*.ceffect\n";
+    protected override string FormatList => Strings.Particles_CEffectFileCeffectCeffect;
 
     protected override bool IsDocumentDirty => _control.IsDirty;
 

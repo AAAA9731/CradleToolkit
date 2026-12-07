@@ -8,6 +8,7 @@ using CradleToolkit.Editors;
 using CradleToolkit.Cui.CuiVisualEditor;
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Addons.DefinitionEditor;
 
@@ -77,8 +78,8 @@ public partial class AddonDefinitionEditorControl : UserControl
         if (!AddonCodeBehind.HasUsableClassName(path))
         {
             MessageBox.Show(
-                "\"" + AddonCodeBehind.ClassNameOf(path) + "\" can't be used as a C# class name. Rename the file first.",
-                "Addon Definition Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
+                "\"" + AddonCodeBehind.ClassNameOf(path) + Strings.Addons_CanTBeUsedAsA,
+                Strings.Addons_AddonDefinitionEditor, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -104,8 +105,8 @@ public partial class AddonDefinitionEditorControl : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Couldn't add " + (callback ?? ViewModel.CallbackName) + ": " + ex.Message,
-                "Addon Definition Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Strings.Addons_CouldnTAdd + (callback ?? ViewModel.CallbackName) + Strings.Addons_Symbol + ex.Message,
+                Strings.Addons_AddonDefinitionEditor, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -243,8 +244,8 @@ public partial class AddonDefinitionEditorControl : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Couldn't open " + owner.RelativePath + ": " + ex.Message,
-                "Addon Definition Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Strings.Addons_CouldnTOpen + owner.RelativePath + Strings.Addons_Symbol + ex.Message,
+                Strings.Addons_AddonDefinitionEditor, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -253,7 +254,7 @@ public partial class AddonDefinitionEditorControl : UserControl
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "StaffTemplate.png", Filter = "PNG picture (*.png)|*.png" };
+        var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "StaffTemplate.png", Filter = Strings.Addons_PNGPicturePngPng };
         if (dialog.ShowDialog() != true)
         {
             return;
@@ -265,8 +266,8 @@ public partial class AddonDefinitionEditorControl : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Couldn't save the template: " + ex.Message,
-                "Addon Definition Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Strings.Addons_CouldnTSaveTheTemplate + ex.Message,
+                Strings.Addons_AddonDefinitionEditor, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -281,7 +282,7 @@ public partial class AddonDefinitionEditorControl : UserControl
             return;
         }
 
-        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "PNG picture (*.png)|*.png" };
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = Strings.Addons_PNGPicturePngPng };
         if (dialog.ShowDialog() != true)
         {
             return;
@@ -293,7 +294,7 @@ public partial class AddonDefinitionEditorControl : UserControl
             string? problem = AddonStaffLooks.SizeProblem(picturePath);
             if (problem != null)
             {
-                MessageBox.Show(problem, "Addon Definition Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(problem, Strings.Addons_AddonDefinitionEditor, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -302,8 +303,8 @@ public partial class AddonDefinitionEditorControl : UserControl
                 Path.GetFullPath(target), Path.GetFullPath(picturePath), StringComparison.OrdinalIgnoreCase);
             if (File.Exists(target) && !samePicture)
             {
-                MessageBoxResult answer = MessageBox.Show("Replace Res\\Staffs\\" + Path.GetFileName(target) + "?",
-                    "Addon Definition Editor", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                MessageBoxResult answer = MessageBox.Show(Strings.Addons_ReplaceResStaffs + Path.GetFileName(target) + Strings.Addons_Symbol2,
+                    Strings.Addons_AddonDefinitionEditor, MessageBoxButton.YesNo, MessageBoxImage.Question);
                 if (answer != MessageBoxResult.Yes)
                 {
                     return;
@@ -314,8 +315,8 @@ public partial class AddonDefinitionEditorControl : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Couldn't add the picture: " + ex.Message,
-                "Addon Definition Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Strings.Addons_CouldnTAddThePicture + ex.Message,
+                Strings.Addons_AddonDefinitionEditor, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 }

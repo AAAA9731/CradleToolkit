@@ -13,6 +13,7 @@ using CradleLoader.Map.Authoring;
 using CradleToolkit.Editors;
 using CradleToolkit.Map.Assets;
 using CradleToolkit.Map.Connections;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Editor;
 
@@ -189,12 +190,12 @@ public partial class MapEditorControl : UserControl
     }
 
     private static string NotAGameMessage(string directory)
-        => "Game folder \"" + directory + "\" is not an AliceInCradle install (it may have been moved or deleted). Set it in Main.cminfo.";
+        => Strings.Map_GameFolder + directory + Strings.Map_IsNotAnAliceInCradleInstallIt;
 
     /// <summary>Writes the session to path. Throws on failure (such as an invalid map), leaving the session unchanged.</summary>
     public void SaveFile(string path)
     {
-        if (_session == null) throw new InvalidOperationException("No map is loaded.");
+        if (_session == null) throw new InvalidOperationException(Strings.Map_NoMapIsLoaded);
         _session.Save(path);
         UpdateFilePath(path);
     }
@@ -248,7 +249,7 @@ public partial class MapEditorControl : UserControl
         {
             _catalogLoadFailed = true;
             SetCatalog(null);
-            ShowBanner(BannerState.Error, "Map chips could not be loaded: " + ex.Message);
+            ShowBanner(BannerState.Error, Strings.Map_MapChipsCouldNotBeLoaded + ex.Message);
         }
     }
 
@@ -300,12 +301,12 @@ public partial class MapEditorControl : UserControl
         catch (OperationCanceledException)
         {
             if (version == _loadVersion)
-                ShowBanner(BannerState.NeedsExtract, "Extraction cancelled. Original map chips are not extracted yet.");
+                ShowBanner(BannerState.NeedsExtract, Strings.Map_ExtractionCancelledOriginalMapChipsAre);
         }
         catch (Exception ex)
         {
             if (version == _loadVersion)
-                ShowBanner(BannerState.Error, "Extraction failed: " + ex.Message);
+                ShowBanner(BannerState.Error, Strings.Map_ExtractionFailed + ex.Message);
         }
         finally
         {
@@ -320,9 +321,9 @@ public partial class MapEditorControl : UserControl
         Banner.Visibility = state == BannerState.None ? Visibility.Collapsed : Visibility.Visible;
         BannerText.Text = message ?? state switch
         {
-            BannerState.NoGame => "Game folder not found. Set it in Main.cminfo.",
-            BannerState.NeedsExtract => "Original map chips are not extracted yet.",
-            BannerState.Extracting => "Extracting original map chips.",
+            BannerState.NoGame => Strings.Map_GameFolderNotFoundSetIt,
+            BannerState.NeedsExtract => Strings.Map_OriginalMapChipsAreNotExtracted,
+            BannerState.Extracting => Strings.Map_ExtractingOriginalMapChips,
             _ => "",
         };
         bool canExtract = state == BannerState.NeedsExtract || (state == BannerState.Error && _gameDirectory != null && _catalog == null);
@@ -381,7 +382,7 @@ public partial class MapEditorControl : UserControl
     {
         if (_gameDirectory == null)
         {
-            ShowBanner(BannerState.Error, "Game folder not found. Set it in Main.cminfo to open vanilla maps.");
+            ShowBanner(BannerState.Error, Strings.Map_GameFolderNotFoundSetIt2);
             return;
         }
 
@@ -393,12 +394,12 @@ public partial class MapEditorControl : UserControl
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             // The game folder may have been moved after loading; don't let the exception propagate to VS.
-            ShowBanner(BannerState.Error, "The game folder could not be read: " + ex.Message);
+            ShowBanner(BannerState.Error, Strings.Map_TheGameFolderCouldNotBe + ex.Message);
             return;
         }
         if (maps.Count == 0)
         {
-            ShowBanner(BannerState.Error, "No vanilla maps were found in the game folder.");
+            ShowBanner(BannerState.Error, Strings.Map_NoVanillaMapsWereFoundIn);
             return;
         }
 
@@ -412,11 +413,11 @@ public partial class MapEditorControl : UserControl
             session.ReplaceDocument(document);
             CanvasView.FitToMap();
             if (warnings.Count != 0)
-                ShowBanner(BannerState.Error, "Converted with warnings: " + string.Join("; ", warnings));
+                ShowBanner(BannerState.Error, Strings.Map_ConvertedWithWarnings + string.Join("; ", warnings));
         }
         catch (Exception ex) when (ex is System.IO.IOException || ex is System.IO.InvalidDataException || ex is FormatException || ex is ArgumentException || ex is KeyNotFoundException)
         {
-            ShowBanner(BannerState.Error, "The vanilla map could not be opened: " + ex.Message);
+            ShowBanner(BannerState.Error, Strings.Map_TheVanillaMapCouldNotBe + ex.Message);
         }
     }
 
@@ -446,7 +447,7 @@ public partial class MapEditorControl : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Couldn't open the C# events file: " + ex.Message, "Map Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Strings.Map_CouldnTOpenTheCEvents + ex.Message, Strings.Map_MapEditor, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -454,55 +455,55 @@ public partial class MapEditorControl : UserControl
 
     private void BuildMenus()
     {
-        var file = NewMenu("_File");
-        file.Items.Add(Command("_Save", "Ctrl+S", Need.Session, _ => SaveRequested?.Invoke(this, EventArgs.Empty)));
+        var file = NewMenu(Strings.Map_File);
+        file.Items.Add(Command(Strings.Map_Save2, "Ctrl+S", Need.Session, _ => SaveRequested?.Invoke(this, EventArgs.Empty)));
         file.Items.Add(new Separator());
-        file.Items.Add(Command("New from _vanilla map...", "", Need.Session, NewFromVanilla));
-        file.Items.Add(Command("Map _script...", "", Need.Session, EditScript));
-        file.Items.Add(Command("C# _events...", "", Need.Session, _ =>
+        file.Items.Add(Command(Strings.Map_NewFromVanillaMap, "", Need.Session, NewFromVanilla));
+        file.Items.Add(Command(Strings.Map_MapScript2, "", Need.Session, EditScript));
+        file.Items.Add(Command(Strings.Map_CEvents2, "", Need.Session, _ =>
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             OpenMapEvents(null, null);
         }));
         MainMenu.Items.Add(file);
 
-        var edit = NewMenu("_Edit");
-        edit.Items.Add(Command("_Undo", "Ctrl+Z", Need.Undo, s => s.Undo()));
-        edit.Items.Add(Command("_Redo", "Ctrl+Y", Need.Redo, s => s.Redo()));
+        var edit = NewMenu(Strings.Map_Edit);
+        edit.Items.Add(Command(Strings.Map_Undo2, "Ctrl+Z", Need.Undo, s => s.Undo()));
+        edit.Items.Add(Command(Strings.Map_Redo2, "Ctrl+Y", Need.Redo, s => s.Redo()));
         edit.Items.Add(new Separator());
-        edit.Items.Add(Command("Cu_t", "Ctrl+X", Need.Selection, _ => CanvasView.EditCommand(CradleEditCommand.Cut, true)));
-        edit.Items.Add(Command("_Copy", "Ctrl+C", Need.Selection, _ => CanvasView.EditCommand(CradleEditCommand.Copy, true)));
-        edit.Items.Add(Command("_Delete", "Del", Need.Selection, s => s.Remove(s.Selection.ToList())));
-        edit.Items.Add(Command("_Paste", "Ctrl+V", Need.Session, Paste));
-        edit.Items.Add(Command("Select all in layer", "Ctrl+A", Need.Session, SelectAllInLayer));
-        edit.Items.Add(Command("Clear selection", "Esc", Need.Selection, s => s.ClearSelection()));
+        edit.Items.Add(Command(Strings.Map_CuT, "Ctrl+X", Need.Selection, _ => CanvasView.EditCommand(CradleEditCommand.Cut, true)));
+        edit.Items.Add(Command(Strings.Map_Copy, "Ctrl+C", Need.Selection, _ => CanvasView.EditCommand(CradleEditCommand.Copy, true)));
+        edit.Items.Add(Command(Strings.Map_Delete2, "Del", Need.Selection, s => s.Remove(s.Selection.ToList())));
+        edit.Items.Add(Command(Strings.Map_Paste2, "Ctrl+V", Need.Session, Paste));
+        edit.Items.Add(Command(Strings.Map_SelectAllInLayer, "Ctrl+A", Need.Session, SelectAllInLayer));
+        edit.Items.Add(Command(Strings.Map_ClearSelection, "Esc", Need.Selection, s => s.ClearSelection()));
         edit.Items.Add(new Separator());
-        edit.Items.Add(Command("Rotate brush", "R", Need.Session, s => s.BrushRotation = s.BrushRotation + 1));
-        edit.Items.Add(Command("Flip brush", "F", Need.Session, s => s.BrushFlip = !s.BrushFlip, s => s.BrushFlip));
+        edit.Items.Add(Command(Strings.Map_RotateBrush, "R", Need.Session, s => s.BrushRotation = s.BrushRotation + 1));
+        edit.Items.Add(Command(Strings.Map_FlipBrush, "F", Need.Session, s => s.BrushFlip = !s.BrushFlip, s => s.BrushFlip));
         MainMenu.Items.Add(edit);
 
-        var tools = NewMenu("_Tools");
+        var tools = NewMenu(Strings.Map_Tools);
         AddToolItems(tools.Items);
         MainMenu.Items.Add(tools);
 
-        var view = NewMenu("_View");
-        view.Items.Add(Command("Show _grid", "Ctrl+Shift+G", Need.Session, s => s.ShowGrid = !s.ShowGrid, s => s.ShowGrid));
-        view.Items.Add(Command("Show _label points", "Ctrl+Shift+L", Need.Session, s => s.ShowLabels = !s.ShowLabels, s => s.ShowLabels));
-        view.Items.Add(Command("Show _invisible chips", "Ctrl+Shift+I", Need.Session, s => s.ShowInvisible = !s.ShowInvisible, s => s.ShowInvisible));
-        view.Items.Add(Command("Show _collision", "Ctrl+Shift+C", Need.Session, s => s.ShowCollision = !s.ShowCollision, s => s.ShowCollision));
+        var view = NewMenu(Strings.Map_View);
+        view.Items.Add(Command(Strings.Map_ShowGrid, "Ctrl+Shift+G", Need.Session, s => s.ShowGrid = !s.ShowGrid, s => s.ShowGrid));
+        view.Items.Add(Command(Strings.Map_ShowLabelPoints, "Ctrl+Shift+L", Need.Session, s => s.ShowLabels = !s.ShowLabels, s => s.ShowLabels));
+        view.Items.Add(Command(Strings.Map_ShowInvisibleChips, "Ctrl+Shift+I", Need.Session, s => s.ShowInvisible = !s.ShowInvisible, s => s.ShowInvisible));
+        view.Items.Add(Command(Strings.Map_ShowCollision, "Ctrl+Shift+C", Need.Session, s => s.ShowCollision = !s.ShowCollision, s => s.ShowCollision));
         view.Items.Add(new Separator());
-        view.Items.Add(Command("_Fit to window", "Ctrl+0", Need.Session, _ => CanvasView.FitToMap()));
+        view.Items.Add(Command(Strings.Map_FitToWindow, "Ctrl+0", Need.Session, _ => CanvasView.FitToMap()));
         MainMenu.Items.Add(view);
     }
 
     private void AddToolItems(ItemCollection items)
     {
-        items.Add(ToolCommand("_Select", MapTool.Select, "V"));
-        items.Add(ToolCommand("_Brush", MapTool.Brush, "B"));
-        items.Add(ToolCommand("_Rectangle fill", MapTool.Rect, "U"));
-        items.Add(ToolCommand("_Erase", MapTool.Erase, "E"));
-        items.Add(ToolCommand("_Picker", MapTool.Picker, "I"));
-        items.Add(ToolCommand("_Label point", MapTool.LabelPoint, "L"));
+        items.Add(ToolCommand(Strings.Map_Select2, MapTool.Select, "V"));
+        items.Add(ToolCommand(Strings.Map_Brush2, MapTool.Brush, "B"));
+        items.Add(ToolCommand(Strings.Map_RectangleFill, MapTool.Rect, "U"));
+        items.Add(ToolCommand(Strings.Map_Erase, MapTool.Erase, "E"));
+        items.Add(ToolCommand(Strings.Map_Picker, MapTool.Picker, "I"));
+        items.Add(ToolCommand(Strings.Map_LabelPoint, MapTool.LabelPoint, "L"));
     }
 
     private MenuItem NewMenu(string header)
@@ -666,15 +667,15 @@ public partial class MapEditorControl : UserControl
 
     private void UpdateHeader()
     {
-        FilePathText.Text = _filePath ?? "No map loaded";
-        StatusText.Text = _session != null && _session.IsDirty ? "● Unsaved" : "";
+        FilePathText.Text = _filePath ?? Strings.Map_NoMapLoaded;
+        StatusText.Text = _session != null && _session.IsDirty ? Strings.Map_Unsaved : "";
     }
 
     private void UpdateZoomText() => ZoomText.Text = Math.Round(CanvasView.Zoom * 100) + "%";
 
     private void UpdateCursorText(Point? cell)
     {
-        CursorText.Text = cell is Point p ? "Cell " + (int)Math.Floor(p.X) + ", " + (int)Math.Floor(p.Y) : "";
+        CursorText.Text = cell is Point p ? Strings.Map_Cell + (int)Math.Floor(p.X) + ", " + (int)Math.Floor(p.Y) : "";
     }
 
     private void UpdateStatus()
@@ -691,11 +692,11 @@ public partial class MapEditorControl : UserControl
 
         CmapDocument doc = s.Document;
         int layer = s.CurrentLayer;
-        LayerText.Text = layer >= 0 && layer < doc.Layers.Count ? "Layer: " + doc.Layers[layer].Name : "";
-        ElementCountText.Text = "Elements: " + doc.Layers.Sum(l => l.Elements.Count);
-        MissingText.Text = _catalog == null ? "Chips not loaded" : "Missing images: " + _missingImages;
-        string brush = s.BrushChip == null ? "none" : s.BrushChip.Path;
-        BrushText.Text = "Brush: " + brush + ", rotation " + s.BrushRotation * 90 + (s.BrushFlip ? ", flipped" : "");
+        LayerText.Text = layer >= 0 && layer < doc.Layers.Count ? Strings.Map_Layer + doc.Layers[layer].Name : "";
+        ElementCountText.Text = Strings.Map_Elements + doc.Layers.Sum(l => l.Elements.Count);
+        MissingText.Text = _catalog == null ? Strings.Map_ChipsNotLoaded : Strings.Map_MissingImages + _missingImages;
+        string brush = s.BrushChip == null ? Strings.Map_None : s.BrushChip.Path;
+        BrushText.Text = Strings.Map_Brush3 + brush + Strings.Map_Rotation + s.BrushRotation * 90 + (s.BrushFlip ? Strings.Map_Flipped : "");
     }
 
     // ---- Toolbar buttons ----

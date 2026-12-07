@@ -3,6 +3,7 @@ using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using System;
 using System.Runtime.InteropServices;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Lang
 {
@@ -48,7 +49,7 @@ namespace CradleToolkit.Lang
 
             ppunkDocView = Marshal.GetIUnknownForObject(pane);
             ppunkDocData = Marshal.GetIUnknownForObject(pane);
-            pbstrEditorCaption = " [CradleLoader Localization Table]";
+            pbstrEditorCaption = Strings.Lang_CradleLoaderLocalizationTable;
 
             return VSConstants.S_OK;
         }

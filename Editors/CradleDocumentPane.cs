@@ -13,6 +13,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Editors;
 
@@ -72,7 +73,7 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
     protected abstract void SaveDocument(string path);
 
     /// <summary>VS "Save Copy": writes to <paramref name="path"/>; the original file is still the one being edited and the dirty flag is unchanged.</summary>
-    protected virtual void SaveDocumentCopy(string path) => throw new NotSupportedException(EditorName + " can't save a copy of the file.");
+    protected virtual void SaveDocumentCopy(string path) => throw new NotSupportedException(EditorName + Strings.Editors_CanTSaveACopyOf);
 
     /// <summary>Why the file cannot be saved (for example a file that could not be read on open, where saving would overwrite the original); shown on save, which is then canceled. Null when saving is allowed.</summary>
     protected virtual string? SaveBlockedReason() => null;
@@ -384,7 +385,7 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
         }
         catch (Exception ex) when (!ErrorHandler.IsCriticalException(ex))
         {
-            ShowMessage($"{FilePath}\n\nCouldn't reload the file: {ex.Message}");
+            ShowMessage(string.Format(Strings.Editors_CouldnTReloadTheFile, FilePath, ex.Message));
             KeepEditorVersion();
             return;
         }

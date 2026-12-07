@@ -11,6 +11,7 @@ using CradleLoader.AI.Authoring;
 using CradleToolkit.AI.Generation;
 using CradleToolkit.Cui;
 using CradleToolkit.Res;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.AI.Npc;
 
@@ -50,13 +51,13 @@ public sealed class CradleCnpcGenerator : IVsSingleFileGenerator
         if (diagnostics.Length != 0) throw new FormatException(string.Join(Environment.NewLine, diagnostics.Select(x => x.ToString())));
 
         ResourceFieldDeclaration resource = CradleResourceIndex.ForFile(inputPath).Find(document.CharacterResource)
-            ?? throw new FormatException($"CNPC1001: CharacterResource '{document.CharacterResource}' was not found in this project.");
+            ?? throw new FormatException(string.Format(Strings.AI_CNPC1001CharacterResourceWasNotFoundIn, document.CharacterResource));
         if (!resource.DeclaringTypeHasFolderAttribute)
-            throw new FormatException("CNPC1002: CharacterResource must belong to a type marked [CLResourceFolder].");
+            throw new FormatException(Strings.AI_CNPC1002CharacterResourceMustBelongToA);
         if (!resource.IsStatic || !resource.IsAccessible)
-            throw new FormatException("CNPC1003: CharacterResource must be an accessible static field.");
+            throw new FormatException(Strings.AI_CNPC1003CharacterResourceMustBeAnAccessible);
         if (!resource.IsTypeNamed("PxlsCharacterHandle"))
-            throw new FormatException($"CNPC1004: CharacterResource must be PxlsCharacterHandle, not '{resource.SimpleTypeName}'.");
+            throw new FormatException(string.Format(Strings.AI_CNPC1004CharacterResourceMustBePxlsCharacterHandleNot, resource.SimpleTypeName));
         // A default behavior found neither in the project's .cai files nor among built-in behaviors is only a warning: it may come from another mod or the config folder.
         if (document.DefaultBehavior is { Length: > 0 } defaultBehavior && CradleCaiGenerator.MissingBehaviorMessage(inputPath, defaultBehavior) is { } missing)
             GeneratorOutput.Warning(progress, "CNPC1005: " + missing, 0, 0);

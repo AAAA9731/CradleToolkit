@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CradleLoader.Addons.Authoring;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Addons.DefinitionEditor;
 
@@ -12,26 +13,26 @@ internal static class AddonGameKeys
     /// <summary>What each game button does during play. Of the arrow keys only up is listed: in XX.KEY jump (JUMP) is also bound to upArrow by default.</summary>
     private static readonly (string Button, string Action)[] ButtonActions =
     {
-        ("ta", "Jump"),
-        ("z", "Attack"),
-        ("x", "Magic"),
-        ("c", "Change target, Check/Talk"),
-        ("a", "Map"),
-        ("s", "Other"),
-        ("d", "Item"),
-        ("lsh", "Dodge"),
+        ("ta", Strings.Addons_Jump),
+        ("z", Strings.Addons_Attack),
+        ("x", Strings.Addons_Magic),
+        ("c", Strings.Addons_ChangeTargetCheckTalk),
+        ("a", Strings.Addons_Map),
+        ("s", Strings.Addons_Other),
+        ("d", Strings.Addons_Item),
+        ("lsh", Strings.Addons_Dodge),
     };
 
     /// <summary>What each keyboard key does during play; keys that map to game buttons by default (Z, arrow keys and so on) are not here, see <see cref="ButtonActions"/>.</summary>
     private static readonly (string Key, string Action)[] KeyActions =
     {
-        ("Space", "Run"),
-        ("F1", "Basic Spell"),
-        ("F2", "Spell ←"),
-        ("F3", "Spell ↓"),
-        ("F4", "Spell ↑"),
-        ("F5", "Spell →"),
-        ("Backquote", "the CradleLoader console (its default key)"),
+        ("Space", Strings.Addons_Run),
+        ("F1", Strings.Addons_BasicSpell),
+        ("F2", Strings.Addons_Spell),
+        ("F3", Strings.Addons_Spell2),
+        ("F4", Strings.Addons_Spell3),
+        ("F5", Strings.Addons_Spell4),
+        ("Backquote", Strings.Addons_TheCradleLoaderConsoleItsDefaultKey),
     };
 
     /// <summary>
@@ -43,9 +44,9 @@ internal static class AddonGameKeys
         ("Dodge", "", new[] { "lsh", "la|ra" }),
         ("Shield Bash", "", new[] { "lsh", "z" }),
         ("Orbital Shield", "", new[] { "lsh", "la|ra", "z" }),
-        ("Burst", "hold", new[] { "x", "z" }),
-        ("Cyclone Slash", "in mid-air", new[] { "z", "la|ra" }),
-        ("Comet Dive", "in mid-air", new[] { "z", "ba" }),
+        ("Burst", Strings.Addons_Hold, new[] { "x", "z" }),
+        ("Cyclone Slash", Strings.Addons_InMidAir, new[] { "z", "la|ra" }),
+        ("Comet Dive", Strings.Addons_InMidAir, new[] { "z", "ba" }),
         ("Feline Reflexes", "", new[] { "lsh", "la|ra" }),
         ("Dancing Slash", "", new[] { "la|ra", "z" }),
     };
@@ -129,6 +130,6 @@ internal static class AddonGameKeys
             return string.Empty;
         }
 
-        return "⚠ Same keys as the game's " + string.Join(", ", items) + ". The game still does those too.";
+        return Strings.Addons_SameKeysAsTheGameS + string.Join(Strings.Addons_Symbol3, items) + Strings.Addons_TheGameStillDoesThoseToo;
     }
 }

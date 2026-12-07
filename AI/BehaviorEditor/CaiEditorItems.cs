@@ -10,6 +10,7 @@ using System.Windows;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using CradleLoader.AI.Authoring;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.AI.BehaviorEditor;
 
@@ -198,7 +199,17 @@ public sealed class CaiPaletteItem
     public CaiNodeDescriptor Descriptor { get; }
     public string Type => Descriptor.Type;
     public string DisplayName => Descriptor.DisplayName;
-    public string Group => Descriptor.Kind.ToString();
+    public string Group => KindGroupLabel(Descriptor.Kind);
+
+    internal static string KindGroupLabel(CaiNodeKind kind) => kind switch
+    {
+        CaiNodeKind.Composite => Strings.AI_Composite,
+        CaiNodeKind.Decorator => Strings.AI_Decorator,
+        CaiNodeKind.Action => Strings.AI_Action,
+        CaiNodeKind.Condition => Strings.AI_Condition,
+        CaiNodeKind.SubTree => Strings.AI_SubTree,
+        _ => kind.ToString(),
+    };
     public int GroupOrder => (int)Descriptor.Kind;
     public string Description => Descriptor.Description;
     public string Tooltip => string.IsNullOrWhiteSpace(Descriptor.Notes) ? Description : Description + "\n\n" + Descriptor.Notes;
@@ -292,7 +303,7 @@ public sealed class CaiPortRowViewModel : CaiNotifyObject
             var parts = new List<string>();
             if (Minimum.HasValue) parts.Add("min " + Minimum.Value.ToString(CultureInfo.InvariantCulture));
             if (Maximum.HasValue) parts.Add("max " + Maximum.Value.ToString(CultureInfo.InvariantCulture));
-            if (IsEnum) parts.Add("one of: " + string.Join(", ", EnumOptions));
+            if (IsEnum) parts.Add(Strings.AI_OneOf + string.Join(", ", EnumOptions));
             return string.Join("; ", parts);
         }
     }

@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Res.Cres;
 
@@ -23,7 +24,7 @@ public sealed class CresKindOption
 
     public CresKind Kind { get; }
 
-    public string Label => Kind == CresKind.Pxls ? "PXLS" : Kind.ToString();
+    public string Label => CresKinds.Label(Kind);
 
     public string TypeLabel => CresKinds.TypeLabel(Kind);
 
@@ -205,7 +206,7 @@ public sealed class CresRowViewModel : ObservableObject
         catch
         {
             Thumbnail = null;
-            Info = "Can't read this image · " + size;
+            Info = Strings.Res_CanTReadThisImage + size;
         }
     }
 
@@ -300,16 +301,16 @@ public sealed class CresEditorViewModel : ObservableObject
     public bool HasUnlisted => unlisted.Count > 0 && CanAdd;
 
     public string UnlistedText => unlisted.Count == 1
-        ? $"{unlisted[0]} is in this folder but not in the list."
-        : $"{unlisted.Count} files in this folder aren't in the list: {string.Join(", ", unlisted.Take(4))}{(unlisted.Count > 4 ? ", …" : "")}";
+        ? string.Format(Strings.Res_FileIsInFolderNotListed, unlisted[0])
+        : string.Format(Strings.Res_FilesInFolderNotInList, unlisted.Count, string.Join(Strings.AI_Symbol3, unlisted.Take(4)), unlisted.Count > 4 ? Strings.Res_ListMore : "");
 
     public string Summary
     {
         get
         {
-            string text = Rows.Count == 1 ? "1 resource" : Rows.Count + " resources";
-            if (errorCount > 0) text += errorCount == 1 ? " · 1 error" : $" · {errorCount} errors";
-            if (warningCount > 0) text += warningCount == 1 ? " · 1 missing file" : $" · {warningCount} missing files";
+            string text = string.Format(Rows.Count == 1 ? Strings.Res_ResourceCountSingular : Strings.Res_ResourceCountPlural, Rows.Count);
+            if (errorCount > 0) text += " · " + string.Format(errorCount == 1 ? Strings.Crafting_ErrorCountSingular : Strings.Crafting_ErrorCountPlural, errorCount);
+            if (warningCount > 0) text += " · " + string.Format(warningCount == 1 ? Strings.Res_MissingFileCountSingular : Strings.Res_MissingFileCountPlural, warningCount);
             return text;
         }
     }
@@ -455,7 +456,7 @@ public sealed class CresEditorViewModel : ObservableObject
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
                 {
-                    failure = $"Couldn't copy {fileName}: {ex.Message}";
+                    failure = string.Format(Strings.Res_CouldnTCopy2, fileName, ex.Message);
                     continue;
                 }
 
@@ -472,7 +473,7 @@ public sealed class CresEditorViewModel : ObservableObject
         }
         else if (skipped > 0)
         {
-            StatusMessage += skipped == 1 ? " (1 item skipped: folders and code files can't be added)" : $" ({skipped} items skipped: folders and code files can't be added)";
+            StatusMessage += skipped == 1 ? Strings.Res_N1ItemSkippedFoldersAndCode : string.Format(Strings.Res_ItemsSkippedFoldersAndCodeFiles, skipped);
         }
 
         return result;
@@ -517,8 +518,8 @@ public sealed class CresEditorViewModel : ObservableObject
         Revalidate();
         OnCollectionShapeChanged();
         StatusMessage = rows.Count == 1
-            ? $"Removed {rows.First().Name} from the list. The file is still in the folder."
-            : $"Removed {rows.Count} entries from the list. The files are still in the folder.";
+            ? string.Format(Strings.Res_RemovedFromTheListTheFile, rows.First().Name)
+            : string.Format(Strings.Res_RemovedEntriesFromTheListThe, rows.Count);
     }
 
     /// <summary>After files in the folder change: rereads thumbnails, missing files and files not listed.</summary>
@@ -609,9 +610,9 @@ public sealed class CresEditorViewModel : ObservableObject
         OnCollectionShapeChanged();
         StatusMessage = added switch
         {
-            0 => "Nothing new to add.",
-            1 => "Added 1 file.",
-            _ => $"Added {added} files.",
+            0 => Strings.Res_NothingNewToAdd,
+            1 => Strings.Res_Added1File,
+            _ => string.Format(Strings.Res_AddedFiles, added),
         };
     }
 

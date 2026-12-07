@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.VisualStudio.Shell;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Mod.Info;
 
@@ -68,8 +69,8 @@ public partial class CminfoEditorControl : UserControl
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Select AliceInCradle.exe",
-            Filter = "AliceInCradle|AliceInCradle.exe|Programs (*.exe)|*.exe",
+            Title = Strings.Mod_SelectAliceInCradleExe,
+            Filter = Strings.Mod_AliceInCradleAliceInCradleExeProgramsExeExe,
             CheckFileExists = true,
         };
         string? current = ViewModel.EffectiveGameDir;

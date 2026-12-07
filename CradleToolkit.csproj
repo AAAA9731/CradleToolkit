@@ -70,11 +70,17 @@
 		<EmbeddedResource Include="Addons\Templates\StaffTemplate.png" LogicalName="CradleToolkit.Addons.Templates.StaffTemplate.png" />
 		<EmbeddedResource Include="Addons\Templates\StaffTemplate.guide.png" LogicalName="CradleToolkit.Addons.Templates.StaffTemplate.guide.png" />
 		<EmbeddedResource Include="Map\Editor\Elements\lp-catalog.json" LogicalName="CradleToolkit.Map.Editor.Elements.lp-catalog.json" />
+		<!-- Chinese descriptions for the catalog (applied by MapElementCatalog when the UI is Chinese). The name avoids ".zh-Hans." so MSBuild keeps it in the main assembly. -->
+		<EmbeddedResource Include="Map\Editor\Elements\lp-catalog-zh-Hans.json" LogicalName="CradleToolkit.Map.Editor.Elements.lp-catalog-zh-Hans.json" />
 		<EmbeddedResource Include="$(CradleLoaderDir)\AI\Defaults\*.cai" LogicalName="CradleToolkit.BuiltInBehaviors.%(Filename)%(Extension)" />
 		<!-- The SDK already collects *.resx as EmbeddedResource by default; Update changes its metadata here. Do not Include it again (that reports NETSDK1022 duplicate items). -->
 		<EmbeddedResource Update="VSPackage.resx">
 			<MergeWithCTO>true</MergeWithCTO>
 			<ManifestResourceName>VSPackage</ManifestResourceName>
+		</EmbeddedResource>
+		<!-- Chinese editor names (Open With); menu text is set at run time from Strings (TextChanges), since the VSSDK takes only one command table. -->
+		<EmbeddedResource Update="VSPackage.zh-Hans.resx">
+			<ManifestResourceName>VSPackage.zh-Hans</ManifestResourceName>
 		</EmbeddedResource>
 	</ItemGroup>
 

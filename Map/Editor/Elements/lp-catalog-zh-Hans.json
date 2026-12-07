@@ -1,0 +1,455 @@
+{
+  "note": "Chinese (zh-Hans) text for lp-catalog.json: description, requirements and META key meanings by kind name. Loaded when the UI language is Chinese.",
+  "kinds": {
+    "Breakable": {
+      "description": "可破坏墙/障碍：吸附 LP 区域内同层芯片，按 META 类型被攻击/炸弹/火焰等破坏，破坏状态写入存档标志 M2D_LP_BRK_<key>。",
+      "requirements": [
+        "区域内需有同层芯片（否则 initAction 报错抽取失败）",
+        "hidden_layer/fake_layer 指向的图层名必须存在"
+      ],
+      "metaKeys": {
+        "hidden_layer": "破坏时显示的隐藏图层",
+        "fake_layer": "破坏时揭示的 fake 图层",
+        "magic": "大于0=允许魔法破坏",
+        "fall": "坠击(下砸)才能破坏，hp 6",
+        "fallpunch": "坠击拳",
+        "bomb": "炸弹破坏，hp 1",
+        "powerbomb": "强力炸弹破坏",
+        "fire": "火焰破坏",
+        "unbreak": "不可破坏(装饰/提示)",
+        "only_punch": "仅拳击",
+        "hp": "耐久",
+        "under_revert": "谜题回退时复原",
+        "revert_time": "破坏后多少帧复原；>0 则不写存档",
+        "no_write_sf": "不写存档标志",
+        "aim": "仅限该方向攻击",
+        "no_hint": "不显示提示",
+        "auto_appear": "进图时直接显示皮肤",
+        "release_item": "破坏时掉落物"
+      }
+    },
+    "THunt": {
+      "description": "寻宝版可破坏物（Breakable 子类）：破坏后跳转事件 ev，可定向射击。",
+      "requirements": [
+        "同 Breakable",
+        "ev 为已有事件名"
+      ]
+    },
+    "Effector": {
+      "description": "区域效果器：环境音循环(sndloop)、着色粘贴(shader)、后处理变量(effector_var0)，玩家进入区域时生效。",
+      "requirements": [
+        "shader 名须在 MTR 着色器表中",
+        "sndloop 第1个值须是已加载的音效 key"
+      ],
+      "metaKeys": {
+        "effector_var0": "后处理 M2D_VAR_0",
+        "sndloop": "环境循环音"
+      }
+    },
+    "Particle": {
+      "description": "在区域中心循环播放粒子特效。",
+      "requirements": [
+        "particle_key 须是 EfParticleManager 已注册的粒子名"
+      ],
+      "metaKeys": {
+        "particle_key": "粒子名(必填)",
+        "loop_time": "循环帧",
+        "z": "Z 序"
+      }
+    },
+    "PuzzBarrier": {
+      "description": "解谜管理区(PuzzManageArea)：框出一个谜题房间，管理其中的开关/箱子/碰撞，支持回退(revert)、魔法次数限制、全灭自动激活。",
+      "requirements": [
+        "区域内的 Breakable/Carrier/Timer/SGWall/Treasure 等会被它“归属”(PUZ.IT.isBelongTo)",
+        "magic 为魔法次数上限"
+      ],
+      "metaKeys": {
+        "magic": "魔法次数"
+      }
+    },
+    "SwitchContainer": {
+      "description": "谜题开关容器：覆盖在 NelChipPuzzleSwitch 芯片上，提供开关激活时触发的事件名(ev_activate)和是否禁止自动瞄准(no_auto_target)。LP 自身不读 META，由开关芯片读取。",
+      "requirements": [
+        "区域须覆盖谜题开关芯片 (NelChipPuzzleSwitch)"
+      ]
+    },
+    "Treasure": {
+      "description": "宝箱/可拾取奖励（物品、金钱、技能、魔法、拟态怪），开启状态写存档标志 TBOX_<层名>_<key>。",
+      "requirements": [
+        "item 须是 NelItem 已有 id（物品表）",
+        "skill 须是 SkillManager 技能 key",
+        "mgkind 须是 MGKIND 枚举名",
+        "mimic 须是 ENEMYID 枚举名",
+        "type 须是 NelTreasureBoxDrawer.BOXTYPE 枚举名",
+        "auto=1 时数据取自 Resources/Data/_treasure_data 里同名 LP key 的条目",
+        "enable_layer/fake_over 指向的图层名须存在"
+      ],
+      "metaKeys": {
+        "auto": "从 _treasure_data 取数据",
+        "sf_key": "自定义存档标志",
+        "skill": "箱内技能",
+        "flush": "闪现型(一次性)宝箱",
+        "mimic": "拟态怪",
+        "no_anchor": "整图地图上不显示图标",
+        "type": "箱子外观类型",
+        "money": "金钱数",
+        "mgkind": "魔法种类",
+        "item": "箱内物品；'%%MONEY n' 表示金钱",
+        "pre_on": "初始是否可见/可开",
+        "enable_layer": "开箱后载入的图层",
+        "ev_end": "开箱后追加的事件命令"
+      }
+    },
+    "Check": {
+      "description": "检查点/存档点(Check)：区域内的 check_point / hiddencheck 芯片被指派给它，玩家调查后设为复活点。",
+      "requirements": [
+        "区域内同层芯片需带芯片 META check_point（NelChipCheckPoint）或 hiddencheck"
+      ]
+    },
+    "Thunder": {
+      "description": "雷机关：吸附区域内带雷标签的芯片，被击中(hitlock 冷却)后可触发事件/开关。",
+      "requirements": [
+        "区域(±1格)内需有 main_tag_name 对应的芯片（雷芯片）"
+      ],
+      "metaKeys": {
+        "hitlock": "受击冷却帧",
+        "aim": "受击方向",
+        "ev_hit": "被击中触发",
+        "pre_on": "初始启用"
+      }
+    },
+    "Supply": {
+      "description": "物品补给点（Hitable/Reel）：可调查或击打后掉落物品，继承 M2LpEvent（可挂 evt 脚本）。",
+      "requirements": [
+        "区域内芯片 META item_supply/drop_drawer 决定外观",
+        "ev_pre/ev_aft/script 为已有事件/ evt/___m2d_cmd/<script>.cmd"
+      ],
+      "metaKeys": {
+        "count": "可取次数",
+        "no_reel": "不做转盘",
+        "hitable": "可被攻击掉落"
+      }
+    },
+    "ThroughTuto": {
+      "description": "“穿过即提示”型教程：玩家穿过时显示本地化文本 tx_key。",
+      "requirements": [
+        "tx_key/term_tx_key 须是 localization 文本 key"
+      ]
+    },
+    "Extender": {
+      "description": "伸缩机关(Extender)：把区域内带芯片 META extender 的芯片沿方向伸出/缩回，可由开关、召唤战斗结束(open_summoner)开启。",
+      "requirements": [
+        "区域内须有带芯片 META extender <方向> 的芯片，且伸展方向上需有空间(capacity>0)，否则报“エクステンド対象が不明”",
+        "open_summoner 须是同图 Summon LP 的 reader_key，或 地图..召唤名"
+      ],
+      "metaKeys": {
+        "open_summoner": "该召唤战斗结束后开启",
+        "pre_on": "初始是否伸出，与图层 gimmick_pre_on 比较",
+        "activate_switch_id": "谜题开关编号",
+        "entry_if_not": "条件"
+      }
+    },
+    "Carrier": {
+      "description": "轨道搬运平台(Carrier)：区域内无 rail META 的芯片被当作平台，沿 rail 芯片轨道移动，可乘坐。",
+      "requirements": [
+        "区域内需有平台芯片 + 带 META rail 的轨道芯片",
+        "芯片 META no_carryable=1 的不被吸附"
+      ],
+      "metaKeys": {
+        "aim": "初始方向",
+        "ride_on": "乘上才动",
+        "loopback": "往返",
+        "pre_on": "初始运行",
+        "speed": "每段轨道帧数 [停留帧]"
+      }
+    },
+    "Hame": {
+      "description": "Hamehame 机关激活器：区域内 NelChipHamehame 芯片(META hame)被触碰时激活 switch_id / target LP。",
+      "requirements": [
+        "区域内须有 NelChipHamehame 芯片(META hame)",
+        "target 为同层 LP key"
+      ]
+    },
+    "PuzzMato": {
+      "description": "谜题靶(Matoate)：被命中后激活谜题开关/完成效果。"
+    },
+    "WaterSlicer": {
+      "description": "水面切割区：与 Water 配合，在区域内切断水体(可由谜题激活)。"
+    },
+    "Water": {
+      "description": "水域：在区域内生成水体(MistKind WATER/其它雾类型)，可设水量、水位、静态、底部上升、整图填充(fill)。",
+      "requirements": [
+        "water_type 须是 MistManager.MISTTYPE 枚举名",
+        "区域内芯片需配合水碰撞(61)"
+      ],
+      "metaKeys": {
+        "water_level": "水位(格)",
+        "water_amount": "水量(×255)",
+        "water_surface_draw": "绘制水面",
+        "water_bottom_raise": "底部上升",
+        "water_static": "静态水",
+        "water_type": "水体类型",
+        "fill": "填充规则"
+      }
+    },
+    "Timer": {
+      "description": "计时器：按 time 序列/节拍(beatsync)周期性激活谜题开关(switch)或 target LP，可限定次数 count。",
+      "requirements": [
+        "target 为同层 LP key",
+        "switch 为谜题开关编号"
+      ],
+      "metaKeys": {
+        "switch": "开关编号",
+        "target": "激活的 LP",
+        "count": "次数",
+        "time": "间隔序列，'>'前缀=循环起点"
+      }
+    },
+    "Wind": {
+      "description": "风区：区域内施加定向风力(angle 角度、velocity 速度)，可被谜题线(liner)开关。",
+      "requirements": [
+        "游戏会加载音效 weather_wind"
+      ],
+      "metaKeys": {
+        "pre_on": "初始启用",
+        "angle": "风向角度",
+        "velocity": "风速",
+        "check_wall": "是否考虑墙壁"
+      }
+    },
+    "Activator": {
+      "description": "激活器：受谜题线触发后，激活同层 target LP，或载入 load_layer 图层(显示隐藏图层/芯片)。",
+      "requirements": [
+        "load_layer 须是存在的图层名",
+        "target 为同层 LP key"
+      ]
+    },
+    "DrawBridgeContainer": {
+      "description": "吊桥容器：把区域内吊桥芯片组织为可由谜题放下/收起的整体。",
+      "requirements": [
+        "区域内需有吊桥芯片"
+      ]
+    },
+    "Branko": {
+      "description": "秋千/摆荡(Branko)机关：区域(±1格)内被 Carrier 吸附规则选中的芯片作为摆体，branko_chain 芯片作链条。",
+      "requirements": [
+        "区域内需有平台芯片与带 META branko_chain 的链条芯片"
+      ]
+    },
+    "WarpConnection": {
+      "description": "传送连接标记（M2LpWarpConnection）：与 ExitW 传送口配对的连接点，本身不读 META。",
+      "requirements": [
+        "与 ExitW[LTRB]_* 传送口配合"
+      ]
+    },
+    "Summon": {
+      "description": "敌人召唤区(EnemySummoner)：玩家进入后按召唤脚本刷怪，击败后解锁边界/奖励；是战斗房间的核心。",
+      "requirements": [
+        "脚本名=key 去掉 'Summon_'，形如 <header>_<name>(header∈forest/mount/school/_other 等)，脚本在 StreamingAssets/summon/<header>.dat 资源包里的 <脚本名>.summon.csv",
+        "脚本内 #GRADE 决定等级（LP 的 grade 键游戏未读取）",
+        "未知脚本会降级为普通 LP"
+      ],
+      "metaKeys": {
+        "auto_activate": "进入区域自动开战",
+        "ringout_margin": "掉出边界容限",
+        "border": "战斗时锁定的边界方向",
+        "sudden_margin": "突然出现的边距",
+        "border_lock_after": "战斗开始后才锁边界",
+        "bottom_clip": "底部裁剪",
+        "under_fill": "下方填充",
+        "under_extend": "下方延伸"
+      }
+    },
+    "CheckDecline": {
+      "description": "检查点禁止区：区域内禁止设置检查点（M2LpCheckDecline，无 META）。"
+    },
+    "ExitD": {
+      "description": "交互门：按键进入，淡出后传送到 goto 指定地图(落点 = 目标图中 jump_at 或同名 LP)。",
+      "requirements": [
+        "goto 必须是游戏地图列表(__m2d_list.dat)中的地图 key，且不等于本图",
+        "目标图里需有对应落点 LP"
+      ],
+      "metaKeys": {
+        "walk_aim": "走入方向(STAND 触发)",
+        "goto": "目标地图(必填)",
+        "is_out": "1=出门(提示文字不同)",
+        "aim": "进门方向/到达方向",
+        "d_walk_aim": "到达后走向",
+        "jump_at": "目标图的落点 LP",
+        "check_desc": "调查提示文本",
+        "useable": "0=不可用",
+        "ev_start": "转场开始事件",
+        "ev_end": "转场结束事件"
+      }
+    },
+    "Exit[LTRB]": {
+      "description": "边缘出口：玩家走入区域即切换到目标地图；落点由整图连接表(WholeMap)决定。",
+      "requirements": [
+        "目标图 key=后缀；必须在 __whole_*.tmap 的 TransferCache 里登记，否则 DepRect 不明报错、出口不生效",
+        "ExitB 高度应>=5 格"
+      ],
+      "metaKeys": {
+        "walk_in": "到达后自动走入",
+        "sync_pos": "同步位置",
+        "no_exit_wm": "不登记整图出口",
+        "wm_size": "整图上出口矩形",
+        "through_break": "穿过时破坏/设置标志",
+        "stop_run": "到达后停止奔跑"
+      }
+    },
+    "ExitW[LTRB]": {
+      "description": "传送口式出口(Worp)：与 WarpConnection / WholeMap 配合的跨图传送。",
+      "requirements": [
+        "同 Exit，另需 WholeMap 登记 another_key_for_worp"
+      ]
+    },
+    "MGFarm": {
+      "description": "农场小游戏区域(M2LpMgmFarm)：放牛、种植等。",
+      "requirements": [
+        "cow/pxc_key/nattr 引用小游戏资源"
+      ]
+    },
+    "Museum": {
+      "description": "博物馆展示区：按 pic/museum 配置显示展品，含查看事件。",
+      "requirements": [
+        "引用 museum 数据表与 viewer 事件"
+      ]
+    },
+    "MuseumEvac": {
+      "description": "博物馆撤离点：玩家离开展示的出口方向(check_dir)与分类(category_id)。",
+      "requirements": [
+        "museum 数据"
+      ]
+    },
+    "SacredMist": {
+      "description": "圣域雾气效果区。"
+    },
+    "SmnC": {
+      "description": "召唤创造器(SmnCreator)小游戏区：继承 Summon，自定义敌人布置 UI。",
+      "requirements": [
+        "type 等参数配合 UiSmnCreator",
+        "继承 Summon 的全部 META"
+      ]
+    },
+    "FishPond": {
+      "description": "钓鱼池：区域内生成钓鱼小游戏(FisMain)。",
+      "requirements": [
+        "pond_key(缺省=key 后缀，再缺省=地图 key)须对应钓鱼脚本"
+      ]
+    },
+    "SneakingMG": {
+      "description": "潜行小游戏管理点（M2LpSneakingMG）。",
+      "requirements": [
+        "区域内其它 LP 键 Sneaker_/Bright_ 等被其读取"
+      ]
+    },
+    "Cannon": {
+      "description": "大炮容器：区域(±1格)内带芯片 META cannon 的芯片成为大炮。",
+      "requirements": [
+        "区域内需有 META cannon 芯片"
+      ]
+    },
+    "Syabon": {
+      "description": "泡泡发射器容器：区域(±1格)内 NelChipSyabonLauncher(META syabon_launcher)发射泡泡。",
+      "requirements": [
+        "区域内需有 syabon_launcher 芯片"
+      ]
+    },
+    "SGWall": {
+      "description": "SG墙(敌对墙)：以敌人 SGWALL_0 形式存在的魔法吸收墙，可属于谜题区。",
+      "requirements": [
+        "敌人资源 SGWALL_0"
+      ]
+    },
+    "Libra": {
+      "description": "天秤机关：区域内带 libra_table/libra_chain 芯片按重量联动并激活 target。",
+      "requirements": [
+        "区域内需有 libra_table/libra_chain 芯片"
+      ]
+    },
+    "SubMapFade": {
+      "description": "子地图淡入淡出区(target 子图)，Nel 版可随召唤战斗淡出。",
+      "requirements": [
+        "target 须是本图 subMap 引用的地图"
+      ]
+    },
+    "MgmBunny": {
+      "description": "兔子小游戏点。",
+      "requirements": [
+        "script/bun_table 数据"
+      ]
+    },
+    "LaboStealth": {
+      "description": "实验室潜行关卡管理器。"
+    },
+    "LaboGen": {
+      "description": "实验室敌人生成点(enemyid)。",
+      "requirements": [
+        "enemyid 须是 ENEMYID"
+      ]
+    },
+    "Decline": {
+      "description": "镜头禁入区：镜头裁剪(Cam.addCropping)；aim 限定生效方向，pushout 限定推出方向。",
+      "metaKeys": {
+        "aim": "生效方向",
+        "pushout": "推出方向"
+      }
+    },
+    "WalkDecline": {
+      "description": "步行阻挡区：区域内写入碰撞值(缺省 128 实心)，可 pre_on 0 初始关闭，被 activate/deactivate 切换。",
+      "metaKeys": {
+        "pre_on": "0=初始不阻挡",
+        "config": "写入的碰撞值"
+      }
+    },
+    "FootTypeRepl": {
+      "description": "脚步类型替换：区域内带 foot_type 的芯片的脚步声/材质被替换。",
+      "requirements": [
+        "区域内需有带 META foot_type 的芯片，或 img 指定芯片图"
+      ]
+    },
+    "Tuto": {
+      "description": "教程提示区：玩家进入时弹出教程文本(tuto_msg)。",
+      "requirements": [
+        "tuto_msg 是 localization 文本 key"
+      ],
+      "metaKeys": {
+        "tuto_msg": "教程文本",
+        "tuto_pos": "提示位置",
+        "pre_on": "0=初始不启用"
+      }
+    },
+    "FakeDeclare": {
+      "description": "伪墙揭示区：玩家进入时揭示所在 fake 图层。",
+      "requirements": [
+        "所在图层 META 须含 fake"
+      ]
+    },
+    "Focus": {
+      "description": "镜头焦点区：玩家进入时镜头聚焦(缩放 level、偏移 shift、跟随 follow)。",
+      "metaKeys": {
+        "level": "缩放级别",
+        "shift": "镜头偏移(格)",
+        "follow": "跟随速度",
+        "only_foot": "仅脚部",
+        "priority": "优先级",
+        "alias": "借用另一个 Focus 的参数"
+      }
+    },
+    "ChipSw": {
+      "description": "芯片显隐开关：区域内芯片整体显示/隐藏，由 activate/deactivate 切换。"
+    },
+    "(plain)": {
+      "description": "普通命名区域/锚点：本身无行为，供 .cmd 脚本(%PT/%DEFINE_ON_POINT)、游戏代码按名字查找（TransferCache 整图表、WarpTo、Nightingale、Rounin、SPI 图标等）。"
+    },
+    "(plain)start": {
+      "description": "玩家出生点：无转场进图时玩家放在 (mapfocx, mapfocy-玩家高度)。"
+    },
+    "(plain)Ev": {
+      "description": "事件触发区：仅提供区域，行为来自本 LP 的 command 或同图 .cmd 的 %PT / %DEFINE_ON_POINT。",
+      "requirements": [
+        "如需行为需要 command 或 .cmd"
+      ]
+    }
+  }
+}

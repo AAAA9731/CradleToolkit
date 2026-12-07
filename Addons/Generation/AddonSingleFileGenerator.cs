@@ -9,6 +9,7 @@ using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using CradleLoader.Addons.Authoring;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Addons.Generation;
 
@@ -59,13 +60,13 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         if (!AddonIdentifier.IsValidName(className))
         {
             throw new AddonFormatException(
-                "'" + className + "' cannot be used as a generated C# type name (not an identifier, or a C# keyword); rename the file.");
+                "'" + className + Strings.Addons_CannotBeUsedAsAGenerated);
         }
 
         // The generated class has an Id constant and forwarding methods; a class with the same name as them does not compile (CS0542).
         if (className is "Id" or "OnUse" or "OnExplode" or "OnEat" or "OnEquip" or "OnEnable" or "OnTrigger")
         {
-            throw new AddonFormatException("'" + className + "' is a member name of the generated class; rename the file.");
+            throw new AddonFormatException("'" + className + Strings.Addons_IsAMemberNameOfThe);
         }
 
         // Name clashes in the same folder (same output file or class name, such as Potion.citem and Potion.cplugin) are reported here; this replaces the old check that only covered three definition kinds.
@@ -76,7 +77,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
             : defaultNamespace.Trim();
         if (!AddonIdentifier.IsValidNamespace(namespaceName))
         {
-            throw new AddonFormatException("'" + namespaceName + "' is not a valid C# namespace.");
+            throw new AddonFormatException("'" + namespaceName + Strings.Addons_IsNotAValidCNamespace);
         }
 
         AddonDefinitionDocument document = Parse(source);
@@ -125,7 +126,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
             return null;
         }
 
-        throw new AddonFormatException("Icon '" + icon + "' isn't a game icon number, and no Res image has this id (like Icons.Potion: an Image entry in a .cres file).");
+        throw new AddonFormatException(Strings.Addons_Icon2 + icon + Strings.Addons_IsnTAGameIconNumber);
     }
 
     /// <summary>Returns the image (with disk path) when the id matches one Res image; null when none matches; reports an error when several match (different namespaces).</summary>
@@ -135,7 +136,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         var images = CradleToolkit.Addons.ProjectSystem.AddonIcons.Matches(CradleToolkit.Addons.ProjectSystem.AddonIcons.CatalogFor(path), id);
         if (images.Count > 1)
         {
-            throw new AddonFormatException("Several Res images are called " + id + " (" + string.Join(", ", images.Select(x => x.Reference)) + "). Write the full name.");
+            throw new AddonFormatException(Strings.Addons_SeveralResImagesAreCalled + id + " (" + string.Join(Strings.Addons_Symbol3, images.Select(x => x.Reference)) + Strings.Addons_WriteTheFullName);
         }
 
         return images.Count == 1 ? images[0] : null;
@@ -166,7 +167,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         CradleToolkit.Cui.CuiVisualEditor.CradleImageResource? image = FindImage(path, look);
         if (image == null)
         {
-            throw new AddonFormatException("Staff look '" + look + "' isn't the id of a Res image (like Icons.Staff: an Image entry in a .cres file).");
+            throw new AddonFormatException(Strings.Addons_StaffLook + look + Strings.Addons_IsnTTheIdOfA);
         }
 
         if (image.FilePath != null && File.Exists(image.FilePath))
@@ -174,7 +175,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
             string? problem = CradleToolkit.Addons.ProjectSystem.AddonStaffLooks.SizeProblem(image.FilePath);
             if (problem != null)
             {
-                throw new AddonFormatException("Staff look '" + look + "': " + problem);
+                throw new AddonFormatException(Strings.Addons_StaffLook + look + Strings.Addons_Symbol4 + problem);
             }
         }
 
@@ -216,14 +217,14 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         string? text = CradleToolkit.Addons.ProjectSystem.AddonCodeBehind.ReadText(codeBehindPath);
         if (text == null)
         {
-            throw new AddonFormatException(fileName + " doesn't exist. Open " + Path.GetFileName(path) + " and click Go to " + callbacks[0] + " to create it.");
+            throw new AddonFormatException(fileName + Strings.Addons_DoesnTExistOpen + Path.GetFileName(path) + Strings.Addons_AndClickGoTo + callbacks[0] + Strings.Addons_ToCreateIt);
         }
 
         foreach (string callback in callbacks)
         {
             if (CradleToolkit.Addons.ProjectSystem.AddonCodeBehind.FindMethodLine(text, className, callback) <= 0)
             {
-                throw new AddonFormatException(fileName + " has no " + callback + " method in class " + className + ". Click Go to " + callback + " in the editor to add it.");
+                throw new AddonFormatException(fileName + Strings.Addons_HasNo + callback + Strings.Addons_MethodInClass + className + Strings.Addons_ClickGoTo + callback + Strings.Addons_InTheEditorToAddIt);
             }
         }
 
@@ -233,8 +234,8 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         if (!string.Equals(actual, namespaceName, StringComparison.Ordinal))
         {
             throw new AddonFormatException(
-                fileName + " declares namespace " + actual + " but " + Path.GetFileName(path) + " generates into " + namespaceName
-                + ", so the two halves of class " + className + " don't meet. Change the namespace in " + fileName + " (or move the files back).");
+                fileName + Strings.Addons_DeclaresNamespace + actual + Strings.Addons_But + Path.GetFileName(path) + Strings.Addons_GeneratesInto + namespaceName
+                + Strings.Addons_SoTheTwoHalvesOfClass + className + Strings.Addons_DonTMeetChangeTheNamespace + fileName + Strings.Addons_OrMoveTheFilesBack);
         }
     }
 
@@ -246,23 +247,23 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
             if (!AddonStaffStats.TryParseValue(stat.Value, out _))
             {
                 throw new AddonFormatException(
-                    "Staff stats '" + stat.Value + "' aren't valid: write one number, or the grade 0 and grade 4 numbers, like 1 1.4.");
+                    Strings.Addons_StaffStats + stat.Value + Strings.Addons_ArenTValidWriteOneNumber);
             }
         }
 
         if (!AddonColor.IsValidOptional(staff.Color))
         {
-            throw new AddonFormatException("Color '" + staff.Color + "' must look like #RRGGBB or #AARRGGBB.");
+            throw new AddonFormatException(Strings.Addons_Color2 + staff.Color + Strings.Addons_MustLookLikeRRGGBBOrAARRGGBB);
         }
 
         if (float.IsNaN(staff.HeadX) || float.IsInfinity(staff.HeadX) || float.IsNaN(staff.HeadY) || float.IsInfinity(staff.HeadY))
         {
-            throw new AddonFormatException("HeadX and HeadY must be numbers.");
+            throw new AddonFormatException(Strings.Addons_HeadXAndHeadYMustBeNumbers);
         }
 
         if (!AddonStaffStats.TryParseGlowPath(staff.GlowPath ?? string.Empty, out string glowError))
         {
-            throw new AddonFormatException("Glow shape: " + glowError);
+            throw new AddonFormatException(Strings.Addons_GlowShape2 + glowError);
         }
     }
 
@@ -272,16 +273,16 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         if (AddonGrenadeTypes.Find(grenade.Type.Trim()) == null)
         {
             throw new AddonFormatException(
-                "Grenade type '" + grenade.Type + "' isn't one of: " + string.Join(", ", AddonGrenadeTypes.All.Select(type => type.Name)) + ".");
+                Strings.Addons_GrenadeType + grenade.Type + Strings.Addons_IsnTOneOf + string.Join(Strings.Addons_Symbol3, AddonGrenadeTypes.All.Select(type => type.Name)) + Strings.Addons_Symbol5);
         }
 
-        CheckGrenadeNumbers("Damage", grenade.Damage, radius: false);
-        CheckGrenadeNumbers("MP damage", grenade.MpDamage, radius: false);
-        CheckGrenadeNumbers("Radius", grenade.Radius, radius: true);
+        CheckGrenadeNumbers(Strings.Addons_Damage, grenade.Damage, radius: false);
+        CheckGrenadeNumbers(Strings.Addons_MPDamage, grenade.MpDamage, radius: false);
+        CheckGrenadeNumbers(Strings.Addons_Radius, grenade.Radius, radius: true);
 
         if (!AddonColor.IsValidOptional(grenade.Color))
         {
-            throw new AddonFormatException("Color '" + grenade.Color + "' must look like #RRGGBB or #AARRGGBB.");
+            throw new AddonFormatException(Strings.Addons_Color2 + grenade.Color + Strings.Addons_MustLookLikeRRGGBBOrAARRGGBB);
         }
     }
 
@@ -291,12 +292,12 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         if (!AddonGradeValues.TryParse((text ?? string.Empty).Trim(), out float[] values) || values.Length == 0)
         {
             throw new AddonFormatException(
-                field + " '" + text + "' isn't valid: write one number, or the grade 0 and grade 4 numbers, like 220 350.");
+                field + " '" + text + Strings.Addons_IsnTValidWriteOneNumber);
         }
 
         if (radius && values.Any(number => number == 0f))
         {
-            throw new AddonFormatException("The grenade radius can't be 0.");
+            throw new AddonFormatException(Strings.Addons_TheGrenadeRadiusCanTBe);
         }
     }
 
@@ -310,12 +311,12 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
 
         if (prizes.Count == 0)
         {
-            throw new AddonFormatException("A chest needs at least one prize.");
+            throw new AddonFormatException(Strings.Addons_AChestNeedsAtLeastOne);
         }
 
         if (!AddonColor.IsValidOptional(chest.Color))
         {
-            throw new AddonFormatException("Color '" + chest.Color + "' must look like #RRGGBB or #AARRGGBB.");
+            throw new AddonFormatException(Strings.Addons_Color2 + chest.Color + Strings.Addons_MustLookLikeRRGGBBOrAARRGGBB);
         }
     }
 
@@ -324,7 +325,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
     {
         if (food.Fullness < 1 || food.Fullness > AddonFoodEffects.MaxFullness)
         {
-            throw new AddonFormatException("Fullness must be a whole number from 1 to " + AddonFoodEffects.MaxFullness + ".");
+            throw new AddonFormatException(Strings.Addons_FullnessMustBeAWholeNumber + AddonFoodEffects.MaxFullness + Strings.Addons_Symbol6);
         }
 
         if (!string.IsNullOrWhiteSpace(food.Effects) && !AddonFoodEffects.TryParse(food.Effects, out _, out string effectError))
@@ -334,7 +335,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
 
         if (float.IsNaN(food.DigestRate) || float.IsInfinity(food.DigestRate) || food.DigestRate <= 0f)
         {
-            throw new AddonFormatException("Digest rate must be a number above 0.");
+            throw new AddonFormatException(Strings.Addons_DigestRateMustBeANumber);
         }
     }
 
@@ -349,12 +350,12 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
 
             if (float.IsNaN(use.GradeMultiplier) || float.IsInfinity(use.GradeMultiplier) || use.GradeMultiplier < 0f)
             {
-                throw new AddonFormatException("GradeMultiplier must be a number, 0 or more.");
+                throw new AddonFormatException(Strings.Addons_GradeMultiplierMustBeANumber0);
             }
 
             if (use.ApplyLevel < 0)
             {
-                throw new AddonFormatException("ApplyLevel can't be negative.");
+                throw new AddonFormatException(Strings.Addons_ApplyLevelCanTBeNegative);
             }
         }
 
@@ -364,19 +365,19 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
             var types = AddonItemEffects.Names(AddonItemEffects.CookingTypes);
             if (!types.Contains(cooking.Type))
             {
-                throw new AddonFormatException("Ingredient type '" + cooking.Type + "' isn't one of: " + string.Join(", ", types) + ".");
+                throw new AddonFormatException(Strings.Addons_IngredientType2 + cooking.Type + Strings.Addons_IsnTOneOf + string.Join(Strings.Addons_Symbol3, types) + Strings.Addons_Symbol5);
             }
 
             if (cooking.Fullness < 0)
             {
-                throw new AddonFormatException("Fullness can't be negative.");
+                throw new AddonFormatException(Strings.Addons_FullnessCanTBeNegative);
             }
 
             if (!string.IsNullOrWhiteSpace(cooking.Effects) && !AddonItemEffects.TryParseCookingEffects(cooking.Effects, out _))
             {
                 throw new AddonFormatException(
-                    "Cooking effects '" + cooking.Effects + "' should look like MAXHP:45|ATK_MAGIC:40 (known effects: "
-                    + string.Join(", ", AddonItemEffects.Names(AddonItemEffects.CookingEffects)) + ").");
+                    Strings.Addons_CookingEffects + cooking.Effects + Strings.Addons_ShouldLookLikeMAXHP45ATK
+                    + string.Join(Strings.Addons_Symbol3, AddonItemEffects.Names(AddonItemEffects.CookingEffects)) + Strings.Addons_Symbol7);
             }
         }
     }
@@ -386,7 +387,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         if (!string.IsNullOrWhiteSpace(value) && !AddonItemEffects.TryParseList(value, AddonItemEffects.Names(AddonItemEffects.Statuses), out _))
         {
             throw new AddonFormatException(
-                "Status '" + value + "' isn't one of: " + string.Join(", ", AddonItemEffects.Names(AddonItemEffects.Statuses)) + ".");
+                Strings.Addons_Status + value + Strings.Addons_IsnTOneOf + string.Join(Strings.Addons_Symbol3, AddonItemEffects.Names(AddonItemEffects.Statuses)) + Strings.Addons_Symbol5);
         }
     }
 
@@ -403,7 +404,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
             string flag = part.Trim();
             if (CradleToolkit.Addons.DefinitionEditor.AddonRemovedCategories.Reasons.TryGetValue(flag, out string? reason))
             {
-                yield return "Category flag '" + flag + "' isn't used any more (" + reason + "); it's ignored.";
+                yield return Strings.Addons_CategoryFlag + flag + Strings.Addons_IsnTUsedAnyMore + reason + Strings.Addons_ItSIgnored;
             }
         }
     }
@@ -411,9 +412,9 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
     private static string? MissingOwner(AddonDefinitionDocument document) => document switch
     {
         PluginDefinitionDocument plugin when string.IsNullOrWhiteSpace(plugin.ItemId) =>
-            "Pick the item this plugin belongs to. Until then it isn't added to the game.",
+            Strings.Addons_PickTheItemThisPluginBelongs,
         SkillDefinitionDocument skill when string.IsNullOrWhiteSpace(skill.ItemId) =>
-            "Pick the item this skill belongs to. Until then it isn't added to the game.",
+            Strings.Addons_PickTheItemThisSkillBelongs,
         _ => null,
     };
 
@@ -426,7 +427,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         if (!AddonIdentifier.IsValidId(document.Id))
         {
             throw new AddonFormatException(
-                "'" + document.Id + "' is not a valid id. Use lowercase letters and digits with a dot, for example mymod.potion.");
+                "'" + document.Id + Strings.Addons_IsNotAValidIdUse);
         }
 
         switch (document)
@@ -434,12 +435,12 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
             case ItemDefinitionDocument item:
                 if (item.Price < 0 || item.StackLimit < 1)
                 {
-                    throw new AddonFormatException("Price can't be negative and the stack limit must be at least 1.");
+                    throw new AddonFormatException(Strings.Addons_PriceCanTBeNegativeAnd);
                 }
 
                 if (!AddonColor.IsValidOptional(item.Color))
                 {
-                    throw new AddonFormatException("Color '" + item.Color + "' must look like #RRGGBB or #AARRGGBB.");
+                    throw new AddonFormatException(Strings.Addons_Color2 + item.Color + Strings.Addons_MustLookLikeRRGGBBOrAARRGGBB);
                 }
 
                 // Staffs, grenades, chests and food do not write uses and ingredients, so those two sections are neither generated nor checked.
@@ -468,24 +469,24 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
             case PluginDefinitionDocument plugin:
                 if (!string.IsNullOrWhiteSpace(plugin.ItemId) && !AddonIdentifier.IsValidId(plugin.ItemId))
                 {
-                    throw new AddonFormatException("'" + plugin.ItemId + "' is not a valid item id.");
+                    throw new AddonFormatException("'" + plugin.ItemId + Strings.Addons_IsNotAValidItemId);
                 }
 
                 if (plugin.Cost < 0)
                 {
-                    throw new AddonFormatException("The slot cost can't be negative.");
+                    throw new AddonFormatException(Strings.Addons_TheSlotCostCanTBe);
                 }
 
                 break;
             case SkillDefinitionDocument skill:
                 if (!string.IsNullOrWhiteSpace(skill.ItemId) && !AddonIdentifier.IsValidId(skill.ItemId))
                 {
-                    throw new AddonFormatException("'" + skill.ItemId + "' is not a valid item id.");
+                    throw new AddonFormatException("'" + skill.ItemId + Strings.Addons_IsNotAValidItemId);
                 }
 
                 if (!AddonSkillKeys.IsValidOptional(skill.TriggerKey))
                 {
-                    throw new AddonFormatException("Trigger key '" + skill.TriggerKey + "' isn't valid. Record it again in the editor (click the Trigger keys box and press the keys), or write game buttons like ba+z or keyboard keys like Ctrl+G.");
+                    throw new AddonFormatException(Strings.Addons_TriggerKey + skill.TriggerKey + Strings.Addons_IsnTValidRecordItAgain);
                 }
 
                 break;

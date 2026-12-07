@@ -10,6 +10,7 @@ using CradleLoader.Addons.Authoring;
 using CradleToolkit.Addons.ProjectSystem;
 using CradleToolkit.Map.Connections;
 using CradleLoader.Crafting.Authoring;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Crafting;
 
@@ -134,19 +135,19 @@ public partial class CctPickerWindow : Window
     /// <summary>Picks an item key. <paramref name="filePath"/> is the .cct being edited, used to find the project and game folder. Returns null when canceled.</summary>
     public static string? PickItem(Window owner, string filePath, string current)
     {
-        var window = new CctPickerWindow("Pick an item",
-            "Original items come from the game's icon set; items marked mod are from this project's .citem files.",
+        var window = new CctPickerWindow(Strings.Crafting_PickAnItem,
+            Strings.Crafting_OriginalItemsComeFromTheGame,
             multi: false, current) { Owner = owner };
         window.SetEntries(ProjectItems(CmapcProject.FindDirectory(filePath)));
 
         string? gameDirectory = GameIconCache.FindGameDirectory(filePath);
         if (gameDirectory == null)
         {
-            window.ShowStatus("No game folder was found for this project, so only the project's items are listed. You can also type an item key into the box.");
+            window.ShowStatus(Strings.Crafting_NoGameFolderWasFoundFor);
         }
         else
         {
-            window.ShowStatus("Loading the game's icons…");
+            window.ShowStatus(Strings.Crafting_LoadingTheGameSIcons);
             window.StartGameLoad(gameDirectory, window.AddGameItems);
         }
 
@@ -168,8 +169,8 @@ public partial class CctPickerWindow : Window
     {
         if (task.IsFaulted || task.IsCanceled)
         {
-            string message = task.IsFaulted ? task.Exception!.GetBaseException().Message : "The load was canceled.";
-            ShowStatus("Couldn't load the game's icons: " + message);
+            string message = task.IsFaulted ? task.Exception!.GetBaseException().Message : Strings.Crafting_TheLoadWasCanceled;
+            ShowStatus(Strings.Crafting_CouldnTLoadTheGameS + message);
             return;
         }
 
@@ -229,10 +230,10 @@ public partial class CctPickerWindow : Window
     /// </summary>
     public static string? PickCategories(Window owner, string filePath, bool itemCategory, string current)
     {
-        string title = itemCategory ? "Pick item categories" : "Pick ingredient categories";
+        string title = itemCategory ? Strings.Crafting_PickItemCategories : Strings.Crafting_PickIngredientCategories;
         string caption = itemCategory
-            ? "The ingredient must match all the categories you pick (for example Tool and Food for a kitchen tool)."
-            : "The ingredient can be any of the categories you pick (for example Vegetable or Fruit).";
+            ? Strings.Crafting_TheIngredientMustMatchAllThe
+            : Strings.Crafting_TheIngredientCanBeAnyOf;
         var window = new CctPickerWindow(title, caption, multi: true, current) { Owner = owner };
         string[] names = itemCategory ? CctCategories.ItemCategories : CctCategories.RecipeCategories;
         window.SetEntries(names.Select(key => new CctPickEntry(key,
@@ -240,7 +241,7 @@ public partial class CctPickerWindow : Window
         string? gameDirectory = itemCategory ? null : GameIconCache.FindGameDirectory(filePath);
         if (gameDirectory != null)
         {
-            window.ShowStatus("Loading the game's icons…");
+            window.ShowStatus(Strings.Crafting_LoadingTheGameSIcons);
             window.StartGameLoad(gameDirectory, set =>
             {
                 // Replace with new entries that have icons; order and selection (kept by key in initial) are unchanged.
@@ -260,12 +261,12 @@ public partial class CctPickerWindow : Window
     /// <summary>Picks recipes: recipe Ids in this file and vanilla recipe keys. Returns null when canceled.</summary>
     public static string? PickRecipe(Window owner, IEnumerable<string> localIds, string current)
     {
-        var window = new CctPickerWindow("Pick a recipe",
-            "Recipes in this file come first; the others are the game's own recipes.", multi: false, current) { Owner = owner };
+        var window = new CctPickerWindow(Strings.Crafting_PickARecipe,
+            Strings.Crafting_RecipesInThisFileComeFirst, multi: false, current) { Owner = owner };
         var entries = new List<CctPickEntry>();
         foreach (string id in localIds.Where(id => id.Length > 0))
         {
-            entries.Add(new CctPickEntry(id, id, "this file"));
+            entries.Add(new CctPickEntry(id, id, Strings.Crafting_ThisFile));
         }
 
         foreach (CctVanillaRecipe recipe in CctVanillaRecipes.All)

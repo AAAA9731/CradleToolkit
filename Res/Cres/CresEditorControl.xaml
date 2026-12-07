@@ -6,6 +6,7 @@
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
              xmlns:icons="clr-namespace:CradleToolkit.Editors"
              xmlns:local="clr-namespace:CradleToolkit.Res.Cres"
+             xmlns:loc="clr-namespace:CradleToolkit.Localization"
              mc:Ignorable="d" d:DesignHeight="450" d:DesignWidth="900"
              AllowDrop="True" DragOver="Control_DragOver" Drop="Control_Drop"
              Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
@@ -72,37 +73,37 @@
             <DockPanel LastChildFill="False">
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="AddFiles_Click"
                         IsEnabled="{Binding CanAdd}"
-                        ToolTip="Pick files to add. Files from elsewhere are copied into this folder. You can also drop files onto the editor.">
+                        ToolTip="{x:Static loc:Strings.Res_PickFilesToAddFilesFrom}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Plus}"/>
-                        <TextBlock Text="Add Files…"/>
+                        <TextBlock Text="{x:Static loc:Strings.Res_AddFiles}"/>
                     </StackPanel>
                 </Button>
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="Remove_Click"
-                        ToolTip="Remove the selected entries from the list (Delete). The files stay in the folder.">
+                        ToolTip="{x:Static loc:Strings.Res_RemoveTheSelectedEntriesFromThe}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Trash}"/>
-                        <TextBlock Text="Remove"/>
+                        <TextBlock Text="{x:Static loc:Strings.Res_Remove}"/>
                     </StackPanel>
                 </Button>
 
                 <Rectangle DockPanel.Dock="Left" Style="{StaticResource CradleToolbarSeparatorStyle}"/>
 
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="OpenFolder_Click"
-                        ToolTip="Open this folder in File Explorer">
+                        ToolTip="{x:Static loc:Strings.Res_OpenThisFolderInFileExplorer}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Export}"/>
-                        <TextBlock Text="Open Folder"/>
+                        <TextBlock Text="{x:Static loc:Strings.Res_OpenFolder}"/>
                     </StackPanel>
                 </Button>
 
                 <Rectangle DockPanel.Dock="Left" Style="{StaticResource CradleToolbarSeparatorStyle}"/>
 
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="Save_Click"
-                        ToolTip="Save and generate the C# class">
+                        ToolTip="{x:Static loc:Strings.Res_SaveAndGenerateTheCClass}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Save}"/>
-                        <TextBlock Text="Save"/>
+                        <TextBlock Text="{x:Static loc:Strings.Res_Save}"/>
                     </StackPanel>
                 </Button>
             </DockPanel>
@@ -122,10 +123,10 @@
                 Visibility="{Binding HasUnlisted, Converter={StaticResource boolToVis}}">
             <DockPanel LastChildFill="True">
                 <Button DockPanel.Dock="Right" Style="{StaticResource CradleToolbarButtonStyle}" Margin="8,0,0,0"
-                        Click="AddUnlisted_Click" ToolTip="Add every file listed here">
+                        Click="AddUnlisted_Click" ToolTip="{x:Static loc:Strings.Res_AddEveryFileListedHere}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Plus}"/>
-                        <TextBlock Text="{Binding UnlistedCount, StringFormat='Add {0}'}"/>
+                        <TextBlock Text="{Binding UnlistedCount, StringFormat={x:Static loc:Strings.Res_AddCount}}"/>
                     </StackPanel>
                 </Button>
                 <TextBlock Text="{Binding UnlistedText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
@@ -145,11 +146,11 @@
                       PreviewKeyDown="ResourceGrid_PreviewKeyDown">
                 <DataGrid.ContextMenu>
                     <ContextMenu>
-                        <MenuItem Header="Copy Reference" Click="CopyReference_Click"/>
-                        <MenuItem Header="Open File" Click="OpenFile_Click"/>
-                        <MenuItem Header="Show in File Explorer" Click="ShowInExplorer_Click"/>
+                        <MenuItem Header="{x:Static loc:Strings.Res_CopyReference}" Click="CopyReference_Click"/>
+                        <MenuItem Header="{x:Static loc:Strings.Res_OpenFile}" Click="OpenFile_Click"/>
+                        <MenuItem Header="{x:Static loc:Strings.Res_ShowInFileExplorer}" Click="ShowInExplorer_Click"/>
                         <Separator/>
-                        <MenuItem Header="Remove from List" Click="Remove_Click"/>
+                        <MenuItem Header="{x:Static loc:Strings.Res_RemoveFromList}" Click="Remove_Click"/>
                     </ContextMenu>
                 </DataGrid.ContextMenu>
                 <DataGrid.Columns>
@@ -192,12 +193,12 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
 
-                    <DataGridTextColumn x:Name="NameColumn" Header="Name" Width="200"
+                    <DataGridTextColumn x:Name="NameColumn" Header="{x:Static loc:Strings.Res_Name}" Width="200"
                                         Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
                                         ElementStyle="{StaticResource NameCellStyle}"
                                         EditingElementStyle="{StaticResource NameCellEditStyle}"/>
 
-                    <DataGridTemplateColumn Header="File" Width="*" MinWidth="140" IsReadOnly="True">
+                    <DataGridTemplateColumn Header="{x:Static loc:Strings.Res_File}" Width="*" MinWidth="140" IsReadOnly="True">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding File}" FontFamily="Consolas" TextTrimming="CharacterEllipsis"
@@ -206,7 +207,7 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
 
-                    <DataGridTemplateColumn Header="Load as" Width="190" IsReadOnly="True">
+                    <DataGridTemplateColumn Header="{x:Static loc:Strings.Res_LoadAs}" Width="190" IsReadOnly="True">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <ComboBox Style="{StaticResource CradleComboBoxStyle}"
@@ -228,7 +229,7 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
 
-                    <DataGridTemplateColumn Header="Details" Width="260" IsReadOnly="True">
+                    <DataGridTemplateColumn Header="{x:Static loc:Strings.Res_Details}" Width="260" IsReadOnly="True">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <Grid>
@@ -275,10 +276,10 @@
             <!-- Empty list hint. Ignores the mouse, so dropped files still land on the control. -->
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Margin="0,40,0,0"
                         Visibility="{Binding IsEmpty, Converter={StaticResource boolToVis}}">
-                <TextBlock Text="No resources yet" Style="{StaticResource CradleEmptyTitleStyle}"/>
-                <TextBlock Text="Drop images, sounds or other files here, or click &quot;Add Files…&quot;" HorizontalAlignment="Center" Margin="0,6,0,0"
+                <TextBlock Text="{x:Static loc:Strings.Res_NoResourcesYet}" Style="{StaticResource CradleEmptyTitleStyle}"/>
+                <TextBlock Text="{x:Static loc:Strings.Res_DropImagesSoundsOrOtherFiles}" HorizontalAlignment="Center" Margin="0,6,0,0"
                            Style="{StaticResource CradleCaptionStyle}"/>
-                <TextBlock Text="Each file becomes a static field that CradleLoader fills when the game starts." HorizontalAlignment="Center" Margin="0,2,0,0"
+                <TextBlock Text="{x:Static loc:Strings.Res_EachFileBecomesAStaticField}" HorizontalAlignment="Center" Margin="0,2,0,0"
                            Style="{StaticResource CradleCaptionStyle}"/>
             </StackPanel>
         </Grid>
@@ -288,7 +289,7 @@
             <DockPanel LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding ClassDisplay}" FontFamily="Consolas"/>
                 <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding Summary}"/>
-                <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="● Unsaved"
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{x:Static loc:Strings.Res_Unsaved}"
                            Visibility="{Binding IsDirty, Converter={StaticResource boolToVis}}"/>
                 <TextBlock DockPanel.Dock="Right" Style="{StaticResource CradleStatusTextStyle}" Margin="0" Text="{Binding StatusMessage}"/>
             </DockPanel>

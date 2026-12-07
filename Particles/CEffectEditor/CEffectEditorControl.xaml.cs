@@ -8,6 +8,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Particles.CEffectEditor;
 
@@ -68,12 +69,12 @@ public partial class CEffectEditorControl : UserControl
         ThreadHelper.ThrowIfNotOnUIThread();
         string target = string.IsNullOrWhiteSpace(path) ? _filePath ?? string.Empty : path!;
         if (string.IsNullOrWhiteSpace(target))
-            throw new InvalidOperationException("The .ceffect document has no file path.");
+            throw new InvalidOperationException(Strings.Particles_TheCeffectDocumentHasNoFile);
 
         SafeFile.WriteAllText(target, SourceEditor.Text, new UTF8Encoding(false));
         _filePath = target;
         IsDirty = false;
-        StatusText.Text = "Saved " + target;
+        StatusText.Text = Strings.Particles_Saved + target;
         ShowFileName();
     }
 
@@ -124,32 +125,32 @@ public partial class CEffectEditorControl : UserControl
         }
 
         EffectList.ItemsSource = rows;
-        DetailsText.Text = parsed ? Summarize(rows) : "Fix the problem below to count the effects";
+        DetailsText.Text = parsed ? Summarize(rows) : Strings.Particles_FixTheProblemBelowToCount;
         if (!parsed)
-            EffectsNote.Text = "The list appears once the problem below is fixed.";
+            EffectsNote.Text = Strings.Particles_TheListAppearsOnceTheProblem;
         else if (rows.Count == 0)
-            EffectsNote.Text = "No effects yet. Write a section in the source below.";
+            EffectsNote.Text = Strings.Particles_NoEffectsYetWriteASection;
         else
             EffectsNote.Text = string.Empty;
 
         ProblemList.ItemsSource = problems;
-        NoProblemsText.Text = problems.Count == 0 ? "No problems." : string.Empty;
+        NoProblemsText.Text = problems.Count == 0 ? Strings.Particles_NoProblems : string.Empty;
     }
 
     private void ShowFileName() =>
-        TitleText.Text = _filePath is null ? "CEffect Editor" : Path.GetFileName(_filePath);
+        TitleText.Text = _filePath is null ? Strings.Particles_CEffectEditor : Path.GetFileName(_filePath);
 
     /// <summary>Like "3 particles · 1 timeline · 0 attack ghosts"; "No effects yet" when there are no sections.</summary>
     private static string Summarize(IReadOnlyList<CEffectSectionRow> rows)
     {
         if (rows.Count == 0)
-            return "No effects yet";
+            return Strings.Particles_NoEffectsYet;
         int particles = rows.Count(row => row.Kind == CEffectSectionKind.Particle);
         int timelines = rows.Count(row => row.Kind == CEffectSectionKind.Timeline);
         int attackGhosts = rows.Count(row => row.Kind == CEffectSectionKind.AttackGhost);
-        return Plural(particles, "particle", "particles") + " · "
-               + Plural(timelines, "timeline", "timelines") + " · "
-               + Plural(attackGhosts, "attack ghost", "attack ghosts");
+        return Plural(particles, Strings.Particles_Particle, Strings.Particles_Particles) + " · "
+               + Plural(timelines, Strings.Particles_Timeline, Strings.Particles_Timelines) + " · "
+               + Plural(attackGhosts, Strings.Particles_AttackGhost, Strings.Particles_AttackGhosts);
     }
 
     private static string Plural(int count, string singular, string plural) =>

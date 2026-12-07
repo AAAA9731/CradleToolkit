@@ -10,6 +10,7 @@ using CradleToolkit.Cui;
 using CradleToolkit.Cui.CuiVisualEditor;
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Editor;
 
@@ -201,7 +202,7 @@ internal static class MapCodeBehind
         string? body = CuiViewModelSync.ClassBodyOf(code, className, out int closeBrace);
         if (body == null)
         {
-            throw new InvalidOperationException("The C# events file has no \"partial class " + className + "\" to add the event to.");
+            throw new InvalidOperationException(Strings.Map_TheCEventsFileHasNo + className + Strings.Map_ToAddTheEventTo);
         }
 
         string baseName = MethodNameOf(kind, labelKey);
@@ -344,13 +345,13 @@ internal static class MapCodeBehind
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Warning("couldn't find " + Path.GetFileName(cmapPath) + " in the solution: " + ex.Message);
+            ToolkitOutput.Warning(Strings.Map_CouldnTFind + Path.GetFileName(cmapPath) + Strings.Map_InTheSolution + ex.Message);
         }
 
         if (!ProjectFileText.Exists(path))
         {
             ProjectFileText.Write(path, Skeleton(NamespaceFor(cmapPath, cmapItem), className, Path.GetFileName(cmapPath)), new UTF8Encoding(true));
-            ToolkitOutput.Info("Created " + Path.GetFileName(path) + ".");
+            ToolkitOutput.Info(Strings.Map_Created + Path.GetFileName(path) + Strings.Map_Symbol4);
         }
 
         string text = ProjectFileText.Read(path);
@@ -453,7 +454,7 @@ internal static class MapCodeBehind
         }
         catch (Exception ex)
         {
-            ToolkitOutput.Error("couldn't carry the C# events of " + oldName + " along with the rename: " + ex.Message + ". Rename the .cmap.cs and its class by hand.");
+            ToolkitOutput.Error(Strings.Map_CouldnTCarryTheCEvents + oldName + Strings.Map_AlongWithTheRename + ex.Message + Strings.Map_RenameTheCmapCsAndIts);
         }
     }
 

@@ -2,7 +2,8 @@
                         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                         xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
-                        Title="Add Key" Width="520" SizeToContent="Height" ResizeMode="NoResize"
+                        xmlns:loc="clr-namespace:CradleToolkit.Localization"
+                        Title="{x:Static loc:Strings.Lang_AddKey}" Width="520" SizeToContent="Height" ResizeMode="NoResize"
                         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
                         Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}">
     <platformui:DialogWindow.Resources>
@@ -14,12 +15,12 @@
     </platformui:DialogWindow.Resources>
 
     <StackPanel Margin="20,16,20,16">
-        <TextBlock Text="Add Key" Style="{StaticResource CradleDialogTitleStyle}"/>
+        <TextBlock Text="{x:Static loc:Strings.Lang_AddKey}" Style="{StaticResource CradleDialogTitleStyle}"/>
         <TextBlock Style="{StaticResource CradleCaptionStyle}" Margin="0,4,0,16" TextWrapping="Wrap"
                    HorizontalAlignment="Left"
-                   Text="A key is one piece of text. All text is treated as line-breakable; there is no type to declare up front. Whatever you fill in below can be edited in the grid later."/>
+                   Text="{x:Static loc:Strings.Lang_AKeyIsOnePieceOf}"/>
 
-        <TextBlock Text="Key (globally unique; &lt;module&gt;.&lt;name&gt; recommended)" Style="{StaticResource CradleFieldLabelStyle}"/>
+        <TextBlock Text="{x:Static loc:Strings.Lang_KeyGloballyUniqueModuleNameRecommended}" Style="{StaticResource CradleFieldLabelStyle}"/>
         <Grid>
             <TextBox x:Name="KeyBox" Style="{StaticResource CradleKeyTextBoxStyle}" TextChanged="KeyBox_TextChanged"/>
             <TextBlock Text="mymod.btn_ok" FontFamily="Consolas">
@@ -39,18 +40,18 @@
                    HorizontalAlignment="Left" Visibility="Collapsed"
                    Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}"/>
 
-        <TextBlock Text="Description (optional; written into the generated code's XML comment, for developers only)" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,14,0,4"/>
+        <TextBlock Text="{x:Static loc:Strings.Lang_DescriptionOptionalWrittenIntoTheGenerated}" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,14,0,4"/>
         <TextBox x:Name="CommentBox" Style="{StaticResource CradleTextBoxStyle}"/>
 
-        <TextBlock Text="Neutral value (optional; the fallback shown when nothing matches the player's language, may contain line breaks)" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,14,0,4"/>
+        <TextBlock Text="{x:Static loc:Strings.Lang_NeutralValueOptionalTheFallbackShown}" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,14,0,4"/>
         <TextBox x:Name="NeutralBox" Style="{StaticResource CradleTextBoxStyle}"
                  Height="74" AcceptsReturn="True" TextWrapping="Wrap"
                  VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"/>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
-            <Button x:Name="OkButton" Content="Add" Style="{StaticResource CradleDialogButtonStyle}"
+            <Button x:Name="OkButton" Content="{x:Static loc:Strings.Lang_Add}" Style="{StaticResource CradleDialogButtonStyle}"
                     IsDefault="True" IsEnabled="False" Margin="0,0,8,0" Click="Ok_Click"/>
-            <Button Content="Cancel" Style="{StaticResource CradleDialogButtonStyle}" IsCancel="True"/>
+            <Button Content="{x:Static loc:Strings.Lang_Cancel}" Style="{StaticResource CradleDialogButtonStyle}" IsCancel="True"/>
         </StackPanel>
     </StackPanel>
 </platformui:DialogWindow>

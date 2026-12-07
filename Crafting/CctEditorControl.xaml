@@ -6,6 +6,7 @@
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
              xmlns:icons="clr-namespace:CradleToolkit.Editors"
              xmlns:local="clr-namespace:CradleToolkit.Crafting"
+             xmlns:loc="clr-namespace:CradleToolkit.Localization"
              mc:Ignorable="d" d:DesignHeight="600" d:DesignWidth="960"
              Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"
              Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}">
@@ -24,15 +25,15 @@
                     <StackPanel>
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Style="{StaticResource CradleIconButtonStyle}" Margin="6,0,0,0"
-                                    Click="RemoveIngredient_Click" ToolTip="Remove this ingredient">
+                                    Click="RemoveIngredient_Click" ToolTip="{x:Static loc:Strings.Crafting_RemoveThisIngredient}">
                                 <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static icons:CradleIcons.Close}"/>
                             </Button>
                             <ComboBox DockPanel.Dock="Left" Width="130" Style="{StaticResource CradleFormComboBoxStyle}"
                                       ItemsSource="{Binding ViewModel.TargetKindOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                       DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding TargetKind}"
-                                      ToolTip="What the ingredient is: one item, a category, an item category or another recipe"/>
+                                      ToolTip="{x:Static loc:Strings.Crafting_WhatTheIngredientIsOneItem}"/>
                             <Button DockPanel.Dock="Right" Style="{StaticResource CradlePickerButtonStyle}" Margin="6,0,0,0"
-                                    Content="Pick…" Click="PickTarget_Click" ToolTip="Choose from a list"/>
+                                    Content="{x:Static loc:Strings.Crafting_Pick}" Click="PickTarget_Click" ToolTip="{x:Static loc:Strings.Crafting_ChooseFromAList}"/>
                             <TextBox Style="{StaticResource CradleFormKeyTextBoxStyle}" Margin="6,0,0,0"
                                      Text="{Binding Target, UpdateSourceTrigger=LostFocus}"/>
                         </DockPanel>
@@ -40,41 +41,41 @@
 
                         <WrapPanel Margin="0,6,0,0">
                             <StackPanel Orientation="Horizontal" Margin="0,0,14,4">
-                                <TextBlock Text="Need" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{x:Static loc:Strings.Crafting_Need}" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                 <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="52" Text="{Binding Need, UpdateSourceTrigger=LostFocus}"
-                                         ToolTip="How many are needed (default 1)"/>
+                                         ToolTip="{x:Static loc:Strings.Crafting_HowManyAreNeededDefault1}"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,14,4">
-                                <TextBlock Text="Extra" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{x:Static loc:Strings.Crafting_Extra}" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                 <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="52" Text="{Binding Extra, UpdateSourceTrigger=LostFocus}"
-                                         ToolTip="How many more can be added before the dish gets worse (default 0)"/>
+                                         ToolTip="{x:Static loc:Strings.Crafting_HowManyMoreCanBeAdded}"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,14,4">
-                                <TextBlock Text="Influence" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{x:Static loc:Strings.Crafting_Influence}" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                 <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="60" Text="{Binding Influence, UpdateSourceTrigger=LostFocus}"
-                                         ToolTip="Influence in percent, as the game writes it: 100 = full effect, 60 = 60%. Empty = 1, the game's value when it is left out (its alchemy recipes leave it out)."/>
+                                         ToolTip="{x:Static loc:Strings.Crafting_InfluenceInPercentAsTheGame}"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,14,4">
-                                <TextBlock Text="Grade" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{x:Static loc:Strings.Crafting_Grade}" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                 <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="44" Text="{Binding Grade, UpdateSourceTrigger=LostFocus}"
-                                         ToolTip="Lowest item grade allowed, 0 to 4"/>
+                                         ToolTip="{x:Static loc:Strings.Crafting_LowestItemGradeAllowed0To}"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,14,4">
-                                <TextBlock Text="Name rule" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{x:Static loc:Strings.Crafting_NameRule}" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                 <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="52" Text="{Binding NameRule, UpdateSourceTrigger=LostFocus}"
-                                         ToolTip="Which name group this ingredient counts for; -1 leaves it out of the name, empty = automatic"/>
+                                         ToolTip="{x:Static loc:Strings.Crafting_WhichNameGroupThisIngredientCounts}"/>
                             </StackPanel>
-                            <CheckBox Content="No overfill penalty" IsChecked="{Binding NoOverfillPenalty}" Margin="0,4,14,4" VerticalAlignment="Center"
-                                      ToolTip="Adding more than Need doesn't lower the dish's quality"/>
+                            <CheckBox Content="{x:Static loc:Strings.Crafting_NoOverfillPenalty}" IsChecked="{Binding NoOverfillPenalty}" Margin="0,4,14,4" VerticalAlignment="Center"
+                                      ToolTip="{x:Static loc:Strings.Crafting_AddingMoreThanNeedDoesnT}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                                <Button Style="{StaticResource CradleIconButtonStyle}" Click="MoveIngredientUp_Click" ToolTip="Move up">
+                                <Button Style="{StaticResource CradleIconButtonStyle}" Click="MoveIngredientUp_Click" ToolTip="{x:Static loc:Strings.Crafting_MoveUp}">
                                     <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static icons:CradleIcons.ArrowUp}"/>
                                 </Button>
-                                <Button Style="{StaticResource CradleIconButtonStyle}" Click="MoveIngredientDown_Click" ToolTip="Move down">
+                                <Button Style="{StaticResource CradleIconButtonStyle}" Click="MoveIngredientDown_Click" ToolTip="{x:Static loc:Strings.Crafting_MoveDown}">
                                     <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static icons:CradleIcons.ArrowDown}"/>
                                 </Button>
-                                <Button Style="{StaticResource CradleDialogButtonStyle}" Content="Move to…" Margin="6,0,0,0" MinWidth="0" Padding="10,2"
-                                        Click="MoveIngredientTo_Click" ToolTip="Move into the main list or into a choice group"/>
+                                <Button Style="{StaticResource CradleDialogButtonStyle}" Content="{x:Static loc:Strings.Crafting_MoveTo}" Margin="6,0,0,0" MinWidth="0" Padding="10,2"
+                                        Click="MoveIngredientTo_Click" ToolTip="{x:Static loc:Strings.Crafting_MoveIntoTheMainListOr}"/>
                             </StackPanel>
                         </WrapPanel>
                     </StackPanel>
@@ -96,62 +97,62 @@
         <Border Grid.Row="0" Style="{StaticResource CradleToolbarStyle}">
             <DockPanel LastChildFill="False">
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="AddRecipe_Click"
-                        ToolTip="Add a recipe">
+                        ToolTip="{x:Static loc:Strings.Crafting_AddARecipe}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Plus}"/>
-                        <TextBlock Text="New Recipe"/>
+                        <TextBlock Text="{x:Static loc:Strings.Crafting_NewRecipe}"/>
                     </StackPanel>
                 </Button>
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="Duplicate_Click"
-                        IsEnabled="{Binding HasSelection}" ToolTip="Copy the selected recipe; its Id gets _copy">
+                        IsEnabled="{Binding HasSelection}" ToolTip="{x:Static loc:Strings.Crafting_CopyTheSelectedRecipeItsId}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Copy}"/>
-                        <TextBlock Text="Duplicate"/>
+                        <TextBlock Text="{x:Static loc:Strings.Crafting_Duplicate}"/>
                     </StackPanel>
                 </Button>
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="Delete_Click"
-                        IsEnabled="{Binding HasSelection}" ToolTip="Delete the selected recipe">
+                        IsEnabled="{Binding HasSelection}" ToolTip="{x:Static loc:Strings.Crafting_DeleteTheSelectedRecipe}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Trash}"/>
-                        <TextBlock Text="Delete"/>
+                        <TextBlock Text="{x:Static loc:Strings.Crafting_Delete}"/>
                     </StackPanel>
                 </Button>
 
                 <Rectangle DockPanel.Dock="Left" Style="{StaticResource CradleToolbarSeparatorStyle}"/>
 
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="MoveUp_Click"
-                        IsEnabled="{Binding CanMoveUp}" ToolTip="Move the recipe up in the list">
+                        IsEnabled="{Binding CanMoveUp}" ToolTip="{x:Static loc:Strings.Crafting_MoveTheRecipeUpInThe}">
                     <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.ArrowUp}"/>
                 </Button>
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="MoveDown_Click"
-                        IsEnabled="{Binding CanMoveDown}" ToolTip="Move the recipe down in the list">
+                        IsEnabled="{Binding CanMoveDown}" ToolTip="{x:Static loc:Strings.Crafting_MoveTheRecipeDownInThe}">
                     <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.ArrowDown}"/>
                 </Button>
 
                 <Rectangle DockPanel.Dock="Left" Style="{StaticResource CradleToolbarSeparatorStyle}"/>
 
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="Undo_Click"
-                        IsEnabled="{Binding CanUndo}" ToolTip="Undo (Ctrl+Z)">
+                        IsEnabled="{Binding CanUndo}" ToolTip="{x:Static loc:Strings.Crafting_UndoCtrlZ}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Undo}"/>
-                        <TextBlock Text="Undo"/>
+                        <TextBlock Text="{x:Static loc:Strings.Crafting_Undo}"/>
                     </StackPanel>
                 </Button>
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="Redo_Click"
-                        IsEnabled="{Binding CanRedo}" ToolTip="Redo (Ctrl+Y)">
+                        IsEnabled="{Binding CanRedo}" ToolTip="{x:Static loc:Strings.Crafting_RedoCtrlY}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Redo}"/>
-                        <TextBlock Text="Redo"/>
+                        <TextBlock Text="{x:Static loc:Strings.Crafting_Redo}"/>
                     </StackPanel>
                 </Button>
 
                 <Rectangle DockPanel.Dock="Left" Style="{StaticResource CradleToolbarSeparatorStyle}"/>
 
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="Save_Click"
-                        ToolTip="Save the .cct file (Ctrl+S)">
+                        ToolTip="{x:Static loc:Strings.Crafting_SaveTheCctFileCtrlS}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Save}"/>
-                        <TextBlock Text="Save"/>
+                        <TextBlock Text="{x:Static loc:Strings.Crafting_Save}"/>
                     </StackPanel>
                 </Button>
             </DockPanel>
@@ -176,7 +177,7 @@
             <!-- Left: recipe list. -->
             <DockPanel Grid.Column="0">
                 <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
-                    <TextBlock Text="Recipes" Style="{StaticResource CradlePanelTitleStyle}"/>
+                    <TextBlock Text="{x:Static loc:Strings.Crafting_Recipes}" Style="{StaticResource CradlePanelTitleStyle}"/>
                 </Border>
                 <ListBox x:Name="RecipeList" ItemsSource="{Binding Recipes}" SelectedItem="{Binding SelectedRecipe}"
                          BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -197,34 +198,34 @@
             <Grid Grid.Column="2">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420"
                             Visibility="{Binding IsEmpty, Converter={StaticResource boolToVis}}">
-                    <TextBlock Text="No recipes yet" Style="{StaticResource CradleEmptyTitleStyle}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="{x:Static loc:Strings.Crafting_NoRecipesYet}" Style="{StaticResource CradleEmptyTitleStyle}" HorizontalAlignment="Center"/>
                     <TextBlock Style="{StaticResource CradleCaptionStyle}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,12"
-                               Text="A .cct file holds one or more recipes. Each recipe needs an Id that is unique in the project."/>
-                    <Button Style="{StaticResource CradleDialogButtonStyle}" Content="New Recipe" HorizontalAlignment="Center" Click="AddRecipe_Click"/>
+                               Text="{x:Static loc:Strings.Crafting_ACctFileHoldsOneOr}"/>
+                    <Button Style="{StaticResource CradleDialogButtonStyle}" Content="{x:Static loc:Strings.Crafting_NewRecipe}" HorizontalAlignment="Center" Click="AddRecipe_Click"/>
                 </StackPanel>
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding HasSelection, Converter={StaticResource boolToVis}}">
                     <StackPanel Margin="20,16" MaxWidth="700" DataContext="{Binding SelectedRecipe}">
 
-                        <TextBlock Text="Recipe" Style="{StaticResource CradleSectionTitleStyle}"/>
+                        <TextBlock Text="{x:Static loc:Strings.Crafting_Recipe}" Style="{StaticResource CradleSectionTitleStyle}"/>
                         <Border Style="{StaticResource CradleSectionCardStyle}">
                             <StackPanel>
                                 <StackPanel Style="{StaticResource CradleFieldStyle}">
                                     <TextBlock Text="Id" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <TextBox Style="{StaticResource CradleFormKeyTextBoxStyle}" Width="260" HorizontalAlignment="Left"
                                              Text="{Binding Id, UpdateSourceTrigger=LostFocus}"
-                                             ToolTip="Only letters, digits and _. Must be unique in the project."/>
+                                             ToolTip="{x:Static loc:Strings.Crafting_OnlyLettersDigitsAndMustBe}"/>
                                     <TextBlock Style="{StaticResource CradleNoteStyle}"
-                                               Text="Letters, digits and _ only; unique in the project."/>
+                                               Text="{x:Static loc:Strings.Crafting_LettersDigitsAndOnlyUniqueIn}"/>
                                 </StackPanel>
                                 <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                    <TextBlock Text="Key in the game" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                    <TextBlock Text="{x:Static loc:Strings.Crafting_KeyInTheGame}" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <DockPanel>
                                         <Button DockPanel.Dock="Right" Style="{StaticResource CradleToolbarButtonStyle}" Margin="8,0,0,0"
-                                                Click="CopyKey_Click" ToolTip="Copy the key to the clipboard">
+                                                Click="CopyKey_Click" ToolTip="{x:Static loc:Strings.Crafting_CopyTheKeyToTheClipboard}">
                                             <StackPanel Orientation="Horizontal">
                                                 <Path Style="{StaticResource CradleIconStyle}" Data="{x:Static icons:CradleIcons.Copy}"/>
-                                                <TextBlock Text="Copy"/>
+                                                <TextBlock Text="{x:Static loc:Strings.Crafting_Copy}"/>
                                             </StackPanel>
                                         </Button>
                                         <TextBox Text="{Binding ViewModel.GameKeyText, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=OneWay}"
@@ -234,71 +235,71 @@
                                                Text="{Binding ViewModel.ModHint, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=OneWay}"/>
                                 </StackPanel>
                                 <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                    <TextBlock Text="Cooked on" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                    <TextBlock Text="{x:Static loc:Strings.Crafting_CookedOn}" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <ComboBox Style="{StaticResource CradleFormComboBoxStyle}" Width="260" HorizontalAlignment="Left"
                                               ItemsSource="{Binding ViewModel.KindOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                               DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Kind}"/>
                                     <TextBlock Style="{StaticResource CradleNoteStyle}"
-                                               Text="Which station makes the recipe: the cooking pot, the alchemy pot, the aroma station or the Actihol station."/>
+                                               Text="{x:Static loc:Strings.Crafting_WhichStationMakesTheRecipeThe}"/>
                                 </StackPanel>
                                 <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                    <TextBlock Text="Learned by" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                    <TextBlock Text="{x:Static loc:Strings.Crafting_LearnedBy}" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <ComboBox Style="{StaticResource CradleFormComboBoxStyle}" Width="260" HorizontalAlignment="Left"
                                               ItemsSource="{Binding ViewModel.UnlockOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                               DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Unlock}"/>
                                     <TextBlock Style="{StaticResource CradleNoteStyle}" Text="{Binding UnlockNote}"/>
                                 </StackPanel>
                                 <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                    <TextBlock Text="Title" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                    <TextBlock Text="{x:Static loc:Strings.Crafting_Title}" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <TextBox Style="{StaticResource CradleFormTextBoxStyle}" IsEnabled="{Binding IsTitleEnabled}"
                                              Text="{Binding Title, UpdateSourceTrigger=LostFocus}"/>
                                     <TextBlock Style="{StaticResource CradleNoteStyle}"
-                                               Text="Shown in the recipe book. Plain text, or &amp;&amp;key to use a .clang text. Alchemy recipes show the result item's name instead."/>
+                                               Text="{x:Static loc:Strings.Crafting_ShownInTheRecipeBookPlain}"/>
                                 </StackPanel>
                                 <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                    <TextBlock Text="Description" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                    <TextBlock Text="{x:Static loc:Strings.Crafting_Description}" Style="{StaticResource CradleFieldLabelStyle}"/>
                                     <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Text="{Binding Description, UpdateSourceTrigger=LostFocus}"/>
-                                    <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Shown under the title; same format as Title."/>
+                                    <TextBlock Style="{StaticResource CradleNoteStyle}" Text="{x:Static loc:Strings.Crafting_ShownUnderTheTitleSameFormat}"/>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
 
                         <!-- Only alchemy has an output. -->
                         <StackPanel Visibility="{Binding IsAlchemy, Converter={StaticResource boolToVis}}">
-                            <TextBlock Text="Result" Style="{StaticResource CradleSectionTitleStyle}"/>
+                            <TextBlock Text="{x:Static loc:Strings.Crafting_Result}" Style="{StaticResource CradleSectionTitleStyle}"/>
                             <Border Style="{StaticResource CradleSectionCardStyle}">
                                 <StackPanel>
                                     <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                        <TextBlock Text="Item made" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                        <TextBlock Text="{x:Static loc:Strings.Crafting_ItemMade}" Style="{StaticResource CradleFieldLabelStyle}"/>
                                         <DockPanel>
                                             <Button DockPanel.Dock="Right" Style="{StaticResource CradlePickerButtonStyle}" Margin="6,0,0,0"
-                                                    Content="Pick…" Click="PickResult_Click"/>
+                                                    Content="{x:Static loc:Strings.Crafting_Pick}" Click="PickResult_Click"/>
                                             <TextBox Style="{StaticResource CradleFormKeyTextBoxStyle}"
                                                      Text="{Binding ResultItem, UpdateSourceTrigger=LostFocus}"/>
                                         </DockPanel>
-                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="The item key (original or from this project)."/>
+                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="{x:Static loc:Strings.Crafting_TheItemKeyOriginalOrFrom}"/>
                                     </StackPanel>
                                     <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                        <TextBlock Text="Count" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                        <TextBlock Text="{x:Static loc:Strings.Crafting_Count}" Style="{StaticResource CradleFieldLabelStyle}"/>
                                         <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="80" HorizontalAlignment="Left"
                                                  Text="{Binding ResultCount, UpdateSourceTrigger=LostFocus}"/>
-                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="How many one brew makes (default 1)."/>
+                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="{x:Static loc:Strings.Crafting_HowManyOneBrewMakesDefault}"/>
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
 
                         <!-- Ingredients: the required ones, then the choice groups (one item from each group). -->
-                        <TextBlock Text="Ingredients" Style="{StaticResource CradleSectionTitleStyle}"/>
+                        <TextBlock Text="{x:Static loc:Strings.Crafting_Ingredients}" Style="{StaticResource CradleSectionTitleStyle}"/>
                         <Border Style="{StaticResource CradleSectionCardStyle}">
                             <StackPanel>
                                 <ItemsControl ItemsSource="{Binding Ingredients}" ItemTemplate="{StaticResource IngredientTemplate}"/>
-                                <Button Style="{StaticResource CradleDialogButtonStyle}" Content="Add Ingredient" HorizontalAlignment="Left" Margin="0,8,0,0"
-                                        Click="AddIngredient_Click" ToolTip="Add an ingredient that every dish of this recipe needs"/>
+                                <Button Style="{StaticResource CradleDialogButtonStyle}" Content="{x:Static loc:Strings.Crafting_AddIngredient}" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                        Click="AddIngredient_Click" ToolTip="{x:Static loc:Strings.Crafting_AddAnIngredientThatEveryDish}"/>
 
-                                <TextBlock Text="Choice groups" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,16,0,2"/>
+                                <TextBlock Text="{x:Static loc:Strings.Crafting_ChoiceGroups}" Style="{StaticResource CradleFieldLabelStyle}" Margin="0,16,0,2"/>
                                 <TextBlock Style="{StaticResource CradleNoteStyle}" Margin="0,0,0,6"
-                                           Text="Each group needs one of its options. Use these for 'any fruit' style choices."/>
+                                           Text="{x:Static loc:Strings.Crafting_EachGroupNeedsOneOfIts}"/>
                                 <ItemsControl ItemsSource="{Binding Choices}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="{x:Type local:CctChoiceEditor}">
@@ -306,65 +307,65 @@
                                                 <StackPanel>
                                                     <DockPanel>
                                                         <Button DockPanel.Dock="Right" Style="{StaticResource CradleIconButtonStyle}" Margin="6,0,0,0"
-                                                                Click="RemoveChoice_Click" ToolTip="Delete this group">
+                                                                Click="RemoveChoice_Click" ToolTip="{x:Static loc:Strings.Crafting_DeleteThisGroup}">
                                                             <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static icons:CradleIcons.Trash}"/>
                                                         </Button>
                                                         <Button DockPanel.Dock="Right" Style="{StaticResource CradleIconButtonStyle}" Margin="2,0,0,0"
-                                                                Click="MoveChoiceDown_Click" ToolTip="Move group down">
+                                                                Click="MoveChoiceDown_Click" ToolTip="{x:Static loc:Strings.Crafting_MoveGroupDown}">
                                                             <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static icons:CradleIcons.ArrowDown}"/>
                                                         </Button>
                                                         <Button DockPanel.Dock="Right" Style="{StaticResource CradleIconButtonStyle}" Margin="2,0,0,0"
-                                                                Click="MoveChoiceUp_Click" ToolTip="Move group up">
+                                                                Click="MoveChoiceUp_Click" ToolTip="{x:Static loc:Strings.Crafting_MoveGroupUp}">
                                                             <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static icons:CradleIcons.ArrowUp}"/>
                                                         </Button>
-                                                        <TextBlock Text="{Binding Number, StringFormat='Choice group {0}'}" Style="{StaticResource CradleFieldLabelStyle}"
+                                                        <TextBlock Text="{Binding Number, StringFormat={x:Static loc:Strings.Crafting_ChoiceGroupNumber}}" Style="{StaticResource CradleFieldLabelStyle}"
                                                                    VerticalAlignment="Center"/>
                                                     </DockPanel>
                                                     <ItemsControl ItemsSource="{Binding Options}" ItemTemplate="{StaticResource IngredientTemplate}" Margin="0,4,0,0"/>
-                                                    <Button Style="{StaticResource CradleDialogButtonStyle}" Content="Add Option" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                                    <Button Style="{StaticResource CradleDialogButtonStyle}" Content="{x:Static loc:Strings.Crafting_AddOption}" HorizontalAlignment="Left" Margin="0,8,0,0"
                                                             Click="AddOption_Click"/>
                                                 </StackPanel>
                                             </Border>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <Button Style="{StaticResource CradleDialogButtonStyle}" Content="Add Choice Group" HorizontalAlignment="Left" Margin="0,4,0,0"
+                                <Button Style="{StaticResource CradleDialogButtonStyle}" Content="{x:Static loc:Strings.Crafting_AddChoiceGroup}" HorizontalAlignment="Left" Margin="0,4,0,0"
                                         Click="AddChoice_Click"/>
                             </StackPanel>
                         </Border>
 
                         <!-- Other values: empty means the vanilla default. -->
-                        <Expander Header="Advanced" Margin="0,12,0,0" IsExpanded="False">
+                        <Expander Header="{x:Static loc:Strings.Crafting_Advanced}" Margin="0,12,0,0" IsExpanded="False">
                             <Border Style="{StaticResource CradleSectionCardStyle}" Margin="0,6,0,0">
                                 <StackPanel>
                                     <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                        <TextBlock Text="Book price" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                        <TextBlock Text="{x:Static loc:Strings.Crafting_BookPrice}" Style="{StaticResource CradleFieldLabelStyle}"/>
                                         <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="100" HorizontalAlignment="Left" Text="{Binding BookPrice, UpdateSourceTrigger=LostFocus}"/>
-                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Price of the recipe book. Empty = the game's default, 140."/>
+                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="{x:Static loc:Strings.Crafting_PriceOfTheRecipeBookEmpty}"/>
                                     </StackPanel>
                                     <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                        <TextBlock Text="Cost" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                        <TextBlock Text="{x:Static loc:Strings.Crafting_Cost}" Style="{StaticResource CradleFieldLabelStyle}"/>
                                         <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="100" HorizontalAlignment="Left" Text="{Binding Cost, UpdateSourceTrigger=LostFocus}"/>
-                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Empty = the game's default, 1."/>
+                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="{x:Static loc:Strings.Crafting_EmptyTheGameSDefault1}"/>
                                     </StackPanel>
                                     <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                        <TextBlock Text="After price" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                        <TextBlock Text="{x:Static loc:Strings.Crafting_AfterPrice}" Style="{StaticResource CradleFieldLabelStyle}"/>
                                         <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="100" HorizontalAlignment="Left" Text="{Binding AfterPrice, UpdateSourceTrigger=LostFocus}"/>
-                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Empty = the game's default, 20."/>
+                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="{x:Static loc:Strings.Crafting_EmptyTheGameSDefault20}"/>
                                     </StackPanel>
                                     <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                        <TextBlock Text="Cost reduce ratio" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                        <TextBlock Text="{x:Static loc:Strings.Crafting_CostReduceRatio}" Style="{StaticResource CradleFieldLabelStyle}"/>
                                         <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="100" HorizontalAlignment="Left" Text="{Binding CostReduceRatio, UpdateSourceTrigger=LostFocus}"/>
-                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="Empty = the game's default, 1. Must be greater than 0."/>
+                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="{x:Static loc:Strings.Crafting_EmptyTheGameSDefault12}"/>
                                     </StackPanel>
                                     <StackPanel Style="{StaticResource CradleFieldStyle}">
-                                        <TextBlock Text="Stockable" Style="{StaticResource CradleFieldLabelStyle}"/>
+                                        <TextBlock Text="{x:Static loc:Strings.Crafting_Stockable}" Style="{StaticResource CradleFieldLabelStyle}"/>
                                         <TextBox Style="{StaticResource CradleFormTextBoxStyle}" Width="100" HorizontalAlignment="Left" Text="{Binding Stockable, UpdateSourceTrigger=LostFocus}"/>
-                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="How many a stack can hold. Empty = the game's default, 1."/>
+                                        <TextBlock Style="{StaticResource CradleNoteStyle}" Text="{x:Static loc:Strings.Crafting_HowManyAStackCanHold}"/>
                                     </StackPanel>
-                                    <CheckBox Content="Does not rot" IsChecked="{Binding DoNotRot}" Margin="0,0,0,6"/>
-                                    <CheckBox Content="Is a drink (water)" IsChecked="{Binding IsWater}" Margin="0,0,0,6"/>
-                                    <CheckBox Content="Can be eaten in battle" IsChecked="{Binding EdibleInBattle}"/>
+                                    <CheckBox Content="{x:Static loc:Strings.Crafting_DoesNotRot}" IsChecked="{Binding DoNotRot}" Margin="0,0,0,6"/>
+                                    <CheckBox Content="{x:Static loc:Strings.Crafting_IsADrinkWater}" IsChecked="{Binding IsWater}" Margin="0,0,0,6"/>
+                                    <CheckBox Content="{x:Static loc:Strings.Crafting_CanBeEatenInBattle}" IsChecked="{Binding EdibleInBattle}"/>
                                 </StackPanel>
                             </Border>
                         </Expander>
@@ -376,7 +377,7 @@
         <!-- Problem list: errors and warnings from Validate. Double-click one to select the recipe with the problem. -->
         <StackPanel Grid.Row="3">
             <Border Style="{StaticResource CradlePanelHeaderStyle}" BorderThickness="0,1,0,0" Padding="8,4">
-                <TextBlock Text="Problems" Style="{StaticResource CradlePanelTitleStyle}"/>
+                <TextBlock Text="{x:Static loc:Strings.Crafting_Problems}" Style="{StaticResource CradlePanelTitleStyle}"/>
             </Border>
             <ListBox x:Name="ProblemList" ItemsSource="{Binding Problems}" MaxHeight="120" BorderThickness="0"
                      MouseDoubleClick="ProblemList_DoubleClick">
@@ -403,7 +404,7 @@
         <Border Grid.Row="4" Style="{StaticResource CradleStatusBarStyle}">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Left" Text="{Binding Summary}" Style="{StaticResource CradleStatusTextStyle}"/>
-                <TextBlock DockPanel.Dock="Right" Text="● Unsaved" Style="{StaticResource CradleStatusTextStyle}" Margin="0,0,0,0"
+                <TextBlock DockPanel.Dock="Right" Text="{x:Static loc:Strings.Crafting_Unsaved}" Style="{StaticResource CradleStatusTextStyle}" Margin="0,0,0,0"
                            Visibility="{Binding IsDirty, Converter={StaticResource boolToVis}}"/>
                 <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource CradleStatusTextStyle}" HorizontalAlignment="Right"
                            Margin="0,0,14,0" TextTrimming="CharacterEllipsis"/>

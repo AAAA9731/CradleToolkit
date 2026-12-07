@@ -2,6 +2,7 @@ using CradleToolkit.Editors;
 using Microsoft.VisualStudio.Shell;
 using System.IO;
 using System.Runtime.InteropServices;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Lang
 {
@@ -30,9 +31,9 @@ namespace CradleToolkit.Lang
 
         protected override string EditorFactoryGuid => ClangEditorFactory.GuidString;
 
-        protected override string EditorName => "CLang Editor";
+        protected override string EditorName => Strings.Lang_CLangEditor;
 
-        protected override string FormatList => "CradleLoader Localization File (*.clang)\n*.clang\n";
+        protected override string FormatList => Strings.Lang_CradleLoaderLocalizationFileClangClang;
 
         protected override bool IsDocumentDirty => _control.ViewModel.IsDirty;
 
@@ -53,7 +54,7 @@ namespace CradleToolkit.Lang
 
         // Do not save when unreadable (read-only), so the original is not overwritten.
         protected override string? SaveBlockedReason() => _control.ViewModel.IsReadOnly
-            ? $"{Path.GetFileName(FilePath)} couldn't be read ({_control.ViewModel.StatusMessage}), so it isn't saved over."
+            ? string.Format(Strings.Lang_CouldnTBeReadSoIt, Path.GetFileName(FilePath), _control.ViewModel.StatusMessage)
             : null;
     }
 }

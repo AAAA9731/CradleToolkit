@@ -10,6 +10,7 @@ using Microsoft.VisualStudio.Shell.Interop;
 using CradleLoader.Map.Authoring;
 using CradleToolkit.Cui;
 using CradleToolkit.Map.Connections;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Generation;
 
@@ -58,7 +59,7 @@ public sealed class CradleCmapcGenerator : IVsSingleFileGenerator
             if (others.Count > 0)
             {
                 throw new InvalidOperationException(
-                    "A project can have only one .cmapc file. Other .cmapc files in this project: "
+                    Strings.Map_AProjectCanHaveOnlyOne
                     + string.Join(", ", others.Select(f => Path.GetFileName(f))) + ".");
             }
         }

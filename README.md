@@ -20,6 +20,9 @@ Main.cminfo mod info page, an export command, and visual editing and code genera
 It has no runtime component of its own — [CradleLoader](https://github.com/AAAA9731/CradleLoader)
 loads every format at runtime, and this repo compiles several of its source files directly.
 
+The UI follows Visual Studio's language: English, or Simplified Chinese when Visual Studio runs in Chinese.
+UI text lives in `Localization/Strings.resx` (English) and `Localization/Strings.zh-Hans.resx` (Chinese); files the Toolkit writes into your project (generated code, templates) are always English.
+
 ## Making a mod
 
 1. **New project**: File → New → Project → **CradleLoader Mod**. You get `Main.cminfo` (the manifest), an entry class `ModEntry` (derives from `CLMod`), `Res\` (resources) and `CradleMod.targets` (the build rules: game references, packing, deploying).

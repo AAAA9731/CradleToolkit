@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
 using Microsoft.VisualStudio.PlatformUI;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Lang
 {
@@ -117,9 +118,9 @@ namespace CradleToolkit.Lang
             if (custom.Length > 0)
             {
                 if (languageExists?.Invoke(custom) == true)
-                    error = $"Language code \"{custom}\" is already in this file.";
+                    error = string.Format(Strings.Lang_LanguageCodeIsAlreadyInThis, custom);
                 else if (options.Any(o => !o.AlreadyAdded && o.IsSelected && string.Equals(o.Code, custom, StringComparison.OrdinalIgnoreCase)))
-                    error = $"Language code \"{custom}\" is already selected above; no need to type it again.";
+                    error = string.Format(Strings.Lang_LanguageCodeIsAlreadySelectedAbove, custom);
             }
 
             ErrorText.Text = error ?? "";

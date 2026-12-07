@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
         xmlns:icons="clr-namespace:CradleToolkit.Editors"
+        xmlns:loc="clr-namespace:CradleToolkit.Localization"
         Width="480" Height="540" MinWidth="360" MinHeight="320"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="CanResizeWithGrip"
         Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}"
@@ -46,7 +47,7 @@
                 <!-- The hint text must come after the input box: the box has a background and would cover it otherwise. -->
                 <TextBox x:Name="SearchBox" Style="{StaticResource CradleTextBoxStyle}" Padding="26,4,6,4"
                          TextChanged="SearchBox_TextChanged"/>
-                <TextBlock x:Name="Placeholder" Text="Search by key or name" Style="{StaticResource CradleWatermarkStyle}" Margin="27,0,0,0"
+                <TextBlock x:Name="Placeholder" Text="{x:Static loc:Strings.Crafting_SearchByKeyOrName}" Style="{StaticResource CradleWatermarkStyle}" Margin="27,0,0,0"
                            VerticalAlignment="Center" IsHitTestVisible="False"/>
                 <Path Style="{StaticResource CradleSmallIconStyle}" Data="{x:Static icons:CradleIcons.Search}"
                       HorizontalAlignment="Left" Margin="9,0,0,0" Opacity="0.6" VerticalAlignment="Center" IsHitTestVisible="False"/>
@@ -54,8 +55,8 @@
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button x:Name="OkButton" Content="OK" Style="{StaticResource CradleDialogButtonStyle}" IsDefault="True" Click="Ok_Click" Margin="0,0,8,0"/>
-            <Button Content="Cancel" Style="{StaticResource CradleDialogButtonStyle}" IsCancel="True"/>
+            <Button x:Name="OkButton" Content="{x:Static loc:Strings.Crafting_OK}" Style="{StaticResource CradleDialogButtonStyle}" IsDefault="True" Click="Ok_Click" Margin="0,0,8,0"/>
+            <Button Content="{x:Static loc:Strings.Crafting_Cancel}" Style="{StaticResource CradleDialogButtonStyle}" IsCancel="True"/>
         </StackPanel>
 
         <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Style="{StaticResource CradleCaptionStyle}" TextWrapping="Wrap" Margin="0,8,0,0"

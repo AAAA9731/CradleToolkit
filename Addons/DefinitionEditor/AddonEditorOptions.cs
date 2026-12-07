@@ -5,6 +5,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CradleLoader.Addons.Authoring;
 using CradleToolkit.Cui.CuiVisualEditor;
+using CradleToolkit.Localization;
 
 namespace CradleToolkit.Addons.DefinitionEditor;
 
@@ -30,16 +31,16 @@ public sealed partial class AddonCategoryOption : ObservableObject
     /// </summary>
     public static IReadOnlyList<AddonCategoryOption> CreateAll() => new[]
     {
-        new AddonCategoryOption("MTR", "Material"),
-        new AddonCategoryOption("TOOL", "Tool"),
-        new AddonCategoryOption("FRUIT", "Fruit"),
-        new AddonCategoryOption("WATER", "Water"),
-        new AddonCategoryOption("DUST", "Dust"),
-        new AddonCategoryOption("SPECIAL", "Special"),
-        new AddonCategoryOption("SPECIAL_USE", "Special use"),
+        new AddonCategoryOption("MTR", Strings.Addons_Material),
+        new AddonCategoryOption("TOOL", Strings.Addons_Tool),
+        new AddonCategoryOption("FRUIT", Strings.Addons_Fruit),
+        new AddonCategoryOption("WATER", Strings.Addons_Water),
+        new AddonCategoryOption("DUST", Strings.Addons_Dust),
+        new AddonCategoryOption("SPECIAL", Strings.Addons_Special),
+        new AddonCategoryOption("SPECIAL_USE", Strings.Addons_SpecialUse),
         new AddonCategoryOption("ANC", "ANC"),
-        new AddonCategoryOption("FOR_FISHING", "Fishing"),
-        new AddonCategoryOption("INDIVIDUAL_GRADE", "Grades kept apart"),
+        new AddonCategoryOption("FOR_FISHING", Strings.Addons_Fishing),
+        new AddonCategoryOption("INDIVIDUAL_GRADE", Strings.Addons_GradesKeptApart),
     };
 }
 
@@ -49,15 +50,15 @@ internal static class AddonRemovedCategories
     /// <summary>Flag name (case-insensitive) to the reason given in the generator warning.</summary>
     public static IReadOnlyDictionary<string, string> Reasons { get; } = new Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase)
     {
-        ["CURE_HP"] = "the Use effect sets it",
-        ["CURE_MP"] = "the Use effect sets it",
-        ["CURE_EP"] = "the Use effect sets it",
-        ["CURE_MP_CRACK"] = "the Use effect sets it",
-        ["SER_APPLY"] = "the Use effect sets it",
-        ["SER_CURE"] = "the Use effect sets it",
-        ["BOMB"] = "use Kind Grenade",
-        ["BOTTLE"] = "bottles aren't supported",
-        ["FOOD"] = "use Kind Food",
+        ["CURE_HP"] = Strings.Addons_TheUseEffectSetsIt,
+        ["CURE_MP"] = Strings.Addons_TheUseEffectSetsIt,
+        ["CURE_EP"] = Strings.Addons_TheUseEffectSetsIt,
+        ["CURE_MP_CRACK"] = Strings.Addons_TheUseEffectSetsIt,
+        ["SER_APPLY"] = Strings.Addons_TheUseEffectSetsIt,
+        ["SER_CURE"] = Strings.Addons_TheUseEffectSetsIt,
+        ["BOMB"] = Strings.Addons_UseKindGrenade,
+        ["BOTTLE"] = Strings.Addons_BottlesArenTSupported,
+        ["FOOD"] = Strings.Addons_UseKindFood,
     };
 }
 
@@ -131,9 +132,9 @@ public sealed class AddonUnlockOption
 
     public static IReadOnlyList<AddonUnlockOption> All { get; } = new[]
     {
-        new AddonUnlockOption(AddonSkillUnlockPolicy.OwnItem, "When the item is obtained", "The skill is learned as soon as the player gets the item."),
-        new AddonUnlockOption(AddonSkillUnlockPolicy.ConsumeOwnerItem, "When the item is used", "The skill is learned when the player uses the item and the use succeeds."),
-        new AddonUnlockOption(AddonSkillUnlockPolicy.External, "Only from code", "The skill is learned only when your code calls CLAddonsAPI.SetSkillObtained."),
+        new AddonUnlockOption(AddonSkillUnlockPolicy.OwnItem, Strings.Addons_WhenTheItemIsObtained, Strings.Addons_TheSkillIsLearnedAsSoon),
+        new AddonUnlockOption(AddonSkillUnlockPolicy.ConsumeOwnerItem, Strings.Addons_WhenTheItemIsUsed, Strings.Addons_TheSkillIsLearnedWhenThe),
+        new AddonUnlockOption(AddonSkillUnlockPolicy.External, Strings.Addons_OnlyFromCode, Strings.Addons_TheSkillIsLearnedOnlyWhen),
     };
 }
 
@@ -152,9 +153,9 @@ public sealed class AddonTabOption
 
     public static IReadOnlyList<AddonTabOption> All { get; } = new[]
     {
-        new AddonTabOption(AddonSkillTab.Attack, "Attack"),
-        new AddonTabOption(AddonSkillTab.Magic, "Magic"),
-        new AddonTabOption(AddonSkillTab.Defense, "Defense"),
+        new AddonTabOption(AddonSkillTab.Attack, Strings.Addons_Attack),
+        new AddonTabOption(AddonSkillTab.Magic, Strings.Addons_Magic),
+        new AddonTabOption(AddonSkillTab.Defense, Strings.Addons_Defense),
         new AddonTabOption(AddonSkillTab.HP, "HP"),
         new AddonTabOption(AddonSkillTab.MP, "MP"),
     };
@@ -175,11 +176,11 @@ public sealed class AddonItemKindOption
 
     public static IReadOnlyList<AddonItemKindOption> All { get; } = new[]
     {
-        new AddonItemKindOption(AddonItemKind.Item, "Item"),
-        new AddonItemKindOption(AddonItemKind.Staff, "Staff"),
-        new AddonItemKindOption(AddonItemKind.Grenade, "Grenade"),
-        new AddonItemKindOption(AddonItemKind.Chest, "Chest"),
-        new AddonItemKindOption(AddonItemKind.Food, "Food"),
+        new AddonItemKindOption(AddonItemKind.Item, Strings.Addons_Item),
+        new AddonItemKindOption(AddonItemKind.Staff, Strings.Addons_Staff),
+        new AddonItemKindOption(AddonItemKind.Grenade, Strings.Addons_Grenade),
+        new AddonItemKindOption(AddonItemKind.Chest, Strings.Addons_Chest),
+        new AddonItemKindOption(AddonItemKind.Food, Strings.Addons_Food),
     };
 }
 
@@ -208,7 +209,7 @@ public sealed partial class AddonStaffStatRow : ObservableObject
     /// <summary>Grade 0 must be a number; Grade 4, if given, must also be a number. Empty when there is no problem.</summary>
     public string Error => IsAmount(Grade0) && (Grade4.Trim().Length == 0 || IsAmount(Grade4))
         ? string.Empty
-        : "Write a number, 0 or more.";
+        : Strings.Addons_WriteANumber0OrMore;
 
     public static IReadOnlyList<AddonStaffStatRow> CreateAll() => AddonStaffStats.All.Select(stat => new AddonStaffStatRow(stat)).ToList();
 
@@ -237,8 +238,8 @@ public sealed class AddonGrenadeTypeOption
 /// <summary>One row of the grenade value table (damage, MP damage, radius): Grade 0 and Grade 4 numbers; an empty Grade 4 equals Grade 0.</summary>
 public sealed partial class AddonGrenadeStatRow : ObservableObject
 {
-    private const string NumberProblem = "Write a number, 0 or more.";
-    private const string RadiusProblem = "The radius can't be 0.";
+    private static readonly string NumberProblem = Strings.Addons_WriteANumber0OrMore;
+    private static readonly string RadiusProblem = Strings.Addons_TheRadiusCanTBe0;
 
     public AddonGrenadeStatRow(string label, bool notZero)
     {
@@ -331,15 +332,15 @@ public sealed partial class AddonChestPrizeRow : ObservableObject
             string name = Item.Trim();
             if (name.Length == 0 || name.Any(c => char.IsWhiteSpace(c) || c == ':' || c == '|'))
             {
-                return "Item can't be empty and can't contain spaces or ':' / '|'.";
+                return Strings.Addons_ItemCanTBeEmptyAnd;
             }
 
             if (!IsInRange(Count))
             {
-                return "Count must be 1 to 99.";
+                return Strings.Addons_CountMustBe1To99;
             }
 
-            return IsInRange(Weight) ? string.Empty : "Weight must be 1 to 99.";
+            return IsInRange(Weight) ? string.Empty : Strings.Addons_WeightMustBe1To99;
         }
     }
 
@@ -440,6 +441,6 @@ internal static class AddonText
         }
 
         missing = true;
-        return "\"" + key + "\" isn't in this project's .clang files. If it's a game key, the game's text is used.";
+        return "\"" + key + Strings.Addons_IsnTInThisProjectS;
     }
 }
