@@ -9,8 +9,8 @@ using Microsoft.VisualStudio.Shell.Interop;
 namespace CradleToolkit.Mod;
 
 /// <summary>
-/// Export .cmod：编译模组项目（解决方案有 Release 配置就用 Release），再把编译时 CradleMod.targets 打好的
-/// &lt;Id&gt;.cmod 存到作者选的位置。打包规则只有 CradleMod.targets 一份，命令行编译和这里得到的包完全一样。
+/// Export .cmod: builds the mod project (Release when the solution has a Release configuration), then saves the
+/// &lt;Id&gt;.cmod that CradleMod.targets packed during the build to where the author chooses. CradleMod.targets holds the only packing rules, so a command-line build produces exactly the same package.
 /// </summary>
 internal static class CmodExporter
 {
@@ -24,7 +24,7 @@ internal static class CmodExporter
             return;
         }
 
-        // 编译要走解决方案里的项目；没加进解决方案的项目只能看、不能导出。
+        // The build must go through the project in the solution; a project not added to the solution can be viewed but not exported.
         if (project.Project == null)
         {
             Warn(package, $"{project.Name} isn't part of the open solution, so it can't be built. Add it to the solution first.");
@@ -71,14 +71,14 @@ internal static class CmodExporter
         }
         catch (Exception)
         {
-            // 没有要存的东西时命令不可用，会抛，忽略。
+            // The command is unavailable and throws when there is nothing to save; ignore it.
         }
 
         string configuration = PickConfiguration(build);
         DateTime started = DateTime.Now.AddSeconds(-2);
 
-        // DTE 的 BuildProject 没法给 MSBuild 传属性，所以导出时临时关掉"编译后部署到 Mods"（本机设置，存在 .csproj.user），
-        // 编完一定恢复。否则 Release 包会覆盖 Mods 里正在用的开发包。打包本身不受影响，bin\cmod 下照样生成。
+        // DTE's BuildProject cannot pass properties to MSBuild, so export temporarily turns off "deploy to Mods after build" (a local setting in .csproj.user)
+        // and always restores it after the build. Otherwise the Release package would overwrite the dev package in use in Mods. Packing itself is unaffected; bin\cmod is still produced.
         string? deployWas = project.GetUserProperty(ModProject.DeployProperty);
         if (deployWas != null)
         {
@@ -156,7 +156,7 @@ internal static class CmodExporter
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
 
-    /// <summary>导出是给别人用的包，有 Release 就用 Release；没有就用当前配置。</summary>
+    /// <summary>The export is a package for others: use Release when there is one, otherwise the current configuration.</summary>
     static string PickConfiguration(SolutionBuild build)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -171,8 +171,8 @@ internal static class CmodExporter
     }
 
     /// <summary>
-    /// 找刚编出来的包：bin 下 cmod\&lt;Id&gt;.cmod 里这次编译之后写出的、最新的那个，优先输出路径在这个配置下面的。
-    /// 输出目录改到了 bin 以外时，按项目配置的 OutputPath 再找一次。
+    /// Finds the freshly built package: the newest cmod\&lt;Id&gt;.cmod under bin written after this build started, preferring output paths under this configuration.
+    /// When the output folder was moved outside bin, searches again by the project configuration's OutputPath.
     /// </summary>
     static string? FindBuiltPackage(ModProject project, string id, string configuration, DateTime started)
     {
@@ -205,7 +205,7 @@ internal static class CmodExporter
         }
         catch (Exception)
         {
-            // 拿不到配置属性就只靠上面的搜索。
+            // Without the configuration properties, rely only on the search above.
         }
 
         string marker = Path.DirectorySeparatorChar + configuration + Path.DirectorySeparatorChar;

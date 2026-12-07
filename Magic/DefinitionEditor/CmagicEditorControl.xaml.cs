@@ -10,8 +10,8 @@ using Microsoft.VisualStudio.Shell;
 namespace CradleToolkit.Magic.DefinitionEditor;
 
 /// <summary>
-/// <c>.cmagic</c> 定义编辑器的界面：单列卡片。字段和校验都在 ViewModel 上，这里只做要碰 VS 的事，
-/// 即打开文件、跳到 RunAsync，以及把表格里选中的行交给 ViewModel 移动。
+/// UI of the <c>.cmagic</c> definition editor: a single column of cards. Fields and validation live on the ViewModel; this only does what needs VS:
+/// opening files, jumping to RunAsync, and passing the grid's selected rows to the ViewModel for moving.
 /// </summary>
 public partial class CmagicEditorControl : UserControl
 {
@@ -37,7 +37,7 @@ public partial class CmagicEditorControl : UserControl
         ViewModel.SaveToFile(path);
     }
 
-    /// <summary>文件改名、另存为之后调用，让 ViewModel 重新找 .clang 和 Res 图片。</summary>
+    /// <summary>Called after a rename or Save As so the ViewModel looks up the .clang and Res images again.</summary>
     public void UpdateFilePath(string path)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -89,7 +89,7 @@ public partial class CmagicEditorControl : UserControl
         GoToRunMethod();
     }
 
-    /// <summary>补上缺的代码文件和 RunAsync，然后跳过去。</summary>
+    /// <summary>Adds the missing code file and RunAsync, then jumps there.</summary>
     private void GoToRunMethod()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -115,7 +115,7 @@ public partial class CmagicEditorControl : UserControl
             string codePath = MagicFileGroup.CodeBehindPathOf(path);
             string className = MagicFileGroup.ClassNameOf(path);
 
-            // 在项目里时走协调器（同时挂好项目项）；不在项目里只补文件和方法。
+            // In a project, go through the coordinator (which also adds the project item); outside a project, only add the file and method.
             if (item != null)
             {
                 MagicFileCoordinator.Prepare(item);

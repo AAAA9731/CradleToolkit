@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 模组信息：Id、版本、名字、依赖……。双击打开编辑；项目根目录只认这一个文件，不要删、不要改名。 -->
+<!-- Mod info: Id, version, name, dependencies, ... Double-click to edit. Only this file in the project root is used; do not delete or rename it. -->
 <Mod Id="$safeprojectname$" Version="1.0.0">
   <Name>$projectname$</Name>
 </Mod>

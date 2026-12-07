@@ -13,7 +13,7 @@ using Microsoft.VisualStudio.Shell.Interop;
 
 namespace CradleToolkit.Mod;
 
-/// <summary>游戏目录取自哪里，次序同 CradleMod.targets。</summary>
+/// <summary>Where the game folder comes from, in the same order as CradleMod.targets.</summary>
 internal enum GameDirSource
 {
     None,
@@ -23,8 +23,8 @@ internal enum GameDirSource
 }
 
 /// <summary>
-/// 一个 CradleLoader 模组项目：项目目录下有 Main.cminfo（模组信息）或 CradleMod.targets。
-/// 本机设置（游戏目录、编译后部署）存在项目的 .csproj.user 里；MSBuild 会自动导入这个文件，CradleMod.targets 从中取值。
+/// A CradleLoader mod project: its folder has Main.cminfo (mod info) or CradleMod.targets.
+/// Local settings (game folder, deploy after build) are in the project's .csproj.user; MSBuild imports that file automatically and CradleMod.targets reads values from it.
 /// </summary>
 internal sealed class ModProject
 {
@@ -32,7 +32,7 @@ internal sealed class ModProject
     public const string DeployProperty = "CradleModDeploy";
     public const string ExportDirProperty = "CradleModExportDir";
 
-    /// <summary>模组信息文件名。项目根目录只认这一份；CradleMod.targets 和 ModInfoGuard 都按这个名字找。</summary>
+    /// <summary>Mod info file name. Only this one counts at the project root; CradleMod.targets and ModInfoGuard both look for this name.</summary>
     public const string InfoFileName = "Main.cminfo";
 
     ModProject(Project? project, string projectFile)
@@ -42,7 +42,7 @@ internal sealed class ModProject
         Directory = Path.GetDirectoryName(projectFile)!;
     }
 
-    /// <summary>解决方案里加载着的项目；没加载时为 null，本机设置只能直接写 .csproj.user。</summary>
+    /// <summary>The project loaded in the solution; null when not loaded, in which case local settings can only be written directly to .csproj.user.</summary>
     public Project? Project { get; }
 
     public string ProjectFile { get; }
@@ -51,12 +51,12 @@ internal sealed class ModProject
 
     public string Name => Path.GetFileNameWithoutExtension(ProjectFile);
 
-    /// <summary>模组信息 Main.cminfo 的完整路径。</summary>
+    /// <summary>Full path of the mod info file Main.cminfo.</summary>
     public string InfoPath => InfoPathIn(Directory);
 
     public static string InfoPathIn(string directory) => Path.Combine(directory, InfoFileName);
 
-    /// <summary>文件夹是不是模组项目的目录：有 Main.cminfo，或者有 CradleMod.targets（新建的项目一定有）。</summary>
+    /// <summary>Whether the folder is a mod project folder: it has Main.cminfo or CradleMod.targets (new projects always have it).</summary>
     public static bool IsModFolder(string directory) => File.Exists(InfoPathIn(directory)) || File.Exists(Path.Combine(directory, "CradleMod.targets"));
 
     public string UserFile => ProjectFile + ".user";
@@ -88,7 +88,7 @@ internal sealed class ModProject
         return IsModFolder(dir) ? new ModProject(project, file) : null;
     }
 
-    /// <summary>解决方案里全部模组项目（含解决方案文件夹里的）。</summary>
+    /// <summary>All mod projects in the solution (including those in solution folders).</summary>
     public static List<ModProject> All(DTE2 dte)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -102,7 +102,7 @@ internal sealed class ModProject
         }
         catch (Exception)
         {
-            // 解决方案正在关闭或加载时枚举可能失败，当作没有。
+            // Enumeration may fail while the solution is closing or loading; treat it as none.
         }
         return result;
     }
@@ -128,7 +128,7 @@ internal sealed class ModProject
         }
     }
 
-    /// <summary>解决方案资源管理器里选中的项目（选中的是文件就取它所在的项目）里第一个模组项目。</summary>
+    /// <summary>The first mod project among the projects selected in Solution Explorer (for a selected file, its project).</summary>
     public static ModProject? Selected(DTE2 dte)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -152,9 +152,9 @@ internal sealed class ModProject
     }
 
     /// <summary>
-    /// 编辑页用：<paramref name="infoPath"/> 是不是某个模组项目根目录下的 Main.cminfo。是就返回那个项目，不是（别的文件名、
-    /// 子文件夹里的、同一文件夹没有项目文件）返回 null，编辑页整页只读。解决方案里加载着的项目带上 DTE 项目（本机设置走项目系统），
-    /// 没加载的直接写 .csproj.user。
+    /// For the editor page: whether <paramref name="infoPath"/> is the Main.cminfo at some mod project's root. Returns that project if so; otherwise (another file name,
+    /// in a subfolder, no project file in the same folder) returns null and the whole page is read-only. Projects loaded in the solution come with their DTE project (local settings go through the project system);
+    /// unloaded ones write .csproj.user directly.
     /// </summary>
     public static ModProject? ForInfoFile(string infoPath)
     {
@@ -173,8 +173,8 @@ internal sealed class ModProject
         return loaded ?? new ModProject(null, projectFile);
     }
 
-    // 不在 VS 里（离线检查，genharness）时 ServiceProvider.GlobalProvider 会因为缺少 VS 的程序集而抛异常，
-    // 这时当作没有解决方案：项目就直接写 .csproj.user。
+    // Outside VS (offline checks, genharness) ServiceProvider.GlobalProvider throws for lack of VS assemblies;
+    // treat that as no solution: the project writes .csproj.user directly.
     private static DTE2? RunningDte()
     {
         try
@@ -189,14 +189,14 @@ internal sealed class ModProject
     }
 
     /// <summary>
-    /// 是不是某个模组项目根目录下的 Main.cminfo：文件名是 Main.cminfo（不分大小写），同一文件夹里有项目文件。
-    /// 别的名字、子文件夹里的、没有项目文件的都不算，编辑页只读，ModInfoGuard 也不拦。
+    /// Whether it is the Main.cminfo at some mod project's root: the file name is Main.cminfo (case-insensitive) and the same folder has a project file.
+    /// Other names, files in subfolders and folders without a project file do not count; the editor page is read-only and ModInfoGuard does not block.
     /// </summary>
     public static bool IsProjectInfoFile(string path) =>
         string.Equals(Path.GetFileName(path), InfoFileName, StringComparison.OrdinalIgnoreCase)
         && ProjectFileIn(Path.GetDirectoryName(path) ?? string.Empty) != null;
 
-    /// <summary>文件夹里的项目文件（.csproj）：导入了 CradleMod.targets 的优先，其次取文件名排第一个的；没有返回 null。</summary>
+    /// <summary>The project file (.csproj) in a folder: one importing CradleMod.targets first, otherwise the first by file name; null when none.</summary>
     public static string? ProjectFileIn(string directory)
     {
         if (!System.IO.Directory.Exists(directory))
@@ -223,8 +223,8 @@ internal sealed class ModProject
     }
 
     /// <summary>
-    /// 模板在 .csproj 里声明了 Res\ 文件夹，但空文件夹进不了模板包；磁盘上没有这个目录时解决方案资源管理器
-    /// 会把它画成"缺失"，这里补建出来。
+    /// The template declares the Res\ folder in the .csproj, but empty folders cannot go into the template package; when the folder is missing on disk Solution Explorer
+    /// shows it as "missing", so it is created here.
     /// </summary>
     public void EnsureResFolder()
     {
@@ -237,7 +237,7 @@ internal sealed class ModProject
         }
     }
 
-    /// <summary>实际生效的游戏目录；都没设置时返回 null。</summary>
+    /// <summary>The game folder in effect; null when none is set.</summary>
     public string? ResolveGameDir(out GameDirSource source, out string? pathFile)
     {
         pathFile = null;
@@ -261,7 +261,7 @@ internal sealed class ModProject
     }
 
     /// <summary>
-    /// 读 .csproj.user 里写着的值（不是求值结果：求值结果会混进 aic_path.txt 之类的后备来源）。没写或为空返回 null。
+    /// Reads the value written in .csproj.user (not the evaluated value, which mixes in fallbacks such as aic_path.txt). Returns null when not written or empty.
     /// </summary>
     public string? GetUserProperty(string name)
     {
@@ -286,8 +286,8 @@ internal sealed class ModProject
     }
 
     /// <summary>
-    /// 写 .csproj.user；value 为空时删掉这一项。先交给项目系统（IVsBuildPropertyStorage），项目会马上按新值重新求值，
-    /// 引用随之解析；项目系统不支持时直接改文件。
+    /// Writes .csproj.user; removes the entry when value is empty. Goes through the project system first (IVsBuildPropertyStorage) so the project reevaluates with the new value right away
+    /// and references resolve accordingly; edits the file directly when the project system does not support it.
     /// </summary>
     public void SetUserProperty(string name, string? value)
     {
@@ -312,7 +312,7 @@ internal sealed class ModProject
             const uint userFile = (uint)_PersistStorageType.PST_USER_FILE;
             if (string.IsNullOrEmpty(value))
             {
-                // 本来就没有这一项时 RemoveProperty 可能返回失败，这不算错。
+                // RemoveProperty may fail when the entry did not exist; that is not an error.
                 return ErrorHandler.Succeeded(storage.RemoveProperty(name, string.Empty, userFile)) || GetUserProperty(name) == null;
             }
 
@@ -354,8 +354,8 @@ internal sealed class ModProject
             group.Remove();
         }
 
-        // 先在内存里写好再换进文件（SafeFile），写到一半出错时 .csproj.user 不会被截断；
-        // 这个文件带 BOM，和原来直接写出来的字节一致。
+        // Write into memory first, then swap into the file (SafeFile), so .csproj.user is not truncated when writing fails midway;
+        // this file has a BOM, matching the bytes previously written directly.
         var settings = new XmlWriterSettings { Encoding = new UTF8Encoding(true), Indent = true, IndentChars = "  ", NewLineChars = "\r\n" };
         byte[] bytes;
         using (var memory = new MemoryStream())
@@ -371,7 +371,7 @@ internal sealed class ModProject
         SafeFile.WriteAllBytes(UserFile, bytes);
     }
 
-    /// <summary>项目系统改了 .csproj.user 之后不一定马上落盘；存一下，命令行编译和下次读取看到的才是新值。</summary>
+    /// <summary>The project system may not flush .csproj.user to disk right after changing it; save so command-line builds and the next read see the new value.</summary>
     public void SaveProjectFiles()
     {
         ThreadHelper.ThrowIfNotOnUIThread();

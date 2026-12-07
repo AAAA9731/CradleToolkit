@@ -8,8 +8,8 @@ using CradleToolkit.Editors;
 namespace CradleToolkit.Cui.CuiVisualEditor.Controls
 {
     /// <summary>
-    /// CUI 控件类型的线条图标：16x16 网格的描边几何（配合 IconPathStyle，描边色跟着 VS 主题的文字色）。
-    /// XAML 里直接 {x:Static controls:CuiIconCatalog.Text}；按元素类型取时用 <see cref="ElementTypeToIconConverter"/>。通用图标在 <see cref="CradleIcons"/>。
+    /// Line icons for CUI control types: stroked geometry on a 16x16 grid (used with IconPathStyle; stroke color follows the VS theme text color).
+    /// In XAML use {x:Static controls:CuiIconCatalog.Text} directly; to get one by element type use <see cref="ElementTypeToIconConverter"/>. General icons are in <see cref="CradleIcons"/>.
     /// </summary>
     public static class CuiIconCatalog
     {

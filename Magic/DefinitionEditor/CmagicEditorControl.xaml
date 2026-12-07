@@ -15,7 +15,7 @@
 
             <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
-            <!-- 自定义属性表：名字或值填错时标红；编辑中的框同样描红边。 -->
+            <!-- Custom property grid: red when a name or value is invalid; the box being edited gets a red border too. -->
             <Style x:Key="PropNameText" TargetType="TextBlock" BasedOn="{StaticResource CradleTextStyle}">
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding NeedsName}" Value="True">
@@ -53,7 +53,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
         <StackPanel MaxWidth="640" Margin="28,22,28,36">
 
-            <!-- 读不出来的文件：只显示原因，下面的字段只读。 -->
+            <!-- Unreadable file: shows only the reason; the fields below are read-only. -->
             <Border Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVis}}" Margin="0,0,0,14" Padding="12,9"
                     CornerRadius="6" BorderThickness="1"
                     BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorBorderBrushKey}}">
@@ -64,7 +64,7 @@
                 </TextBlock>
             </Border>
 
-            <!-- 预览 -->
+            <!-- Preview -->
             <Border Style="{StaticResource CradleCardStyle}" Padding="18,16">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -75,7 +75,7 @@
                             BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}"
                             Background="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}">
                         <Grid>
-                            <!-- Res 里的图盖在中间；没有图时写 Magic 作占位。 -->
+                            <!-- The Res image is drawn in the middle; without an image, "Magic" is the placeholder. -->
                             <Image Source="{Binding IconThumbnail}" Stretch="Uniform" Margin="8" RenderOptions.BitmapScalingMode="NearestNeighbor"
                                    Visibility="{Binding HasIconThumbnail, Converter={StaticResource BoolToVis}}"/>
                             <TextBlock Text="Magic" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -103,7 +103,7 @@
 
             <StackPanel IsEnabled="{Binding IsEditable}">
 
-                <!-- 基本信息 -->
+                <!-- Basics -->
                 <TextBlock Text="Basics" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
@@ -179,7 +179,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 施法 -->
+                <!-- Casting -->
                 <TextBlock Text="Casting" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
@@ -208,7 +208,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 魔力 -->
+                <!-- Mana -->
                 <TextBlock Text="Mana" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
@@ -238,7 +238,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 战斗 -->
+                <!-- Combat -->
                 <TextBlock Text="Combat" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
@@ -268,7 +268,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 自定义静态属性 -->
+                <!-- Custom static properties -->
                 <TextBlock Text="Custom properties" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
@@ -285,8 +285,8 @@
                                                     Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
                                                     ElementStyle="{StaticResource PropNameText}"
                                                     EditingElementStyle="{StaticResource PropNameEdit}"/>
-                                <!-- 用模板列而不是 DataGridComboBoxColumn：后者的 ItemsSource 是列级属性，
-                                     绑不到行上的 TypeChoices。 -->
+                                <!-- Template column instead of DataGridComboBoxColumn: the latter's ItemsSource is a column-level property
+                                     and cannot bind to the row's TypeChoices. -->
                                 <DataGridTemplateColumn Header="Type" Width="110">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
@@ -322,7 +322,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 代码 -->
+                <!-- Code -->
                 <TextBlock Text="Code" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}" Padding="18,14">
                     <StackPanel>

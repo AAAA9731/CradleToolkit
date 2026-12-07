@@ -13,7 +13,7 @@ namespace CradleToolkit.Particles.CEffectEditor;
 
 public partial class CEffectEditorControl : UserControl
 {
-    /// <summary>源码停止变化这么久（毫秒）后才重新解析，连续输入时不会每个按键都解析。</summary>
+    /// <summary>Milliseconds the source must stay unchanged before reparsing, so typing does not parse on every key.</summary>
     private const int ReparseDelayMs = 300;
 
     private readonly DispatcherTimer _reparseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ReparseDelayMs) };
@@ -35,7 +35,7 @@ public partial class CEffectEditorControl : UserControl
 
     internal event EventHandler? DirtyChanged;
 
-    /// <summary>"保存"按钮要存盘时发出，由 <see cref="CEffectEditorPane"/> 交给 VS 保存，和 Ctrl+S 一样。</summary>
+    /// <summary>Raised when the Save button wants to save; <see cref="CEffectEditorPane"/> hands it to VS, same as Ctrl+S.</summary>
     internal event EventHandler? SaveRequested;
 
     public CEffectEditorControl()
@@ -77,7 +77,7 @@ public partial class CEffectEditorControl : UserControl
         ShowFileName();
     }
 
-    /// <summary>改名或另存为之后调：标题和解析错误里的文件名要跟着变，解析用的也是文件名。</summary>
+    /// <summary>Call after rename or Save As: the title and the file name in parse errors change, and parsing uses the file name too.</summary>
     internal void UpdateFilePath(string path)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -103,8 +103,8 @@ public partial class CEffectEditorControl : UserControl
     }
 
     /// <summary>
-    /// 用 CradleCEffectGenerator.Build 同一个解析器和文件名解析当前文本，刷新标题、计数、列表和问题。
-    /// 这里列出的问题就是构建时会报告的问题。
+    /// Parses the current text with the same parser and file name as CradleCEffectGenerator.Build, then refreshes the title, counts, list and problems.
+    /// The problems listed here are the ones the build reports.
     /// </summary>
     private void Reparse()
     {
@@ -139,7 +139,7 @@ public partial class CEffectEditorControl : UserControl
     private void ShowFileName() =>
         TitleText.Text = _filePath is null ? "CEffect Editor" : Path.GetFileName(_filePath);
 
-    /// <summary>形如 "3 particles · 1 timeline · 0 attack ghosts"；没有分节时写 "No effects yet"。</summary>
+    /// <summary>Like "3 particles · 1 timeline · 0 attack ghosts"; "No effects yet" when there are no sections.</summary>
     private static string Summarize(IReadOnlyList<CEffectSectionRow> rows)
     {
         if (rows.Count == 0)
@@ -161,7 +161,7 @@ public partial class CEffectEditorControl : UserControl
             GoToLine(row.Line);
     }
 
-    /// <summary>把插入点放到第 <paramref name="line"/> 行的行首，滚动到可见并聚焦源码框。</summary>
+    /// <summary>Puts the caret at the start of line <paramref name="line"/>, scrolls it into view and focuses the source box.</summary>
     private void GoToLine(int line)
     {
         int index = FindLineStart(SourceEditor.Text, line);
@@ -173,7 +173,7 @@ public partial class CEffectEditorControl : UserControl
             SourceEditor.BringIntoView(caret);
     }
 
-    /// <summary>第 <paramref name="line"/> 行（从 1 开始）的行首下标；换行规则和解析器一样，认 \r\n、\n、\r。</summary>
+    /// <summary>Index of the start of line <paramref name="line"/> (1-based); line breaks follow the parser: \r\n, \n, \r.</summary>
     private static int FindLineStart(string text, int line)
     {
         int index = 0;

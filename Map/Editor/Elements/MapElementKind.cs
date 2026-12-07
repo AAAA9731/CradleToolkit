@@ -6,12 +6,12 @@ using System.Text.RegularExpressions;
 
 namespace CradleToolkit.Map.Editor.Elements;
 
-/// <summary>标记点（LP）的一种。key 前缀决定种类；说明、META 键和用量来自 lp-catalog.json。</summary>
+/// <summary>One kind of marker (LP). The key prefix decides the kind; description, META keys and usage come from lp-catalog.json.</summary>
 public sealed class MapElementKind
 {
     private readonly IReadOnlyList<MapKeyHead> _heads;
 
-    /// <summary>目录里的原版种类。</summary>
+    /// <summary>A vanilla kind from the catalog.</summary>
     internal MapElementKind(string name, string description, IReadOnlyList<string> prefixes,
         IReadOnlyList<MapElementMetaKey> metaKeys, IReadOnlyList<string> requirements,
         IReadOnlyList<MapElementExample> examples, int lpCount, int mapCount)
@@ -20,7 +20,7 @@ public sealed class MapElementKind
     {
     }
 
-    /// <summary>模组登记的原件（<see cref="ModElementScanner"/> 读出）。没有目录数据，LP 用量为 0。</summary>
+    /// <summary>An element registered by a mod (read by <see cref="ModElementScanner"/>). No catalog data; LP usage is 0.</summary>
     internal MapElementKind(string name, string description, IReadOnlyList<string> prefixes,
         IReadOnlyList<MapElementMetaKey> metaKeys, string group, string? previewPxlsPath, string? previewPose)
         : this(name, description, prefixes, metaKeys, Array.Empty<string>(), Array.Empty<MapElementExample>(), 0, 0,
@@ -33,7 +33,7 @@ public sealed class MapElementKind
         IReadOnlyList<MapElementExample> examples, int lpCount, int mapCount,
         string group, bool isMod, string? previewPxlsPath, string? previewPose)
     {
-        // 目录里没有专用类的普通标记点写成 "(plain)start"、"(plain)Ev"，显示时去掉这个记号。
+        // Plain markers without a dedicated class are written "(plain)start", "(plain)Ev" in the catalog; the marker is removed for display.
         Name = name.StartsWith("(plain)", StringComparison.Ordinal) && name.Length > 7 ? name.Substring(7) : name;
         Description = description;
         Prefixes = prefixes;
@@ -49,48 +49,48 @@ public sealed class MapElementKind
         _heads = prefixes.Select(MapKeyHead.Parse).OfType<MapKeyHead>().ToList().AsReadOnly();
     }
 
-    /// <summary>种类名，与 lp-catalog.json 的 kind 相同，如 Breakable、Exit[LTRB]、(plain)Ev。</summary>
+    /// <summary>Kind name, same as kind in lp-catalog.json, such as Breakable, Exit[LTRB], (plain)Ev.</summary>
     public string Name { get; }
 
-    /// <summary>中文说明，原样显示。</summary>
+    /// <summary>Description, shown as is.</summary>
     public string Description { get; }
 
-    /// <summary>目录里的前缀写法，如 Breakable_*、ExitL_&lt;目标&gt;。</summary>
+    /// <summary>Prefix spellings in the catalog, such as Breakable_*, ExitL_&lt;target&gt;.</summary>
     public IReadOnlyList<string> Prefixes { get; }
 
     public IReadOnlyList<MapElementMetaKey> MetaKeys { get; }
 
-    /// <summary>使用这种标记点需要满足的条件。</summary>
+    /// <summary>Conditions for using this kind of marker.</summary>
     public IReadOnlyList<string> Requirements { get; }
 
-    /// <summary>原版里的例子（原样）。</summary>
+    /// <summary>Examples from vanilla (as is).</summary>
     public IReadOnlyList<MapElementExample> Examples { get; }
 
-    /// <summary>原版 489 张地图里的 LP 个数。</summary>
+    /// <summary>Number of these LPs across the 489 vanilla maps.</summary>
     public int LpCount { get; }
 
-    /// <summary>出现这种 LP 的原版地图数。</summary>
+    /// <summary>Number of vanilla maps with this kind of LP.</summary>
     public int MapCount { get; }
 
-    /// <summary>面板分组名。原版种类为空串（分组由面板按名字决定）；模组原件为 CLMapElement 的 Category，没写时为 "Mod"。</summary>
+    /// <summary>Panel group name. Empty for vanilla kinds (the panel groups them by name); for mod elements, the CLMapElement Category, or "Mod" when not set.</summary>
     public string Group { get; }
 
-    /// <summary>是否模组登记的原件（来自项目 DLL），而不是原版目录里的。</summary>
+    /// <summary>Whether this is an element registered by a mod (from the project DLL) rather than from the vanilla catalog.</summary>
     public bool IsMod { get; }
 
-    /// <summary>预览用 .pxls 的绝对路径；项目里找不到或没写时为 null。</summary>
+    /// <summary>Absolute path of the .pxls for the preview; null when not found in the project or not set.</summary>
     public string? PreviewPxlsPath { get; }
 
-    /// <summary>预览用姿势名；null 表示取第一个姿势。</summary>
+    /// <summary>Pose name for the preview; null means the first pose.</summary>
     public string? PreviewPose { get; }
 
-    /// <summary>有可用于 key 的前缀。普通 LP（无前缀）为 false，不能用来新建。</summary>
+    /// <summary>Has a prefix usable for keys. false for plain LP (no prefix), which cannot be used to create new markers.</summary>
     public bool IsKeyed => _heads.Count > 0;
 
-    /// <summary>前缀写法拼成一行。</summary>
+    /// <summary>Prefix spellings joined into one line.</summary>
     public string PrefixText => string.Join("  ", Prefixes);
 
-    /// <summary>key 命中的最长前缀长度；不命中返回 -1。</summary>
+    /// <summary>Length of the longest prefix the key matches; -1 when none.</summary>
     internal int MatchLength(string key)
     {
         int best = -1;
@@ -102,8 +102,8 @@ public sealed class MapElementKind
     }
 
     /// <summary>
-    /// 新标记点的 key：取第一个前缀。精确匹配的（start、MGFarm）原样返回；其它在前缀后面加 1、2...，
-    /// 直到不与 keysInLayer 重复。
+    /// Key for a new marker: uses the first prefix. Exact-match ones (start, MGFarm) are returned as is; others get 1, 2, ... appended to the prefix
+    /// until it doesn't duplicate keysInLayer.
     /// </summary>
     public string NewKey(IEnumerable<string> keysInLayer)
     {
@@ -120,12 +120,12 @@ public sealed class MapElementKind
         }
     }
 
-    /// <summary>新标记点预填的 META：只取 <see cref="MapElementMetaKey.PrefillValue"/> 不为 null 的键，每行 "键 值"。</summary>
+    /// <summary>META prefilled for a new marker: only keys whose <see cref="MapElementMetaKey.PrefillValue"/> is not null, one "key value" per line.</summary>
     public string DefaultComment()
         => string.Join("\n", MetaKeys.Where(m => m.PrefillValue != null).Select(m => m.Name + " " + m.PrefillValue));
 }
 
-/// <summary>一个 META 键，即 comment 里 "键 值" 的一行。</summary>
+/// <summary>One META key, i.e. one "key value" line in comment.</summary>
 public sealed class MapElementMetaKey
 {
     private static readonly Regex LiteralPattern = new Regex(@"^[A-Za-z0-9_.+\-]+$", RegexOptions.CultureInvariant);
@@ -142,40 +142,40 @@ public sealed class MapElementMetaKey
 
     public string Name { get; }
 
-    /// <summary>目录里的类型写法，如 int、flag、layer名、dir(L/T/R/B)。</summary>
+    /// <summary>Type spelling in the catalog, such as int, flag, layer name, dir(L/T/R/B).</summary>
     public string Type { get; }
 
-    /// <summary>目录里的默认值写法。"-" 表示没有默认值；"未明(见代码)" 表示目录没查到。</summary>
+    /// <summary>Default value spelling in the catalog. "-" means no default; "unknown (see code)" means the catalog didn't find it.</summary>
     public string Default { get; }
 
-    /// <summary>说明（中文）。</summary>
+    /// <summary>Description.</summary>
     public string Meaning { get; }
 
-    /// <summary>编辑框按数字校验（int、float、flag、bool、bool(0/1)）。int 和 bool(0/1) 还有各自更严的规则，见下面两个属性。</summary>
+    /// <summary>The edit box validates as a number (int, float, flag, bool, bool(0/1)). int and bool(0/1) have stricter rules of their own; see the next two properties.</summary>
     public bool IsNumber => Type == "int" || Type == "float" || Type == "flag" || Type == "bool" || Type == "bool(0/1)";
 
-    /// <summary>整数参数（类型 int）：只收整数，和运行时 MapElementLp.TryConvert 的 int.TryParse 一致；"1.5" 会让游戏保留默认值。</summary>
+    /// <summary>Integer parameter (type int): accepts only integers, matching int.TryParse in the runtime MapElementLp.TryConvert; "1.5" makes the game keep the default.</summary>
     public bool IsWholeNumber => Type == "int";
 
-    /// <summary>模组原件的 bool（类型 bool(0/1)）：运行时只收 0、1、true、false。原版目录里的 bool 不是这一类，仍按数字校验。</summary>
+    /// <summary>bool of a mod element (type bool(0/1)): the runtime accepts only 0, 1, true, false. bool in the vanilla catalog is not this kind and is still validated as a number.</summary>
     public bool IsZeroOneBool => Type == "bool(0/1)";
 
-    /// <summary>模组原件的枚举参数（类型 enum）：成员名和数字范围；其它参数为 null。原版目录没有枚举类型。</summary>
+    /// <summary>Enum parameter of a mod element (type enum): member names and numeric range; null for other parameters. The vanilla catalog has no enum types.</summary>
     public MapEnumValues? EnumValues { get; }
 
-    /// <summary>新建标记点时预填的值；不预填时为 null。</summary>
+    /// <summary>Value prefilled when creating a marker; null when not prefilled.</summary>
     public string? PrefillValue { get; }
 
     /// <summary>
-    /// 只有单个字面量（数字、标识符）才预填。"-"、带括号或空格的说明、方向类型（-1 不是合法方向）不预填。
+    /// Only a single literal (number, identifier) is prefilled. "-", descriptions with parentheses or spaces, and direction types (-1 is not a valid direction) are not.
     /// </summary>
     private static bool IsPrefillable(string type, string value)
         => value != "-" && !type.Contains("dir") && LiteralPattern.IsMatch(value);
 }
 
 /// <summary>
-/// 模组原件枚举参数能填的值。<see cref="Accepts"/> 照运行时 MapElementLp.TryConvert 里的 Enum.Parse(type, raw, ignoreCase: true)：
-/// 开头是数字或正负号的按底层类型的整数读（超范围失败）；否则按逗号分开，每段去空白后要是成员名（不分大小写）。
+/// Values an enum parameter of a mod element accepts. <see cref="Accepts"/> follows Enum.Parse(type, raw, ignoreCase: true) in the runtime MapElementLp.TryConvert:
+/// starting with a digit or sign, it reads an integer of the underlying type (failing when out of range); otherwise splits by commas, and each trimmed part must be a member name (case-insensitive).
 /// </summary>
 public sealed class MapEnumValues
 {
@@ -186,7 +186,7 @@ public sealed class MapEnumValues
         Max = max;
     }
 
-    /// <summary>成员名，按声明顺序。</summary>
+    /// <summary>Member names in declaration order.</summary>
     public IReadOnlyList<string> Members { get; }
 
     public decimal Min { get; }
@@ -212,7 +212,7 @@ public sealed class MapEnumValues
     }
 }
 
-/// <summary>原版里的一个例子，字段原样保存。</summary>
+/// <summary>One example from vanilla, fields kept as is.</summary>
 public sealed class MapElementExample
 {
     internal MapElementExample(string map, string layer, string key, string comment, string command)
@@ -235,7 +235,7 @@ public sealed class MapElementExample
     public string Command { get; }
 }
 
-/// <summary>目录里的一个前缀：Text 是要匹配的开头；Exact 为 true 时 key 必须整个相等。</summary>
+/// <summary>One prefix in the catalog: Text is the start to match; when Exact is true the key must equal it entirely.</summary>
 internal sealed class MapKeyHead
 {
     private MapKeyHead(string text, bool exact)
@@ -249,15 +249,15 @@ internal sealed class MapKeyHead
     public bool Exact { get; }
 
     /// <summary>
-    /// 到第一个 * &lt; [ （ 为止是前缀。带 * &lt; [ 的按开头匹配；没有通配符，或后面是全角括号（仅此名）的整体相等。
-    /// 没有前缀（普通 LP）时返回 null。
+    /// The prefix runs up to the first * &lt; or [, and then matches as a start; with none of them (such as MGFarm or start) the whole key must be equal.
+    /// Returns null when there is no prefix.
     /// </summary>
     public static MapKeyHead? Parse(string spec)
     {
-        int cut = spec.IndexOfAny(new[] { '*', '<', '[', '（' });
+        int cut = spec.IndexOfAny(new[] { '*', '<', '[' });
         string text = cut < 0 ? spec : spec.Substring(0, cut);
         if (text.Length == 0) return null;
-        return new MapKeyHead(text, cut < 0 || spec[cut] == '（');
+        return new MapKeyHead(text, cut < 0);
     }
 
     public bool Matches(string key) => Exact ? key == Text : key.StartsWith(Text, StringComparison.Ordinal);

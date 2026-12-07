@@ -6,10 +6,10 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace CradleToolkit.Lang
 {
     /// <summary>
-    /// 表格里的一行 = 一个 Key。语言列的值走索引器，配合 DataGrid 动态列的 <c>Binding="[langCode]"</c>。
+    /// A row in the table = one Key. Language column values go through the indexer, matching the DataGrid dynamic columns' <c>Binding="[langCode]"</c>.
     /// <para>
-    /// 所有文案字段都是"可以换行的普通文本"，没有短/长类型之分——单元格里直接换行，存盘时
-    /// 一律走 CDATA，不需要用户先声明这一条是长还是短。
+    /// All text fields are "plain text that may contain line breaks", with no short/long types: break lines directly in the cell, and saving
+    /// always uses CDATA, so users never declare whether an entry is long or short.
     /// </para>
     /// </summary>
     public partial class ClangRowViewModel : ObservableObject
@@ -17,15 +17,15 @@ namespace CradleToolkit.Lang
         [ObservableProperty] private string key = "";
         [ObservableProperty] private string comment;
 
-        /// <summary>中性值：没有任何启用语言命中时的兜底文案，语义等价于旧版唯一的 Value。</summary>
+        /// <summary>Neutral value: fallback text when no enabled language matches, equivalent to the single Value of the old format.</summary>
         [ObservableProperty] private string neutralValue = "";
 
         readonly Dictionary<string, string> languageValues = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
-        /// 按语言代码取/设文案，给动态生成的语言列用（<c>DataGridTextColumn.Binding = new
-        /// Binding("[langCode]")</c>）。没写过的语言视为空串，不是 null，省得 DataGrid 那边
-        /// 到处判空。
+        /// Gets/sets text by language code, for the dynamically generated language columns (<c>DataGridTextColumn.Binding = new
+        /// Binding("[langCode]")</c>). Languages never written read as an empty string, not null, so the DataGrid side need not
+        /// null-check everywhere.
         /// </summary>
         public string this[string langCode]
         {
@@ -34,17 +34,17 @@ namespace CradleToolkit.Lang
             {
                 if (string.IsNullOrEmpty(langCode) || this[langCode] == (value ?? "")) return;
 
-                // 写之前先通知（名字就是 [语言代码]），撤销点据此记下改之前的内容、并让同一格的输入合并。
+                // Notify before writing (the name is [language code]) so the undo point records the previous content and typing in the same cell merges.
                 OnPropertyChanging($"[{langCode}]");
                 languageValues[langCode] = value ?? "";
                 OnPropertyChanged(Binding.IndexerName);
             }
         }
 
-        /// <summary>保存/CSV 导出用的只读视图。</summary>
+        /// <summary>Read-only view for saving and CSV export.</summary>
         public IReadOnlyDictionary<string, string> LanguageValues => languageValues;
 
-        /// <summary>整体替换语言值（加载文件、CSV 导入时用），一次性触发一条索引器变更通知。</summary>
+        /// <summary>Replaces all language values at once (when loading the file or importing CSV), raising one indexer change notification.</summary>
         public void ReplaceLanguageValues(IEnumerable<KeyValuePair<string, string>> values)
         {
             languageValues.Clear();
@@ -59,7 +59,7 @@ namespace CradleToolkit.Lang
             OnPropertyChanged(Binding.IndexerName);
         }
 
-        /// <summary>搜索框用：Key/说明/中性值/任意语言文案里出现过这段文字（不区分大小写）就算命中。</summary>
+        /// <summary>For the search box: matches when the text appears (case-insensitive) in the Key, description, neutral value or any language's text.</summary>
         public bool Matches(string text)
         {
             if (string.IsNullOrEmpty(text)) return true;

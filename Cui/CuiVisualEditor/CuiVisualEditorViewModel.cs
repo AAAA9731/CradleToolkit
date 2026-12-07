@@ -121,10 +121,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         public IDropTarget LineDropHandler { get; }
 
-        /// <summary>导航视图（预览上方的 Navigation 打开时代替预览）：画布里能导航的元素和它们之间的连线。</summary>
+        /// <summary>Navigation view (replaces the preview when Navigation above the preview is on): the navigable elements in canvases and the links between them.</summary>
         public CuiNavigationViewModel Navigation { get; }
 
-        /// <summary>预览换成导航视图：画布里拖线连方向键导航。</summary>
+        /// <summary>Switches the preview to the navigation view: drag wires in a canvas to link arrow-key navigation.</summary>
         [ObservableProperty]
         private bool _isNavigationMode;
 
@@ -164,7 +164,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             OnPropertyChanged(nameof(IsFlowLayout));
         }
 
-        /// <summary>窗口按位置布局（预览上方的切换按钮绑这个）。改它会转换现有内容，见 <see cref="SetWindowLayout"/>。</summary>
+        /// <summary>Window uses positioned layout (the toggle above the preview binds to this). Changing it converts existing content; see <see cref="SetWindowLayout"/>.</summary>
         public bool IsCanvasLayout
         {
             get => RootElement?.Layout == CuiWindowLayout.Canvas;
@@ -175,7 +175,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        /// <summary>窗口按流式布局。</summary>
+        /// <summary>Window uses flow layout.</summary>
         public bool IsFlowLayout
         {
             get => !IsCanvasLayout;
@@ -187,11 +187,11 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 切换窗口的布局方式，现有内容尽量保持看到的样子：
-        /// 流式 → 按位置：每个元素按现在排出来的位置填上 X、Y（左上角锚点）；换行和行对齐标记删掉（按位置布局里没有"行"）；
-        /// 直接放在窗口里的列表区套进一块流式面板（列表区要放在面板里），面板大小取列表区现在占的范围（按示例项数）。
-        /// 按位置 → 流式：直接放在窗口里的元素按从上到下、从左到右排好，上下错开的地方插换行；X、Y、锚点、手动导航清掉（流式里不用）。
-        /// 画布、面板里面的内容不动。可以撤销。
+        /// Switches the window's layout, keeping existing content looking as close to the same as possible:
+        /// flow → positioned: each element gets X and Y (top-left anchor) from where it is laid out now; line breaks and row alignment markers are removed (positioned layout has no "rows");
+        /// list areas placed directly in the window are wrapped in a flow panel (list areas must be in a panel), sized to the area the list currently takes (with its sample entries).
+        /// positioned → flow: elements placed directly in the window are ordered top to bottom, left to right, with line breaks where they shift vertically; X, Y, anchor and manual navigation are cleared (not used in flow).
+        /// Content inside canvases and panels is left alone. Can be undone.
         /// </summary>
         public void SetWindowLayout(CuiWindowLayout layout)
         {
@@ -218,7 +218,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             var children = RootElement.Children;
             Rect content = CuiCanvasGeometry.WindowContent(RootElement);
 
-            // 先按流式算出现在每个元素在哪（包括列表区的示例项），再改结构。
+            // First compute where each element is now in flow layout (including list area samples), then change the structure.
             var positions = new Dictionary<CuiElement, Rect>();
             var ghostBounds = new List<(CuiElement Element, Rect Rect)>();
             foreach (CuiLineInfo line in CuiPreviewRenderer.ComputeWindowLines(RootElement))
@@ -249,7 +249,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     var range = children.Skip(i).Take(end - i + 1).ToList();
                     if (type == CuiElementType.ListBegin)
                     {
-                        // 列表区占的范围：里面元素的位置加上它们的示例项（示例项和元素同一批，算整体外框）。
+                        // Area taken by a list area: the positions of its elements plus their sample entries (samples are in the same batch as the elements; take the overall bounding box).
                         Rect bounds = Rect.Empty;
                         foreach (CuiElement e in range)
                         {
@@ -292,7 +292,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             ReplaceChildren(rebuilt);
         }
 
-        // 一个一个移除再加回：Clear 发的是 Reset，拿不到旧元素，预览和导航视图退订不了它们的事件。
+        // Remove one by one and add back: Clear sends Reset, which has no old elements, so the preview and navigation view could not unsubscribe from their events.
         private void ReplaceChildren(List<CuiElement> rebuilt)
         {
             var children = RootElement.Children;
@@ -314,7 +314,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             var children = RootElement.Children;
             Size size = CuiCanvasGeometry.InnerSize(RootElement);
 
-            // 直接放在窗口里的一个个单位（画布、面板连同里面的内容是一个单位），按现在的位置从上到下、从左到右排。
+            // Units placed directly in the window (a canvas or panel together with its content is one unit), ordered top to bottom, left to right by their current positions.
             var units = new List<(Rect Rect, List<CuiElement> Elements)>();
             for (int i = 0; i < children.Count; i++)
             {
@@ -328,7 +328,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
             units.Sort((a, b) => a.Rect.Top != b.Rect.Top ? a.Rect.Top.CompareTo(b.Rect.Top) : a.Rect.Left.CompareTo(b.Rect.Left));
 
-            // 先分行（上边比当前这一行的中线还低就算新的一行），再在每一行里按左边排，行与行之间插换行。
+            // Split into rows first (a top edge below the current row's center line starts a new row), then order each row by left edge, inserting line breaks between rows.
             var rows = new List<List<(Rect Rect, List<CuiElement> Elements)>>();
             double rowTop = double.NaN, rowBottom = double.NaN;
             foreach (var unit in units)
@@ -354,7 +354,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     rebuilt.Add(new CuiElement(CuiElementType.LineBreak) { Parent = RootElement });
                 foreach ((Rect _, List<CuiElement> elements) in row.OrderBy(u => u.Rect.Left))
                 {
-                    // 流式里不用位置和手动导航（生成器会报错），只清直接放在窗口里的这一个；画布、面板里面的不动。
+                    // Flow layout does not use positions or manual navigation (the generator would report errors); only this element placed directly in the window is cleared; content inside canvases and panels is left alone.
                     CuiElement head = elements[0];
                     head.X = 0;
                     head.Y = 0;
@@ -395,11 +395,11 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        /// <summary>选中的元素直接放在某块画布里：属性面板里才显示 X、Y、锚点，以及置顶、置底。</summary>
+        /// <summary>The selected element is placed directly in a canvas: only then does the property panel show X, Y, anchor, and Bring to front / Send to back.</summary>
         public bool SelectedInCanvas => RootElement != null && SelectedElement != null
             && CuiCanvasGeometry.CanvasOf(RootElement, SelectedElement) != null;
 
-        // 画布、导航相关的属性跟选中的元素以及它在树里的位置有关，选中变了、结构变了都要重新通知界面。
+        // Canvas and navigation properties depend on the selected element and its place in the tree, so notify the UI again when the selection or structure changes.
         private void NotifyCanvasState()
         {
             OnPropertyChanged(nameof(SelectedInCanvas));
@@ -407,10 +407,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             OnPropertyChanged(nameof(NavigationChoices));
         }
 
-        /// <summary>选中的元素直接放在画布里而且能导航：属性面板里才显示 Navigation 段。</summary>
+        /// <summary>The selected element is placed directly in a canvas and is navigable: only then does the property panel show the Navigation section.</summary>
         public bool SelectedIsNavigationNode => SelectedInCanvas && CuiNavigationPlanner.IsNode(SelectedElement, RootElement.Children);
 
-        /// <summary>属性面板 Navigation 段四个下拉框的选项：自动、不导航，以及同一块画布里别的能导航、有名字的元素。</summary>
+        /// <summary>Options of the four dropdowns in the Navigation section of the property panel: automatic, stop here, and other navigable, named elements in the same canvas.</summary>
         public IReadOnlyList<CuiNavigationChoice> NavigationChoices
         {
             get
@@ -434,7 +434,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        /// <summary>和 <paramref name="element"/> 在同一块画布里、能导航的别的元素（按文档顺序）。</summary>
+        /// <summary>Other navigable elements in the same canvas as <paramref name="element"/> (in document order).</summary>
         private List<CuiElement> NavigationPeers(CuiElement? element)
         {
             CuiElement? root = RootElement;
@@ -453,10 +453,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 改一个方向的导航（导航视图右键、属性面板的 Navigation 段都走这里）。<paramref name="value"/> 为空是自动；
-        /// <see cref="CuiNavigationPlanner.None"/> 是这个方向不导航；否则是同一块画布里另一个能导航的元素的名字，连成双向的，见 <see cref="LinkNavigation"/>。
+        /// Changes the navigation for one direction (both the navigation view's context menu and the Navigation section of the property panel come here). An empty <paramref name="value"/> is automatic;
+        /// <see cref="CuiNavigationPlanner.None"/> means stop here in this direction; otherwise it is the name of another navigable element in the same canvas, linked both ways; see <see cref="LinkNavigation"/>.
         /// </summary>
-        /// <returns>改了返回 true；没变化或者不能这么改（不在画布里、目标不对）返回 false，什么都不动。</returns>
+        /// <returns>True when changed; false when nothing changed or the change is not allowed (not in a canvas, wrong target), in which case nothing is touched.</returns>
         public bool SetNavigation(CuiElement? element, string direction, string? value)
         {
             value = value?.Trim() ?? "";
@@ -468,9 +468,9 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 连一条手动导航：<paramref name="element"/> 按 <paramref name="direction"/> 到 <paramref name="target"/>，<paramref name="target"/> 按反方向回来（导航视图拖线）。
-        /// 两头原来的手动连线、"不导航"都去掉，被顶掉的连线另一头退回自动，所以每个方向最多一条手动连线；连线记在发起的一方。
-        /// 目标没名字时先起一个（连线按名字记）。
+        /// Links one manual navigation: <paramref name="element"/> leads to <paramref name="target"/> by <paramref name="direction"/>, and <paramref name="target"/> leads back by the opposite direction (dragging a wire in the navigation view).
+        /// Existing manual links and "Stop here" at both ends are removed, and the other ends of displaced links go back to automatic, so each direction has at most one manual link; the link is recorded on the initiating side.
+        /// When the target has no name, one is made up first (links are recorded by name).
         /// </summary>
         public bool LinkNavigation(CuiElement element, string direction, CuiElement target)
         {
@@ -491,7 +491,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return ApplyNavigation(element, direction, target.Name.Trim(), target);
         }
 
-        /// <summary>去掉一条手动连线（<paramref name="from"/> 按 <paramref name="direction"/> 到 <paramref name="to"/>，记在哪一头都算）。两头都退回自动。</summary>
+        /// <summary>Removes a manual link (<paramref name="from"/> to <paramref name="to"/> by <paramref name="direction"/>, recorded at either end). Both ends go back to automatic.</summary>
         public bool RemoveNavigationLink(CuiElement from, string direction, CuiElement to)
         {
             if (from == null || to == null || RootElement == null)
@@ -522,7 +522,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 || CuiCanvasGeometry.CanvasOf(RootElement, element) == null || !CuiNavigationPlanner.IsNode(element, RootElement.Children))
                 return false;
 
-            // 先算出要改成什么（同一处改多次以最后一次为准），和现在一样就什么都不做，也不记撤销。
+            // Work out the final values first (the last of several changes to the same spot wins); if they match the current ones, do nothing and record no undo.
             List<CuiElement> peers = NavigationPeers(element);
             var changes = new Dictionary<(CuiElement, string), string>();
             void ClearEndpoint(CuiElement x, string d)
@@ -555,7 +555,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return true;
         }
 
-        /// <summary>元素改名以后，导航里按旧名字指着它的跟着改；新名字为空时去掉这些连线（没名字就连不上）。</summary>
+        /// <summary>After an element is renamed, navigation pointing to it by the old name follows; when the new name is empty, those links are removed (no name, no link).</summary>
         public void RenameNavigationReferences(string? oldName, string? newName)
         {
             oldName = oldName?.Trim() ?? "";
@@ -575,7 +575,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             UpdateXmlSource();
         }
 
-        /// <summary>导航里指着这些名字的都去掉（删元素以后）。</summary>
+        /// <summary>Removes all navigation pointing to these names (after deleting elements).</summary>
         private void ClearNavigationReferences(ICollection<string> names)
         {
             if (names.Count == 0)
@@ -596,7 +596,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             Lines.Clear();
             if (RootElement == null) return;
             CollapseRedundantMarkers();
-            // 只有列表区示例项的行不是真的行，不给行把手；按位置布局的窗口没有行（行样式标记放进去生成时会报错）。
+            // Rows made only of list area samples are not real rows and get no row handle; windows with positioned layout have no rows (row style markers there are a generation error).
             if (RootElement.Layout != CuiWindowLayout.Canvas)
             {
                 foreach (var line in CuiPreviewRenderer.ComputeWindowLines(RootElement))
@@ -608,14 +608,14 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             NotifyCanvasState();
         }
 
-        // 连续几个 LineStyle、DefaultLineStyle 只留最后一个（只有它起作用）；它和之前生效的对齐一样时也删掉。
+        // Of several consecutive LineStyle and DefaultLineStyle markers keep only the last (only it takes effect); also delete it when it matches the alignment already in effect.
         private void CollapseRedundantMarkers()
         {
             var children = RootElement.Children;
             var toRemove = new List<CuiElement>();
-            // 为 null 表示对齐未知（列表前后），那里的行样式标记一律保留。
+            // Null means the alignment is unknown (around lists); row style markers there are always kept.
             CuiLineAlign? runningAlign = CuiLineAlign.Left;
-            // 画布、面板各自从左对齐开始（运行时 BeginPanel 把面板设成 LEFT），结束后回到外面的对齐。
+            // Canvases and panels each start left-aligned (BeginPanel sets the panel to LEFT at runtime) and return to the outer alignment when they end.
             var outer = new Stack<CuiLineAlign?>();
             int i = 0;
             while (i < children.Count)
@@ -637,7 +637,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     continue;
                 }
 
-                // 列表体会被重复执行，进去的对齐由体内的标记决定；列表结束后对齐取决于执行了几次，都不能拿来和后面的标记比较。
+                // The list body runs repeatedly, so the alignment inside is decided by markers in the body; after the list, the alignment depends on how many times it ran, so neither can be compared with later markers.
                 if (CuiElement.IsListMarker(type))
                     runningAlign = null;
 
@@ -682,7 +682,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
             else if (align != CuiLineAlign.Left && line.Elements.Count > 0)
             {
-                // 最后一行：后面补一个 DefaultLineStyle 收回左对齐，否则之后加在末尾的元素也跟着这个对齐。
+                // Last row: append a DefaultLineStyle to restore left alignment, otherwise elements added at the end later would also take this alignment.
                 var lastElement = line.Elements[line.Elements.Count - 1];
                 int resetAt = RootElement.Children.IndexOf(lastElement) + 1;
                 RootElement.Children.Insert(resetAt, new CuiElement(CuiElementType.DefaultLineStyle) { Parent = RootElement });
@@ -713,7 +713,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             int sourceIndex = linesSnapshot.IndexOf(source);
             if (sourceIndex < 0) return;
             if (targetIndexInLines == sourceIndex || targetIndexInLines == sourceIndex + 1) return;
-            // 列表区里有换行时一行只是列表区的一部分（开头、结尾在别的行），挪走会拆散列表区。
+            // When a list area contains line breaks, a row is only part of the list area (its start or end is on another row), and moving it would break up the list area.
             if (!ListMarkersPaired(source.Elements)) return;
 
             SaveUndoState();
@@ -724,7 +724,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 ? linesSnapshot[targetIndexInLines]
                 : null;
 
-            // 先给挪动会影响到对齐的几行写上明确的行样式，挪完各行的对齐不变。
+            // First write explicit row styles on the rows whose alignment the move would affect, so every row keeps its alignment after the move.
             EnsureExplicitMarker(source, source.Align);
             if (nextLine != null) EnsureExplicitMarker(nextLine, nextLine.Align);
             if (targetLine != null) EnsureExplicitMarker(targetLine, targetLine.Align);
@@ -779,10 +779,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return new CuiElement(CuiElementType.LineStyle) { LineAlign = align, Parent = RootElement };
         }
 
-        /// <summary>视图模型类上的公开属性（名字、类型），Bindings 页的下拉菜单用；调用 <see cref="RefreshViewModelProperties"/> 更新。</summary>
+        /// <summary>Public properties of the view model class (name, type), for the dropdown on the Bindings page; updated by calling <see cref="RefreshViewModelProperties"/>.</summary>
         public List<(string Name, string Type)> ViewModelProperties { get; private set; } = new List<(string Name, string Type)>();
 
-        /// <summary>重新读视图模型类的源文件。文件还没保存、没设视图模型或找不到源文件时清空。</summary>
+        /// <summary>Rereads the source file of the view model class. Clears the list when the file is not saved yet, no view model is set, or the source file is not found.</summary>
         public void RefreshViewModelProperties()
         {
             ViewModelProperties = new List<(string Name, string Type)>();
@@ -794,7 +794,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 ViewModelProperties = CuiViewModelSync.ListProperties(source, CuiViewModelSync.ShortName(type));
         }
 
-        /// <summary>元素是不是在某个列表区（ListBegin 和 ListEnd 之间）里：那里的绑定默认指向数据项而不是视图模型。</summary>
+        /// <summary>Whether an element is inside a list area (between ListBegin and ListEnd): bindings there point to the data item by default rather than the view model.</summary>
         public bool IsInsideList(CuiElement element)
         {
             int depth = 0;
@@ -820,14 +820,14 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 上次读文件或应用源码失败的原因（XML 写错、数值写错、不认识的元素）；成功时为 null。
-        /// 打开的文件读不出来时编辑器不往它上面存，免得一个空窗口覆盖掉原文件。
+        /// Why the last file read or source apply failed (bad XML, bad values, unknown elements); null on success.
+        /// When an opened file cannot be read, the editor does not save over it, so an empty window does not overwrite the original file.
         /// </summary>
         public string? LoadError { get; private set; }
 
         private bool _loadFailed;
 
-        // 上一次序列化的结果：属性面板改值时，绑定已经先把新值写进元素，撤销要存的是改之前的这一份。
+        // Result of the last serialization: when the property panel changes a value, the binding has already written the new value into the element, so undo must store this earlier copy.
         private string _committedXml = "";
 
         private void ClearUndo()
@@ -846,8 +846,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 加一个元素（放在选中的元素后面）；<paramref name="preset"/> 是工具箱里"原版风格控件"那一组的预设（皮肤、尺寸、文字样式）。
-        /// 画布里按位置放：列表区自动套一个流式面板，换行、行样式放不进去（返回原因，什么都不加）。
+        /// Adds an element (after the selected element); <paramref name="preset"/> is a preset from the toolbox's "game-style controls" group (skin, size, text style).
+        /// In a canvas it is placed by position: a list area is wrapped in a flow panel automatically, and line breaks and row styles cannot go in (returns the reason and adds nothing).
         /// </summary>
         partial void OnFilePathChanged(string value)
         {
@@ -855,7 +855,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             RefreshLines();
         }
 
-        // 预览按项目里的 .clang 显示 &&key，排版估算文字大小也按显示出来的文案。
+        // The preview shows &&key from the project's .clang files, and layout estimates text size from the displayed text too.
         private void SetLocalize(CuiElement root)
         {
             if (root == null)
@@ -891,7 +891,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             if (!isLayoutElement)
                 elem.Name = $"{PresetName(type, preset)}{RootElement.Children.Count + 1}";
 
-            // 列表区不能直接放在画布里（生成时报错）：先放一个流式面板，列表区放进面板。
+            // A list area cannot go directly in a canvas (a generation error): place a flow panel first and put the list area in it.
             if (inCanvas && type == CuiElementType.ListBegin)
             {
                 var panel = new CuiElement(CuiElementType.PanelBegin) { Parent = RootElement, X = 8, Y = 8 };
@@ -903,10 +903,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
 
             RootElement.Children.Insert(insertIndex, elem);
-            // 列表区、画布、流式面板成对出现：放下开头时紧跟着放一个结尾；选中开头再加元素，元素就放进里面。
+            // List areas, canvases and flow panels come in pairs: placing a start places an end right after it; with the start selected, added elements go inside.
             if (type == CuiElementType.ListBegin || CuiElement.IsRegionBegin(type))
                 RootElement.Children.Insert(insertIndex + 1, new CuiElement(CuiElement.EndOf(type)) { Parent = RootElement });
-            // 直接放进画布的新元素离左上角 8 像素（同网格），不贴着画布的边。
+            // New elements placed directly in a canvas sit 8 pixels from the top-left (same as the grid), not against the canvas edge.
             if (CuiCanvasGeometry.CanvasOf(RootElement, elem) != null)
             {
                 elem.X = 8;
@@ -921,7 +921,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return null;
         }
 
-        // 原版页面里的常用样式：行、开关、页签……用的是原版皮肤（见 CuiSkinCatalog）；分区标题和说明文字照模组管理页的参数。
+        // Common styles from the game's pages: rows, toggles, tabs... use the game's skins (see CuiSkinCatalog); section titles and description text follow the mod manager page's parameters.
         private static void ApplyPreset(CuiElement e, string preset)
         {
             switch (preset)
@@ -958,7 +958,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             _ => type.ToString(),
         };
 
-        /// <summary>名字和别的元素重了（或是 None）时加 "_0"、"_1"…… 直到不重。</summary>
+        /// <summary>When the name clashes with another element (or is None), appends "_0", "_1"... until unique.</summary>
         public void EnsureUniqueElementName(CuiElement element)
         {
             if (element == null || RootElement == null || string.IsNullOrEmpty(element.Name)) return;
@@ -967,14 +967,14 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 RootElement.Children
                     .Where(c => c != element && !string.IsNullOrEmpty(c.Name))
                     .Select(c => c.Name));
-            // "None" 在导航里表示"不导航"，不能当元素名。
+            // "None" means "stop here" in navigation, so it cannot be an element name.
             otherNames.Add(CuiNavigationPlanner.None);
 
             element.Name = MakeUnique(element.Name, otherNames);
         }
 
         /// <summary>
-        /// 和文档里已经绑定的回调方法名重了时加 "_0"、"_1"……，免得两个不相干的回调起了一样的默认名、共用一个方法。
+        /// When the name clashes with a callback method name already bound in the document, appends "_0", "_1"..., so two unrelated callbacks do not get the same default name and share one method.
         /// </summary>
         public string EnsureUniqueCallbackName(string baseName)
         {
@@ -993,7 +993,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return MakeUnique(baseName, boundNames);
         }
 
-        // 被占用时加 "_0"、"_1"…… 直到不重；没重时原样返回。
+        // When taken, appends "_0", "_1"... until unique; returned unchanged when there is no clash.
         private static string MakeUnique(string baseName, ICollection<string> taken)
         {
             if (!taken.Contains(baseName)) return baseName;
@@ -1012,7 +1012,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             SelectedLine = null;
             if (element.Parent != null)
             {
-                // 删掉的元素（画布、面板连同里面的）不在了，导航里指着它们的也去掉，免得生成时报"指向不存在的元素"。
+                // Deleted elements (canvases and panels with their content) are gone, so navigation pointing to them is removed too, avoiding a "points to a missing element" generation error.
                 var before = element.Parent.Children.ToList();
                 RemoveWithPair(element.Parent.Children, element);
                 var removed = new HashSet<string>(before.Except(element.Parent.Children)
@@ -1025,15 +1025,15 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             IsDirty = true;
         }
 
-        // 成对的开头连同结尾一起删：画布、面板连同里面的元素；列表区只删开头和结尾，里面的元素留下。
-        // 找不到配对的结尾时只删这一个。
+        // A paired start is deleted together with its end: canvases and panels with the elements inside; for list areas only the start and end are deleted and the elements inside stay.
+        // When no paired end is found, only this one is deleted.
         private static void RemoveWithPair(IList<CuiElement> children, CuiElement element)
         {
             int from = children.IndexOf(element);
             if (from < 0)
                 return;
 
-            // 删结尾就当删配对的开头：结尾单独删掉会留下不配对的开头，生成时报错。
+            // Deleting an end counts as deleting its paired start: deleting an end alone would leave an unpaired start, a generation error.
             if (CuiElement.IsRegionEnd(element.ElementType) || element.ElementType == CuiElementType.ListEnd)
             {
                 int begin = FindPairBegin(children, from);
@@ -1053,7 +1053,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
             else if (type == CuiElementType.ListBegin)
             {
-                // 先删后面的结尾，前面的下标才不会错位。
+                // Delete the later end first so earlier indexes do not shift.
                 children.RemoveAt(end);
                 children.RemoveAt(from);
             }
@@ -1064,7 +1064,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        /// <summary>和 <paramref name="endIndex"/> 处的结尾配对的开头的下标；找不到时为 -1。</summary>
+        /// <summary>Index of the start paired with the end at <paramref name="endIndex"/>; -1 when not found.</summary>
         private static int FindPairBegin(IList<CuiElement> children, int endIndex)
         {
             int depth = 0;
@@ -1085,8 +1085,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 方向键微调画布里的元素：挪 <paramref name="move"/> 像素。和它连成一组的（一排页签、一列勾选框……，见 <see cref="CuiCanvasGeometry.GroupOf"/>）一起挪，
-        /// <paramref name="single"/> 时只挪它自己。不吸附（吸附只在拖动时做）；不在画布里时不动。
+        /// Nudges an element in a canvas with arrow keys by <paramref name="move"/> pixels. Elements grouped with it (a row of tabs, a column of check boxes...; see <see cref="CuiCanvasGeometry.GroupOf"/>) move together;
+        /// with <paramref name="single"/>, only itself. No snapping (snapping happens only while dragging); does nothing outside a canvas.
         /// </summary>
         public void Nudge(CuiElement element, Vector move, bool single = false)
         {
@@ -1094,7 +1094,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             CuiElement? canvas = CuiCanvasGeometry.CanvasOf(RootElement, element);
             if (canvas == null) return;
 
-            // 先定下哪几个一起挪：挪了一个以后再找组，挪动中的位置会让别的连不上。
+            // Decide first which ones move together: finding groups after moving one would break the connections because of the positions mid-move.
             List<CuiElement> members = single ? new List<CuiElement> { element } : CuiCanvasGeometry.GroupOf(RootElement, element);
             SaveUndoState();
             Size size = CuiCanvasGeometry.InnerSize(canvas);
@@ -1110,8 +1110,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 改锚点。元素在画布里的位置不动：先按旧锚点算出它占的区域，换了锚点后再反算 X、Y，所以数值会变、位置不变。
-        /// 不在画布里时只改锚点（运行时不起作用，但保存下来）。
+        /// Changes the anchor. The element's position in the canvas stays put: its area is computed with the old anchor, then X and Y are computed back with the new anchor, so the numbers change but the position does not.
+        /// Outside a canvas only the anchor changes (no effect at runtime, but saved).
         /// </summary>
         public void SetAnchor(CuiElement element, CuiAnchor anchor)
         {
@@ -1126,7 +1126,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             {
                 Size size = CuiCanvasGeometry.InnerSize(canvas);
                 Rect r = CuiCanvasGeometry.RectIn(element, size);
-                // 画布里 FullWidth 的宽度是"从 X 到画布右边"，换了锚点以后这个基准就变了，所以先固定成当前的宽度，位置才不会跳。
+                // In a canvas the width of FullWidth is "from X to the canvas's right edge", and changing the anchor changes that reference, so fix it at the current width first so the position does not jump.
                 if ((element.ElementType == CuiElementType.Text || element.ElementType == CuiElementType.Button) && element.FullWidth)
                 {
                     element.FullWidth = false;
@@ -1139,12 +1139,12 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 置顶：挪到所在画布的结尾之前（后声明的在前面）。只对直接放在画布里的元素；画布、面板的开头连同里面的内容一起挪，
-        /// 和它连成一组的（见 <see cref="CuiCanvasGeometry.GroupOf"/>）整组一起挪，组内先后不变。
+        /// Bring to front: moves to just before the end of its canvas (later declarations are in front). Only for elements placed directly in a canvas; a canvas or panel start moves with its content,
+        /// and elements grouped with it (see <see cref="CuiCanvasGeometry.GroupOf"/>) move as a group, keeping their order within the group.
         /// </summary>
         public void BringToFront(CuiElement element) => MoveWithinCanvas(element, toFront: true);
 
-        /// <summary>置底：挪到所在画布的开头之后。</summary>
+        /// <summary>Send to back: moves to just after the start of its canvas.</summary>
         public void SendToBack(CuiElement element) => MoveWithinCanvas(element, toFront: false);
 
         private void MoveWithinCanvas(CuiElement element, bool toFront)
@@ -1154,13 +1154,13 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             CuiElement? canvas = CuiCanvasGeometry.CanvasOf(RootElement, element);
             if (canvas == null) return;
 
-            // 按位置布局的窗口本身就是画布：开头在第一个元素之前，结尾在最后一个之后。
+            // A window with positioned layout is itself a canvas: its start is before the first element and its end after the last.
             bool window = canvas.ElementType == CuiElementType.Window;
             int canvasBegin = window ? -1 : children.IndexOf(canvas);
             int canvasEnd = window ? children.Count : CuiLineLayout.FindRegionEnd(children, canvasBegin, children.Count);
 
-            // 要挪的：整组（不成组时就是它自己），画布、面板连同里面的内容（开头到结尾）；按文档顺序。
-            // 直接放在画布里的列表区（手写的，生成时会报错）也整个挪，不拆开开头和结尾。
+            // What to move: the whole group (just itself when not grouped), canvases and panels with their content (start to end); in document order.
+            // List areas placed directly in a canvas (hand-written, a generation error) also move whole, without separating start and end.
             var block = new List<CuiElement>();
             foreach (CuiElement member in CuiCanvasGeometry.GroupOf(RootElement, element))
             {
@@ -1175,23 +1175,23 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 int to = CuiElement.IsRegionBegin(children[from].ElementType) || children[from].ElementType == CuiElementType.ListBegin
                     ? CuiLineLayout.FindRegionEnd(children, from, children.Count)
                     : from;
-                // 没配对上的开头（FindRegionEnd 返回最后一个下标）会超出画布：不挪。
+                // An unpaired start (FindRegionEnd returns the last index) would run past the canvas: do not move.
                 if (to >= canvasEnd) return;
                 block.AddRange(children.Skip(from).Take(to - from + 1).Where(e => !block.Contains(e)));
             }
 
-            // 已经在最前或最后的不动，也不记撤销。
+            // Already at the front or back: do not move and record no undo.
             var inside = children.Skip(canvasBegin + 1).Take(canvasEnd - canvasBegin - 1).ToList();
             var others = inside.Where(e => !block.Contains(e)).ToList();
             if ((toFront ? others.Concat(block) : block.Concat(others)).SequenceEqual(inside))
                 return;
 
             SaveUndoState();
-            // 先都拿出来，段内顺序不变。
+            // Take them all out first, keeping the order within the block.
             foreach (CuiElement el in block)
                 children.Remove(el);
 
-            // 拿走之后画布的下标变了，重新找。
+            // The canvas indexes changed after taking them out, so find it again.
             int insertAt;
             if (window)
             {
@@ -1256,7 +1256,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             _committedXml = XmlSource;
         }
 
-        /// <summary>把源码页的改动应用到元素树，成功时记一步撤销（撤回到应用前）。读不出来时返回 false，什么都不动。</summary>
+        /// <summary>Applies changes from the source page to the element tree, recording an undo step (back to before the apply) on success. Returns false when it cannot be read, touching nothing.</summary>
         public bool ApplyXmlSource()
         {
             string before = _committedXml;
@@ -1295,7 +1295,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
         }
 
-        /// <summary>读文件。<paramref name="keepUndo"/> 为 true 时载入前的内容记一步撤销（照 VS 重新载入 .cs 的做法），载入前或载入后读不出来时照样清空撤销。</summary>
+        /// <summary>Reads the file. When <paramref name="keepUndo"/> is true, the content before loading is recorded as an undo step (as VS does when reloading a .cs); if reading fails before or after loading, undo is cleared anyway.</summary>
         public void LoadFromFile(string path, bool keepUndo = false)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
@@ -1322,16 +1322,16 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 ClearUndo();
             }
 
-            // 读不出来时源码页显示原文，可以改了再应用。
+            // When it cannot be read, the source page shows the original text, which can be edited and applied.
             if (_loadFailed)
                 XmlSource = content;
         }
 
-        /// <summary>不能存盘的原因：打开时没读出来的文件（<see cref="LoadError"/>）不写，免得覆盖原文。能存时为 null。</summary>
+        /// <summary>Why the file cannot be saved: a file that could not be read on open (<see cref="LoadError"/>) is not written, so the original is not overwritten. Null when saving is allowed.</summary>
         public string? SaveBlockedReason(string path)
             => _loadFailed ? $"{Path.GetFileName(path)} couldn't be read ({LoadError}), so it isn't saved over. Fix the XML in the Source panel and use Run > Apply source changes first." : null;
 
-        /// <summary>另存一份到 <paramref name="path"/>，编辑器还是编辑原来的文件（VS 的"保存副本"）。</summary>
+        /// <summary>Saves a copy to <paramref name="path"/>; the editor keeps editing the original file (VS "Save Copy").</summary>
         public void SaveCopyToFile(string path)
         {
             if (SaveBlockedReason(path) is string reason)
@@ -1340,7 +1340,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             SafeFile.WriteAllText(path, XmlSource, Encoding.UTF8);
         }
 
-        /// <summary>写盘，之后编辑的就是 <paramref name="path"/>。不能存时（<see cref="SaveBlockedReason"/>）抛 <see cref="InvalidOperationException"/>，原文件保持原样。</summary>
+        /// <summary>Writes to disk; from then on <paramref name="path"/> is the file being edited. When saving is not allowed (<see cref="SaveBlockedReason"/>), throws <see cref="InvalidOperationException"/> and leaves the original file unchanged.</summary>
         public void SaveToFile(string path)
         {
             if (SaveBlockedReason(path) is string reason)
@@ -1358,7 +1358,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             UpdateXmlSource();
         }
 
-        /// <summary>属性面板开始改一个值时调：绑定已经把新值写进元素了，存的是改之前序列化的那一份。</summary>
+        /// <summary>Called when the property panel starts changing a value: the binding has already written the new value into the element, so the copy serialized before the change is stored.</summary>
         public void SaveStateBeforePropertyChange()
         {
             if (_isUndoRedoing) return;
@@ -1379,7 +1379,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         public CuiElementType Type { get; set; }
         public string DisplayName { get; set; }
 
-        /// <summary>预设（皮肤、尺寸、文字样式），见 CuiVisualEditorViewModel.ApplyPreset；空表示元素的默认值。</summary>
+        /// <summary>Preset (skin, size, text style); see CuiVisualEditorViewModel.ApplyPreset. Empty means the element's defaults.</summary>
         public string Preset { get; set; }
     }
 }

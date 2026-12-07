@@ -3,12 +3,12 @@ using System.Windows.Media;
 
 namespace CradleToolkit.Map.Rendering;
 
-/// <summary>.cmap 颜色串转 WPF 颜色。</summary>
+/// <summary>Converts .cmap color strings to WPF colors.</summary>
 public static class MapColors
 {
     /// <summary>
-    /// 解析 #RRGGBB 或 #RRGGBBAA；格式不对时返回透明色。
-    /// WPF 的 ColorConverter 用 #AARRGGBB，所以这里手动解析。
+    /// Parses #RRGGBB or #RRGGBBAA; returns transparent when the format is wrong.
+    /// WPF's ColorConverter uses #AARRGGBB, so this parses by hand.
     /// </summary>
     public static Color Parse(string text)
     {

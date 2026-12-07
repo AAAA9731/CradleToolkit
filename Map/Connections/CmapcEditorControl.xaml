@@ -20,7 +20,7 @@
             <SolidColorBrush x:Key="CmapcAccentBrush" Color="#4FA3E0"/>
             <SolidColorBrush x:Key="CmapcWarnBrush" Color="#D9A43A"/>
 
-            <!-- 接口的圆点。Nodify 用名为 PART_Connector 的元素算 Anchor，所以圆点必须是它。 -->
+            <!-- The port's dot. Nodify computes Anchor from the element named PART_Connector, so the dot must be it. -->
             <ControlTemplate x:Key="CmapcConnectorTemplate" TargetType="nodify:Connector">
                 <Ellipse x:Name="PART_Connector" Width="10" Height="10" StrokeThickness="1.5"
                          Fill="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowContentGridBrushKey}}">
@@ -40,7 +40,7 @@
                 </Ellipse>
             </ControlTemplate>
 
-            <!-- 节点：宽 240，标题是地图 key，副标题是文件名；下面每行一个接口。Tag="cmapc-node" 供右键时判断点在节点上。 -->
+            <!-- Node: width 240, title is the map key, subtitle is the file name; one port per row below. Tag="cmapc-node" lets right-click tell it is on a node. -->
             <DataTemplate x:Key="CmapcNodeTemplate" DataType="{x:Type local:CmapcNodeViewModel}">
                 <Grid Width="240" Tag="cmapc-node" ContextMenuOpening="NodeGrid_ContextMenuOpening">
                     <Grid.ContextMenu>
@@ -79,7 +79,7 @@
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
 
-                                        <!-- 左边的连接器：落点和左边缘出口用。 -->
+                                        <!-- Left connector: for landing points and left-edge exits. -->
                                         <Grid Grid.Column="0" Width="14" Margin="-19,0,6,0" VerticalAlignment="Center">
                                             <Grid.Style>
                                                 <Style TargetType="Grid">
@@ -109,7 +109,7 @@
                                             </TextBlock.Style>
                                         </TextBlock>
 
-                                        <!-- 右边的连接器：其它出口用。 -->
+                                        <!-- Right connector: for other exits. -->
                                         <Grid Grid.Column="2" Width="14" Margin="6,0,-19,0" VerticalAlignment="Center">
                                             <Grid.Style>
                                                 <Style TargetType="Grid">
@@ -144,7 +144,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 工具条 -->
+        <!-- Toolbar -->
         <Border Grid.Row="0" Style="{StaticResource CradleToolbarStyle}">
             <StackPanel Orientation="Horizontal">
                 <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Undo_Click" ToolTip="Undo (Ctrl+Z)">
@@ -189,13 +189,13 @@
             </StackPanel>
         </Border>
 
-        <!-- 横幅：项目里有多份 .cmapc，或者这份文件读不了。 -->
+        <!-- Banner: the project has several .cmapc files, or this file cannot be read. -->
         <Border Grid.Row="1" Style="{StaticResource CradleInfoBarStyle}"
                 Visibility="{Binding HasBanner, Converter={StaticResource BoolToVisibility}}">
             <TextBlock Text="{Binding BannerText}" TextWrapping="Wrap"/>
         </Border>
 
-        <!-- 连接图：每张 .cmap 一个节点；拖动接口的圆点拉线，连线上有红色的是规则不通过的。 -->
+        <!-- Connection graph: one node per .cmap; drag from a port's dot to draw a connection; red connections fail the rules. -->
         <nodify:NodifyEditor Grid.Row="2" x:Name="Editor" InputMethod.IsInputMethodEnabled="False"
                              ItemsSource="{Binding Nodes}"
                              Connections="{Binding Links}"
@@ -208,7 +208,7 @@
                              ContextMenuOpening="Editor_ContextMenuOpening">
             <nodify:NodifyEditor.ConnectionTemplate>
                 <DataTemplate DataType="{x:Type local:CmapcLinkViewModel}">
-                    <!-- 单向的只有终点有箭头；双向的两端都有。 -->
+                    <!-- One-way connections have an arrow only at the end; two-way connections at both ends. -->
                     <nodify:Connection Source="{Binding SourcePoint}" Target="{Binding TargetPoint}"
                                        ArrowEnds="{Binding ArrowEnds}" ArrowShape="Arrowhead"
                                        Stroke="{Binding StrokeBrush}" StrokeThickness="2"
@@ -231,7 +231,7 @@
 
         <GridSplitter Grid.Row="3" HorizontalAlignment="Stretch" Height="4"/>
 
-        <!-- 诊断：双击一行选中对应的连线。 -->
+        <!-- Diagnostics: double-click a row to select its connection. -->
         <DockPanel Grid.Row="4" LastChildFill="True">
             <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
                 <TextBlock Text="Diagnostics" Style="{StaticResource CradlePanelTitleStyle}"/>
@@ -255,7 +255,7 @@
             </ListBox>
         </DockPanel>
 
-        <!-- 状态栏：上一步的结果、错误数，右边是操作提示。 -->
+        <!-- Status bar: result of the last action, error count, and action hints on the right. -->
         <Border Grid.Row="5" Style="{StaticResource CradleStatusBarStyle}">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}" Text="{Binding ErrorCount, StringFormat='{}{0} error(s)'}"/>

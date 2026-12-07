@@ -8,17 +8,17 @@ using Microsoft.VisualStudio.PlatformUI;
 namespace CradleToolkit.Lang
 {
     /// <summary>
-    /// 「添加语言」对话框：游戏自带的那几种语言直接列出来点选（可多选），代码由
-    /// <see cref="ClangLocaleCatalog"/> 提供，用户不用记 <c>zh-tc</c> 到底是 tc 还是 tw；
-    /// 装了第三方语言包的情况留了一个手填代码的入口兜底。
+    /// "Add language" dialog: the game's built-in languages are listed to click (multi-select), with codes from
+    /// <see cref="ClangLocaleCatalog"/>, so users need not remember whether <c>zh-tc</c> is tc or tw;
+    /// a manual code entry is kept as a fallback for third-party language packs.
     /// </summary>
     public partial class ClangLocalePickerDialog : DialogWindow
     {
-        /// <summary>列表里的一行。ToggleButton 直接绑这个对象，Visibility 这种展示细节直接算好，省一堆 Converter。</summary>
+        /// <summary>A row in the list. The ToggleButton binds to this object directly; display details like Visibility are precomputed, saving a pile of converters.</summary>
         public sealed class LocaleOption
         {
-            // 参数类型是 internal 的目录条目，构造函数也只能是 internal（类本身保持 public，
-            // 好让 XAML 里的绑定按公开属性反射取值）。
+            // The parameter type is an internal catalog entry, so the constructor can only be internal (the class itself stays public
+            // so XAML bindings can read public properties by reflection).
             internal LocaleOption(ClangLocaleInfo info, bool alreadyAdded)
             {
                 Code = info.Code;
@@ -34,7 +34,7 @@ namespace CradleToolkit.Lang
             public string Note { get; }
             public bool AlreadyAdded { get; }
 
-            /// <summary>已经在文档里的语言不给再选一遍。</summary>
+            /// <summary>Languages already in the document cannot be picked again.</summary>
             public bool IsSelectable => !AlreadyAdded;
 
             public bool IsSelected { get; set; }
@@ -48,13 +48,13 @@ namespace CradleToolkit.Lang
         readonly Func<string, bool> languageExists;
         readonly bool singleSelect;
 
-        /// <param name="languageExists">判断某个语言代码在当前文档里是否已存在。</param>
-        /// <param name="title">标题栏与页面标题；null 用默认的「添加语言」。</param>
-        /// <param name="description">标题下那行说明；null 用默认的那句。</param>
+        /// <param name="languageExists">Whether a language code already exists in the current document.</param>
+        /// <param name="title">Title bar and page title; null for the default "Add language".</param>
+        /// <param name="description">The description line under the title; null for the default sentence.</param>
         /// <param name="singleSelect">
-        /// 只能选一个。给「快速本地化」这种"这批文案是用哪门语言写的"的问法用——那里选两门语言没有意义。
+        /// Only one can be selected. Used by questions like "which language is this batch of text written in" for Quick localize, where picking two languages makes no sense.
         /// </param>
-        /// <param name="okText">确认按钮文案；null 用默认的 Add。</param>
+        /// <param name="okText">Confirm button text; null for the default Add.</param>
         public ClangLocalePickerDialog(
             Func<string, bool> languageExists,
             string title = null,
@@ -84,14 +84,14 @@ namespace CradleToolkit.Lang
             LocaleList.ItemsSource = options;
         }
 
-        /// <summary>用户这次选中/填的语言，按列表顺序，自定义那条排最后。</summary>
+        /// <summary>Languages the user selected/typed this time, in list order, with the custom one last.</summary>
         public IReadOnlyList<(string Code, string DisplayName)> SelectedLocales { get; private set; } =
             Array.Empty<(string, string)>();
 
         void LocaleCard_Click(object sender, RoutedEventArgs e)
         {
-            // 单选模式下靠代码维持互斥，而不是换一套 RadioButton 模板：列表模板只有一份，
-            // 两种模式的外观和交互手感因此完全一致。
+            // In single-select mode exclusivity is kept by code instead of a RadioButton template: there is only one list template,
+            // so both modes look and feel exactly the same.
             if (singleSelect && sender is System.Windows.Controls.Primitives.ToggleButton clicked
                 && clicked.IsChecked == true && clicked.DataContext is LocaleOption picked)
             {
@@ -133,7 +133,7 @@ namespace CradleToolkit.Lang
                                 .Select(o => (o.Code, o.DisplayName))
                                 .ToList();
 
-            // 单选模式下手填的代码优先：作者既点了卡片又打了字，说明后打的那个才是他要的。
+            // In single-select mode the typed code wins: when the author both clicked a card and typed, the later typing is what they want.
             if (singleSelect && !string.IsNullOrEmpty(CustomCodeBox.Text?.Trim()))
                 picked.Clear();
 

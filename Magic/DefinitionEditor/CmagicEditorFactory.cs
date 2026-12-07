@@ -7,12 +7,12 @@ using Microsoft.VisualStudio.Shell.Interop;
 namespace CradleToolkit.Magic.DefinitionEditor;
 
 /// <summary>
-/// <c>.cmagic</c> 的编辑器工厂。双击文件时打开定义编辑器而不是 XML 文本编辑器。
+/// Editor factory for <c>.cmagic</c>. Double-clicking the file opens the definition editor instead of the XML text editor.
 ///
-/// 编辑器自带文档缓冲区（<see cref="CmagicEditorPane"/> 实现 <c>IVsPersistDocData</c> /
-/// <c>IPersistFileFormat</c>），不挂在文本编辑器缓冲区上：<c>.cmagic</c> 的规范写法由共享的
-/// <c>MagicDefinitionDocument.ToXml</c> 决定，让文本缓冲区参与只会引入第二种排版。
-/// 需要看原始 XML 时用"打开方式 → XML 编辑器"。
+/// The editor has its own document buffer (<see cref="CmagicEditorPane"/> implements <c>IVsPersistDocData</c> /
+/// <c>IPersistFileFormat</c>) instead of using a text editor buffer: the canonical <c>.cmagic</c> layout comes from the shared
+/// <c>MagicDefinitionDocument.ToXml</c>, and a text buffer would only introduce a second layout.
+/// To see the raw XML, use "Open With → XML Editor".
 /// </summary>
 [Guid(GuidString)]
 public sealed class CmagicEditorFactory : IVsEditorFactory
@@ -50,7 +50,7 @@ public sealed class CmagicEditorFactory : IVsEditorFactory
         pguidCmdUI = Guid.Empty;
         pgrfCDW = 0;
 
-        // 已经有别的编辑器打开了同一份文档数据时不抢：两个缓冲区各写一次的结果无法预测。
+        // Don't take over when another editor already has the same document data open: the result of two buffers both writing is unpredictable.
         if (punkDocDataExisting != IntPtr.Zero)
         {
             return VSConstants.VS_E_INCOMPATIBLEDOCDATA;

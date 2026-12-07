@@ -10,7 +10,7 @@ using CradleToolkit.Map.Editor.Elements;
 
 namespace CradleToolkit.Map.Editor;
 
-/// <summary>工具状态机。一次按下到松开是一次拖动；拖动中的编辑包在一个笔画里。</summary>
+/// <summary>Tool state machine. Each press-to-release is one drag; edits during the drag are wrapped in one stroke.</summary>
 public sealed partial class MapCanvas
 {
     private enum DragMode
@@ -24,10 +24,10 @@ public sealed partial class MapCanvas
         Label,
     }
 
-    /// <summary>拖出标记点时的吸附步长（格）。</summary>
+    /// <summary>Snap step (cells) when dragging out a marker.</summary>
     private const double LabelStep = 0.25;
 
-    /// <summary>新标记点的 key，之后由面板改名。</summary>
+    /// <summary>Key of a new marker; renamed later in the panel.</summary>
     private const string NewLabelKey = "Ev_new";
 
     private DragMode _drag = DragMode.None;
@@ -45,7 +45,7 @@ public sealed partial class MapCanvas
 
     internal bool IsDragging => _drag != DragMode.None;
 
-    /// <summary>左键按下（地图像素）。其它按钮忽略。</summary>
+    /// <summary>Left button down (map pixels). Other buttons are ignored.</summary>
     internal void PointerDown(Point mapPixel, MouseButton button, ModifierKeys modifiers)
     {
         MapEditSession? session = _session;
@@ -95,7 +95,7 @@ public sealed partial class MapCanvas
         InvalidateVisual();
     }
 
-    /// <summary>鼠标移动（地图像素）。没有拖动时更新悬停框；拖动时按工具做增量编辑。</summary>
+    /// <summary>Mouse move (map pixels). Updates the hover box when not dragging; while dragging, makes incremental edits for the tool.</summary>
     internal void PointerMove(Point mapPixel, ModifierKeys modifiers)
     {
         MapEditSession? session = _session;
@@ -127,7 +127,7 @@ public sealed partial class MapCanvas
         InvalidateVisual();
     }
 
-    /// <summary>左键松开。拖出形状的工具在这里提交。</summary>
+    /// <summary>Left button up. Tools that drag out a shape commit here.</summary>
     internal void PointerUp(Point mapPixel, MouseButton button, ModifierKeys modifiers)
     {
         if (_drag == DragMode.None || button != _dragButton) return;
@@ -154,7 +154,7 @@ public sealed partial class MapCanvas
         InvalidateVisual();
     }
 
-    /// <summary>键盘命令（画布有焦点时）。返回 true 表示已处理。Ctrl 和 Alt 组合不在这里处理（Ctrl+Z/Y 交给 VS）。</summary>
+    /// <summary>Keyboard commands (when the canvas has focus). Returns true when handled. Ctrl and Alt combinations are not handled here (Ctrl+Z/Y go to VS).</summary>
     internal bool KeyCommand(Key key, ModifierKeys modifiers)
     {
         MapEditSession? session = _session;
@@ -190,8 +190,8 @@ public sealed partial class MapCanvas
     }
 
     /// <summary>
-    /// VS 的编辑命令（Delete、Copy、Cut）在画布上的实现，和键盘、菜单走同一段代码。
-    /// <paramref name="execute"/> 为 false 时只报告现在能不能做。拖动中不做。
+    /// Canvas implementation of VS's edit commands (Delete, Copy, Cut), sharing code with the keyboard and menu.
+    /// When <paramref name="execute"/> is false, only reports whether it can be done now. Not done while dragging.
     /// </summary>
     internal bool EditCommand(CradleEditCommand command, bool execute)
     {
@@ -257,7 +257,7 @@ public sealed partial class MapCanvas
         PaintCell(_paintCell.X, _paintCell.Y);
     }
 
-    /// <summary>在光标格放一个笔刷芯片。占用格网以光标格为中心（奇数旋转时宽高对调）。</summary>
+    /// <summary>Places one brush chip at the cursor cell. The occupied grid is centered on the cursor cell (width and height swap for odd rotations).</summary>
     private void PaintCell(int cx, int cy)
     {
         MapEditSession session = _session!;
@@ -273,13 +273,13 @@ public sealed partial class MapCanvas
         }
     }
 
-    /// <summary>从上一个笔刷格到当前格逐格放置，快速移动时不留空隙。</summary>
+    /// <summary>Places cell by cell from the previous brush cell to the current one, so fast moves leave no gaps.</summary>
     private void PaintTo(Point p)
     {
         (int X, int Y) target = CellOf(p);
         if (_session!.BrushChip?.IsModImage == true)
         {
-            // 模组图片不沿路径铺开，拖动时只更新光标格，点一下放一张。
+            // Mod images aren't laid along the path; dragging only updates the cursor cell, and a click places one.
             _paintCell = target;
             return;
         }
@@ -303,7 +303,7 @@ public sealed partial class MapCanvas
         }
     }
 
-    /// <summary>删除光标下最上面的 chip 或 picture。alt 为 true 时可以是任何可见未锁定的层。</summary>
+    /// <summary>Deletes the topmost chip or picture under the cursor. When alt is true it can be on any visible unlocked layer.</summary>
     private void EraseAt(Point p, bool alt)
     {
         MapEditSession session = _session!;
@@ -325,7 +325,7 @@ public sealed partial class MapCanvas
         if (hit.HasValue) PickElement(hit.Value);
     }
 
-    /// <summary>取色：把 chip 或模组图片（res: 开头的 picture）的图、旋转、翻转和层带到笔刷，并切到笔刷工具。原版图片的 picture 不取。</summary>
+    /// <summary>Eyedropper: takes the image, rotation, flip and layer of a chip or mod image (a picture starting with res:) into the brush and switches to the brush tool. Pictures of vanilla images are not picked.</summary>
     private void PickElement(MapElementRef target)
     {
         MapEditSession session = _session!;
@@ -335,7 +335,7 @@ public sealed partial class MapCanvas
         MapChipInfo? chip = session.Catalog?.Resolve(element.Image);
         if (chip == null) return;
 
-        // 图片的 Rotation 是度数，芯片的 Rotation 是四分之一圈。
+        // A picture's Rotation is in degrees, a chip's in quarter turns.
         int quarters = modPicture ? (int)Math.Round(element.Rotation / 90.0, MidpointRounding.AwayFromZero) : element.Rotation;
         session.BrushChip = chip;
         session.BrushRotation = ((quarters % 4) + 4) % 4;
@@ -345,8 +345,8 @@ public sealed partial class MapCanvas
     }
 
     /// <summary>
-    /// 选中元素的拖动。按整格（全是 chip 时）或 1/4 格吸附，按住 Shift 为 1/28 格。
-    /// 每次都按当前选择移动增量，选择会被会话随着元素替换而更新。
+    /// Dragging selected elements. Snaps to whole cells (when all are chips) or 1/4 cell; 1/28 cell with Shift.
+    /// Each move applies the increment to the current selection, which the session updates as elements are replaced.
     /// </summary>
     private void MoveSelection(ModifierKeys modifiers)
     {
@@ -375,7 +375,7 @@ public sealed partial class MapCanvas
         Rect area = new Rect(_dragStart, _dragCurrent);
         if (area.Width * _zoom < 2 && area.Height * _zoom < 2)
         {
-            // 点在空白处：清空选择（Ctrl 时保留）。
+            // Click on empty space: clears the selection (kept with Ctrl).
             if (!ctrl) session.ClearSelection();
             return;
         }
@@ -401,8 +401,8 @@ public sealed partial class MapCanvas
     }
 
     /// <summary>
-    /// 松开时放下标记点。有 LabelTemplate 时 key 用种类前缀加序号，comment 预填种类的默认 META；
-    /// 两步在同一个笔画里，撤销一步拿掉整个点。
+    /// Places the marker on release. With a LabelTemplate, the key is the kind prefix plus a number and comment is prefilled with the kind's default META;
+    /// both steps are in one stroke, so one undo removes the whole marker.
     /// </summary>
     private void FinishLabel()
     {
@@ -427,7 +427,7 @@ public sealed partial class MapCanvas
         _strokeChanged = true;
     }
 
-    /// <summary>标记点拖出的矩形（格，四个角都吸附到 1/4 格）。</summary>
+    /// <summary>Rectangle dragged out for a marker (cells, all four corners snapped to 1/4 cell).</summary>
     private Rect LabelCells() => new Rect(SnapCell(_dragStart, LabelStep), SnapCell(_dragCurrent, LabelStep));
 
     private MapElementRef? HoverAt(Point p, bool alt, MapTool tool)
@@ -446,7 +446,7 @@ public sealed partial class MapCanvas
         }
     }
 
-    /// <summary>R：笔刷工具时转笔刷，否则把选中的 chip 各转 90 度。</summary>
+    /// <summary>R: rotates the brush with the brush tool, otherwise rotates each selected chip by 90 degrees.</summary>
     private bool Rotate()
     {
         if (IsDragging) return false;
@@ -459,7 +459,7 @@ public sealed partial class MapCanvas
         return RotateSelectedChips();
     }
 
-    /// <summary>F：笔刷工具时翻转笔刷，否则翻转选中的 chip。</summary>
+    /// <summary>F: flips the brush with the brush tool, otherwise flips the selected chips.</summary>
     private bool Flip()
     {
         if (IsDragging) return false;
@@ -472,7 +472,7 @@ public sealed partial class MapCanvas
         return FlipSelectedChips();
     }
 
-    /// <summary>对选中的 chip 各做一次修改，整体是一个撤销步。没有选中的 chip 时返回 false。</summary>
+    /// <summary>Applies one change to each selected chip, all as one undo step. Returns false when no chip is selected.</summary>
     private bool EditSelectedChips(string name, Action<CmapElement> mutate)
     {
         MapEditSession session = _session!;
@@ -500,7 +500,7 @@ public sealed partial class MapCanvas
         return true;
     }
 
-    /// <summary>方向键移动选中的元素：默认 1 格，Shift 为 1/28 格。</summary>
+    /// <summary>Arrow keys move the selected elements: 1 cell by default, 1/28 cell with Shift.</summary>
     private bool Nudge(double dx, double dy, bool fine)
     {
         MapEditSession session = _session!;
@@ -517,7 +517,7 @@ public sealed partial class MapCanvas
         _strokeOpen = true;
     }
 
-    /// <summary>结束拖动，保留已做的编辑。</summary>
+    /// <summary>Ends the drag, keeping the edits made.</summary>
     private void StopDrag()
     {
         if (_strokeOpen) _session?.EndStroke();
@@ -527,7 +527,7 @@ public sealed partial class MapCanvas
         _strokeRemoved.Clear();
     }
 
-    /// <summary>取消拖动：撤销本次拖动里已经做的编辑（只撤销这一步）。</summary>
+    /// <summary>Cancels the drag: undoes the edits made during this drag (only this step).</summary>
     private void CancelDrag()
     {
         bool changed = _strokeChanged;
@@ -535,7 +535,7 @@ public sealed partial class MapCanvas
         if (changed) _session?.Undo();
     }
 
-    /// <summary>芯片的占用格网尺寸，奇数旋转时宽高对调。</summary>
+    /// <summary>Size of a chip's occupied grid; width and height swap for odd rotations.</summary>
     private static void BrushFootprint(MapChipInfo chip, int rotation, out int cols, out int rows)
     {
         bool sideways = (rotation & 1) != 0;
@@ -546,7 +546,7 @@ public sealed partial class MapCanvas
     private static (int X, int Y) CellOf(Point mapPixel)
         => ((int)Math.Floor(mapPixel.X / CellPixels), (int)Math.Floor(mapPixel.Y / CellPixels));
 
-    /// <summary>两个角之间的整格矩形（含两端格）。</summary>
+    /// <summary>Whole-cell rectangle between two corners (both end cells included).</summary>
     private static Int32Rect CellRectOf(Point a, Point b)
     {
         int x0 = (int)Math.Floor(Math.Min(a.X, b.X) / CellPixels);

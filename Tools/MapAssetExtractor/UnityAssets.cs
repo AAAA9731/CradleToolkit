@@ -8,8 +8,8 @@ using BCnEncoder.Shared;
 namespace CradleToolkit.Tools.MapAssetExtractor;
 
 /// <summary>
-/// 读取 MapChips 包（UnityFS 包）里的 TextAsset（PXLS 字节）和 Texture2D（图集贴图）。
-/// 包内带 type tree，不需要 class database。
+/// Reads TextAssets (PXLS bytes) and Texture2Ds (atlas textures) from the MapChips bundle (UnityFS bundle).
+/// The bundle has a type tree, so no class database is needed.
 /// </summary>
 internal static class UnityAssets
 {
@@ -31,7 +31,7 @@ internal static class UnityAssets
         throw new InvalidDataException("no TextAsset in " + bundlePath);
     }
 
-    /// <summary>返回左上原点的 BGRA 图像（Unity 行序已翻转）。</summary>
+    /// <summary>Returns a BGRA image with top-left origin (Unity's row order flipped).</summary>
     public static BgraImage ReadTexture2D(string bundlePath)
     {
         var manager = new AssetsManager();
@@ -49,7 +49,7 @@ internal static class UnityAssets
         throw new InvalidDataException("no Texture2D in " + bundlePath);
     }
 
-    /// <summary>m_StreamData.size 为 0 时取内联的 m_PictureData，否则从包内 .resS 条目读取。</summary>
+    /// <summary>Uses the inline m_PictureData when m_StreamData.size is 0, otherwise reads from the .resS entry in the bundle.</summary>
     private static byte[] ReadTextureData(BundleFileInstance bundle, AssetTypeValueField tex)
     {
         AssetTypeValueField stream = tex["m_StreamData"];

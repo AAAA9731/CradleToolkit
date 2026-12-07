@@ -9,7 +9,7 @@ using CradleLoader.Map.Authoring;
 
 namespace CradleToolkit.Map.Editor;
 
-/// <summary>原版地图的列表、key 校验和转换（"New from vanilla map"）。转换器源码链接自 CradleLoader/tools/AicTmapToCmap。</summary>
+/// <summary>Vanilla map list, key validation and conversion ("New from vanilla map"). The converter source is linked from CradleLoader/tools/AicTmapToCmap.</summary>
 internal static class VanillaMaps
 {
     private static readonly Regex KeyPattern = new Regex("^[A-Za-z0-9_-][A-Za-z0-9_.-]*$");
@@ -35,7 +35,7 @@ internal static class VanillaMaps
     internal static string MapDirectory(string gameDirectory)
         => System.IO.Path.Combine(gameDirectory, "AliceInCradle_Data", "StreamingAssets", "m2d");
 
-    /// <summary>游戏目录下的全部原版地图；不含 *.old.tmap 备份，以 _ 开头的排在最后。</summary>
+    /// <summary>All vanilla maps in the game folder; excludes *.old.tmap backups; those starting with _ go last.</summary>
     internal static IReadOnlyList<Entry> List(string gameDirectory)
     {
         string dir = MapDirectory(gameDirectory);
@@ -48,7 +48,7 @@ internal static class VanillaMaps
             .ToList();
     }
 
-    /// <summary>不合法时返回原因（英文，显示在对话框里）；合法返回 null。</summary>
+    /// <summary>Returns the reason when invalid (in English, shown in the dialog); null when valid.</summary>
     internal static string? CheckKey(string key, IReadOnlyCollection<string> vanillaKeys)
     {
         if (string.IsNullOrEmpty(key)) return "The map key can't be empty.";
@@ -58,7 +58,7 @@ internal static class VanillaMaps
         return null;
     }
 
-    /// <summary>建议的 key：当前文件名（不重名时），否则 cl_ + 原版 key。</summary>
+    /// <summary>Suggested key: the current file name (when not taken), otherwise cl_ + the vanilla key.</summary>
     internal static string SuggestKey(string? documentPath, string vanillaKey, IReadOnlyCollection<string> vanillaKeys)
     {
         string? fileKey = documentPath == null ? null : System.IO.Path.GetFileNameWithoutExtension(documentPath);
@@ -66,7 +66,7 @@ internal static class VanillaMaps
         return "cl_" + vanillaKey;
     }
 
-    /// <summary>用游戏的芯片表转换一张原版地图，key 换成 newKey。warnings 收集转换器的警告文字。</summary>
+    /// <summary>Converts a vanilla map with the game's chip table, replacing the key with newKey. warnings collects the converter's warning text.</summary>
     internal static CmapDocument Convert(string gameDirectory, Entry map, string newKey, List<string> warnings)
     {
         string chips = System.IO.Path.Combine(MapDirectory(gameDirectory), "__m2d_chips.dat");

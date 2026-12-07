@@ -17,9 +17,9 @@ using System.Windows.Media.Media3D;
 namespace CradleToolkit.Editors;
 
 /// <summary>
-/// 双击 .cui、.clang 等文件打开的自定义编辑器共用的文档窗格，文档数据和视图是同一个对象。行为照 VS 对 .cs 的处理：
-/// 保存、另存为走 VS（只读文件、源代码管理、另存为对话框由 VS 处理，存完 VS 照常跑生成器）；标签页上的 * 跟着脏标记；
-/// 文件在 VS 外面被改、被删时提示重新载入（见 <see cref="ExternalChangePrompt"/>）；编辑 &gt; 撤消、重做（Ctrl+Z、Ctrl+Y）落到编辑器上。
+/// Document pane shared by the custom editors that open on double-clicking .cui, .clang and similar files; the document data and the view are one object. Behaves like VS does for .cs:
+/// Save and Save As go through VS (VS handles read-only files, source control and the Save As dialog, then runs generators as usual); the * on the tab follows the dirty flag;
+/// prompts to reload when the file is changed or deleted outside VS (see <see cref="ExternalChangePrompt"/>); Edit &gt; Undo and Redo (Ctrl+Z, Ctrl+Y) reach the editor.
 /// </summary>
 [ComVisible(true)]
 public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersistFileFormat, IVsFileChangeEvents, IVsDocDataFileChangeControl
@@ -31,53 +31,53 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
     private uint itemId = VSConstants.VSITEMID_NIL;
     private bool reportedDirty;
 
-    // 外面改了文件却没重新载入、或者文件被删了还留在编辑器里时为 true：编辑器里的和盘上的不一样，标成改过，关的时候 VS 会问要不要存。
+    // True when the file changed outside but was not reloaded, or was deleted but is still open: the editor differs from disk, so it is marked modified and VS asks whether to save on close.
     private bool differsFromDisk;
 
     private uint fileChangeCookie;
     private string? watchedPath;
     private int ignoreFileChanges;
 
-    // 最近一次读盘、存盘时文件内容的哈希，文件不存在时为 null。变更通知来了先比内容，没变（包括自己存盘引起的通知）就不提示。
+    // Hash of the file content at the last read or save; null when the file does not exist. On a change notification the content is compared first; if unchanged (including notifications caused by our own save), no prompt.
     private byte[]? diskHash;
 
     protected CradleDocumentPane() : base(null)
     {
     }
 
-    /// <summary>正在编辑的文件的完整路径。</summary>
+    /// <summary>Full path of the file being edited.</summary>
     public string FilePath { get; private set; } = string.Empty;
 
     internal bool IsClosed { get; private set; }
 
-    /// <summary>读文件时出 IO 错误（多半是别的程序还在写）的连续次数，<see cref="ExternalChangePrompt"/> 用来决定还要不要再等。</summary>
+    /// <summary>Number of consecutive IO errors while reading the file (usually another program is still writing); <see cref="ExternalChangePrompt"/> uses it to decide whether to keep waiting.</summary>
     internal int BusyRetries { get; set; }
 
     internal bool HasUnsavedChanges => IsDocumentDirty || differsFromDisk;
 
     protected abstract string EditorFactoryGuid { get; }
 
-    /// <summary>提示框标题，例如 "CUI Editor"。</summary>
+    /// <summary>Prompt title, for example "CUI Editor".</summary>
     protected abstract string EditorName { get; }
 
-    /// <summary>另存为对话框里的文件类型，格式同 <see cref="IPersistFileFormat.GetFormatList"/>："说明\n*.ext\n"，几个扩展名用分号隔开。</summary>
+    /// <summary>File types for the Save As dialog, in the format of <see cref="IPersistFileFormat.GetFormatList"/>: "Description\n*.ext\n", with several extensions separated by semicolons.</summary>
     protected abstract string FormatList { get; }
 
     protected abstract bool IsDocumentDirty { get; }
 
-    /// <summary>把文件读进编辑器。<paramref name="isReload"/> 为 true 时是文件在外面被改之后重新载入。读不了时抛异常。</summary>
+    /// <summary>Reads the file into the editor. <paramref name="isReload"/> is true when reloading after the file changed outside. Throws when the file cannot be read.</summary>
     protected abstract void LoadDocument(string path, bool isReload);
 
-    /// <summary>写盘并把编辑器标成没改过，之后编辑的就是 <paramref name="path"/>。出错时抛异常，由这里提示。</summary>
+    /// <summary>Writes to disk and marks the editor unmodified; from then on <paramref name="path"/> is the file being edited. Throws on error; the prompt is shown here.</summary>
     protected abstract void SaveDocument(string path);
 
-    /// <summary>VS 的"保存副本"：写到 <paramref name="path"/>，编辑的还是原来的文件，脏标记不变。</summary>
+    /// <summary>VS "Save Copy": writes to <paramref name="path"/>; the original file is still the one being edited and the dirty flag is unchanged.</summary>
     protected virtual void SaveDocumentCopy(string path) => throw new NotSupportedException(EditorName + " can't save a copy of the file.");
 
-    /// <summary>不能存盘的原因（比如打开时没读出来的文件，存了会覆盖原文），保存时提示并取消。能存时为 null。</summary>
+    /// <summary>Why the file cannot be saved (for example a file that could not be read on open, where saving would overwrite the original); shown on save, which is then canceled. Null when saving is allowed.</summary>
     protected virtual string? SaveBlockedReason() => null;
 
-    /// <summary>文件改名、另存为之后调，<see cref="FilePath"/> 已经是新路径。</summary>
+    /// <summary>Called after the file is renamed or saved as; <see cref="FilePath"/> is already the new path.</summary>
     protected virtual void OnFilePathChanged(string path)
     {
     }
@@ -95,13 +95,13 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
     }
 
     /// <summary>
-    /// 编辑器自己的删除、复制、剪切、粘贴、全选。焦点不在输入框里时调用：键盘和 Edit 菜单都走这里。
-    /// <paramref name="execute"/> 为 false 时只返回现在能不能做（决定菜单项启用与否），不改动任何东西。
-    /// 返回 false 时命令不启用，VS 照常把按键交给 WPF。
+    /// The editor's own Delete, Copy, Cut, Paste and Select All. Called when focus is not in a text box; both the keyboard and the Edit menu come here.
+    /// When <paramref name="execute"/> is false, only reports whether the command can run now (to enable the menu item) and changes nothing.
+    /// Returning false leaves the command disabled, and VS passes the key to WPF as usual.
     /// </summary>
     protected virtual bool EditCommand(CradleEditCommand command, bool execute) => false;
 
-    /// <summary>编辑器的脏标记变了时调，更新标签页上的 *。</summary>
+    /// <summary>Called when the editor's dirty flag changes; updates the * on the tab.</summary>
     protected void OnDocumentDirtyChanged()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -113,7 +113,7 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
             shell.UpdateDocDataIsDirtyFeedback(docCookie, dirty ? 1 : 0);
     }
 
-    /// <summary>编辑器里自己的"保存"按钮调：和 Ctrl+S 一样走 VS 的保存。</summary>
+    /// <summary>Called by the editor's own Save button: goes through VS save, same as Ctrl+S.</summary>
     protected void SaveThroughVs()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -121,7 +121,7 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
             table.SaveDocuments((uint)__VSRDTSAVEOPTIONS.RDTSAVEOPT_ForceSave, hierarchy, itemId, docCookie);
     }
 
-    /// <summary>编辑器工厂建好窗格后调，VS 之后的 <see cref="LoadDocData"/> 对同一个文件不再读第二遍。</summary>
+    /// <summary>Called by the editor factory after it creates the pane, so the later <see cref="LoadDocData"/> from VS does not read the same file a second time.</summary>
     public void LoadFile(string path)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -136,13 +136,13 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
         if (GetService(typeof(IMenuCommandService)) is not OleMenuCommandService commands)
             return;
 
-        // 工具栏上的撤消、重做按钮是 MultiLevel 的那两个，菜单和快捷键是另外两个。
+        // The toolbar Undo and Redo buttons are the MultiLevel pair; the menu and shortcuts use the other two.
         AddUndoCommand(commands, VSConstants.VSStd97CmdID.Undo, redo: false);
         AddUndoCommand(commands, VSConstants.VSStd97CmdID.MultiLevelUndo, redo: false);
         AddUndoCommand(commands, VSConstants.VSStd97CmdID.Redo, redo: true);
         AddUndoCommand(commands, VSConstants.VSStd97CmdID.MultiLevelRedo, redo: true);
 
-        // 这五个是 VS 的 Edit 命令，Delete、Ctrl+C/X/V/A 会先走到这里，所以要自己注册。
+        // These five are VS Edit commands; Delete and Ctrl+C/X/V/A reach here first, so they must be registered here.
         AddEditCommand(commands, VSConstants.VSStd97CmdID.Delete, CradleEditCommand.Delete);
         AddEditCommand(commands, VSConstants.VSStd97CmdID.Copy, CradleEditCommand.Copy);
         AddEditCommand(commands, VSConstants.VSStd97CmdID.Cut, CradleEditCommand.Cut);
@@ -155,7 +155,7 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
         var command = new OleMenuCommand(
             (_, _) => RunEditCommand(edit, execute: true),
             new CommandID(VSConstants.GUID_VSStandardCommandSet97, (int)id));
-        // 做不了时报"不支持"而不只是"禁用"：VS 照旧往下找别的处理者、把键交给 WPF，和没注册时一样。
+        // When a command cannot run, report "not supported" rather than just "disabled": VS keeps looking for another handler and passes the key to WPF, as if it were not registered.
         command.BeforeQueryStatus += (sender, _) =>
         {
             var self = (OleMenuCommand)sender;
@@ -166,7 +166,7 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
         commands.AddCommand(command);
     }
 
-    // 输入框有焦点时由输入框执行，状态跟它能不能做一致；其它情况交给 <see cref="EditCommand"/>。返回 false 时 VS 把键交给 WPF。
+    // When a text box has focus, the text box runs the command and the status follows what it can do; otherwise it goes to <see cref="EditCommand"/>. When false is returned, VS passes the key to WPF.
     private bool RunEditCommand(CradleEditCommand edit, bool execute)
     {
         if (FocusedTextBox() is TextBoxBase box)
@@ -198,7 +198,7 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
         commands.AddCommand(command);
     }
 
-    // 输入框拿着焦点时撤销框里的文字，和它自己收到 Ctrl+Z 时一样；框里没有可撤销的才撤销编辑器的操作。
+    // When a text box has focus, undo its text, as if it received Ctrl+Z itself; only when it has nothing to undo is the editor's action undone.
     private bool UndoOrRedo(bool redo, int times, bool execute)
     {
         if (FocusedTextBox() is TextBoxBase box && (redo ? box.CanRedo : box.CanUndo))
@@ -250,7 +250,7 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
             OnFilePathChanged(path);
     }
 
-    // 编辑器内容刚和盘上一致（读盘、存盘、重新载入之后）。
+    // The editor content has just been brought in line with disk (after a read, save or reload).
     private void AfterDiskSync()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -286,7 +286,7 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
             OLEMSGICON.OLEMSGICON_WARNING, OLEMSGBUTTON.OLEMSGBUTTON_OK, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
     }
 
-    // 另存为对话框的默认文件名：扩展名不在 FormatList 里时（用"打开方式"打开的别的文件）补上第一个。
+    // Default file name for the Save As dialog: when the extension is not in FormatList (another file opened with "Open With"), append the first one.
     private string WithListedExtension(string fileName)
     {
         string[] parts = FormatList.Split('\n');
@@ -298,7 +298,7 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
         return fileName + extensions[0];
     }
 
-    #region 文件在外面被改
+    #region File changed outside
 
     private void Watch(string path)
     {
@@ -336,7 +336,7 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
 
     public int FilesChanged(uint cChanges, string[] rgpszFile, uint[] rggrfChange)
     {
-        // 通知不一定在主线程上来，回到主线程再排队。
+        // Notifications do not always arrive on the main thread; switch to it before queuing.
         _ = ThreadHelper.JoinableTaskFactory.StartOnIdle(() =>
         {
             ThreadHelper.ThrowIfNotOnUIThread();
@@ -348,7 +348,7 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
 
     public int DirectoryChanged(string pszDirectory) => VSConstants.S_OK;
 
-    /// <summary>源代码管理等操作改文件前后调；忽略期间的改动不提示，恢复时把盘上的内容当成已知的。</summary>
+    /// <summary>Called before and after source control and similar operations change the file; changes in between are not prompted, and on resume the content on disk is treated as known.</summary>
     public int IgnoreFileChanges(int fIgnore)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -374,7 +374,7 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
         return diskHash != null && hash.SequenceEqual(diskHash) ? DiskState.Unchanged : DiskState.Changed;
     }
 
-    /// <summary>按盘上的内容重新载入。读不了时提示，编辑器内容不动。</summary>
+    /// <summary>Reloads from the content on disk. If it cannot be read, shows a prompt and leaves the editor content as is.</summary>
     internal void ReloadFromDisk()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -392,7 +392,7 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
         AfterDiskSync();
     }
 
-    /// <summary>不重新载入（或者文件删了还留着）：盘上现在的内容当成已知的，同一次改动不再问；编辑器标成改过。</summary>
+    /// <summary>Does not reload (or the file was deleted but is still open): the current content on disk is treated as known so the same change is not asked about again; the editor is marked modified.</summary>
     internal void KeepEditorVersion()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -435,7 +435,7 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
         return VSConstants.S_OK;
     }
 
-    /// <summary>保存、另存为、保存副本都交给 IVsUIShell.SaveDocDataToFile，它处理完对话框、只读和源代码管理再调 <see cref="Save"/> 写盘。</summary>
+    /// <summary>Save, Save As and Save Copy all go through IVsUIShell.SaveDocDataToFile, which handles the dialog, read-only files and source control, then calls <see cref="Save"/> to write to disk.</summary>
     public int SaveDocData(VSSAVEFLAGS dwSave, out string pbstrMkDocumentNew, out int pfSaveCanceled)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -522,7 +522,7 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
         return VSConstants.S_OK;
     }
 
-    /// <summary>写盘。<paramref name="fRemember"/> 为 0 时是"保存副本"。</summary>
+    /// <summary>Writes to disk. When <paramref name="fRemember"/> is 0, this is "Save Copy".</summary>
     public int Save(string pszFilename, int fRemember, uint nFormatIndex)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -566,7 +566,7 @@ public abstract class CradleDocumentPane : WindowPane, IVsPersistDocData, IPersi
     #endregion
 }
 
-/// <summary>VS Edit 菜单里的编辑命令，对应 <see cref="CradleDocumentPane.EditCommand"/>。</summary>
+/// <summary>Editing commands in the VS Edit menu, matching <see cref="CradleDocumentPane.EditCommand"/>.</summary>
 public enum CradleEditCommand
 {
     Delete,
@@ -582,6 +582,6 @@ internal enum DiskState
     Changed,
     Deleted,
 
-    /// <summary>读不了，多半是别的程序还在写。</summary>
+    /// <summary>Cannot be read; usually another program is still writing.</summary>
     Busy,
 }

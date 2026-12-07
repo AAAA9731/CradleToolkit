@@ -14,14 +14,14 @@ using CradleToolkit.Map.Editor.Elements;
 
 namespace CradleToolkit.Map.Editor;
 
-/// <summary>属性面板：选中一个元素时显示它的字段，什么都没选时显示当前图层和地图。
-/// 输入框失焦或回车时提交一次（一步撤销）；校验失败只在框下显示红字，不提交。</summary>
+/// <summary>Property panel: shows the fields of a selected element, or the current layer and map when nothing is selected.
+/// Commits once on focus loss or Enter (one undo step); a validation failure only shows red text under the box and doesn't commit.</summary>
 public partial class MapInspectorPanel : UserControl
 {
-    /// <summary>32767 px / 28 px，LP、GRD 和芯片锚点的坐标上限（格）。</summary>
+    /// <summary>32767 px / 28 px, the coordinate limit (cells) for LP, GRD and chip anchors.</summary>
     private const double CellLimit = 1170;
 
-    /// <summary>地图宽高上限（格），对应 TMAP 的 u16 像素。</summary>
+    /// <summary>Map width and height limit (cells), matching TMAP's u16 pixels.</summary>
     private const int MapCellLimit = 2340;
 
     private const int MetaByteLimit = 65535;
@@ -32,16 +32,16 @@ public partial class MapInspectorPanel : UserControl
     private MapChipImages? _images;
     private string? _filePath;
 
-    /// <summary>刷新控件时置位；此时 SelectionChanged 不是用户操作，不能提交。</summary>
+    /// <summary>Set while refreshing controls; SelectionChanged then is not a user action and must not commit.</summary>
     private bool _populating;
 
-    /// <summary>当前绑定的元素（单选时）。提交前核对它仍是唯一的选中项。</summary>
+    /// <summary>The currently bound element (single selection). Checked before committing that it is still the only selected item.</summary>
     private MapElementRef? _element;
 
-    /// <summary>当前绑定的图层号（未选中元素时）。</summary>
+    /// <summary>The currently bound layer number (no element selected).</summary>
     private int _layerIndex = -1;
 
-    /// <summary>当前 META 表单对应的种类。同一种类切换元素时复用表单行，只刷新值。</summary>
+    /// <summary>The kind of the current META form. Switching elements of the same kind reuses the form rows and refreshes only values.</summary>
     private MapElementKind? _metaKind;
 
     private readonly List<MetaRow> _metaRows = new List<MetaRow>();
@@ -122,10 +122,10 @@ public partial class MapInspectorPanel : UserControl
             MapText.ValidateLong, (d, v) => d.Comment = MapMeta.Normalize(v)), singleLine: false);
     }
 
-    /// <summary>"Add ... event" 按钮：请编辑器在 X.cmap.cs 里加这个 C# 事件（已有就跳过去）。</summary>
+    /// <summary>"Add ... event" button: asks the editor to add this C# event in X.cmap.cs (or jump to it if it exists).</summary>
     internal event EventHandler<MapEventRequestEventArgs>? MapEventRequested;
 
-    /// <summary>当前 .cmap 的路径：用来找所在项目里的模组原件。</summary>
+    /// <summary>Path of the current .cmap: used to find mod elements in its project.</summary>
     public string? FilePath
     {
         get => _filePath;
@@ -150,7 +150,7 @@ public partial class MapInspectorPanel : UserControl
         }
     }
 
-    /// <summary>芯片和图片的缩略图来源；换了之后立即刷新显示。</summary>
+    /// <summary>Thumbnail source for chips and pictures; the display refreshes immediately when changed.</summary>
     public MapChipImages? Images
     {
         get => _images;
@@ -168,9 +168,9 @@ public partial class MapInspectorPanel : UserControl
         if ((e.Kind & relevant) != 0) Populate();
     }
 
-    // ============ 刷新 ============
+    // ============ Refresh ============
 
-    /// <summary>按会话当前状态重填所有控件。提交前后都会调用，所以输入框里未提交的文字会被覆盖。</summary>
+    /// <summary>Refills all controls from the session's current state. Called before and after commits, so uncommitted text in input boxes is overwritten.</summary>
     private void Populate()
     {
         _populating = true;
@@ -331,7 +331,7 @@ public partial class MapInspectorPanel : UserControl
         PopulateKind(element);
     }
 
-    /// <summary>key 能匹配到 catalog 的种类时显示种类名、说明和 META 表单；匹配不到（普通 LP）时隐藏。</summary>
+    /// <summary>When the key matches a catalog kind, shows the kind name, description and META form; hidden when it doesn't (plain LP).</summary>
     private void PopulateKind(CmapElement element)
     {
         MapElementKind? kind = MapElementCatalog.Find(element.Key, _filePath);
@@ -359,7 +359,7 @@ public partial class MapInspectorPanel : UserControl
             row.Field.Show(MapMeta.Value(element.Comment, row.Meta.Name) ?? "");
     }
 
-    /// <summary>每个 META 键一行：名字（悬停显示说明、类型、默认值）、输入框（为空时以默认值作占位）、错误行。</summary>
+    /// <summary>One row per META key: name (hover shows description, type, default), input box (default as placeholder when empty), error line.</summary>
     private void BuildMetaRows(MapElementKind kind)
     {
         MetaRows.Children.Clear();
@@ -375,7 +375,7 @@ public partial class MapInspectorPanel : UserControl
                 Style = (Style)FindResource("CradleFieldLabelStyle"),
             };
             var box = new TextBox { Style = (Style)FindResource("CradleTextBoxStyle"), ToolTip = tip, Tag = meta.Name };
-            // 占位只显示能直接写进 META 的默认值；"未明(见代码)" 这类说明只放在 tooltip 里。
+            // The placeholder shows only defaults that can be written into META directly; descriptions such as "unknown (see code)" go only in the tooltip.
             var hint = new TextBlock { Text = meta.PrefillValue ?? "", Style = (Style)FindResource("CradleWatermarkStyle") };
             box.TextChanged += (s, e) => hint.Visibility = box.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             var error = new TextBlock { Style = (Style)FindResource("FieldErrorStyle") };
@@ -394,7 +394,7 @@ public partial class MapInspectorPanel : UserControl
         }
     }
 
-    /// <summary>META 行提交：只改 comment 里这一行，一次 Replace 一步撤销；值为空时删掉这一行。</summary>
+    /// <summary>Commits a META row: changes only this line of comment, one Replace per undo step; an empty value deletes the line.</summary>
     private void CommitMeta(FieldState field, MapElementMetaKey meta)
     {
         CommitElement(field,
@@ -439,9 +439,9 @@ public partial class MapInspectorPanel : UserControl
         SummaryText.Text = text;
     }
 
-    // ============ 提交 ============
+    // ============ Commit ============
 
-    /// <summary>失焦、回车（单行框）和 Escape（还原）的入口。</summary>
+    /// <summary>Entry for focus loss, Enter (single-line boxes) and Escape (revert).</summary>
     private FieldState Track(TextBox box, TextBlock error, Action<FieldState> commit, bool singleLine = true)
     {
         var field = new FieldState(box, error);
@@ -465,7 +465,7 @@ public partial class MapInspectorPanel : UserControl
         return field;
     }
 
-    /// <summary>选中唯一元素且它仍是绑定的那个时返回引用，否则 null。</summary>
+    /// <summary>Returns the reference when exactly one element is selected and it is still the bound one; otherwise null.</summary>
     private MapElementRef? CurrentTarget()
     {
         MapEditSession? session = _session;
@@ -526,7 +526,7 @@ public partial class MapInspectorPanel : UserControl
         if (field.Dirty) Populate();
     }
 
-    /// <summary>标签点的 key 由「类型前缀 + 名字」组成；名字框失焦时只改 key，类型下拉单独处理。</summary>
+    /// <summary>A label point key is "type prefix + name"; losing focus in the name box changes only the key, and the type dropdown is handled separately.</summary>
     private void CommitLabelKey()
     {
         MapElementRef? target = CurrentTarget();
@@ -552,7 +552,7 @@ public partial class MapInspectorPanel : UserControl
         if (_labelKeySuffix.Dirty) Populate();
     }
 
-    /// <summary>会话拒绝（比如目标已不存在）时把原因显示在字段下，不再抛到 VS 里。</summary>
+    /// <summary>When the session refuses (such as the target no longer existing), shows the reason under the field instead of throwing into VS.</summary>
     private static bool TryApply(FieldState field, Action action)
     {
         try
@@ -579,7 +579,7 @@ public partial class MapInspectorPanel : UserControl
             {
                 int old = element.Rotation;
                 element.Rotation = value;
-                // 奇数次旋转时图像宽高互换，可视尺寸跟着换。
+                // Odd rotations swap the image's width and height, and the visual size follows.
                 if (((old ^ value) & 1) != 0)
                     (element.VisualWidth, element.VisualHeight) = (element.VisualHeight, element.VisualWidth);
             });
@@ -599,7 +599,7 @@ public partial class MapInspectorPanel : UserControl
         string? error = null;
         try
         {
-            // 翻转且透明度为 0 时文件不合法（CmapDocument.Validate），翻转时提到 1。
+            // Flipped with opacity 0 makes the file invalid (CmapDocument.Validate), so flipping raises it to 1.
             _session.Replace(target.Value, element =>
             {
                 element.Flip = flip;
@@ -635,7 +635,7 @@ public partial class MapInspectorPanel : UserControl
                 _session.Replace(target.Value, element =>
                 {
                     element.Key = key;
-                    // 离开门类型时去掉 goto / aim / is_out 行。
+                    // Leaving the door type removes the goto / aim / is_out lines.
                     if (oldKind == LabelKind.Door && newKind != LabelKind.Door)
                         element.Comment = MapMeta.StripDoorLines(element.Comment);
                 });
@@ -687,7 +687,7 @@ public partial class MapInspectorPanel : UserControl
         MapEditSession? session = _session;
         if (session == null || _layerIndex < 0 || _layerIndex >= session.Document.Layers.Count) return;
 
-        // 名字 → 写进 META 的那一行。已经存在同名行（比如 background 2）时，取消勾选会把它删掉。
+        // Name → the line written into META. When a line with the same name already exists (such as background 2), unchecking deletes it.
         (string key, string line) = sender switch
         {
             _ when sender == LayerBackgroundBox => ("background", "background"),
@@ -723,7 +723,7 @@ public partial class MapInspectorPanel : UserControl
 
     private void OnAddStandEvent(object sender, RoutedEventArgs e) => RequestLabelEvent(MapEventKind.Stand);
 
-    // 选中的标签点的 C# 事件。别的图层里也有同 key 的标签点时写成 "层名..key"（运行时只写 key 时取第一个匹配的），否则只写 key。
+    // C# event of the selected label point. When another layer has a label point with the same key, written as "layerName..key" (at runtime a bare key takes the first match); otherwise just the key.
     private void RequestLabelEvent(MapEventKind kind)
     {
         MapElementRef? target = CurrentTarget();
@@ -751,7 +751,7 @@ public partial class MapInspectorPanel : UserControl
         MapEventRequested?.Invoke(this, new MapEventRequestEventArgs(kind, key));
     }
 
-    /// <summary>图片元素的问题提示；没有问题时为 null。模组图片（res:）单独说明，游戏里会跳过的情况要讲清楚。</summary>
+    /// <summary>Hint about problems with a picture element; null when there are none. Mod images (res:) get their own explanation, spelling out the cases the game skips.</summary>
     private static string? ImageProblem(CmapElement element, MapChipInfo? info)
     {
         if (!CmapImageSource.IsModImage(element.Image))
@@ -772,9 +772,9 @@ public partial class MapInspectorPanel : UserControl
         block.Visibility = message == null ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    // ============ 输入框状态 ============
+    // ============ Input box state ============
 
-    /// <summary>META 表单的一行：键的定义和它的输入框。</summary>
+    /// <summary>One row of the META form: the key's definition and its input box.</summary>
     private sealed class MetaRow
     {
         public MetaRow(MapElementMetaKey meta, FieldState field)
@@ -788,7 +788,7 @@ public partial class MapInspectorPanel : UserControl
         public FieldState Field { get; }
     }
 
-    /// <summary>一个输入框和它下面的错误行。Shown 是上次从会话刷新进来的文字，和当前文字不同即为未提交。</summary>
+    /// <summary>An input box and the error line below it. Shown is the text last refreshed from the session; differing from the current text means uncommitted.</summary>
     private sealed class FieldState
     {
         public FieldState(TextBox box, TextBlock error)
@@ -819,7 +819,7 @@ public partial class MapInspectorPanel : UserControl
 
 }
 
-/// <summary>标签点的类型，由 key 的前缀决定。数值与类型下拉的顺序一致。</summary>
+/// <summary>Label point type, decided by the key prefix. Values follow the order of the type dropdown.</summary>
 internal enum LabelKind
 {
     Start = 0,
@@ -829,13 +829,13 @@ internal enum LabelKind
     Other = 4,
 }
 
-/// <summary>地图编辑器面板共用的校验和格式化。</summary>
+/// <summary>Validation and formatting shared by the map editor panels.</summary>
 internal static class MapText
 {
     private static readonly Regex KeyPattern = new Regex(@"^[A-Za-z0-9_-][A-Za-z0-9_.-]*\z", RegexOptions.CultureInvariant);
     private static readonly Regex ColorPattern = new Regex(@"^[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?\z", RegexOptions.CultureInvariant);
 
-    /// <summary>key 规则同 <see cref="MapFormat"/>：ASCII 字母数字 _ - .，不能以 . 开头，UTF-8 不超过 255 字节。</summary>
+    /// <summary>Key rules same as <see cref="MapFormat"/>: ASCII letters, digits, _ - ., not starting with ., at most 255 bytes in UTF-8.</summary>
     public static string? ValidateKey(string key)
     {
         if (key.Length == 0) return "Key cannot be empty.";
@@ -851,7 +851,7 @@ internal static class MapText
         return null;
     }
 
-    /// <summary>META 和脚本：UTF-8 不超过 65535 字节。</summary>
+    /// <summary>META and script: at most 65535 bytes in UTF-8.</summary>
     public static string? ValidateLong(string text)
         => Encoding.UTF8.GetByteCount(MapMeta.Normalize(text)) > 65535 ? "Text is longer than 65535 bytes." : null;
 
@@ -864,7 +864,7 @@ internal static class MapText
         return allowAlpha ? "Use #RRGGBB or #RRGGBBAA." : "Use #RRGGBB.";
     }
 
-    /// <summary>图层颜色存 #RRGGBBAA；只写了 RRGGBB 时 alpha 取 FF。</summary>
+    /// <summary>Layer colors are stored as #RRGGBBAA; alpha is FF when only RRGGBB is given.</summary>
     public static string NormalizeLayerColor(string text)
     {
         string digits = text.Trim();
@@ -901,8 +901,8 @@ internal static class MapText
     }
 
     /// <summary>
-    /// META 值：只能一行，并按类型校验。规则和运行时 MapElementLp.TryConvert 一致；不一致时游戏只在日志里警告并保留默认值。
-    /// 空值表示删掉这一行，不校验。
+    /// META value: a single line only, validated by type. Rules match the runtime MapElementLp.TryConvert; on mismatch the game only warns in the log and keeps the default.
+    /// An empty value means deleting the line and is not validated.
     /// </summary>
     public static string? ValidateMetaValue(MapElementMetaKey meta, string value)
     {
@@ -918,19 +918,19 @@ internal static class MapText
         return null;
     }
 
-    /// <summary>与运行时一致：0 和 1 只认原样写法，true、false 不区分大小写。</summary>
+    /// <summary>Same as the runtime: 0 and 1 only as written, true and false case-insensitive.</summary>
     private static bool IsZeroOneText(string text)
         => text == "0" || text == "1"
             || text.Equals("true", StringComparison.OrdinalIgnoreCase)
             || text.Equals("false", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>META 的一行 "键 值"；值为空时返回 null，表示删掉这一行。</summary>
+    /// <summary>One META line "key value"; null when the value is empty, meaning delete the line.</summary>
     public static string? MetaLine(string name, string value) => value.Length == 0 ? null : name + " " + value;
 
     public static string MetaTip(MapElementMetaKey meta)
     {
         string meaning = meta.Meaning.Length == 0 ? "(no description)" : meta.Meaning;
-        // 模组 bool 的类型名写着 bool(0/1)，但两种写法都收，提示里写明，免得用户以为只能写 0 和 1。
+        // The type name of a mod bool says bool(0/1), but both spellings are accepted; the hint says so, so users don't think only 0 and 1 work.
         string accepts = meta.IsZeroOneBool ? "\naccepts 0/1 or true/false"
             : meta.EnumValues != null ? "\naccepts a member name (any case) or its number"
             : "";
@@ -962,7 +962,7 @@ internal static class MapText
     }
 }
 
-/// <summary>comment 里的 META 行（每行 "键 值"）。只改匹配键的行，其它行原样保留。</summary>
+/// <summary>META lines in comment (one "key value" per line). Changes only lines with matching keys; other lines stay as is.</summary>
 internal static class MapMeta
 {
     public static string Normalize(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n');
@@ -970,7 +970,7 @@ internal static class MapMeta
     public static bool Has(string text, string key)
         => Split(text).Any(line => FirstToken(line) == key);
 
-    /// <summary>返回这个键的值（去掉键和首尾空白）；没有这一行时返回 null。</summary>
+    /// <summary>Returns the key's value (key and surrounding whitespace removed); null when the line doesn't exist.</summary>
     public static string? Value(string text, string key)
     {
         foreach (string line in Split(text))
@@ -980,7 +980,7 @@ internal static class MapMeta
         return null;
     }
 
-    /// <summary>删掉所有键为 key 的行；line 不为 null 时插到原来第一行的位置（没有则追加）。</summary>
+    /// <summary>Deletes all lines with key key; when line is not null, inserts it at the position of the first original line (appends when none).</summary>
     public static string Set(string text, string key, string? line)
     {
         List<string> lines = Split(text);
@@ -994,7 +994,7 @@ internal static class MapMeta
         return string.Join("\n", lines);
     }
 
-    /// <summary>门类型之外的 LP 不应带 goto / aim / is_out。</summary>
+    /// <summary>LPs other than the door type should not have goto / aim / is_out.</summary>
     public static string StripDoorLines(string text)
         => Set(Set(Set(text, "goto", null), "aim", null), "is_out", null);
 

@@ -1,50 +1,50 @@
-# .cui 生成的代码和代码文件
+# Code generated from .cui and the code file
 
-保存 `Foo.cui` 时插件生成两个文件，它们是同一个类 `FOO` 的两半（`partial class`）：
+When you save `Foo.cui`, the extension generates two files that are two halves of the same class `FOO` (`partial class`):
 
-| 文件 | 谁写 | 内容 |
+| File | Written by | Contents |
 |------|------|------|
-| `Foo.cui.g.cs` | 插件，每次保存整个重写；解决方案资源管理器里隐藏 | `ICUI` 的 `Name`、`GetUIWindow`、`BuildUI`，以及有名字的元素对应的属性 |
-| `Foo.cui.cs` | 你。第一次保存时建一个骨架，之后插件只往里补方法桩 | 回调方法和其余交互逻辑 |
+| `Foo.cui.g.cs` | The extension, completely rewritten on every save; hidden in Solution Explorer | `ICUI`'s `Name`, `GetUIWindow` and `BuildUI`, plus properties for named elements |
+| `Foo.cui.cs` | You. A skeleton is created on the first save; after that the extension only adds method stubs | Callback methods and the rest of the interaction logic |
 
-类名是文件名净化成标识符后转大写（`Foo.cui` → `FOO`，`my ui.cui` → `MY_UI`）。生成的一半是 `public partial class FOO : ICUI`（Window 勾了 Internal 时是 `internal`），`Foo.cui.cs` 里写 `partial class FOO`，不带访问修饰符。在解决方案资源管理器里重命名 `.cui` 时，插件把 `Foo.cui.cs` 跟着改名成 `Bar.cui.cs`，里面 partial 类的类名换成 `BAR`（只换类声明和构造函数的名字，文件里别处引用旧类名的地方要自己改）；视图模型 `FooViewModel.cs` 也改名成 `BarViewModel.cs`、类名跟着换，`.cui` 里 `ViewModel` 属性的类名部分同步改。视图模型只在 `.cui` 没写 `ViewModel`、或写的就是 `FooViewModel` 时才跟着动；`.cui` 开着时这个改动留在编辑器里，要自己存盘。`Foo.cui.cs` 和 `Bar.cui.cs` 同时存在、或 `FooViewModel.cs` 和 `BarViewModel.cs` 同时存在时，两边都不动，输出窗格（CradleToolkit）里会写警告，要自己合并。在 VS 外面改了文件名时插件不会动这些文件，要自己改。
+The class name is the file name turned into an identifier and upper-cased (`Foo.cui` → `FOO`, `my ui.cui` → `MY_UI`). The generated half is `public partial class FOO : ICUI` (`internal` if Internal is checked on the Window); in `Foo.cui.cs` write `partial class FOO` with no access modifier. When you rename a `.cui` in Solution Explorer, the extension renames `Foo.cui.cs` to `Bar.cui.cs` and changes the partial class name inside to `BAR` (only the class declaration and constructor names change; fix other references to the old class name in the file yourself); the view model `FooViewModel.cs` is renamed to `BarViewModel.cs` with its class name changed too, and the class name part of the `.cui`'s `ViewModel` property is updated to match. The view model only follows along if the `.cui` has no `ViewModel` or it is exactly `FooViewModel`; if the `.cui` is open, this change stays in the editor and you need to save it yourself. If `Foo.cui.cs` and `Bar.cui.cs` both exist, or `FooViewModel.cs` and `BarViewModel.cs` both exist, neither is touched; a warning is written to the Output pane (CradleToolkit), and you have to merge them yourself. If you rename files outside VS, the extension does not touch these files; update them yourself.
 
-## 名字
+## Name
 
-生成的 `Name` 是 `模组 Id/文件名`，例如 `MyMod/Settings`（模组 Id 是模组包的 Id；不在模组包里时是程序集名）。按名字取界面时写全名：`UIAPI.Cui.Show("MyMod/Settings")`。
+The generated `Name` is `mod Id/file name`, for example `MyMod/Settings` (the mod Id is the mod package's Id; outside a mod package it is the assembly name). Use the full name when fetching an interface by name: `UIAPI.Cui.Show("MyMod/Settings")`.
 
-Window 的 `AutoRegister` 默认打开：类上标 `[CUIAutoRegistration("文件名")]`，启动时登记名字，第一次按名字取（`UIAPI.Cui.Get`/`Show`、按名字加的标题按钮和 ESC 菜单分类被打开）时才创建实例和视图模型。
+The Window's `AutoRegister` is on by default: the class is marked `[CUIAutoRegistration("file name")]`, the name is registered at startup, and the instance and view model are only created the first time it is fetched by name (`UIAPI.Cui.Get`/`Show`, or when a title screen button or ESC menu category added by name is opened).
 
-## 回调
+## Callbacks
 
-元素上填方法名的属性接到 `Foo.cui.cs` 里的方法上：
+Properties on elements that take a method name connect to methods in `Foo.cui.cs`:
 
-| 属性 | 元素 | 方法签名 |
+| Property | Elements | Method signature |
 |------|------|----------|
-| `OnClick` | Button、ButtonMulti、Checks、Radio、Slider、NumCounter | `bool 方法名(XX.aBtn _B)` |
-| `OnChanged` | Radio | `bool 方法名(XX.BtnContainerRadio<XX.aBtn> container, int previous, int current)` |
-| `OnChanged` | Slider | `bool 方法名(XX.aBtnMeter button, float previous, float current)` |
-| `OnChanged`、`OnChangedDelay` | Input | `bool 方法名(XX.LabeledInputField field)`（`OnChangedDelay` 在停止输入一会儿后才调） |
-| `OnColorChanged` | ColorCell | `bool 方法名(XX.aBtnColorCell button, UnityEngine.Color32 previous, UnityEngine.Color32 current)` |
-| `OnBuildCompleted` | Window | `void 方法名(XX.UiBoxDesigner designer)`：所有控件建完、绑定填好初值之后调 |
+| `OnClick` | Button, ButtonMulti, Checks, Radio, Slider, NumCounter | `bool MethodName(XX.aBtn _B)` |
+| `OnChanged` | Radio | `bool MethodName(XX.BtnContainerRadio<XX.aBtn> container, int previous, int current)` |
+| `OnChanged` | Slider | `bool MethodName(XX.aBtnMeter button, float previous, float current)` |
+| `OnChanged`, `OnChangedDelay` | Input | `bool MethodName(XX.LabeledInputField field)` (`OnChangedDelay` is called a moment after typing stops) |
+| `OnColorChanged` | ColorCell | `bool MethodName(XX.aBtnColorCell button, UnityEngine.Color32 previous, UnityEngine.Color32 current)` |
+| `OnBuildCompleted` | Window | `void MethodName(XX.UiBoxDesigner designer)`: called after all controls are built and bindings have their initial values |
 
-方法名要是合法的 C# 方法名，否则生成时报错。
+The method name must be a valid C# method name; otherwise it is an error at generation time.
 
-保存 `.cui` 时，填了方法名但 `Foo.cui.cs` 里还没有这个方法的，插件按上表的签名在 `partial class FOO` 的末尾补一个桩（`OnChanged`、`OnChangedDelay` 的返回 `true`，其余 `bool` 的返回 `false`，`void` 的方法体为空）。已有的方法不动；几个元素用同一个方法名只补一个。属性面板里回调旁边的按钮会立刻补桩并跳到那个方法。
+When you save the `.cui`, for each method name that has no method in `Foo.cui.cs` yet, the extension adds a stub with the signature above at the end of `partial class FOO` (`OnChanged` and `OnChangedDelay` return `true`, other `bool` methods return `false`, and `void` methods have an empty body). Existing methods are left alone; several elements using the same method name get only one stub. The button next to a callback in the properties panel adds the stub right away and jumps to the method.
 
-`OnChanged`、`OnChangedDelay` 的返回值决定这次改动接不接受：返回 `true` 接受；返回 `false` 拒绝，单选的选中项、滑条的值、输入框的文字都退回原来的（`OnChangedDelay` 返回 `false` 时输入框的文字退回原值）。所以桩默认返回 `true`，要拒绝某次改动时自己改成 `false`。
+The return value of `OnChanged` and `OnChangedDelay` decides whether the change is accepted: `true` accepts it; `false` rejects it, and the radio selection, slider value or input text goes back to what it was (when `OnChangedDelay` returns `false`, the input text goes back to its previous value). That is why the stubs return `true` by default; change it to `false` yourself when you want to reject a change.
 
-## 有名字的元素
+## Named elements
 
-不在列表区里、名字是合法 C# 标识符（可以是中文）的元素，生成同名属性，代码里直接用。属性的类型是原版加这个控件时返回的块：Text 是 `FillBlock`，Button 是 `aBtn`，画布、面板是 `Designer`，搜索栏是 `CuiSearchBar`。名字和生成的成员（`Name`、`ViewModel`、`GetUIWindow`、`BuildUI`、类名）重名、或以两个下划线开头的不生成属性。同一个窗口里，列表区外的元素不能重名，否则生成时报错。
+Elements outside list areas whose names are valid C# identifiers (non-ASCII letters are fine) get a property of the same name that you can use directly in code. The property's type is the block the game returns when adding that control: `FillBlock` for Text, `aBtn` for Button, `Designer` for canvases and panels, and `CuiSearchBar` for search bars. Elements whose names match a generated member (`Name`, `ViewModel`, `GetUIWindow`, `BuildUI`, the class name) or start with two underscores do not get properties. Within one window, elements outside list areas cannot share a name; that is an error at generation time.
 
-## Image 和 Custom
+## Image and Custom
 
-`Image` 的图片在属性面板里选，来源是项目里 `.cres` 资源清单中按 Image 读的条目，以及手写的 `[CLResourceFolder]` 类中标了 `[CLResource]` 的 `MImage` 静态字段。
+The picture of an `Image` is chosen in the properties panel. The choices come from entries read as Image in the project's `.cres` resource lists, and from `MImage` static fields marked `[CLResource]` in hand-written `[CLResourceFolder]` classes.
 
-`Custom` 的 `BackendType` 填一个类的全名（如 `MyMod.Controls.Graph`），这个类自己写：实现 `CradleLoader.UI.ICuiCustomControl`，有公开的无参构造函数。生成代码 `new` 出这个类并用 `CuiCustomControl.Attach` 挂到占位块上；内容由它的 `Draw(DrawContext ctx, CuiCustomControlBounds bounds)` 用 `CradleLoader.Drawing` 画，状态变了要重画时调 `CuiCustomControl.Invalidate(this)`。编辑器预览里只显示一个占位方块。
-自己画的内容不会被滚动区裁掉一半：放在可滚动的窗口或面板里时，占位块没有整块落在可视范围内就整块隐藏，滚回来再显示。
+For `Custom`, `BackendType` takes a full class name (such as `MyMod.Controls.Graph`). You write this class yourself: it implements `CradleLoader.UI.ICuiCustomControl` and has a public parameterless constructor. The generated code creates it with `new` and attaches it to a placeholder block with `CuiCustomControl.Attach`; its content is drawn with `CradleLoader.Drawing` in its `Draw(DrawContext ctx, CuiCustomControlBounds bounds)`, and when its state changes and it needs redrawing, call `CuiCustomControl.Invalidate(this)`. The editor preview shows only a placeholder square.
+Custom-drawn content is never left half-clipped by a scroll area: inside a scrollable window or panel, the placeholder block is hidden entirely whenever it is not fully within the visible area, and shown again when scrolled back.
 
-## 删掉了 Foo.cui.cs
+## Deleted Foo.cui.cs
 
-下次保存 `Foo.cui` 时重建一个骨架，补上当时用到的方法桩；原来写的代码不会回来。
+The next save of `Foo.cui` recreates a skeleton with stubs for the methods in use at that point; the code you wrote does not come back.

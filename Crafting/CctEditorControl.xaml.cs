@@ -12,8 +12,8 @@ using CradleToolkit.Editors;
 namespace CradleToolkit.Crafting;
 
 /// <summary>
-/// .cct 编辑页：左边配方列表，右边所选配方的详情，底下是问题列表。界面文字用英文，逻辑全在 <see cref="CctEditorViewModel"/>。
-/// 存盘、撤销、保存按钮都由这里转给视图模型或 VS（和 .cres 一样，保存走 VS，生成器会随之运行）。
+/// .cct editor page: recipe list on the left, details of the selected recipe on the right, problem list below. UI text is English; all logic is in <see cref="CctEditorViewModel"/>.
+/// Saving, undo and the Save button are forwarded from here to the view model or VS (like .cres, saving goes through VS and the generator runs with it).
 /// </summary>
 public partial class CctEditorControl : UserControl
 {
@@ -25,13 +25,13 @@ public partial class CctEditorControl : UserControl
 
     public CctEditorViewModel ViewModel { get; } = new CctEditorViewModel();
 
-    /// <summary>工具栏上的"保存"：由 <see cref="CctEditorPane"/> 交给 VS 保存，和 Ctrl+S 一样。</summary>
+    /// <summary>The toolbar's Save: <see cref="CctEditorPane"/> hands it to VS to save, same as Ctrl+S.</summary>
     public event EventHandler? SaveRequested;
 
-    /// <summary>读文件（<paramref name="isReload"/> 含义同 <see cref="CctEditorViewModel.LoadFromFile"/>）。重新载入失败时抛出，编辑器保持原样。</summary>
+    /// <summary>Reads the file (<paramref name="isReload"/> as in <see cref="CctEditorViewModel.LoadFromFile"/>). Throws when a reload fails, leaving the editor unchanged.</summary>
     public void LoadFromFile(string path, bool isReload) => ViewModel.LoadFromFile(path, isReload);
 
-    /// <summary>存盘（VS 保存时由 <see cref="CctEditorPane"/> 调）。文本框还有焦点时先让它提交，否则最后一格的改动会丢。</summary>
+    /// <summary>Saves (called by <see cref="CctEditorPane"/> when VS saves). A text box that still has focus commits first, otherwise the last cell's edit would be lost.</summary>
     public void SaveToFile(string path)
     {
         Keyboard.ClearFocus();
@@ -50,7 +50,7 @@ public partial class CctEditorControl : UserControl
     {
     }
 
-    // ---------- 工具条 ----------
+    // ---------- Toolbar ----------
 
     private void AddRecipe_Click(object sender, RoutedEventArgs e)
     {
@@ -107,12 +107,12 @@ public partial class CctEditorControl : UserControl
         }
         catch (ExternalException)
         {
-            // 剪贴板被别的程序占着时不挡编辑，下次再复制。
+            // When another program holds the clipboard, do not block editing; copy again next time.
             ViewModel.StatusMessage = "The clipboard is busy; try Copy again.";
         }
     }
 
-    // ---------- 材料 ----------
+    // ---------- Ingredients ----------
 
     private void AddIngredient_Click(object sender, RoutedEventArgs e)
     {
@@ -142,7 +142,7 @@ public partial class CctEditorControl : UserControl
         }
     }
 
-    /// <summary>"Move to…"：列出普通材料和每个任选组，选一个就移过去。</summary>
+    /// <summary>"Move to…": lists the required ingredients and each choice group; picking one moves it there.</summary>
     private void MoveIngredientTo_Click(object sender, RoutedEventArgs e)
     {
         Keyboard.ClearFocus();
@@ -206,7 +206,7 @@ public partial class CctEditorControl : UserControl
         if (picked != null) ingredient.Target = picked;
     }
 
-    // ---------- 任选组 ----------
+    // ---------- Choice groups ----------
 
     private void AddChoice_Click(object sender, RoutedEventArgs e)
     {
@@ -242,7 +242,7 @@ public partial class CctEditorControl : UserControl
         }
     }
 
-    // ---------- 结果、问题列表 ----------
+    // ---------- Results, problem list ----------
 
     private void PickResult_Click(object sender, RoutedEventArgs e)
     {
@@ -258,13 +258,13 @@ public partial class CctEditorControl : UserControl
         if (ProblemList.SelectedItem is CctProblem problem) ViewModel.SelectProblem(problem);
     }
 
-    // ---------- 辅助 ----------
+    // ---------- Helpers ----------
 
-    /// <summary>按钮所在行的数据（DataTemplate 里的 DataContext）。</summary>
+    /// <summary>Data of the row holding the button (DataContext inside the DataTemplate).</summary>
     private static T? DataContextOf<T>(object sender) where T : class
         => (sender as FrameworkElement)?.DataContext as T;
 
-    /// <summary>材料所在的列表：普通材料，或某个任选组的选项。找不到返回 null。</summary>
+    /// <summary>The list holding an ingredient: required ingredients, or a choice group's options. Returns null when not found.</summary>
     private ObservableCollection<CctIngredientEditor>? ListOf(CctIngredientEditor item)
     {
         CctRecipeEditor? recipe = ViewModel.SelectedRecipe;

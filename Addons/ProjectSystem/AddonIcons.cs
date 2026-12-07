@@ -10,13 +10,13 @@ using Microsoft.VisualStudio.Shell;
 namespace CradleToolkit.Addons.ProjectSystem;
 
 /// <summary>
-/// 定义里的 Icon 可以写模组 Res 里一张图的 id：项目里 <c>[CLResource]</c> 的 MImage 字段，写成 <c>Icons.Potion</c>
-/// （类名.字段名，和 CUI Image 下拉里显示的一样）或带命名空间的全名。.cres 里按 Image 读的条目就是这种字段。
-/// 编辑器和生成器都按这里认。
+/// Icon in a definition can be the id of an image in the mod's Res: an MImage field marked <c>[CLResource]</c> in the project, written as <c>Icons.Potion</c>
+/// (Class.Field, as shown in the CUI Image dropdown) or as the full name with namespace. Entries read as Image in .cres are such fields.
+/// Both the editor and the generator resolve ids here.
 /// </summary>
 internal static class AddonIcons
 {
-    /// <summary>定义文件所在项目的图片清单。项目根是往上第一个含 .csproj 的目录，不走 VS 项目模型。</summary>
+    /// <summary>Image catalog of the project containing the definition file. The project root is the first parent folder containing a .csproj; the VS project model is not used.</summary>
     public static CradleResourceCatalog CatalogFor(string definitionPath)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -34,20 +34,20 @@ internal static class AddonIcons
         }
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
         {
-            // 找不到项目根时用定义文件自己的路径。
+            // Without a project root, use the definition file's own path.
         }
 
         return CradleResourceCatalog.ForCuiFile(probe);
     }
 
-    /// <summary>按 id 找图：只有一张对得上时返回它；找不到或有几张同名（不同命名空间）时返回 null，见 <see cref="Matches"/>。</summary>
+    /// <summary>Finds an image by id: returns it when exactly one matches; null when none match or several share the name (different namespaces), see <see cref="Matches"/>.</summary>
     public static CradleImageResource? Find(CradleResourceCatalog catalog, string? text)
     {
         IReadOnlyList<CradleImageResource> matches = Matches(catalog, text);
         return matches.Count == 1 ? matches[0] : null;
     }
 
-    /// <summary>按 id 找所有对得上的图：全名优先（只有这一张），其次 <c>类名.字段名</c>（可能有几张同名，按全名去重）。</summary>
+    /// <summary>Finds all images matching the id: the full name first (only that one), then <c>Class.Field</c> (several may share it, deduplicated by full name).</summary>
     public static IReadOnlyList<CradleImageResource> Matches(CradleResourceCatalog catalog, string? text)
     {
         string id = (text ?? string.Empty).Trim();
@@ -68,18 +68,18 @@ internal static class AddonIcons
             .ToList();
     }
 
-    /// <summary>物品和技能书的 Icon 可以直接写原版物品图标编号；插件写原版插件图标的帧名。</summary>
+    /// <summary>Icon for items and skill books can be a vanilla item icon index; for plugins, a vanilla plugin icon frame name.</summary>
     public static bool IsGameIconNumber(string? text) =>
         int.TryParse((text ?? string.Empty).Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _);
 
-    /// <summary>定义文件对应的 Res 图：项目根\Res\Icons\&lt;类名&gt;.png。</summary>
+    /// <summary>The Res image for a definition file: ProjectRoot\Res\Icons\&lt;ClassName&gt;.png.</summary>
     public static string PictureFor(string definitionPath)
     {
         return Path.Combine(AddonStaffLooks.ProjectRootOf(definitionPath), "Res", "Icons", Path.GetFileNameWithoutExtension(definitionPath) + ".png");
     }
 
     /// <summary>
-    /// 把 png 放进定义所在项目的 Res\Icons，登记到 Icons.cres 并加进项目，返回 Res 图的 id（类名.字段名，如 Icons.Potion）。
+    /// Puts the png into Res\Icons of the definition's project, registers it in Icons.cres, adds it to the project, and returns the Res image id (Class.Field, such as Icons.Potion).
     /// </summary>
     public static string Import(string definitionPath, string pngPath)
     {
@@ -88,7 +88,7 @@ internal static class AddonIcons
         string folder = Path.GetDirectoryName(picture)!;
         Directory.CreateDirectory(folder);
 
-        // 选的已经是 Res 里的那张图时不再拷贝，免得自己覆盖自己。
+        // If the chosen file is already that Res image, do not copy it onto itself.
         if (!string.Equals(Path.GetFullPath(pngPath), Path.GetFullPath(picture), StringComparison.OrdinalIgnoreCase))
         {
             File.Copy(pngPath, picture, true);
@@ -100,7 +100,7 @@ internal static class AddonIcons
         CresEntry? entry = doc.Entries.FirstOrDefault(e => string.Equals(e.File, fileName, StringComparison.OrdinalIgnoreCase));
         if (entry != null)
         {
-            // 这张图已经登记过：沿用字段名，种类按图片。
+            // The image is already registered: keep its field name; the kind follows the image.
             entry.Kind = CresKind.Image;
         }
         else

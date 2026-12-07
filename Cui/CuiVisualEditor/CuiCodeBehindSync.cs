@@ -9,12 +9,12 @@ using System.Text.RegularExpressions;
 
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
-/// <summary>建 .cui.cs、补方法桩。保存 .cui 时（CradleToolkitPackage）和编辑器回调页的"创建"按钮都用这里。</summary>
+/// <summary>Creates .cui.cs and adds method stubs. Used both when saving a .cui (CradleToolkitPackage) and by the "Create" button on the editor's callback page.</summary>
 internal static class CuiCodeBehindSync
 {
     /// <summary>
-    /// 放在 .cui 旁边的新 C# 文件该用的命名空间，和 VS 交给单文件生成器的一致：项设了 Custom Tool Namespace 就用它，
-    /// 否则是项目的默认命名空间加上所在的子文件夹（文件夹名里不能当标识符的字符换成下划线）。拿不到项目信息时为空串。
+    /// Namespace for a new C# file next to the .cui, matching what VS gives the single-file generator: the item's Custom Tool Namespace if set,
+    /// otherwise the project's default namespace plus the subfolder (characters in folder names that cannot be identifiers become underscores). An empty string when project info is unavailable.
     /// </summary>
     public static string NamespaceFor(ProjectItem cuiItem)
     {
@@ -26,7 +26,7 @@ internal static class CuiCodeBehindSync
         }
         catch (Exception)
         {
-            // 没有这个属性的项目类型。
+            // Project types without this property.
         }
 
         try
@@ -52,15 +52,15 @@ internal static class CuiCodeBehindSync
     }
 
     /// <summary>
-    /// 保证 .cui.cs 存在（没有就写骨架），返回完整路径。<paramref name="cuiProjectItem"/> 不为 null 时还把它加进项目、挂到 .cui 下面；
-    /// 为 null 时只写磁盘。
+    /// Ensures .cui.cs exists (writes the skeleton if not) and returns its full path. When <paramref name="cuiProjectItem"/> is not null, also adds it to the project and nests it under the .cui;
+    /// when null, only writes to disk.
     /// </summary>
     public static string EnsureCodeBehindFile(string cuiPath, string defaultNamespace, ProjectItem cuiProjectItem)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         string codeBehindPath = cuiPath + ".cs";
 
-        // 没有就写骨架；已经有了不覆盖。
+        // Write the skeleton if missing; do not overwrite an existing file.
         if (!ProjectFileText.Exists(codeBehindPath))
         {
             string skeleton = CradleCuiGenerator.GenerateCodeBehindSkeleton(cuiPath, defaultNamespace);
@@ -68,7 +68,7 @@ internal static class CuiCodeBehindSync
             ToolkitOutput.Info($"Created {Path.GetFileName(codeBehindPath)}.");
         }
 
-        // 还没挂在 .cui 下面就挂上（AddFromFile 对已经在项目里的文件会重复加，先用 HasChildNamed 挡掉）。
+        // Nest under the .cui if not already (AddFromFile adds files already in the project again, so HasChildNamed guards first).
         if (cuiProjectItem != null && !HasChildNamed(cuiProjectItem, Path.GetFileName(codeBehindPath)))
             NestCodeBehind(cuiProjectItem.ProjectItems.AddFromFile(codeBehindPath), cuiPath);
 
@@ -76,10 +76,10 @@ internal static class CuiCodeBehindSync
     }
 
     /// <summary>
-    /// 保证 .cui.cs 里有 <paramref name="handler"/> 这个方法：没有就按签名在 <paramref name="className"/> 类的末尾补一个桩，有就不动。
-    /// 返回方法声明所在的行号（从 1 数）。
+    /// Ensures .cui.cs has the method <paramref name="handler"/>: if missing, adds a stub by signature at the end of class <paramref name="className"/>; otherwise leaves it.
+    /// Returns the line number of the method declaration (counting from 1).
     /// </summary>
-    /// <exception cref="InvalidOperationException">文件里没有 class <paramref name="className"/>。</exception>
+    /// <exception cref="InvalidOperationException">The file has no class <paramref name="className"/>.</exception>
     public static int EnsureHandlerStub(string codeBehindPath, string className, CradleCuiGenerator.HandlerRequirement handler)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -91,7 +91,7 @@ internal static class CuiCodeBehindSync
         if (CuiViewModelSync.ClassBodyOf(text, className, out int lastBrace) == null)
             throw new InvalidOperationException($"{Path.GetFileName(codeBehindPath)} has no \"partial class {className}\" to add {handler.MethodName} to.");
 
-        // 按文件原来的换行写，免得 CRLF 文件里混进 LF。
+        // Write with the file's existing line endings so a CRLF file does not get LF mixed in.
         string newline = text.Contains("\r\n") ? "\r\n" : "\n";
         var stub = new StringBuilder();
         stub.Append("    // Auto-appended method stub; replace this with the real logic.\n");
@@ -111,7 +111,7 @@ internal static class CuiCodeBehindSync
     }
 
     /// <summary>
-    /// .cui 里填了的回调方法，.cui.cs 里没有的按签名补在类的末尾；已有的不动，几个控件用同一个方法名时只补一份。
+    /// Callback methods filled in the .cui that are missing from .cui.cs are added by signature at the end of the class; existing ones are left alone, and when several controls share a method name only one is added.
     /// </summary>
     public static void EnsureAllHandlerStubs(string cuiPath, string codeBehindPath)
     {
@@ -134,7 +134,7 @@ internal static class CuiCodeBehindSync
         }
     }
 
-    /// <summary>方法声明（"类型 名字("，行首可以有修饰符）所在的行号；调用（"x.名字("、"return 名字("）不算。没有时为 -1。</summary>
+    /// <summary>Line number of a method declaration ("type name(", optionally with modifiers at the start of the line); calls ("x.name(", "return name(") do not count. -1 when there is none.</summary>
     internal static int FindMethodLine(string text, string methodName)
     {
         foreach (Match match in Regex.Matches(text, $@"(?m)^[ \t]*(?:[\w]+[ \t]+)*?(?<type>[\w.<>\[\],?]+)[ \t]+{Regex.Escape(methodName)}[ \t]*\("))
@@ -148,8 +148,8 @@ internal static class CuiCodeBehindSync
     }
 
     /// <summary>
-    /// <paramref name="className"/> 类体里方法声明的行号（从 1 数），没有时为 -1。只看这个类，同文件里别的类的同名方法不算。
-    /// <see cref="FindMethodLine"/> 数的是类体内的行，要加上类体开头之前的行数才是文件里的行号。
+    /// Line number (counting from 1) of a method declaration in the body of class <paramref name="className"/>; -1 when there is none. Only this class is checked; same-named methods in other classes in the file do not count.
+    /// <see cref="FindMethodLine"/> counts lines inside the class body; add the lines before the class body starts to get the line number in the file.
     /// </summary>
     internal static int FindClassMethodLine(string text, string className, string methodName)
     {

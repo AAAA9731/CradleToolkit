@@ -10,7 +10,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CradleToolkit.Res.Cres;
 
-/// <summary>Type 下拉里的一项。每种一个实例，行之间共用，下拉按引用比较选中项。</summary>
+/// <summary>One item in the Type dropdown. One instance per kind, shared between rows; the dropdown compares the selected item by reference.</summary>
 public sealed class CresKindOption
 {
     private static readonly CresKindOption[] All = Enum.GetValues(typeof(CresKind)).Cast<CresKind>()
@@ -32,7 +32,7 @@ public sealed class CresKindOption
     public static CresKindOption For(CresKind kind) => All[(int)kind];
 }
 
-/// <summary>表格里的一行，对应 .cres 里的一条。文件路径只读，换文件就删掉重加。</summary>
+/// <summary>One row in the grid, matching one entry in the .cres file. The file path is read-only; to change files, remove and add again.</summary>
 public sealed class CresRowViewModel : ObservableObject
 {
     private readonly CresEditorViewModel owner;
@@ -73,7 +73,7 @@ public sealed class CresRowViewModel : ObservableObject
 
     public string File { get; }
 
-    /// <summary>不在允许列表里的旧种类也放进下拉，免得打开文件就被悄悄改掉。</summary>
+    /// <summary>Old kinds not in the allowed list are also put in the dropdown, so opening a file does not quietly change them.</summary>
     public IReadOnlyList<CresKindOption> KindOptions { get; private set; }
 
     public CresKindOption KindOption
@@ -94,7 +94,7 @@ public sealed class CresRowViewModel : ObservableObject
 
     public bool CanChangeKind => KindOptions.Count > 1;
 
-    /// <summary>代码里的写法，形如 <c>Icons.Potion</c>。</summary>
+    /// <summary>How it is written in code, such as <c>Icons.Potion</c>.</summary>
     public string Reference => owner.ClassName + "." + Name;
 
     public string? FullPath => owner.FullPathOf(File);
@@ -150,7 +150,7 @@ public sealed class CresRowViewModel : ObservableObject
 
     internal void OnClassNameChanged() => OnPropertyChanged(nameof(Reference));
 
-    /// <summary>重读文件：缩略图、尺寸、大小。</summary>
+    /// <summary>Rereads the file: thumbnail, dimensions, size.</summary>
     internal void RefreshFile()
     {
         string? path = FullPath;
@@ -189,7 +189,7 @@ public sealed class CresRowViewModel : ObservableObject
             int width = frame.PixelWidth;
             int height = frame.PixelHeight;
 
-            // 最长边超过 128 像素的图先缩到 96 像素，免得每行都持有整图。
+            // Images whose longest side exceeds 128 pixels are first scaled down to 96 pixels, so each row does not hold the full image.
             BitmapSource preview = frame;
             int longest = Math.Max(width, height);
             if (longest > 128)
@@ -217,7 +217,7 @@ public sealed class CresRowViewModel : ObservableObject
     }
 }
 
-/// <summary>.cres 编辑器的数据：一份清单 + 它所在文件夹的状态（缺文件、没列进来的文件）。</summary>
+/// <summary>.cres editor data: one list plus the state of its folder (missing files, files not listed).</summary>
 public sealed class CresEditorViewModel : ObservableObject
 {
     private const int UnlistedScanLimit = 2000;
@@ -232,20 +232,20 @@ public sealed class CresEditorViewModel : ObservableObject
     private int warningCount;
     private bool loading;
 
-    // ---------- 撤销 ----------
-    // 和 .cct 一样用整份清单的快照（存成 .cres 文本）：每次改动之前压一个，撤销、重做时整份解析回来。
-    // 同一条的名字一秒内接着改（打字）合并成一步，见 BeginEdit。
+    // ---------- Undo ----------
+    // Like .cct, uses snapshots of the whole list (stored as .cres text): one is pushed before each change, and undo/redo parses the whole thing back.
+    // Consecutive edits to the same entry's name within one second (typing) merge into one step; see BeginEdit.
     private const int UndoLimit = 200;
     private static readonly TimeSpan MergeWindow = TimeSpan.FromSeconds(1);
 
     private readonly List<string> undo = new();
     private readonly List<string> redo = new();
 
-    // 最近一次压栈（或合并）的编辑对象：条目加属性名。新的一步、撤销、重做之后清空，下一次改动不会和它合并。
+    // The edit target of the last push (or merge): entry plus property name. Cleared after a new step, undo or redo, so the next change does not merge with it.
     private object? lastEditTarget;
     private DateTime lastEditTime;
 
-    // BeginGroup 到释放之间的改动并进开头压的那一个撤销点。
+    // Changes between BeginGroup and dispose merge into the undo point pushed at the start.
     private bool grouping;
 
     public ObservableCollection<CresRowViewModel> Rows { get; } = new();
@@ -256,7 +256,7 @@ public sealed class CresEditorViewModel : ObservableObject
         private set => SetProperty(ref isDirty, value);
     }
 
-    /// <summary>文件读不懂时只读，不存，免得覆盖原文。</summary>
+    /// <summary>Read-only when the file cannot be understood; not saved, so the original is not overwritten.</summary>
     public bool IsReadOnly
     {
         get => isReadOnly;
@@ -277,7 +277,7 @@ public sealed class CresEditorViewModel : ObservableObject
 
     public string ClassName => className;
 
-    /// <summary>显示用的文件夹，形如 <c>Res\Icons</c>。</summary>
+    /// <summary>Folder for display, such as <c>Res\Icons</c>.</summary>
     public string FolderDisplay => location?.Display ?? "";
 
     public string? FolderDir => location?.FolderDir;
@@ -290,7 +290,7 @@ public sealed class CresEditorViewModel : ObservableObject
 
     public bool IsEmpty => Rows.Count == 0;
 
-    /// <summary>能不能撤销、重做（只读时不能）。</summary>
+    /// <summary>Whether undo/redo is possible (not when read-only).</summary>
     public bool CanUndo => undo.Count > 0 && !IsReadOnly;
 
     public bool CanRedo => redo.Count > 0 && !IsReadOnly;
@@ -318,8 +318,8 @@ public sealed class CresEditorViewModel : ObservableObject
 
     public void LoadFromFile(string path, bool isReload)
     {
-        // 解析放在动编辑器之前。重新载入读不出来就原样抛出，行、只读状态和脏标记都不动，由基类提示并保留编辑器里的版本；
-        // 首次打开读不出来则转为只读，免得之后存盘覆盖原文。
+        // Parse before touching the editor. If a reload cannot be read, rethrow as is, leaving rows, read-only state and dirty flag alone; the base class shows the prompt and keeps the editor's version.
+        // If the first open cannot be read, switch to read-only so a later save does not overwrite the original.
         CresDocument doc;
         string? readError = null;
         try
@@ -373,7 +373,7 @@ public sealed class CresEditorViewModel : ObservableObject
         IsDirty = false;
     }
 
-    /// <summary>清单转成 .cres 文本，存盘和撤销点共用。</summary>
+    /// <summary>Converts the list to .cres text; shared by save and undo points.</summary>
     private string DocumentText()
     {
         var doc = new CresDocument();
@@ -381,7 +381,7 @@ public sealed class CresEditorViewModel : ObservableObject
         return doc.ToXmlString();
     }
 
-    /// <summary>另存为或重命名后：文件夹和类名可能都变了。</summary>
+    /// <summary>After Save As or rename: the folder and class name may both have changed.</summary>
     public void UpdateFilePath(string path)
     {
         UpdateLocation(path);
@@ -394,8 +394,8 @@ public sealed class CresEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 加文件：文件夹里的直接用相对路径，外面的拷进来。同名且内容不同时调 askReplace：
-    /// Yes 覆盖、No 用已有的、Cancel 停止。已在列表里的不重复加。返回新加和已有的行，用来选中。
+    /// Adds files: files in the folder use a relative path, files outside are copied in. When the name matches but the content differs, calls askReplace:
+    /// Yes overwrites, No uses the existing one, Cancel stops. Files already in the list are not added again. Returns the new and existing rows, for selection.
     /// </summary>
     public IReadOnlyList<CresRowViewModel> AddFiles(IEnumerable<string> paths, Func<string, MessageBoxResult> askReplace)
     {
@@ -478,7 +478,7 @@ public sealed class CresEditorViewModel : ObservableObject
         return result;
     }
 
-    /// <summary>把文件夹里还没列进来的文件都加上。</summary>
+    /// <summary>Adds all files in the folder that are not listed yet.</summary>
     public IReadOnlyList<CresRowViewModel> AddUnlisted()
     {
         var result = new List<CresRowViewModel>();
@@ -498,7 +498,7 @@ public sealed class CresEditorViewModel : ObservableObject
         return result;
     }
 
-    /// <summary>只从清单里去掉，文件留在文件夹里。</summary>
+    /// <summary>Removes from the list only; the file stays in the folder.</summary>
     public void Remove(IReadOnlyCollection<CresRowViewModel> rows)
     {
         if (rows.Count == 0 || IsReadOnly)
@@ -521,7 +521,7 @@ public sealed class CresEditorViewModel : ObservableObject
             : $"Removed {rows.Count} entries from the list. The files are still in the folder.";
     }
 
-    /// <summary>文件夹里的文件变了之后：重读缩略图、找不到的文件、没列进来的文件。</summary>
+    /// <summary>After files in the folder change: rereads thumbnails, missing files and files not listed.</summary>
     public void RefreshFiles()
     {
         foreach (CresRowViewModel row in Rows)
@@ -649,7 +649,7 @@ public sealed class CresEditorViewModel : ObservableObject
             }
             catch
             {
-                // 文件夹读不了时当作没有。
+                // Treat the folder as empty if it cannot be read.
             }
         }
 
@@ -659,7 +659,7 @@ public sealed class CresEditorViewModel : ObservableObject
         OnPropertyChanged(nameof(UnlistedText));
     }
 
-    /// <summary>子文件夹里有自己的 .cres 时归它管，不算进来。</summary>
+    /// <summary>Subfolders with their own .cres belong to that file and are not counted.</summary>
     private static void CollectUnlisted(string dir, string prefix, bool isRoot, HashSet<string> listed, List<string> found)
     {
         if (found.Count >= UnlistedScanLimit)
@@ -697,7 +697,7 @@ public sealed class CresEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>清单、代码、导入设置和系统文件不算素材。</summary>
+    /// <summary>Lists, code, import settings and system files are not resources.</summary>
     private static bool IsIgnoredFile(string name)
     {
         return name.StartsWith(".", StringComparison.Ordinal)
@@ -721,11 +721,11 @@ public sealed class CresEditorViewModel : ObservableObject
         return System.IO.File.ReadAllBytes(a).SequenceEqual(System.IO.File.ReadAllBytes(b));
     }
 
-    // ---------- 撤销 ----------
+    // ---------- Undo ----------
 
     /// <summary>
-    /// 改动之前调：把改之前的整份清单记成一个撤销点，并清掉重做栈。<paramref name="target"/> 是改的对象（条目加属性名）：
-    /// 同一个对象一秒内接着改（打字）就合并进上一个撤销点，不另压。
+    /// Call before a change: records the whole list before the change as an undo point and clears the redo stack. <paramref name="target"/> is what is changed (entry plus property name):
+    /// consecutive changes to the same target within one second (typing) merge into the previous undo point instead of pushing a new one.
     /// </summary>
     internal void BeginEdit(object? target = null)
     {
@@ -754,7 +754,7 @@ public sealed class CresEditorViewModel : ObservableObject
         OnPropertyChanged(nameof(CanRedo));
     }
 
-    /// <summary>一次操作要改好几处（加文件、加未列出的文件）：开头压一个撤销点，释放前的改动都并进这一个。</summary>
+    /// <summary>One operation changes several things (adding files, adding unlisted files): one undo point is pushed at the start, and changes before dispose all merge into it.</summary>
     private IDisposable BeginGroup()
     {
         BeginEdit();
@@ -767,7 +767,7 @@ public sealed class CresEditorViewModel : ObservableObject
         grouping = false;
         lastEditTarget = null;
 
-        // 组里什么都没改（比如选的文件都已经在清单里）就把这个空的撤销点去掉，免得白按一下 Ctrl+Z。
+        // If nothing in the group changed (for example all selected files were already listed), remove the empty undo point so Ctrl+Z is not pressed for nothing.
         if (undo.Count > 0 && undo[undo.Count - 1] == DocumentText())
         {
             undo.RemoveAt(undo.Count - 1);
@@ -781,7 +781,7 @@ public sealed class CresEditorViewModel : ObservableObject
 
     public void Redo() => Restore(redo, undo);
 
-    // 当前清单记到另一个栈上，取出来的那一份整个换回来。只换清单，文件夹里的文件不动。
+    // Record the current list on the other stack and swap the popped one back in whole. Only the list is swapped; files in the folder are untouched.
     private void Restore(List<string> from, List<string> to)
     {
         if (from.Count == 0 || IsReadOnly)

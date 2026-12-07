@@ -9,7 +9,7 @@ using System.Threading;
 
 namespace CradleToolkit.Mod;
 
-/// <summary>一份 AliceInCradle 安装（含 AliceInCradle_Data 的那一层目录）的检查结果。</summary>
+/// <summary>Check result for one AliceInCradle install (the folder level containing AliceInCradle_Data).</summary>
 internal sealed class GameFolderInfo
 {
     public GameFolderInfo(string directory, bool isGame, string? version, bool hasCradleLoader)
@@ -22,20 +22,20 @@ internal sealed class GameFolderInfo
 
     public string Directory { get; }
 
-    /// <summary>有 AliceInCradle_Data\Managed\Assembly-CSharp.dll，编译能引用到游戏。</summary>
+    /// <summary>AliceInCradle_Data\Managed\Assembly-CSharp.dll exists, so builds can reference the game.</summary>
     public bool IsGame { get; }
 
-    /// <summary>globalgamemanagers 里读出的版本号（如 0.30i）；读不到为 null。</summary>
+    /// <summary>Version read from globalgamemanagers (e.g. 0.30i); null when unreadable.</summary>
     public string? Version { get; }
 
-    /// <summary>BepInEx\plugins\CradleLoader\CradleLoader.dll 在不在。</summary>
+    /// <summary>Whether BepInEx\plugins\CradleLoader\CradleLoader.dll exists.</summary>
     public bool HasCradleLoader { get; }
 }
 
 /// <summary>
-/// 模组项目的游戏目录从哪来，和项目模板里 CradleMod.targets 的查找顺序一致：
-/// 项目的 .csproj.user（Main.cminfo 编辑页写的）→ 项目目录或上层目录的 aic_path.txt → 本机默认
-/// （%LOCALAPPDATA%\CradleToolkit\aic_path.txt）。
+/// Where a mod project's game folder comes from, in the same lookup order as CradleMod.targets in the project template:
+/// the project's .csproj.user (written by the Main.cminfo editor page) → aic_path.txt in the project folder or a parent folder → the local default
+/// (%LOCALAPPDATA%\CradleToolkit\aic_path.txt).
 /// </summary>
 internal static class GameFolder
 {
@@ -44,7 +44,7 @@ internal static class GameFolder
     public static string MachineDefaultFile
         => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CradleToolkit", PathFileName);
 
-    /// <summary>用户输入的目录整理一下：去掉首尾空白和引号；选的是 AliceInCradle.exe 就取它所在的目录。</summary>
+    /// <summary>Cleans up a folder typed by the user: trims whitespace and quotes; if AliceInCradle.exe was chosen, uses its folder.</summary>
     public static string Normalize(string? input)
     {
         string path = (input ?? "").Trim().Trim('"').Trim();
@@ -76,7 +76,7 @@ internal static class GameFolder
         return new GameFolderInfo(directory, isGame, version, hasLoader);
     }
 
-    /// <summary>和 CradleLoader 的构建脚本、预加载器同一个办法：在 globalgamemanagers 里找第一个形如 0.30i 的版本号。</summary>
+    /// <summary>Same method as CradleLoader's build script and preloader: finds the first version like 0.30i in globalgamemanagers.</summary>
     static string? ReadVersion(string directory)
     {
         string file = Path.Combine(directory, "AliceInCradle_Data", "globalgamemanagers");
@@ -90,7 +90,7 @@ internal static class GameFolder
         return match.Success ? match.Value : null;
     }
 
-    /// <summary>从 startDirectory 往上找 aic_path.txt，找到就返回里面写的目录。</summary>
+    /// <summary>Searches upward from startDirectory for aic_path.txt and returns the folder written in it.</summary>
     public static string? FromPathFileAbove(string startDirectory, out string? pathFile)
     {
         pathFile = null;
@@ -114,7 +114,7 @@ internal static class GameFolder
 
     public static string? ReadMachineDefault() => File.Exists(MachineDefaultFile) ? ReadPathFile(MachineDefaultFile) : null;
 
-    /// <summary>记下本机默认的游戏目录，之后新建的模组项目不用再选。</summary>
+    /// <summary>Remembers the local default game folder so new mod projects do not need to pick it again.</summary>
     public static void WriteMachineDefault(string directory)
     {
         string file = MachineDefaultFile;
@@ -123,9 +123,9 @@ internal static class GameFolder
     }
 
     /// <summary>
-    /// 在本机找 AliceInCradle：正在运行的游戏、用户目录（桌面、下载、文档等）和各固定磁盘往下几层。
-    /// 游戏一般是解压即用，装在哪都有可能，所以只能这样搜；按层次由浅到深，超过 budget 就停。
-    /// 结果里装了 CradleLoader 的、版本新的排前面。
+    /// Finds AliceInCradle on this machine: the running game, user folders (Desktop, Downloads, Documents, etc.) and a few levels down each fixed drive.
+    /// The game is usually unzipped and run, so it can be anywhere and searching is the only way; goes from shallow to deep and stops past budget.
+    /// Installs with CradleLoader and newer versions come first.
     /// </summary>
     public static List<GameFolderInfo> FindInstalls(TimeSpan budget, CancellationToken cancellationToken)
     {
@@ -146,7 +146,7 @@ internal static class GameFolder
             }
             catch (Exception)
             {
-                // 拿不到进程路径（权限、32/64 位）就算了。
+                // Skip when the process path cannot be read (permissions, 32/64-bit).
             }
             finally
             {
@@ -217,7 +217,7 @@ internal static class GameFolder
             .ToList();
     }
 
-    /// <summary>搜游戏时不进去的目录：系统目录、程序目录，以及开发目录里成千上万的小文件夹。</summary>
+    /// <summary>Folders not entered when searching for the game: system and program folders, and dev folders with thousands of small subfolders.</summary>
     static readonly HashSet<string> SkippedFolders = new(StringComparer.OrdinalIgnoreCase)
     {
         "Windows", "Program Files", "Program Files (x86)", "ProgramData", "Users", "AppData", "Recovery", "PerfLogs",

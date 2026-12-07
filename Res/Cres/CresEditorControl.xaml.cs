@@ -14,7 +14,7 @@ using Microsoft.Win32;
 
 namespace CradleToolkit.Res.Cres;
 
-/// <summary>.cres 表格：一行一个文件。文件夹里的变化（拷进来、删掉、改图）用 FileSystemWatcher 跟上。</summary>
+/// <summary>.cres grid: one row per file. Changes in the folder (files copied in, deleted, images edited) are tracked with a FileSystemWatcher.</summary>
 public partial class CresEditorControl : UserControl
 {
     private const string Caption = "Resources";
@@ -28,7 +28,7 @@ public partial class CresEditorControl : UserControl
         InitializeComponent();
         DataContext = ViewModel;
 
-        // 一次拷很多文件会连发事件，攒到下一次 Tick 一起刷新。
+        // Copying many files at once fires a burst of events; collect them and refresh together on the next Tick.
         refreshTimer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher) { Interval = TimeSpan.FromMilliseconds(400) };
         refreshTimer.Tick += (_, _) =>
         {
@@ -41,17 +41,17 @@ public partial class CresEditorControl : UserControl
 
     public CresEditorViewModel ViewModel { get; } = new();
 
-    /// <summary>工具栏上的"保存"：由 <see cref="CresEditorPane"/> 交给 VS 保存，和 Ctrl+S 一样。</summary>
+    /// <summary>The Save button on the toolbar: <see cref="CresEditorPane"/> hands it to VS to save, same as Ctrl+S.</summary>
     public event EventHandler? SaveRequested;
 
-    /// <summary>读文件（<paramref name="isReload"/> 含义同 <see cref="CresEditorViewModel.LoadFromFile"/>）。重新载入失败时抛出，编辑器保持原样。</summary>
+    /// <summary>Reads the file (<paramref name="isReload"/> means the same as in <see cref="CresEditorViewModel.LoadFromFile"/>). Throws when a reload fails, leaving the editor unchanged.</summary>
     public void LoadFromFile(string path, bool isReload)
     {
         ViewModel.LoadFromFile(path, isReload);
         Watch(ViewModel.FolderDir);
     }
 
-    /// <summary>存盘（VS 保存时由 <see cref="CresEditorPane"/> 调）。</summary>
+    /// <summary>Writes to disk (called by <see cref="CresEditorPane"/> when VS saves).</summary>
     public void SaveToFile(string path)
     {
         ResourceGrid.CommitEdit(DataGridEditingUnit.Row, true);
@@ -107,7 +107,7 @@ public partial class CresEditorControl : UserControl
         }
     }
 
-    // FileSystemWatcher 在线程池上回调，只记一笔，由界面线程上的定时器去刷新。
+    // FileSystemWatcher calls back on the thread pool; just note it, and a timer on the UI thread refreshes.
     private void OnFolderChanged() => Interlocked.Exchange(ref folderChanged, 1);
 
     private List<CresRowViewModel> SelectedRows() => ResourceGrid.SelectedItems.OfType<CresRowViewModel>().ToList();
@@ -160,7 +160,7 @@ public partial class CresEditorControl : UserControl
         Select(ViewModel.AddUnlisted());
     }
 
-    /// <summary>VS 的 Delete 命令：删除选中的条目（和按钮、Delete 键一样，文件留在文件夹里）。没有选中条目时返回 false。</summary>
+    /// <summary>The VS Delete command: removes the selected entries (same as the button and the Delete key; files stay in the folder). Returns false when nothing is selected.</summary>
     public bool EditCommand(CradleEditCommand command, bool execute)
     {
         if (command != CradleEditCommand.Delete || ViewModel.IsReadOnly || SelectedRows().Count == 0) return false;
@@ -168,12 +168,12 @@ public partial class CresEditorControl : UserControl
         return true;
     }
 
-    /// <summary>撤销、重做：由 <see cref="CresEditorPane"/> 从 VS 的 Ctrl+Z、Ctrl+Y 和编辑菜单调过来。</summary>
+    /// <summary>Undo and redo: called from <see cref="CresEditorPane"/> for VS's Ctrl+Z, Ctrl+Y and the Edit menu.</summary>
     public void Undo() => RunUndoStep(ViewModel.Undo);
 
     public void Redo() => RunUndoStep(ViewModel.Redo);
 
-    // 撤销会换掉表格里的行对象，选中的行按文件路径找回来。
+    // Undo replaces the row objects in the grid; the selected rows are found again by file path.
     private void RunUndoStep(Action step)
     {
         ResourceGrid.CommitEdit(DataGridEditingUnit.Row, true);
@@ -266,7 +266,7 @@ public partial class CresEditorControl : UserControl
             return;
         }
 
-        // 正在改名时 Delete 是删字。
+        // While renaming, Delete deletes characters.
         if (Keyboard.FocusedElement is TextBox)
         {
             return;
@@ -292,8 +292,8 @@ public partial class CresEditorControl : UserControl
     }
 
     /// <summary>
-    /// 控件在 VS 文档窗格里，没有 Window 祖先；文件对话框不给 owner 会被前台激活保护压到任务栏。
-    /// 用承载它的 HwndSource 造一个不可见的占位 Window 当 owner（做法同 ClangEditorControl）。
+    /// The control lives in a VS document pane with no Window ancestor; a file dialog without an owner gets pushed to the taskbar by foreground activation protection.
+    /// An invisible placeholder Window built on the hosting HwndSource is used as the owner (same approach as ClangEditorControl).
     /// </summary>
     private bool? ShowFileDialog(CommonDialog dialog)
     {

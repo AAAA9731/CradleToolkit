@@ -11,16 +11,16 @@
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <!-- 工具栏按钮/输入框/对话框按钮那套共用外观，见 CradleTheme.xaml。 -->
+                <!-- Shared look for toolbar buttons, input boxes and dialog buttons; see CradleTheme.xaml. -->
                 <ResourceDictionary Source="pack://application:,,,/CradleToolkit;component/Editors/CradleTheme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
             <BooleanToVisibilityConverter x:Key="boolToVis"/>
 
-            <!-- ==================== 表格 ==================== -->
+            <!-- ==================== Table ==================== -->
 
-            <!-- 文案单元格：一律按可换行文本显示，行高跟着内容长，最多三行左右就够看个大概，
-                 完整内容进单元格编辑或者用"放大编辑"看。 -->
+            <!-- Text cells: always shown as wrapping text, row height grows with content; about three lines is enough for a glance,
+                 the full content is seen by editing the cell or with "Expand edit". -->
             <Style x:Key="TextCellStyle" TargetType="TextBlock">
                 <Setter Property="TextWrapping" Value="Wrap"/>
                 <Setter Property="MaxHeight" Value="52"/>
@@ -28,8 +28,8 @@
                 <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
             </Style>
 
-            <!-- 编辑态：AcceptsReturn 让回车就是换行（不是"提交并跳下一行"），这正是"固定都是
-                 可以换行的文本"该有的手感；Tab/点别处提交，Esc 取消。 -->
+            <!-- Edit mode: AcceptsReturn makes Enter a line break (not "commit and go to the next row"), which is the right feel for
+                 "text is always multi-line"; Tab or clicking elsewhere commits, Esc cancels. -->
             <Style x:Key="TextCellEditStyle" TargetType="TextBox">
                 <Setter Property="AcceptsReturn" Value="True"/>
                 <Setter Property="TextWrapping" Value="Wrap"/>
@@ -43,7 +43,7 @@
                 <Setter Property="CaretBrush" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxTextBrushKey}}"/>
             </Style>
 
-            <!-- Key 是标识符不是文案：等宽、不换行、超长省略号，不参与"可换行"那套。 -->
+            <!-- Key is an identifier, not text: monospace, no wrapping, ellipsis when too long, not part of the "multi-line" setup. -->
             <Style x:Key="KeyCellStyle" TargetType="TextBlock">
                 <Setter Property="FontFamily" Value="Consolas"/>
                 <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -56,14 +56,14 @@
                 <Setter Property="TextWrapping" Value="NoWrap"/>
             </Style>
 
-            <!-- Description 是一句话的说明：回车不换行，直接提交编辑（和 Key 列一样）。生成器会把说明里的换行压成空格。 -->
+            <!-- Description is a one-sentence note: Enter does not break the line but commits the edit (like the Key column). The generator collapses line breaks in descriptions to spaces. -->
             <Style x:Key="CommentCellEditStyle" TargetType="TextBox" BasedOn="{StaticResource TextCellEditStyle}">
                 <Setter Property="AcceptsReturn" Value="False"/>
             </Style>
 
-            <!-- ==================== 语言条 ==================== -->
+            <!-- ==================== Language bar ==================== -->
 
-            <!-- chip 主体就是个 ToggleButton：点一下停用/启用这门语言（停用只是收起那一列，不丢文案）。 -->
+            <!-- The chip body is a ToggleButton: click to disable/enable the language (disabling only hides that column, no text is lost). -->
             <Style x:Key="LanguageChipToggleStyle" TargetType="ToggleButton">
                 <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="Cursor" Value="Hand"/>
@@ -79,7 +79,7 @@
                 </Setter>
             </Style>
 
-            <!-- 启用的语言：主题强调色描边+浅底；停用的：灰身、压暗，一眼能分出来。 -->
+            <!-- Enabled languages: theme accent border + light background; disabled: gray body, dimmed, easy to tell apart. -->
             <Style x:Key="LanguageChipBorderStyle" TargetType="Border">
                 <Setter Property="CornerRadius" Value="11"/>
                 <Setter Property="Margin" Value="0,0,6,0"/>
@@ -105,12 +105,12 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- ==================== 命令栏 ==================== -->
-        <!-- 只读（读不出来）时命令栏和语言条都收起，只留下面的原因提示。 -->
+        <!-- ==================== Command bar ==================== -->
+        <!-- When read-only (unreadable) the command bar and language bar collapse, leaving only the reason below. -->
         <Border Grid.Row="0" Style="{StaticResource CradleToolbarStyle}" Visibility="{Binding CanEdit, Converter={StaticResource boolToVis}}">
             <DockPanel LastChildFill="False">
-                <!-- 搜索框先声明：DockPanel 是按声明顺序分地方的，先占住右边这一块，窗口窄下来时
-                     被挤掉的是最右边那几个按钮，而不是搜索框。 -->
+                <!-- The search box is declared first: DockPanel allocates space in declaration order, so it claims the right side first, and when the window narrows
+                     the rightmost buttons are squeezed out instead of the search box. -->
                 <Grid DockPanel.Dock="Right" Width="210" Margin="6,5,4,5">
                     <TextBox x:Name="SearchBox" Style="{StaticResource CradleTextBoxStyle}"
                              Padding="26,4,22,4" TextChanged="SearchBox_TextChanged"/>
@@ -192,9 +192,9 @@
             </DockPanel>
         </Border>
 
-        <!-- ==================== 语言条 ==================== -->
-        <!-- 每种语言一个 chip：点 chip 本体停用/启用（停用只是收起那一列、不参与生成，文案不丢），
-             × 是移除，右上角小徽标是"这门语言还差几条没填"。 -->
+        <!-- ==================== Language bar ==================== -->
+        <!-- One chip per language: clicking the chip body disables/enables it (disabling only hides that column and skips generation, no text is lost),
+             × removes it, and the small badge at the top right is "how many entries this language is still missing". -->
         <Border Grid.Row="1" Style="{StaticResource CradleToolbarStyle}" Visibility="{Binding CanEdit, Converter={StaticResource boolToVis}}">
             <DockPanel LastChildFill="True">
                 <TextBlock DockPanel.Dock="Left" Text="Language" Style="{StaticResource CradleToolbarLabelStyle}" VerticalAlignment="Center" Margin="6,0,10,0"/>
@@ -206,7 +206,7 @@
                     </StackPanel>
                 </Button>
 
-                <!-- 一种语言都没加时给条提示，免得空着一条看不懂要干什么。 -->
+                <!-- A hint when no language has been added, so an empty bar does not leave the user wondering what to do. -->
                 <TextBlock DockPanel.Dock="Left" Text="No languages yet -- click &quot;Add language&quot; on the right. With only a neutral value, every language in the game shows the same text."
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
                     <TextBlock.Style>
@@ -241,7 +241,7 @@
                                                 <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
                                                 <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontSize="10" Opacity="0.55"
                                                            Margin="6,0,0,0" VerticalAlignment="Center"/>
-                                                <!-- 差几条没填。全填满了就不显示，别在没事的时候制造焦虑。 -->
+                                                <!-- How many entries are missing. Hidden when everything is filled, so it does not nag when nothing is wrong. -->
                                                 <Border CornerRadius="7" Padding="5,0" Margin="6,0,0,0" MinWidth="15" Height="15"
                                                         VerticalAlignment="Center" BorderThickness="1" Background="Transparent"
                                                         BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorBorderBrushKey}}"
@@ -266,7 +266,7 @@
             </DockPanel>
         </Border>
 
-        <!-- ==================== 表格 ==================== -->
+        <!-- ==================== Table ==================== -->
         <Grid Grid.Row="2">
             <DataGrid x:Name="KeyGrid" Style="{StaticResource CradleDataGridStyle}" ItemsSource="{Binding Rows}"
                       AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserResizeRows="False"
@@ -276,7 +276,7 @@
                       ClipboardCopyMode="IncludeHeader"
                       CellEditEnding="KeyGrid_CellEditEnding">
                 <DataGrid.Columns>
-                    <!-- Key 用默认的触发方式（提交或失去焦点才写回数据），这样输入一半按 Esc 或者提交被拦下，表里的 Key 都还是原来的。 -->
+                    <!-- Key uses the default trigger (writes back only on commit or losing focus), so pressing Esc halfway or having the commit rejected leaves the table's Key unchanged. -->
                     <DataGridTextColumn x:Name="KeyColumn" Header="Key" Width="230"
                                         Binding="{Binding Key}"
                                         ElementStyle="{StaticResource KeyCellStyle}"
@@ -289,17 +289,17 @@
                                         Binding="{Binding NeutralValue, UpdateSourceTrigger=PropertyChanged}"
                                         ElementStyle="{StaticResource TextCellStyle}"
                                         EditingElementStyle="{StaticResource TextCellEditStyle}"/>
-                    <!-- 语言列在代码里按 ViewModel.Languages 里启用的语言动态插入到这之后。 -->
+                    <!-- Language columns are inserted after this in code, per the enabled languages in ViewModel.Languages. -->
                 </DataGrid.Columns>
             </DataGrid>
 
-            <!-- 空表提示。不吃鼠标，别挡住表格本身。 -->
+            <!-- Empty-table hint. Ignores the mouse so it does not block the table itself. -->
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Margin="0,40,0,0">
                 <StackPanel.Style>
                     <Style TargetType="StackPanel">
                         <Setter Property="Visibility" Value="Collapsed"/>
                         <Style.Triggers>
-                            <!-- 只读时不显示"还没有 Key"，下面的原因提示代替它。 -->
+                            <!-- When read-only, "No keys yet" is not shown; the reason below replaces it. -->
                             <MultiDataTrigger>
                                 <MultiDataTrigger.Conditions>
                                     <Condition Binding="{Binding IsEmpty}" Value="True"/>
@@ -315,7 +315,7 @@
                            Style="{StaticResource CradleCaptionStyle}"/>
             </StackPanel>
 
-            <!-- 读不出来（只读）：说明原因。不显示空表，免得以为文件是空的，一保存就把原文件覆盖掉。 -->
+            <!-- Unreadable (read-only): explains why. No empty table is shown, so nobody thinks the file is empty and overwrites the original by saving. -->
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="32,0" MaxWidth="560"
                         Visibility="{Binding IsReadOnly, Converter={StaticResource boolToVis}}">
                 <TextBlock Text="This file couldn't be read, so it is open read-only" Style="{StaticResource CradleEmptyTitleStyle}"
@@ -327,7 +327,7 @@
             </StackPanel>
         </Grid>
 
-        <!-- ==================== 状态栏 ==================== -->
+        <!-- ==================== Status bar ==================== -->
         <Border Grid.Row="3" Style="{StaticResource CradleStatusBarStyle}">
             <DockPanel LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left" Style="{StaticResource CradleStatusTextStyle}"

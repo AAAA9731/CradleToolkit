@@ -16,8 +16,8 @@
             <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
             <!--
-                图标列只在列表里有图标时显示（列表的 Tag，代码里设）：物品分类原版没有图标，留一列空白反而像没加载出来。
-                原版图标是白色单色图（游戏里再上色），垫一块和图标网格一样的深色底，浅色主题下也看得见。
+                The icon column is shown only when the list has icons (the list's Tag, set in code): item categories have no vanilla icons, and an empty column would look like it failed to load.
+                Vanilla icons are white monochrome images (tinted in the game), so they sit on a dark backing like the icon grid's and stay visible in the light theme.
             -->
             <DataTemplate x:Key="EntryTemplate">
                 <Grid Margin="4,3">
@@ -43,7 +43,7 @@
             <TextBlock x:Name="TitleText" Style="{StaticResource CradleDialogTitleStyle}"/>
             <TextBlock x:Name="CaptionText" Style="{StaticResource CradleCaptionStyle}" TextWrapping="Wrap" Margin="0,0,0,10"/>
             <Grid Margin="0,0,0,8">
-                <!-- 提示字要排在输入框后面：输入框有底色，排在前面会被盖住。 -->
+                <!-- The hint text must come after the input box: the box has a background and would cover it otherwise. -->
                 <TextBox x:Name="SearchBox" Style="{StaticResource CradleTextBoxStyle}" Padding="26,4,6,4"
                          TextChanged="SearchBox_TextChanged"/>
                 <TextBlock x:Name="Placeholder" Text="Search by key or name" Style="{StaticResource CradleWatermarkStyle}" Margin="27,0,0,0"

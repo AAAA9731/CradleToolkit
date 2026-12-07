@@ -6,37 +6,37 @@ using System.Text.RegularExpressions;
 namespace CradleToolkit.Res
 {
     /// <summary>
-    /// 一个扫描到的 CradleLoader.Res 资源字段声明。
+    /// One scanned CradleLoader.Res resource field declaration.
     ///
-    /// 这里只记录源码里能静态看到的事实，不读取字段的值——运行时的值由 CradleLoader.Res 的
-    /// <c>AutoBindScanner</c> 在游戏就绪后回填，编辑器和生成器都只负责把字段名抄进生成代码。
+    /// Records only what is statically visible in source and does not read field values; at runtime the values are filled in by CradleLoader.Res's
+    /// <c>AutoBindScanner</c> once the game is ready. Editors and generators only copy field names into generated code.
     /// </summary>
     internal sealed class ResourceFieldDeclaration
     {
-        /// <summary>C# 字段引用，形如 <c>MyMod.Res.testImage</c>。</summary>
+        /// <summary>C# field reference, such as <c>MyMod.Res.testImage</c>.</summary>
         public string Reference { get; }
 
-        /// <summary>去掉命名空间的短名，形如 <c>Res.testImage</c>。</summary>
+        /// <summary>Short name without the namespace, such as <c>Res.testImage</c>.</summary>
         public string DisplayName { get; }
 
-        /// <summary><c>[CLResourceFolder]</c> 里写的文件夹。</summary>
+        /// <summary>Folder written in <c>[CLResourceFolder]</c>.</summary>
         public string Folder { get; }
 
-        /// <summary><c>[CLResource]</c> 里写的挂载相对路径。</summary>
+        /// <summary>Relative mount path written in <c>[CLResource]</c>.</summary>
         public string ResourcePath { get; }
 
-        /// <summary>字段的声明类型名，可能带命名空间限定与可空标记。</summary>
+        /// <summary>Declared type name of the field; may include a namespace qualifier and nullable marker.</summary>
         public string TypeName { get; }
 
         public bool IsStatic { get; }
 
-        /// <summary>可见性是否允许同程序集里的生成代码直接引用。</summary>
+        /// <summary>Whether the accessibility lets generated code in the same assembly reference it directly.</summary>
         public bool IsAccessible { get; }
 
-        /// <summary>字段是否带 <c>[CLResource]</c>。扫描入口只收带特性的字段，因此恒为 true。</summary>
+        /// <summary>Whether the field has <c>[CLResource]</c>. The scan only collects fields with the attribute, so this is always true.</summary>
         public bool HasResourceAttribute { get; }
 
-        /// <summary>字段所属类型是否带 <c>[CLResourceFolder]</c>。</summary>
+        /// <summary>Whether the field's declaring type has <c>[CLResourceFolder]</c>.</summary>
         public bool DeclaringTypeHasFolderAttribute { get; }
 
         public ResourceFieldDeclaration(
@@ -61,7 +61,7 @@ namespace CradleToolkit.Res
             DeclaringTypeHasFolderAttribute = declaringTypeHasFolderAttribute;
         }
 
-        /// <summary>类型名的最后一段，去掉命名空间限定与可空标记。</summary>
+        /// <summary>Last segment of the type name, without namespace qualifier and nullable marker.</summary>
         public string SimpleTypeName
         {
             get
@@ -79,15 +79,15 @@ namespace CradleToolkit.Res
     }
 
     /// <summary>
-    /// <see cref="CSharpResourceScanner.ScanTypesImplementing"/> 的一条结果：一个实现了目标接口、
-    /// 可以直接 <c>new()</c> 的具体类型。
+    /// One result of <see cref="CSharpResourceScanner.ScanTypesImplementing"/>: a concrete type that implements the target interface
+    /// and can be created directly with <c>new()</c>.
     /// </summary>
     internal sealed class TypeImplementation
     {
-        /// <summary>可编译的完整引用，形如 <c>MyMod.Controls.MyGraphControl</c>（生成代码里加 <c>global::</c> 前缀）。</summary>
+        /// <summary>Full compilable reference, such as <c>MyMod.Controls.MyGraphControl</c> (generated code adds the <c>global::</c> prefix).</summary>
         public string QualifiedName { get; }
 
-        /// <summary>去掉命名空间的短名，形如 <c>Controls.MyGraphControl</c>。</summary>
+        /// <summary>Short name without the namespace, such as <c>Controls.MyGraphControl</c>.</summary>
         public string DisplayName { get; }
 
         internal TypeImplementation(string qualifiedName, string displayName)
@@ -98,19 +98,19 @@ namespace CradleToolkit.Res
     }
 
     /// <summary>
-    /// CradleLoader.Res 资源字段的共用源码扫描器。
+    /// Shared source scanner for CradleLoader.Res resource fields.
     ///
-    /// <b>用文本扫描而不是 Roslyn</b>：这里要的信息只有"哪个类打了文件夹特性、里面哪些字段打了
-    /// 资源特性、字段是什么类型"，正则 + 花括号配对足够；接 Roslyn 工作区要把一整套
-    /// Microsoft.CodeAnalysis 拖进 VSIX，还得处理项目未加载/编译中间态。
+    /// <b>Text scanning instead of Roslyn</b>: the only information needed is "which class has the folder attribute, which fields in it have the
+    /// resource attribute, and what type each field is", so regex plus brace matching is enough; a Roslyn workspace would drag the whole
+    /// Microsoft.CodeAnalysis stack into the VSIX and have to handle unloaded projects and mid-build states.
     ///
-    /// 与资源类型无关：调用方（如 CUI 的 <c>CradleResourceCatalog</c> 只要 <c>MImage</c>）自己按字段类型挑。
+    /// Independent of resource type: callers (such as CUI's <c>CradleResourceCatalog</c>, which only wants <c>MImage</c>) pick by field type themselves.
     /// </summary>
     internal static class CSharpResourceScanner
     {
-        // 类型/成员声明。record/struct 也一起认：作者把资源容器写成 static class 之外的形式时，
-        // 运行时 AutoBindScanner 照样能扫到（它只看特性，不看类型种类）。mods 组只给
-        // ScanTypesImplementing 用（过滤 abstract），资源字段扫描本身不看它。
+        // Type/member declarations. record/struct are recognized too: if an author writes a resource container as something other than a static class,
+        // the runtime AutoBindScanner still finds it (it only looks at attributes, not the kind of type). The mods group is only used by
+        // ScanTypesImplementing (to filter abstract); the resource field scan itself ignores it.
         private static readonly Regex TypeDeclRegex = new Regex(
             @"\b(?<mods>(?:(?:public|internal|protected|private|static|sealed|abstract|partial|unsafe|new)\s+)*)" +
             @"(?:class|struct|record)\s+(?<name>[A-Za-z_]\w*)",
@@ -123,9 +123,9 @@ namespace CradleToolkit.Res
             new Regex(@"\[\s*(?:CLResourceFolder|CLResourceFolderAttribute)\s*\(\s*(?<lit>@?""(?:[^""\\]|\\.|"""")*"")",
                 RegexOptions.Compiled);
 
-        // [CLResource("path")] + 修饰符 + 类型 + 字段名。修饰符里允许夹别的特性，
-        // 类型允许带命名空间限定、数组维度（byte[]，.cres 的 Bytes 类型用的就是它）与可空标记。
-        // 不认数组的话这些字段会被整条跳过，索引里看不到，也就没法在别处报"类型不对"。
+        // [CLResource("path")] + modifiers + type + field name. Other attributes may appear among the modifiers;
+        // the type may have a namespace qualifier, array rank (byte[], used by the .cres Bytes kind) and nullable marker.
+        // Without array support these fields would be skipped entirely, missing from the index, so nothing elsewhere could report "wrong type".
         private static readonly Regex ResourceFieldRegex = new Regex(
             @"\[\s*(?:CLResource|CLResourceAttribute)\s*\(\s*(?<lit>@?""(?:[^""\\]|\\.|"""")*"")\s*\)\s*\]" +
             @"(?<mods>(?:\s*\[[^\]]*\]|\s+(?:public|internal|protected|private|static|readonly|volatile|unsafe|new))*)" +
@@ -147,10 +147,10 @@ namespace CradleToolkit.Res
         }
 
         /// <summary>
-        /// 扫一个 <c>.cs</c> 的全部资源字段声明。
+        /// Scans all resource field declarations in one <c>.cs</c> file.
         ///
-        /// 返回的是"源码里怎么写的"，不做取舍：<c>static</c>、可见性和文件夹特性是否满足自动绑定
-        /// 都如实记录，由调用方决定怎么取舍。
+        /// Returns "what the source says" without filtering: whether <c>static</c>, accessibility and the folder attribute meet auto-binding requirements
+        /// is recorded as is, and the caller decides what to keep.
         /// </summary>
         public static IReadOnlyList<ResourceFieldDeclaration> Scan(string text)
         {
@@ -167,7 +167,7 @@ namespace CradleToolkit.Res
                 return result;
             }
 
-            // 文件夹特性 → 它后面最近的那个类型声明。
+            // Folder attribute → the nearest type declaration after it.
             foreach (Match attr in FolderAttrRegex.Matches(text))
             {
                 if (masked[attr.Index] || !TryParseStringLiteral(attr.Groups["lit"].Value, out string folder))
@@ -211,8 +211,8 @@ namespace CradleToolkit.Res
                 string mods = field.Groups["mods"].Value;
                 bool isStatic = HasWord(mods, "static");
 
-                // private/protected（含不写修饰符的默认 private）字段运行时也会被回填，
-                // 但写进生成代码会直接编译不过。
+                // private/protected fields (including default private with no modifier) are also filled in at runtime,
+                // but writing them into generated code fails to compile.
                 bool isAccessible = (HasWord(mods, "public") || HasWord(mods, "internal"))
                     && !HasWord(mods, "private") && !HasWord(mods, "protected");
 
@@ -236,10 +236,10 @@ namespace CradleToolkit.Res
         }
 
         /// <summary>
-        /// 扫描所有实现了某个接口（按简单名匹配基类列表，允许 <c>global::</c>/命名空间限定前缀，
-        /// 比如接口名传 <c>"ICuiCustomControl"</c> 能匹配 <c>: CradleLoader.UI.ICuiCustomControl</c>）
-        /// 的具体类/结构/record 声明，返回可以直接 <c>new()</c> 出来的完整引用（命名空间 + 嵌套链）。
-        /// 排除 <c>abstract</c> 类型和带类型形参的泛型声明——两者都没法直接 <c>new TypeName()</c>。
+        /// Scans all concrete class/struct/record declarations that implement an interface (matched by simple name in the base list, allowing a <c>global::</c>/namespace prefix;
+        /// for example the interface name <c>"ICuiCustomControl"</c> matches <c>: CradleLoader.UI.ICuiCustomControl</c>)
+        /// and returns full references that can be created directly with <c>new()</c> (namespace + nesting chain).
+        /// Excludes <c>abstract</c> types and generic declarations with type parameters, since neither can be used as <c>new TypeName()</c>.
         /// </summary>
         public static IReadOnlyList<TypeImplementation> ScanTypesImplementing(string text, string interfaceSimpleName)
         {
@@ -308,7 +308,7 @@ namespace CradleToolkit.Res
             return sb.ToString();
         }
 
-        // ---- 以下都是从 CradleResourceCatalog 原样搬过来的私有实现 ----
+        // ---- Private helpers below, moved unchanged from CradleResourceCatalog ----
 
         private static List<TypeDecl> FindTypeDecls(string text, bool[] masked)
         {
@@ -320,7 +320,7 @@ namespace CradleToolkit.Res
                     continue;
                 }
 
-                // 声明头之后的第一个花括号才是类体开始；先遇到 ';' 说明是无体声明。
+                // The first brace after the declaration header starts the class body; a ';' first means a declaration without a body.
                 int bodyStart = -1;
                 for (int i = m.Index + m.Length; i < text.Length; i++)
                 {
@@ -418,8 +418,8 @@ namespace CradleToolkit.Res
             => Regex.IsMatch(modifiers, @"\b" + word + @"\b");
 
         /// <summary>
-        /// 逐字符标出"这个位置属于注释或字符串字面量，不是代码"。花括号配对和正则命中判定都先问
-        /// 它一句，所以注释里贴的示例代码、字符串里的 <c>"{"</c> 都不会污染扫描结果。
+        /// Marks per character whether "this position is in a comment or string literal, not code". Brace matching and regex matches check
+        /// it first, so sample code pasted in comments and <c>"{"</c> inside strings do not pollute the scan.
         /// </summary>
         private static bool[] BuildMask(string text)
         {
@@ -443,11 +443,11 @@ namespace CradleToolkit.Res
                     continue;
                 }
 
-                // 逐字字符串：只有 "" 是转义，反斜杠不是。
+                // Verbatim string: only "" is an escape, backslash is not.
                 if (c == '@' && i + 1 < text.Length && text[i + 1] == '"')
                 {
                     masked[i++] = true; // '@'
-                    masked[i++] = true; // 开引号
+                    masked[i++] = true; // opening quote
                     while (i < text.Length)
                     {
                         if (text[i] == '"')
@@ -495,9 +495,9 @@ namespace CradleToolkit.Res
         }
 
         /// <summary>
-        /// C# 字符串字面量 → 实际值。普通字面量脱一层常见转义，逐字字面量只把 <c>""</c> 还原成
-        /// 一个引号。认不出来（写的是 nameof/常量引用）返回 false——那种写法无法静态求值，
-        /// 跳过比猜错好。
+        /// C# string literal → actual value. Regular literals undo one layer of common escapes; verbatim literals only turn <c>""</c> back into
+        /// one quote. Returns false when not recognized (nameof or a constant reference): such forms cannot be evaluated statically,
+        /// and skipping is better than guessing wrong.
         /// </summary>
         public static bool TryParseStringLiteral(string literal, out string value)
         {

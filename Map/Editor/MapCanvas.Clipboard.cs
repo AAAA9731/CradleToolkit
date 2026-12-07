@@ -5,18 +5,18 @@ using CradleLoader.Map.Authoring;
 
 namespace CradleToolkit.Map.Editor;
 
-/// <summary>复制和粘贴：复制保存选中元素的克隆（进程内共享，可以在不同地图之间粘贴），粘贴时再克隆。</summary>
+/// <summary>Copy and paste: copy keeps clones of the selected elements (shared within the process, so they can be pasted into another map), and paste clones them again.</summary>
 public sealed partial class MapCanvas
 {
     private static readonly List<CmapElement> CopiedElements = new List<CmapElement>();
 
-    /// <summary>剪贴板里有没有元素（菜单和 VS 的粘贴命令用来决定是否启用）。</summary>
+    /// <summary>Whether the clipboard has elements (used by the menu and VS's paste command to decide whether to enable).</summary>
     internal static bool HasClipboard => CopiedElements.Count > 0;
 
-    /// <summary>选中里有能复制的元素（关节不算）。</summary>
+    /// <summary>The selection has copyable elements (joints don't count).</summary>
     private bool HasCopyableSelection() => _session!.Selection.Any(r => r.Element.Kind != CmapElementKind.Joint);
 
-    /// <summary>Ctrl+C。关节不复制。返回是否复制了东西。</summary>
+    /// <summary>Ctrl+C. Joints are not copied. Returns whether anything was copied.</summary>
     private bool CopySelection()
     {
         MapEditSession session = _session!;
@@ -32,8 +32,8 @@ public sealed partial class MapCanvas
     }
 
     /// <summary>
-    /// Ctrl+X：复制后删掉进了剪贴板的元素。关节不进剪贴板，所以留在原地（删了就找不回来）；
-    /// 被剪走的图块上绑的关节点由会话解除绑定，和删除在同一步撤销里。选择里的关节保持选中。
+    /// Ctrl+X: copies, then deletes the elements that went into the clipboard. Joints don't go into the clipboard, so they stay in place (deleting would lose them);
+    /// joint points bound to the cut tiles are unbound by the session, in the same undo step as the delete. Joints in the selection stay selected.
     /// </summary>
     private void CutSelection()
     {
@@ -43,8 +43,8 @@ public sealed partial class MapCanvas
     }
 
     /// <summary>
-    /// 把剪贴板里的元素克隆一份，平移到 cell 处：剪贴板里最左上角的元素落在 cell，其余保持相对位置。
-    /// 克隆的 Id 清空，避免和原元素重复。
+    /// Clones the clipboard elements and moves them to cell: the top-left element in the clipboard lands on cell, the rest keep their relative positions.
+    /// The clones' Id is cleared to avoid duplicating the originals.
     /// </summary>
     internal static List<CmapElement> ClipboardClonesAt(double cellX, double cellY)
     {
@@ -63,7 +63,7 @@ public sealed partial class MapCanvas
     }
 
     /// <summary>
-    /// 在 mapPixel 所在的格粘贴（一步撤销），新元素被会话选中。没有可粘贴的元素、拖动中或当前层锁定时返回 false。
+    /// Pastes at the cell containing mapPixel (one undo step); the session selects the new elements. Returns false when there is nothing to paste, while dragging, or when the current layer is locked.
     /// </summary>
     private bool PasteAt(Point mapPixel)
     {
@@ -85,6 +85,6 @@ public sealed partial class MapCanvas
         return true;
     }
 
-    /// <summary>Ctrl+V 的粘贴位置：最近的光标位置；没有时用视野中心。</summary>
+    /// <summary>Paste position for Ctrl+V: the latest cursor position; the view center when there is none.</summary>
     private Point PasteAnchor() => _cursorMap ?? ToMap(new Point(ActualWidth / 2, ActualHeight / 2));
 }

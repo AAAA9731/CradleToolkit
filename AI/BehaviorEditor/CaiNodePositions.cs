@@ -7,8 +7,8 @@ using CradleLoader.AI.Authoring;
 namespace CradleToolkit.AI.BehaviorEditor;
 
 /// <summary>
-/// 节点位置的来源。手动排版时取文档里存的位置；没有条目的节点按最近的有位置的祖先推算，
-/// 保持自动排版的相对形状。自动排版时用 <see cref="CaiTreeLayout"/> 的结果。
+/// Source of node positions. Manual layout takes the positions stored in the document; nodes without an entry are derived from the nearest ancestor with a position,
+/// keeping the auto-layout relative shape. Auto layout uses the result of <see cref="CaiTreeLayout"/>.
 /// </summary>
 sealed class CaiPositions
 {
@@ -18,8 +18,8 @@ sealed class CaiPositions
     readonly IReadOnlyDictionary<string, CaiNodeLayout> stored;
     readonly bool manual;
 
-    /// <param name="collapsed">折叠的节点：自身画出，子孙隐藏。</param>
-    /// <param name="manual">为 true 时位置以 <paramref name="stored"/> 为准。</param>
+    /// <param name="collapsed">Collapsed nodes: drawn themselves, descendants hidden.</param>
+    /// <param name="manual">When true, positions follow <paramref name="stored"/>.</param>
     public CaiPositions(IReadOnlyList<CaiNode> nodes, string? root, Func<string, bool> collapsed, bool manual,
         IReadOnlyDictionary<string, CaiNodeLayout> stored)
     {
@@ -32,7 +32,7 @@ sealed class CaiPositions
                 if (!parentOf.ContainsKey(child)) parentOf.Add(child, node.Id);
     }
 
-    /// <summary>折叠后可见节点的自动排版位置。</summary>
+    /// <summary>Auto-layout positions of the nodes visible after collapsing.</summary>
     public CaiTreeLayout.Result Visible => visible;
 
     public Point Of(string id)
@@ -55,7 +55,7 @@ sealed class CaiPositions
         return Auto(id);
     }
 
-    /// <summary>自动排版位置。折叠隐藏的节点取最近的可见祖先，加上完整布局里的相对位置。</summary>
+    /// <summary>Auto-layout positions. Nodes hidden by collapsing take the nearest visible ancestor plus their relative position in the full layout.</summary>
     Point Auto(string id)
     {
         if (visible.Positions.TryGetValue(id, out Point shown)) return shown;
@@ -80,8 +80,8 @@ sealed class CaiPositions
 }
 
 /// <summary>
-/// 一次位置拖动。由 <see cref="CaiEditorViewModel.BeginMove"/> 创建，
-/// 交给 <see cref="CaiEditorViewModel.UpdateMove"/>、<see cref="CaiEditorViewModel.EndMove"/> 或 <see cref="CaiEditorViewModel.CancelMove"/>。
+/// One position drag. Created by <see cref="CaiEditorViewModel.BeginMove"/>,
+/// passed to <see cref="CaiEditorViewModel.UpdateMove"/>, <see cref="CaiEditorViewModel.EndMove"/> or <see cref="CaiEditorViewModel.CancelMove"/>.
 /// </summary>
 public sealed class CaiMoveSession
 {
@@ -92,12 +92,12 @@ public sealed class CaiMoveSession
         Start = start;
     }
 
-    /// <summary>被拖的节点。多选时是全部选中的节点。</summary>
+    /// <summary>The dragged nodes. All selected nodes in a multi-selection.</summary>
     public IReadOnlyList<string> Roots { get; }
 
-    /// <summary>平移的节点：<see cref="Roots"/> 的子树，含隐藏的子孙。</summary>
+    /// <summary>Nodes that move: the subtrees of <see cref="Roots"/>, including hidden descendants.</summary>
     internal HashSet<string> Moved { get; }
 
-    /// <summary>开始拖动时每个节点的位置。</summary>
+    /// <summary>Each node's position when the drag started.</summary>
     internal Dictionary<string, Point> Start { get; }
 }

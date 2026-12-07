@@ -1,17 +1,17 @@
 <!--
-    所有编辑器和对话框共用的一套外观。颜色都走 VS 主题的动态资源（platformui:*Colors.*BrushKey），
-    亮/暗主题自动跟随，不写死色值；圆角、间距、字号在这里定，各个 XAML 只管布局。
-    编辑器和对话框的根元素合并这份字典（pack://application:,,,/CradleToolkit;component/Editors/CradleTheme.xaml）；
-    代码里建的窗口和菜单用 CradleTheme.Apply。约定见 .work/notes/ui-style.md。
-    隐式样式（不写 x:Key 的）：ScrollBar、Menu、MenuItem、ContextMenu、菜单分隔线、ToolTip、CheckBox、RadioButton、
-    GridSplitter、TabControl、TabItem、ListBox、ListBoxItem、ProgressBar、Expander。其余按 x:Key 引用。
+    The shared look for all editors and dialogs. Colors all come from VS theme dynamic resources (platformui:*Colors.*BrushKey),
+    so light and dark themes follow automatically with no hard-coded colors; corner radius, spacing and font size are set here, and each XAML file only does layout.
+    Editor and dialog root elements merge this dictionary (pack://application:,,,/CradleToolkit;component/Editors/CradleTheme.xaml);
+    windows and menus built in code use CradleTheme.Apply. Conventions: .work/notes/ui-style.md.
+    Implicit styles (no x:Key): ScrollBar, Menu, MenuItem, ContextMenu, menu separator, ToolTip, CheckBox, RadioButton,
+    GridSplitter, TabControl, TabItem, ListBox, ListBoxItem, ProgressBar, Expander. Everything else is referenced by x:Key.
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
                     xmlns:vsshell="clr-namespace:Microsoft.VisualStudio.Shell;assembly=Microsoft.VisualStudio.Shell.15.0">
 
-    <!-- ============ 文字 ============ -->
+    <!-- ============ Text ============ -->
 
     <Style x:Key="CradleTextStyle" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
@@ -19,7 +19,7 @@
         <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
     </Style>
 
-    <!-- 次要说明文字：小一号 + 降透明度，比另调一个灰色更能同时适配亮/暗主题。 -->
+    <!-- Secondary text: one size smaller with lower opacity, which suits both light and dark themes better than a separate gray. -->
     <Style x:Key="CradleCaptionStyle" TargetType="TextBlock" BasedOn="{StaticResource CradleTextStyle}">
         <Setter Property="FontSize" Value="11"/>
         <Setter Property="Opacity" Value="0.6"/>
@@ -37,7 +37,7 @@
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
 
-    <!-- ============ 输入框 ============ -->
+    <!-- ============ Text boxes ============ -->
 
     <Style x:Key="CradleTextBoxStyle" TargetType="TextBox">
         <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxTextBrushKey}}"/>
@@ -54,8 +54,8 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}">
-                        <!-- 不要在这儿再套一层 Margin="{TemplateBinding Padding}"：TextBoxBase 自己就会
-                             把 Padding 应用到文本上（默认模板也没绑），再绑一次内边距会翻倍。 -->
+                        <!-- Do not add another Margin="{TemplateBinding Padding}" here: TextBoxBase already
+                             applies Padding to the text (the default template does not bind it either); binding it again doubles the padding. -->
                         <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
                                       VerticalScrollBarVisibility="{TemplateBinding VerticalScrollBarVisibility}"
                                       HorizontalScrollBarVisibility="{TemplateBinding HorizontalScrollBarVisibility}"/>
@@ -76,13 +76,13 @@
         </Setter>
     </Style>
 
-    <!-- Key 用等宽字体：它是标识符不是文案，一眼能看出 . 和 _ 的位置。 -->
+    <!-- Keys use a monospace font: a key is an identifier, not display text, so . and _ are easy to spot. -->
     <Style x:Key="CradleKeyTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource CradleTextBoxStyle}">
         <Setter Property="FontFamily" Value="Consolas"/>
     </Style>
 
-    <!-- 输入框里的占位提示：TextBox 自己没有 Watermark，压一层不吃鼠标的 TextBlock，
-         靠 DataTrigger 判空显示/隐藏。用的地方把 Binding 指到那个 TextBox 上。 -->
+    <!-- Placeholder text in a text box: TextBox has no Watermark, so a TextBlock that ignores the mouse is layered on top,
+         shown or hidden by a DataTrigger empty check. Where used, point the Binding at that TextBox. -->
     <Style x:Key="CradleWatermarkStyle" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxWatermarkBrushKey}}"/>
         <Setter Property="IsHitTestVisible" Value="False"/>
@@ -91,13 +91,13 @@
         <Setter Property="FontSize" Value="11"/>
     </Style>
 
-    <!-- ============ 按钮 ============ -->
+    <!-- ============ Buttons ============ -->
 
     <!--
-        工具栏按钮：透明底、悬停高亮、图标+文字横排。
-        Focusable=False 是要紧的：正在编辑某个单元格时点工具栏，焦点不该被从表格里抢走——
-        抢走了当前行/当前格的状态就跟着乱，"编辑这一行"之类按选中项干活的命令会找不到目标。
-        VS 自己的工具栏按钮也是不接受键盘焦点的。
+        Toolbar button: transparent background, hover highlight, icon and text side by side.
+        Focusable=False matters: clicking the toolbar while editing a cell must not take focus away from the grid.
+        Losing focus messes up the current row and cell state, and commands that act on the selection, such as "edit this row", lose their target.
+        VS's own toolbar buttons do not take keyboard focus either.
     -->
     <Style x:Key="CradleToolbarButtonStyle" TargetType="Button">
         <Setter Property="Focusable" Value="False"/>
@@ -131,7 +131,7 @@
         </Setter>
     </Style>
 
-    <!-- 对话框底部的按钮。IsDefault=True 的那个自动变成主按钮配色，不用再单独套一个样式。 -->
+    <!-- Dialog footer button. The one with IsDefault=True automatically gets the primary button colors; no separate style needed. -->
     <Style x:Key="CradleDialogButtonStyle" TargetType="Button">
         <Setter Property="MinWidth" Value="86"/>
         <Setter Property="Padding" Value="12,6"/>
@@ -177,7 +177,7 @@
         </Setter>
     </Style>
 
-    <!-- 只有一个小图标的按钮（chip 上的 ×、搜索框里的清除）。同样不抢焦点，理由见上。 -->
+    <!-- Icon-only button (the × on a chip, clear in a search box). Also does not take focus, for the reason above. -->
     <Style x:Key="CradleIconButtonStyle" TargetType="Button">
         <Setter Property="Focusable" Value="False"/>
         <Setter Property="Background" Value="Transparent"/>
@@ -203,7 +203,7 @@
         </Setter>
     </Style>
 
-    <!-- 外观像收起的下拉框、点开后弹自己的搜索列表的按钮（CUI 的资源、自定义控件选择器）。内容横向撑满，右边自己画下拉箭头。 -->
+    <!-- Button that looks like a collapsed combo box and opens its own search list (CUI resource and custom control pickers). Content stretches horizontally; the dropdown arrow is drawn on the right. -->
     <Style x:Key="CradlePickerButtonStyle" TargetType="Button">
         <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.ComboBoxTextBrushKey}}"/>
         <Setter Property="Background" Value="{DynamicResource {x:Static platformui:CommonControlsColors.ComboBoxBackgroundBrushKey}}"/>
@@ -239,7 +239,7 @@
         </Style.Triggers>
     </Style>
 
-    <!-- 自己画的下拉层（选择器的搜索列表、颜色面板）外框：和下拉框展开的列表同色，圆角、细边框。 -->
+    <!-- Frame for custom dropdowns (picker search lists, color panel): same color as an open combo box list, rounded corners, thin border. -->
     <Style x:Key="CradlePopupBorderStyle" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource {x:Static platformui:CommonControlsColors.ComboBoxListBackgroundBrushKey}}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource {x:Static platformui:CommonControlsColors.ComboBoxListBorderBrushKey}}"/>
@@ -249,7 +249,7 @@
         <Setter Property="TextElement.Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.ComboBoxListItemTextBrushKey}}"/>
     </Style>
 
-    <!-- 横向滑块（颜色面板的 RGBA）：一道细轨，按值填强调色，圆形滑钮。只支持横向。 -->
+    <!-- Horizontal slider (RGBA in the color panel): a thin track filled with the accent color up to the value, round thumb. Horizontal only. -->
     <Style x:Key="CradleSliderRepeatButtonStyle" TargetType="RepeatButton">
         <Setter Property="Focusable" Value="False"/>
         <Setter Property="IsTabStop" Value="False"/>
@@ -303,7 +303,7 @@
         </Setter>
     </Style>
 
-    <!-- ============ 下拉框 ============ -->
+    <!-- ============ Combo boxes ============ -->
 
     <Style x:Key="CradleComboBoxItemStyle" TargetType="ComboBoxItem">
         <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.ComboBoxListItemTextBrushKey}}"/>
@@ -329,7 +329,7 @@
         </Setter>
     </Style>
 
-    <!-- 颜色都由样式触发器改在 ComboBox 自己身上，模板里只管 TemplateBinding。 -->
+    <!-- All colors are changed on the ComboBox itself by style triggers; the template only uses TemplateBinding. -->
     <Style x:Key="CradleComboBoxStyle" TargetType="ComboBox">
         <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.ComboBoxTextBrushKey}}"/>
         <Setter Property="Background" Value="{DynamicResource {x:Static platformui:CommonControlsColors.ComboBoxBackgroundBrushKey}}"/>
@@ -400,10 +400,10 @@
         </Style.Triggers>
     </Style>
 
-    <!-- ============ 表格 ============ -->
+    <!-- ============ Data grids ============ -->
 
-    <!-- 表头：跟 VS 里那些网格一样是平的——一层浅底色 + 一根分隔线，没有渐变没有立体边框。
-         这里只改属性不换模板，好让默认模板自带的排序标记和列宽拖拽把手继续工作。 -->
+    <!-- Column header: flat like the grids in VS, a light background plus a separator line, no gradient or 3D border.
+         Only properties are changed, not the template, so the default template's sort marker and column resize grip keep working. -->
     <Style x:Key="CradleGridHeaderStyle" TargetType="DataGridColumnHeader">
         <Setter Property="Background" Value="{DynamicResource {x:Static platformui:HeaderColors.DefaultBrushKey}}"/>
         <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:HeaderColors.DefaultTextBrushKey}}"/>
@@ -421,7 +421,7 @@
         </Style.Triggers>
     </Style>
 
-    <!-- 行：整行高亮跟着 VS 的树/列表走（选中态还分"面板有没有焦点"，和解决方案资源管理器一致）。 -->
+    <!-- Row: full-row highlight follows VS trees and lists (the selected state also depends on whether the panel has focus, as in Solution Explorer). -->
     <Style x:Key="CradleGridRowStyle" TargetType="DataGridRow">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
@@ -445,16 +445,16 @@
         </Style.Triggers>
     </Style>
 
-    <!-- 单元格：默认模板不认 Padding、选中时还自己刷一层系统高亮色和虚线焦点框（那是 XP 时代
-         的观感）。换成一个只有 Border+内容的模板：内边距生效、背景一律透明让行的高亮透上来。 -->
+    <!-- Cell: the default template ignores Padding and paints its own system highlight color and dotted focus rectangle when selected (an XP-era
+         look). Replaced with a template that has only a Border and content: padding works and the background is always transparent so the row highlight shows through. -->
     <!--
-        Background/Foreground 这两个必须显式给值：WPF 里控件的主题默认样式并不会因为我们
-        指定了 CellStyle 就整份失效，它只是退到更低的优先级——默认样式里那条
-        "IsSelected → SystemColors.Highlight*" 触发器仍然会对我们没有设过的属性生效
-        （已用 DependencyPropertyHelper.GetValueSource 核实过是 DefaultStyleTrigger）。
-        结果就是选中行的底色是我们的浅色、字却是系统高亮色的白，白底浅蓝上几乎看不见。
-        自己把选中态的前景色一并接管，颜色跟行的底色同源（都取 TreeViewColors），亮/暗
-        主题下对比度都由 VS 保证。
+        Background and Foreground must be set explicitly: in WPF a control's theme default style does not
+        stop applying just because we set CellStyle; it only drops to a lower priority. The
+        "IsSelected → SystemColors.Highlight*" trigger in the default style still applies to properties we did not set
+        (verified with DependencyPropertyHelper.GetValueSource: it is DefaultStyleTrigger).
+        The result was a selected row with our light background but white system highlight text, nearly invisible on light blue.
+        So the selected foreground is taken over too, from the same source as the row background (both from TreeViewColors); in light and dark
+        themes, VS guarantees the contrast.
     -->
     <Style x:Key="CradleGridCellStyle" TargetType="DataGridCell">
         <Setter Property="Background" Value="Transparent"/>
@@ -482,7 +482,7 @@
                 </MultiTrigger.Conditions>
                 <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:TreeViewColors.SelectedItemActiveTextBrushKey}}"/>
             </MultiTrigger>
-            <!-- 编辑中的那一格留窄一点的内边距，让编辑框有地方描边。 -->
+            <!-- The cell being edited gets narrower padding so the edit box has room for its border. -->
             <Trigger Property="IsEditing" Value="True">
                 <Setter Property="Padding" Value="6,3"/>
                 <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.TextBoxTextBrushKey}}"/>
@@ -490,8 +490,8 @@
         </Style.Triggers>
     </Style>
 
-    <!-- 表格本身：只有列头、无外框、横线分行，配上面三个样式。要竖线、别的行高、自己的单元格样式时在用的地方覆盖
-         （GridLinesVisibility="All"、MinRowHeight、CellStyle）。 -->
+    <!-- The grid itself: column headers only, no outer border, horizontal lines between rows, using the three styles above. For vertical lines, another row height or a custom cell style, override where used
+         (GridLinesVisibility="All", MinRowHeight, CellStyle). -->
     <Style x:Key="CradleDataGridStyle" TargetType="DataGrid">
         <Setter Property="Background" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBackgroundBrushKey}}"/>
         <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
@@ -508,9 +508,9 @@
         <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel"/>
     </Style>
 
-    <!-- ============ 图标 ============ -->
+    <!-- ============ Icons ============ -->
 
-    <!-- CradleIcons / CuiIconCatalog 里的几何图形都是 16x16 网格上的描边图案，只给形状、颜色由样式统一绑主题文字色。 -->
+    <!-- The geometry in CradleIcons / CuiIconCatalog is stroked shapes on a 16x16 grid; only the shape is given, and the style binds the color to the theme text color. -->
     <Style x:Key="CradleIconStyle" TargetType="Path">
         <Setter Property="Width" Value="13"/>
         <Setter Property="Height" Value="13"/>
@@ -534,10 +534,10 @@
         <Setter Property="Fill" Value="{DynamicResource {x:Static platformui:EnvironmentColors.CommandBarToolBarSeparatorBrushKey}}"/>
     </Style>
 
-    <!-- ============ 滚动条 ============ -->
+    <!-- ============ Scroll bars ============ -->
 
-    <!-- 细身滚动条：默认 WPF 那套在 VS 暗色主题下是一条浅灰，很出戏。去掉两头的箭头按钮
-         （轨道两端仍然可以点着翻页，只是不画出来），剩一条 12px 的轨道 + 圆角滑块。 -->
+    <!-- Slim scroll bar: the default WPF one is a light gray bar in the VS dark theme and looks out of place. The arrow buttons at both ends are removed
+         (the ends of the track can still be clicked to page; they are just not drawn), leaving a 12px track and a rounded thumb. -->
     <Style x:Key="CradleScrollThumbStyle" TargetType="Thumb">
         <Setter Property="OverridesDefaultStyle" Value="True"/>
         <Setter Property="IsTabStop" Value="False"/>
@@ -597,18 +597,18 @@
         </Style.Triggers>
     </Style>
 
-    <!-- 隐式套上：合并了这份字典的那棵树里所有滚动条都跟着换，不用一处处指定。 -->
+    <!-- Applied implicitly: every scroll bar in a tree that merges this dictionary changes, with no need to set it one by one. -->
     <Style TargetType="ScrollBar" BasedOn="{StaticResource CradleScrollBarStyle}"/>
 
-    <!-- ============ 文字（补充） ============ -->
+    <!-- ============ Text (more) ============ -->
 
-    <!-- 卡片式编辑页的分节标题（Basics、Casting……）。 -->
+    <!-- Section title on card-style editor pages (Basics, Casting...). -->
     <Style x:Key="CradleSectionTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource CradleTextStyle}">
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Margin" Value="2,22,0,8"/>
     </Style>
 
-    <!-- 字段下面的说明灰字；没内容时收起，不占位置。 -->
+    <!-- Gray description text under a field; collapses when empty and takes no space. -->
     <Style x:Key="CradleNoteStyle" TargetType="TextBlock" BasedOn="{StaticResource CradleCaptionStyle}">
         <Setter Property="TextWrapping" Value="Wrap"/>
         <Setter Property="Margin" Value="1,5,0,0"/>
@@ -619,7 +619,7 @@
         </Style.Triggers>
     </Style>
 
-    <!-- 字段下面的错误文字；没内容时收起。 -->
+    <!-- Error text under a field; collapses when empty. -->
     <Style x:Key="CradleErrorTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CradleTextStyle}">
         <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}"/>
         <Setter Property="FontSize" Value="11"/>
@@ -632,17 +632,17 @@
         </Style.Triggers>
     </Style>
 
-    <!-- 列表、画布空着时居中的提示：第一行用 CradleEmptyTitleStyle，下一行说明用 CradleCaptionStyle。 -->
+    <!-- Centered hint when a list or canvas is empty: the first line uses CradleEmptyTitleStyle, the description line below uses CradleCaptionStyle. -->
     <Style x:Key="CradleEmptyTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource CradleTextStyle}">
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="Opacity" Value="0.7"/>
         <Setter Property="HorizontalAlignment" Value="Center"/>
     </Style>
 
-    <!-- ============ 页面框架：工具条、面板标题、状态栏 ============ -->
+    <!-- ============ Page frame: toolbar, panel title, status bar ============ -->
 
-    <!-- 编辑页最上面的工具条：一行 CradleToolbarButtonStyle / CradleToolbarToggleStyle 按钮（图标+文字），
-         分组之间用 CradleToolbarSeparatorStyle；搜索框之类放在右边。底下一根分隔线。 -->
+    <!-- Toolbar at the top of an editor page: a row of CradleToolbarButtonStyle / CradleToolbarToggleStyle buttons (icon and text),
+         groups separated by CradleToolbarSeparatorStyle; search boxes and the like go on the right. A separator line below. -->
     <Style x:Key="CradleToolbarStyle" TargetType="Border">
         <Setter Property="Padding" Value="4,0"/>
         <Setter Property="MinHeight" Value="34"/>
@@ -650,7 +650,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}"/>
     </Style>
 
-    <!-- 工具条上的开关按钮（当前工具、显示开关）：外观同工具条按钮，按下状态用 VS 工具条"已选中"的底色和描边。 -->
+    <!-- Toggle button on a toolbar (current tool, show toggles): looks like a toolbar button; the pressed state uses the background and border of a "checked" VS toolbar item. -->
     <Style x:Key="CradleToolbarToggleStyle" TargetType="ToggleButton">
         <Setter Property="Focusable" Value="False"/>
         <Setter Property="Background" Value="Transparent"/>
@@ -693,12 +693,12 @@
         </Setter>
     </Style>
 
-    <!-- 工具条里给一组按钮标的小字（地图编辑器的 Tool、Brush……）。 -->
+    <!-- Small label for a group of toolbar buttons (Tool, Brush... in the map editor). -->
     <Style x:Key="CradleToolbarLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource CradleCaptionStyle}">
         <Setter Property="Margin" Value="6,0,2,0"/>
     </Style>
 
-    <!-- 多栏编辑页里每一栏顶上的标题条（Toolbox、Properties、Node palette……），标题文字用 CradlePanelTitleStyle。 -->
+    <!-- Title bar at the top of each column on a multi-column editor page (Toolbox, Properties, Node palette...); the title text uses CradlePanelTitleStyle. -->
     <Style x:Key="CradlePanelHeaderStyle" TargetType="Border">
         <Setter Property="Padding" Value="10,7"/>
         <Setter Property="BorderThickness" Value="0,0,0,1"/>
@@ -709,7 +709,7 @@
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
 
-    <!-- 编辑页最下面的状态栏：一行 CradleStatusTextStyle 小字，左边是计数和状态，右边是提示或错误。顶上一根分隔线。 -->
+    <!-- Status bar at the bottom of an editor page: a row of small CradleStatusTextStyle text, counts and status on the left, hints or errors on the right. A separator line on top. -->
     <Style x:Key="CradleStatusBarStyle" TargetType="Border">
         <Setter Property="Padding" Value="10,4"/>
         <Setter Property="MinHeight" Value="24"/>
@@ -722,13 +722,13 @@
         <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     </Style>
 
-    <!-- 状态栏里的错误/警告数：用验证错误色，不降透明度。 -->
+    <!-- Error/warning count in the status bar: uses the validation error color, without lowered opacity. -->
     <Style x:Key="CradleStatusErrorStyle" TargetType="TextBlock" BasedOn="{StaticResource CradleStatusTextStyle}">
         <Setter Property="Opacity" Value="1"/>
         <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}"/>
     </Style>
 
-    <!-- 编辑页顶上的提示横条（找不到游戏、素材没提取、文件读不了……）：VS 信息栏的配色，里面的按钮用 CradleDialogButtonStyle。 -->
+    <!-- Notice bar at the top of an editor page (game not found, resources not extracted, file unreadable...): VS info bar colors; buttons inside use CradleDialogButtonStyle. -->
     <Style x:Key="CradleInfoBarStyle" TargetType="Border">
         <Setter Property="Padding" Value="10,6"/>
         <Setter Property="BorderThickness" Value="0,0,0,1"/>
@@ -737,18 +737,18 @@
         <Setter Property="TextElement.Foreground" Value="{DynamicResource {x:Static platformui:InfoBarColors.InfoBarBackgroundTextBrushKey}}"/>
     </Style>
 
-    <!-- 分栏拖动条：一条和面板分隔线同色的细条。宽高由用的地方定（一般 4）。 -->
+    <!-- Splitter: a thin bar the same color as the panel separator lines. Width or height is set where used (usually 4). -->
     <Style TargetType="GridSplitter">
         <Setter Property="Background" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}"/>
         <Setter Property="Focusable" Value="False"/>
     </Style>
 
-    <!-- ============ 菜单 ============ -->
+    <!-- ============ Menus ============ -->
 
-    <!-- 菜单栏、右键菜单、子菜单都用 VS 命令栏（CommandBar*）的颜色和 VS 环境字体，看上去和 VS 自己的菜单一样。
-         MenuItem 按角色换模板：菜单栏上带下拉的项 / 不带下拉的项、下拉里带子菜单的项 / 普通项。
-         左边一列放 Icon 或勾选标记，右边放 InputGestureText（快捷键）和子菜单箭头。
-         禁用项的 ToolTip 也显示（ShowOnDisabled），用来说明为什么不能用。 -->
+    <!-- Menu bar, context menus and submenus use the VS command bar (CommandBar*) colors and VS environment font, so they look like VS's own menus.
+         MenuItem switches template by role: menu bar item with or without a dropdown, dropdown item with a submenu, or plain item.
+         The left column holds the Icon or check mark; the right holds InputGestureText (shortcut) and the submenu arrow.
+         ToolTips also show on disabled items (ShowOnDisabled) to explain why they are unavailable. -->
 
     <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
         <Setter Property="OverridesDefaultStyle" Value="True"/>
@@ -763,7 +763,7 @@
         </Setter>
     </Style>
 
-    <!-- 弹出层：底下一层带阴影的圆角块，上面一层放内容（阴影不套在文字上，免得文字发糊）。外边留出阴影的地方。 -->
+    <!-- Popup: a rounded block with a shadow underneath and the content on top (the shadow is not applied to the text, so the text stays sharp). Room for the shadow is left around it. -->
     <ControlTemplate x:Key="CradleMenuPopupTemplate" TargetType="ContentControl">
         <Grid Margin="0,0,8,8">
             <Border CornerRadius="6" Background="{DynamicResource {x:Static platformui:EnvironmentColors.CommandBarMenuBackgroundGradientBeginBrushKey}}">
@@ -948,7 +948,7 @@
         </Setter>
     </Style>
 
-    <!-- 菜单栏：透明底（露出编辑页背景），只排菜单项。 -->
+    <!-- Menu bar: transparent background (the editor page shows through), only lays out menu items. -->
     <Style TargetType="Menu">
         <Setter Property="OverridesDefaultStyle" Value="True"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
@@ -969,9 +969,9 @@
         </Setter>
     </Style>
 
-    <!-- ============ 提示框 ============ -->
+    <!-- ============ ToolTips ============ -->
 
-    <!-- 鼠标悬停的提示：VS 的提示框配色，字符串内容自动换行。 -->
+    <!-- Hover tooltip: VS tooltip colors; string content wraps automatically. -->
     <Style TargetType="ToolTip">
         <Setter Property="OverridesDefaultStyle" Value="True"/>
         <Setter Property="HasDropShadow" Value="False"/>
@@ -1000,7 +1000,7 @@
         </Setter>
     </Style>
 
-    <!-- ============ 勾选框、单选框 ============ -->
+    <!-- ============ Check boxes and radio buttons ============ -->
 
     <Style TargetType="CheckBox">
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -1066,8 +1066,8 @@
     </Style>
 
     <!--
-        折叠段（如 .cct 的 Advanced）：WPF 自带的 Expander 标题字是系统黑色、按钮是白圆圈，深色主题下看不清，
-        所以整个换掉：标题是一个透明的 ToggleButton，左边一个跟着主题色的箭头（展开时转向下），字用分节标题的样式。
+        Collapsible section (such as Advanced in .cct): WPF's built-in Expander has system-black header text and a white circle button, unreadable in dark themes,
+        so it is replaced entirely: the header is a transparent ToggleButton with an arrow in the theme color on the left (points down when expanded), and the text uses the section title style.
     -->
     <Style TargetType="Expander">
         <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
@@ -1121,7 +1121,7 @@
         </Setter>
     </Style>
 
-    <!-- 单选框：配色同勾选框，圆形，选中时中间一个圆点。 -->
+    <!-- Radio button: same colors as the check box, round, with a dot in the middle when checked. -->
     <Style TargetType="RadioButton">
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.CheckBoxTextBrushKey}}"/>
@@ -1171,9 +1171,9 @@
         </Setter>
     </Style>
 
-    <!-- ============ 标签页 ============ -->
+    <!-- ============ Tabs ============ -->
 
-    <!-- 平的文字标签：选中的那个文字变亮、下面一道强调色。内容区不画边框。 -->
+    <!-- Flat text tabs: the selected one gets brighter text and an accent line below. The content area has no border. -->
     <Style TargetType="TabControl">
         <Setter Property="OverridesDefaultStyle" Value="True"/>
         <Setter Property="Background" Value="Transparent"/>
@@ -1224,9 +1224,9 @@
         </Setter>
     </Style>
 
-    <!-- ============ 列表 ============ -->
+    <!-- ============ Lists ============ -->
 
-    <!-- 列表框：透明底，细边框；需要无边框的地方本地设 BorderThickness="0"。 -->
+    <!-- List box: transparent background, thin border; set BorderThickness="0" locally where no border is wanted. -->
     <Style TargetType="ListBox">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowTextBrushKey}}"/>
@@ -1235,7 +1235,7 @@
         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
     </Style>
 
-    <!-- 列表项：悬停和选中的颜色跟 VS 的树/列表一样（选中分列表有没有焦点）。 -->
+    <!-- List item: hover and selection colors match VS trees and lists (selection depends on whether the list has focus). -->
     <Style TargetType="ListBoxItem">
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Padding" Value="8,4"/>
@@ -1272,8 +1272,8 @@
         </Setter>
     </Style>
 
-    <!-- 弹出搜索列表里的一项（节点选择框、资源选择器）：和菜单项一样，悬停和当前项都是菜单高亮色。
-         这类列表的焦点一直在搜索框里，用列表的选中色会是"失去焦点"的灰，看不出当前项。 -->
+    <!-- An item in a popup search list (node picker, resource picker): like a menu item, both hover and the current item use the menu highlight color.
+         Focus stays in the search box for these lists, so the list's selection color would be the "unfocused" gray and the current item would not stand out. -->
     <Style x:Key="CradleMenuListItemStyle" TargetType="ListBoxItem">
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Padding" Value="8,4"/>
@@ -1302,7 +1302,7 @@
         </Setter>
     </Style>
 
-    <!-- ============ 进度条 ============ -->
+    <!-- ============ Progress bars ============ -->
 
     <Style TargetType="ProgressBar">
         <Setter Property="Height" Value="4"/>
@@ -1311,9 +1311,9 @@
         <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:ProgressBarColors.IndicatorFillBrushKey}}"/>
     </Style>
 
-    <!-- ============ 容器 ============ -->
+    <!-- ============ Containers ============ -->
 
-    <!-- 对话框/面板里的一块内容区。 -->
+    <!-- A content block in a dialog or panel. -->
     <Style x:Key="CradleCardStyle" TargetType="Border">
         <Setter Property="CornerRadius" Value="6"/>
         <Setter Property="BorderThickness" Value="1"/>
@@ -1321,18 +1321,18 @@
         <Setter Property="Background" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowContentGridBrushKey}}"/>
     </Style>
 
-    <!-- 卡片式编辑页（.cmagic、.citem……）里一节的卡片，节标题用 CradleSectionTitleStyle 放在卡片上面。 -->
+    <!-- Card for one section on a card-style editor page (.cmagic, .citem...); the section title uses CradleSectionTitleStyle above the card. -->
     <Style x:Key="CradleSectionCardStyle" TargetType="Border" BasedOn="{StaticResource CradleCardStyle}">
         <Setter Property="Padding" Value="18,16,18,4"/>
     </Style>
 
-    <!-- 卡片里的一个字段：标签、输入、下面的说明，字段之间留同样的距离。 -->
+    <!-- One field in a card: label, input, description below, with the same spacing between fields. -->
     <Style x:Key="CradleFieldStyle" TargetType="StackPanel">
         <Setter Property="Margin" Value="0,0,0,14"/>
     </Style>
 
-    <!-- 卡片字段里的输入框和下拉框：统一 26 高，同一行里 TextBox 和 ComboBox 对得齐
-         （CradleComboBoxStyle 本身只有 24 高）。 -->
+    <!-- Text boxes and combo boxes in card fields: all 26 high, so a TextBox and a ComboBox on the same row line up
+         (CradleComboBoxStyle itself is only 24 high). -->
     <Style x:Key="CradleFormTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource CradleTextBoxStyle}">
         <Setter Property="MinHeight" Value="26"/>
     </Style>

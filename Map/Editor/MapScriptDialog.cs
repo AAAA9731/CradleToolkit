@@ -6,7 +6,7 @@ using Microsoft.VisualStudio.PlatformUI;
 
 namespace CradleToolkit.Map.Editor;
 
-/// <summary>编辑地图脚本（原版 .cmd 事件脚本语言原文）的对话框。确定后由调用方写回文档，算一步撤销。</summary>
+/// <summary>Dialog for editing the map script (source text in the game's .cmd event script language). After OK, the caller writes it back to the document as one undo step.</summary>
 internal sealed class MapScriptDialog : DialogWindow
 {
     private readonly TextBox _text = new TextBox();
@@ -22,7 +22,7 @@ internal sealed class MapScriptDialog : DialogWindow
         SetResourceReference(BackgroundProperty, EnvironmentColors.ToolWindowBackgroundBrushKey);
         SetResourceReference(ForegroundProperty, EnvironmentColors.ToolWindowTextBrushKey);
 
-        // 和别的对话框一个样子：标题、灰字说明、内容、右下角按钮。
+        // Same look as the other dialogs: title, gray description, content, buttons at the bottom right.
         var root = new DockPanel { Margin = new Thickness(20, 16, 20, 16) };
         var title = new TextBlock { Text = "Map script", Style = CradleTheme.Style("CradleDialogTitleStyle") };
         DockPanel.SetDock(title, Dock.Top);
@@ -40,7 +40,7 @@ internal sealed class MapScriptDialog : DialogWindow
         root.Children.Add(note);
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
-        // OK 不设成默认按钮：框里按回车是换行。
+        // OK is not the default button: Enter in the box inserts a line break.
         var ok = new Button { Content = "OK", IsDefault = false, Style = CradleTheme.Style("CradleDialogButtonStyle") };
         ok.Click += (_, _) => DialogResult = true;
         var cancel = new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(8, 0, 0, 0), Style = CradleTheme.Style("CradleDialogButtonStyle") };
@@ -63,6 +63,6 @@ internal sealed class MapScriptDialog : DialogWindow
         Loaded += (_, _) => _text.Focus();
     }
 
-    /// <summary>编辑后的脚本；换行统一成 \n。</summary>
+    /// <summary>The edited script; line breaks normalized to \n.</summary>
     public string Script => _text.Text.Replace("\r\n", "\n");
 }

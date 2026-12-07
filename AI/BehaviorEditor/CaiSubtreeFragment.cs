@@ -7,7 +7,7 @@ using CradleLoader.AI.Authoring;
 
 namespace CradleToolkit.AI.BehaviorEditor;
 
-/// <summary>子树的剪贴板格式（JSON）。粘贴时重新分配 id，所以这里的 id 只在片段内有效。</summary>
+/// <summary>Clipboard format of a subtree (JSON). Ids are reassigned on paste, so ids here are only valid within the fragment.</summary>
 public sealed class CaiSubtreeFragment
 {
     public const string FormatName = "cl.ai.subtree";
@@ -32,7 +32,7 @@ public sealed class CaiSubtreeFragment
     [JsonProperty("nodes")]
     public List<CaiNode> Nodes { get; set; } = new List<CaiNode>();
 
-    /// <summary>取出 <paramref name="ids"/> 包含的节点（按树里的顺序），以 <paramref name="rootId"/> 为根。</summary>
+    /// <summary>Takes the nodes in <paramref name="ids"/> (in tree order), rooted at <paramref name="rootId"/>.</summary>
     public static string Create(string rootId, IEnumerable<CaiNode> treeNodes, HashSet<string> ids)
     {
         var fragment = new CaiSubtreeFragment { Root = rootId };
@@ -41,7 +41,7 @@ public sealed class CaiSubtreeFragment
         return JsonConvert.SerializeObject(fragment, Formatting.Indented, Settings);
     }
 
-    /// <summary>解析剪贴板文本。格式不对、id 缺失或重复、根不在片段里时返回 false。</summary>
+    /// <summary>Parses clipboard text. Returns false when the format is wrong, ids are missing or duplicated, or the root is not in the fragment.</summary>
     public static bool TryParse(string? json, out CaiSubtreeFragment? fragment, out string error)
     {
         fragment = null;

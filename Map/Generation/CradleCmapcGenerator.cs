@@ -14,8 +14,8 @@ using CradleToolkit.Map.Connections;
 namespace CradleToolkit.Map.Generation;
 
 /// <summary>
-/// .cmapc 的单文件生成器。生成类的形状和 .cmap 一样（Payload、Xml），没有 Enter，类上标 <c>CLCmapConnections</c>。
-/// 每个项目只能有一份 .cmapc，多于一份时报错并列出其它文件。
+/// Single-file generator for .cmapc. The generated class has the same shape as for .cmap (Payload, Xml), no Enter, and is marked <c>CLCmapConnections</c>.
+/// Each project can have only one .cmapc; with more, it reports an error listing the other files.
 /// </summary>
 [ComVisible(true)]
 [Guid("44c8e70b-054c-4512-87cc-7640c423acb7")]
@@ -26,7 +26,7 @@ public sealed class CradleCmapcGenerator : IVsSingleFileGenerator
 
     public int DefaultExtension(out string extension)
     {
-        // 输出名是"去掉源扩展名再拼 DefaultExtension"，所以带上源扩展名，和其它格式一样写 X.cmapc.g.cs。
+        // The output name is "source without its extension + DefaultExtension", so include the source extension and write X.cmapc.g.cs like the other formats.
         extension = ".cmapc.g.cs";
         return VSConstants.S_OK;
     }
@@ -63,8 +63,8 @@ public sealed class CradleCmapcGenerator : IVsSingleFileGenerator
             }
         }
 
-        // 连接图类放进子命名空间 ns.CmapcGenerated：同目录的同名 .cmap 生成的类在 ns 里，全名不同，不会撞。类名仍带 Connections 后缀，和 .cmap 的类看着好分。
-        // 模组代码不引用这个类，运行时按 [CLCmapConnections] 特性找。
+        // The connection graph class goes into the sub-namespace ns.CmapcGenerated: the class generated from a .cmap with the same name in the same folder is in ns, so full names differ and don't clash. The class name keeps the Connections suffix to tell it apart from the .cmap class.
+        // Mod code doesn't reference this class; at runtime it is found by the [CLCmapConnections] attribute.
         string className = CSharpLiteral.SanitizeIdentifier(Path.GetFileNameWithoutExtension(inputPath));
         if (!className.EndsWith("Connections", StringComparison.Ordinal)) className += "Connections";
         string ns = (string.IsNullOrWhiteSpace(defaultNamespace) ? "Cradle.Generated" : defaultNamespace) + ".CmapcGenerated";

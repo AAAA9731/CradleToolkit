@@ -7,8 +7,8 @@ using Microsoft.VisualStudio.Shell;
 namespace CradleToolkit.Mod.Info;
 
 /// <summary>
-/// Main.cminfo 的文档窗格。存盘只能存回原来的文件（另存到别处得到的不是项目根目录下的那一份，而本机设置是写进这个项目的）；
-/// 只读（不是项目根目录下的 Main.cminfo，或读不出来）和字段填错时不存，免得覆盖原文或存成旧值。
+/// Document pane for Main.cminfo. Saving only writes back to the original file (a copy saved elsewhere is not the one at the project root, and local settings are written into this project);
+/// does not save when read-only (not the Main.cminfo at the project root, or unreadable) or when fields are invalid, so the original is not overwritten or saved with old values.
 /// </summary>
 [ComVisible(true)]
 [Guid("516338d3-008e-4e61-bb64-bf561d905955")]
@@ -95,7 +95,7 @@ public sealed class CminfoEditorPane : CradleDocumentPane
             : null;
     }
 
-    // 导出前先存，和原来的 Export .cmod 一样；存不成（字段有错、只读）就不导出。
+    // Save before exporting, like the old Export .cmod; if saving fails (invalid fields, read-only), do not export.
     private void ExportCmod()
     {
         ThreadHelper.ThrowIfNotOnUIThread();

@@ -11,7 +11,7 @@
                 <ResourceDictionary Source="pack://application:,,,/CradleToolkit;component/Editors/CradleTheme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- 粒子特效图标：16x16 网格上的描边五角星，只在这个编辑器里用，不进共享的 CuiIconCatalog。 -->
+            <!-- Particle effect icon: an outlined five-pointed star on a 16x16 grid. Used only in this editor, not added to the shared CuiIconCatalog. -->
             <Geometry x:Key="CEffectIconGeometry">M8,1 L9.6,6.4 L15,8 L9.6,9.6 L8,15 L6.4,9.6 L1,8 L6.4,6.4 Z</Geometry>
 
             <Style x:Key="CEffectIconStyle" TargetType="Path" BasedOn="{StaticResource CradleIconStyle}">
@@ -22,14 +22,14 @@
                 <Setter Property="StrokeLineJoin" Value="Round"/>
             </Style>
 
-            <!-- 源码框：等宽字体，行很长所以不换行；高度随内容增长，由外层 ScrollViewer 整页滚动。 -->
+            <!-- Source box: monospaced font, no wrapping because lines are long; height grows with the content and the outer ScrollViewer scrolls the page. -->
             <Style x:Key="SourceBox" TargetType="TextBox" BasedOn="{StaticResource CradleTextBoxStyle}">
                 <Setter Property="FontFamily" Value="Consolas"/>
                 <Setter Property="FontSize" Value="13"/>
                 <Setter Property="MinHeight" Value="420"/>
             </Style>
 
-            <!-- "Effects in this file" 里的一行：透明底，悬停高亮，整行可点。 -->
+            <!-- A row in "Effects in this file": transparent background, highlight on hover, whole row clickable. -->
             <Style x:Key="SectionRowButton" TargetType="Button">
                 <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="BorderThickness" Value="0"/>
@@ -59,7 +59,7 @@
     </UserControl.Resources>
 
     <DockPanel>
-        <!-- 工具条 -->
+        <!-- Toolbar -->
         <Border DockPanel.Dock="Top" Style="{StaticResource CradleToolbarStyle}">
             <StackPanel Orientation="Horizontal">
                 <Button Style="{StaticResource CradleToolbarButtonStyle}" Click="Save_Click" ToolTip="Save this .ceffect file">
@@ -71,7 +71,7 @@
             </StackPanel>
         </Border>
 
-        <!-- 状态栏：打开后是文件路径，保存后是保存结果。 -->
+        <!-- Status bar: the file path after opening, the save result after saving. -->
         <Border DockPanel.Dock="Bottom" Style="{StaticResource CradleStatusBarStyle}">
             <TextBlock x:Name="StatusText" Text="Ready" Style="{StaticResource CradleStatusTextStyle}" Margin="0"/>
         </Border>
@@ -79,7 +79,7 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
             <StackPanel MaxWidth="960" Margin="28,22,28,36">
 
-                <!-- 预览：图标、文件名、计数。 -->
+                <!-- Preview: icon, file name, counts. -->
                 <Border Style="{StaticResource CradleSectionCardStyle}" Padding="18,16">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -100,7 +100,7 @@
                     </Grid>
                 </Border>
 
-                <!-- 文件里的每个分节一行，点击跳到源码对应行。 -->
+                <!-- One row per section in the file; click to jump to its line in the source. -->
                 <TextBlock Text="Effects in this file" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
@@ -127,7 +127,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 源码：整个文件的文本，改动后停下来 300 ms 再重新解析。 -->
+                <!-- Source: the whole file text; reparsed 300 ms after edits stop. -->
                 <TextBlock Text="Source" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}" Padding="10">
                     <TextBox x:Name="SourceEditor" Style="{StaticResource SourceBox}"
@@ -136,7 +136,7 @@
                              TextChanged="SourceEditor_TextChanged"/>
                 </Border>
 
-                <!-- 解析错误，和构建时生成器报的是同一份。 -->
+                <!-- Parse errors, the same ones the generator reports at build time. -->
                 <TextBlock Text="Problems" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>

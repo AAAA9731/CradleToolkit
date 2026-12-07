@@ -5,23 +5,23 @@ using CradleToolkit.Magic.Generation;
 
 namespace CradleToolkit.Magic;
 
-/// <summary>自定义静态属性的问题种类。</summary>
+/// <summary>Kinds of problems with custom static properties.</summary>
 internal enum MagicPropertyIssueKind
 {
-    /// <summary>名字不是合法的 C# 标识符（或是关键字）。</summary>
+    /// <summary>The name is not a valid C# identifier (or is a keyword).</summary>
     InvalidName,
 
-    /// <summary>名字和另一行重复。</summary>
+    /// <summary>The name duplicates another row.</summary>
     DuplicateName,
 
-    /// <summary>名字和生成的成员或类名同名。</summary>
+    /// <summary>The name matches a generated member or the class name.</summary>
     ReservedName,
 
-    /// <summary>值和类型对不上；Float 的 NaN 和无穷也算。</summary>
+    /// <summary>The value does not match the type; NaN and infinity count for Float.</summary>
     ValueMismatch,
 }
 
-/// <summary>一条问题：第 <see cref="Index"/> 行（从 0 数）的 <see cref="Kind"/> 问题。</summary>
+/// <summary>One problem: a <see cref="Kind"/> problem on row <see cref="Index"/> (0-based).</summary>
 internal readonly struct MagicPropertyIssue
 {
     public MagicPropertyIssue(int index, MagicPropertyIssueKind kind)
@@ -36,13 +36,13 @@ internal readonly struct MagicPropertyIssue
 }
 
 /// <summary>
-/// 自定义静态属性的校验，编辑器（表格的红字）和生成器（报错）共用同一份规则，两边不会各说各话。
+/// Validation of custom static properties, shared by the editor (red text in the grid) and the generator (errors), so both report the same thing.
 ///
-/// 数字类型只认有限值：<c>NaN</c>、<c>Infinity</c> 能被 float.TryParse 解析出来，但写进生成代码就是 <c>NaNf</c>，编译不过。
+/// Numeric types accept only finite values: <c>NaN</c> and <c>Infinity</c> parse with float.TryParse but become <c>NaNf</c> in generated code, which does not compile.
 /// </summary>
 internal static class MagicCustomPropertyRules
 {
-    /// <summary>检查一组自定义属性；没有问题时返回空列表。同名的每一行都会各报一条。</summary>
+    /// <summary>Checks a set of custom properties; returns an empty list when there are no problems. Every row with a duplicate name gets its own problem.</summary>
     internal static List<MagicPropertyIssue> Check(IReadOnlyList<MagicCustomProperty> properties, string className)
     {
         var issues = new List<MagicPropertyIssue>();
@@ -86,7 +86,7 @@ internal static class MagicCustomPropertyRules
         return issues;
     }
 
-    /// <summary>该文本作为该类型的值是否合法。Float 必须是有限数；String 只拒绝 null（按空串处理）。</summary>
+    /// <summary>Whether the text is a valid value of the type. Float must be finite; String rejects only null (treated as empty).</summary>
     internal static bool IsValidValue(MagicPropertyType type, string? text)
     {
         string value = text ?? string.Empty;
@@ -99,10 +99,10 @@ internal static class MagicCustomPropertyRules
             || (MagicPropertyValue.TryParseFloat(value, out float number) && IsFinite(number));
     }
 
-    /// <summary>基本浮点字段和 Float 属性共用：NaN 与无穷都不是能写进生成代码的值。</summary>
+    /// <summary>Shared by basic float fields and Float properties: NaN and infinity cannot be written into generated code.</summary>
     internal static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
 
-    /// <summary>生成器报错用的一句话，说清是哪个属性、哪里不对。</summary>
+    /// <summary>A one-line generator error naming the property and what is wrong.</summary>
     internal static string Describe(MagicCustomProperty property, MagicPropertyIssueKind kind)
     {
         string name = property.Name ?? string.Empty;
@@ -123,7 +123,7 @@ internal static class MagicCustomPropertyRules
         }
     }
 
-    /// <summary>有问题的第一条，转成生成器的报错文字；没有问题时为 null。</summary>
+    /// <summary>The first problem as generator error text; null when there are no problems.</summary>
     internal static string? FirstProblem(IReadOnlyList<MagicCustomProperty> properties, string className)
     {
         List<MagicPropertyIssue> issues = Check(properties, className);

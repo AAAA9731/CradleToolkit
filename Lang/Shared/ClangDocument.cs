@@ -1,4 +1,4 @@
-// 纯数据模型，不做 nullable 标注。
+// Plain data model, without nullable annotations.
 #nullable disable
 
 using System.Collections.Generic;
@@ -7,36 +7,36 @@ using System.Xml.Linq;
 
 namespace CradleToolkit.Lang
 {
-    /// <summary>一个 <c>.clang</c> 支持的语言：代码、给编辑器看的显示名，以及是否启用。</summary>
+    /// <summary>A language a <c>.clang</c> supports: code, display name for the editor, and whether it is enabled.</summary>
     public sealed class ClangLanguage
     {
-        /// <summary>语言代码，建议跟 <c>CLAPI.Game.Localization.CurrentLocale</c>（<c>"zh-cn"</c>/<c>"en"</c>/<c>"ko-kr"</c>...）对齐，<c>CradleLoader.Localization.ClangRuntime</c> 按这个匹配当前游戏语言。</summary>
+        /// <summary>Language code, ideally matching <c>CLAPI.Game.Localization.CurrentLocale</c> (<c>"zh-cn"</c>/<c>"en"</c>/<c>"ko-kr"</c>...); <c>CradleLoader.Localization.ClangRuntime</c> matches the current game language by it.</summary>
         public string Code { get; set; }
 
-        /// <summary>编辑器里展示用的名字（如"简体中文"），不参与运行时匹配。</summary>
+        /// <summary>Name shown in the editor (e.g. "English"); not used for runtime matching.</summary>
         public string DisplayName { get; set; }
 
-        /// <summary>是否启用：只有启用的语言会出现在编辑器表格并被生成/注册；关闭只是隐藏+跳过生成，不丢数据。</summary>
+        /// <summary>Whether it is enabled: only enabled languages appear in the editor table and are generated/registered; disabling only hides and skips generation, no data is lost.</summary>
         public bool Enabled { get; set; } = true;
     }
 
     /// <summary>
-    /// 一个 <c>.clang</c> 文件的内存表示 + 读写，schema（Version 2，多语言）：
+    /// In-memory representation of a <c>.clang</c> file + reading and writing; schema (Version 2, multilingual):
     /// <code>
     /// &lt;CradleLoader.Lang Version="2"&gt;
     ///   &lt;Languages&gt;
-    ///     &lt;Language Code="zh-cn" Name="简体中文" Enabled="true" /&gt;
+    ///     &lt;Language Code="zh-cn" Name="Chinese (Simplified)" Enabled="true" /&gt;
     ///     &lt;Language Code="en" Name="English" Enabled="true" /&gt;
     ///   &lt;/Languages&gt;
-    ///   &lt;Entry Key="mymod_btn_ok" Comment="标题界面继续按钮"&gt;
-    ///     &lt;Neutral&gt;&lt;![CDATA[确定]]&gt;&lt;/Neutral&gt;
-    ///     &lt;Value Lang="zh-cn"&gt;&lt;![CDATA[确定]]&gt;&lt;/Value&gt;
+    ///   &lt;Entry Key="mymod_btn_ok" Comment="Continue button on the title screen"&gt;
+    ///     &lt;Neutral&gt;&lt;![CDATA[OK]]&gt;&lt;/Neutral&gt;
+    ///     &lt;Value Lang="zh-cn"&gt;&lt;![CDATA[...]]&gt;&lt;/Value&gt;
     ///     &lt;Value Lang="en"&gt;&lt;![CDATA[OK]]&gt;&lt;/Value&gt;
     ///   &lt;/Entry&gt;
     /// &lt;/CradleLoader.Lang&gt;
     /// </code>
-    /// 向后兼容 Version 1（旧格式读入 <see cref="ClangEntry.NeutralValue"/>，写出一律按 v2）；
-    /// 文案一律存成 CDATA 子节点。.clang 编辑器、<see cref="CradleLangGenerator"/> 和 CUI 预览都用这一份。
+    /// Backward compatible with Version 1 (the old format is read into <see cref="ClangEntry.NeutralValue"/>; always written as v2);
+    /// text is always stored as CDATA child nodes. The .clang editor, <see cref="CradleLangGenerator"/> and the CUI preview all use this.
     /// </summary>
     public sealed class ClangDocument
     {
@@ -124,7 +124,7 @@ namespace CradleToolkit.Lang
             return entry;
         }
 
-        // Version 1：Type="Short"（默认）的文案在 Value 属性里，Type="Long" 走子节点；Type 只决定取值位置，不进内存模型。
+        // Version 1: Type="Short" (default) text is in the Value attribute, Type="Long" in a child node; Type only decides where the value is read from and is not in the in-memory model.
         static ClangEntry ParseEntryV1(XElement el, string key)
         {
             bool isLong = (string)el.Attribute("Type") == "Long";

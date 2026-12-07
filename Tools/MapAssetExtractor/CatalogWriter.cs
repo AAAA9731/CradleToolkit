@@ -6,7 +6,7 @@ using System.Text;
 
 namespace CradleToolkit.Tools.MapAssetExtractor;
 
-/// <summary>写 catalog.json：UTF-8 无 BOM，单行，字段见 phase1-contract.md 第 A 节。</summary>
+/// <summary>Writes catalog.json: UTF-8 without BOM, single line, fields per section A of phase1-contract.md.</summary>
 internal static class CatalogWriter
 {
     public static void Write(string path, ChipTable table, IReadOnlyList<ChipOutput> chips)
@@ -108,7 +108,7 @@ internal static class CatalogWriter
         w.Write('}');
     }
 
-    /// <summary>保证带小数点的写法（0 写成 0.0）。</summary>
+    /// <summary>Always writes a decimal point (0 becomes 0.0).</summary>
     private static string FormatDouble(double value)
     {
         string s = value.ToString("R", CultureInfo.InvariantCulture);

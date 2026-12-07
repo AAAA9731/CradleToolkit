@@ -9,17 +9,17 @@ using Microsoft.VisualStudio.Shell;
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
 /// <summary>
-/// .cui 改名后跟着改的配套文件（和 MapCodeBehind.OnRenamed、MagicFileCoordinator.OnRenamed 的做法一样）：
-/// Foo.cui.cs 改名成 Bar.cui.cs，里面 partial 类的类名换成 BAR（类名的算法见 <see cref="CradleCuiGenerator.ComputeClassName"/>）；
-/// 视图模型 FooViewModel.cs 改名成 BarViewModel.cs、类名跟着换（见 <see cref="CuiViewModelSync.DefaultClassName"/>），.cui 里 Window 的 ViewModel 属性的类名部分也换。
-/// 只换类声明和构造函数的名字，别处的引用不动。新名字的文件已经在了就不覆盖，报警告让作者自己合并。
+/// Companion files that follow a .cui rename (same approach as MapCodeBehind.OnRenamed and MagicFileCoordinator.OnRenamed):
+/// Foo.cui.cs is renamed to Bar.cui.cs and the partial class name inside becomes BAR (for the class name rule see <see cref="CradleCuiGenerator.ComputeClassName"/>);
+/// the view model FooViewModel.cs is renamed to BarViewModel.cs with its class renamed (see <see cref="CuiViewModelSync.DefaultClassName"/>), and the class name part of the Window's ViewModel property in the .cui changes too.
+/// Only the names in the class declaration and constructors change; references elsewhere are left alone. If a file with the new name already exists, it is not overwritten; a warning asks the author to merge.
 /// </summary>
 internal static class CuiCodeBehindRename
 {
     private static readonly Regex RootViewModelPattern = new Regex(
         @"<Window\b[^>]*?\bViewModel\s*=\s*""(?<value>[^""]*)""", RegexOptions.CultureInvariant);
 
-    /// <summary>.cui 改名之后调，要在 EnableAndGenerate 之前，免得生成器先补出一份新的空骨架。</summary>
+    /// <summary>Called after a .cui is renamed, before EnableAndGenerate, so the generator does not first add a new empty skeleton.</summary>
     internal static void OnRenamed(ProjectItem item, string oldName)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -45,7 +45,7 @@ internal static class CuiCodeBehindRename
         }
     }
 
-    /// <summary>Foo.cui.cs 跟着改名，里面 partial 类的类名跟着换。VS 已经连带改了名字的就只改类名。</summary>
+    /// <summary>Foo.cui.cs is renamed along with it, and the partial class name inside changes. If VS already renamed the file, only the class name changes.</summary>
     private static void RenameCodeBehind(ProjectItem item, string oldCui, string newCui)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -53,11 +53,11 @@ internal static class CuiCodeBehindRename
         string newPath = newCui + ".cs";
         if (!MoveCompanion(item, oldCui + ".cs", newPath))
         {
-            // 没有文件（生成时 EnsureCodeBehindFile 会建一份新的，类名已经是新的），或者两个都在（已报警告）。
+            // No file (EnsureCodeBehindFile creates a new one at generation, already with the new class name), or both exist (warning already reported).
             return;
         }
 
-        // 挂回新的 .cui 下面：DependentUpon 可能还是旧名字。
+        // Nest it back under the new .cui: DependentUpon may still have the old name.
         ProjectItem? codeBehind = item.DTE?.Solution?.FindProjectItem(newPath);
         if (codeBehind != null)
         {
@@ -68,8 +68,8 @@ internal static class CuiCodeBehindRename
     }
 
     /// <summary>
-    /// FooViewModel.cs 改名、类名跟着换，.cui 的 ViewModel 属性的类名部分跟着改。.cui 的 ViewModel 写的是别的类时，
-    /// 它不是这个 .cui 的视图模型，不动。
+    /// FooViewModel.cs is renamed with its class name, and the class name part of the .cui's ViewModel property changes. When the .cui's ViewModel names another class,
+    /// it is not this .cui's view model and is left alone.
     /// </summary>
     private static void RenameViewModel(ProjectItem item, string oldCui, string newCui)
     {
@@ -92,7 +92,7 @@ internal static class CuiCodeBehindRename
             return;
         }
 
-        // 没挪过的在旧名字的文件里，VS 已经连带挪过的在新名字的文件里；两边都要确认里面真的声明了旧类名。
+        // If not moved yet it is in the old-named file; if VS already moved it, in the new-named file. In both cases confirm the file really declares the old class name.
         string oldPath = Path.Combine(directory, oldClass + ".cs");
         string newPath = Path.Combine(directory, newClass + ".cs");
         string source = ProjectFileText.Exists(oldPath) ? oldPath : newPath;
@@ -111,14 +111,14 @@ internal static class CuiCodeBehindRename
 
         if (typed.Length > 0)
         {
-            // 保留命名空间前缀（TestMod.ShopViewModel → TestMod.StoreViewModel），只换最后的类名。没写 ViewModel 的不加。
+            // Keep the namespace prefix (TestMod.ShopViewModel → TestMod.StoreViewModel) and change only the final class name. Do not add ViewModel where it was not written.
             string type = typed.Substring(0, typed.Length - oldClass.Length) + newClass;
             ProjectFileText.Write(newCui, cuiText.Substring(0, value.Index) + type + cuiText.Substring(value.Index + value.Length));
             ToolkitOutput.Info($"Changed the ViewModel of {Path.GetFileName(newCui)} from {typed} to {type}.");
         }
     }
 
-    /// <summary>用 DTE 改名（磁盘文件和项目项一起改）；不在项目里时直接移动文件。</summary>
+    /// <summary>Renames with DTE (disk file and project item together); moves the file directly when it is not in the project.</summary>
     private static void MoveFile(ProjectItem item, string from, string to)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -135,9 +135,9 @@ internal static class CuiCodeBehindRename
     }
 
     /// <summary>
-    /// 配套文件跟着 .cui 改名：旧名字的文件还在、新名字的没有，就挪过去（DTE 改名，项目里的项和磁盘一起改）；
-    /// 新名字的已经在了（VS 连带挪过）就不动；两个都在就两个都不动，报警告。
-    /// 返回 true：文件现在在新名字的位置，接着改里面的类名；false：没有文件，或者两个都在。
+    /// Companion file follows the .cui rename: if the old-named file exists and the new-named one does not, move it (DTE rename, project item and disk together);
+    /// if the new-named one already exists (VS moved it along), leave it; if both exist, leave both and report a warning.
+    /// Returns true when the file is now at the new name, so the class name inside is changed next; false when there is no file, or both exist.
     /// </summary>
     private static bool MoveCompanion(ProjectItem item, string oldPath, string newPath)
     {
@@ -145,7 +145,7 @@ internal static class CuiCodeBehindRename
 
         bool newHere = ProjectFileText.Exists(newPath);
 
-        // 只改大小写时两个名字指向同一个文件，不用挪。
+        // When only the case changes, both names point to the same file, so no move.
         if (string.Equals(oldPath, newPath, StringComparison.OrdinalIgnoreCase) || !ProjectFileText.Exists(oldPath))
         {
             return newHere;
@@ -162,7 +162,7 @@ internal static class CuiCodeBehindRename
         return true;
     }
 
-    /// <summary>文件存在，并且（注释和字符串之外）声明了 class <paramref name="className"/>。</summary>
+    /// <summary>The file exists and declares class <paramref name="className"/> (outside comments and strings).</summary>
     private static bool DeclaresClass(string path, string className)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -171,7 +171,7 @@ internal static class CuiCodeBehindRename
     }
 
     /// <summary>
-    /// 文件里 class 声明的类名（和类里构造函数的名字）换成 <paramref name="newClass"/>。注释、字符串和别处的引用不动；没有要换的就不写。
+    /// Changes the class name of class declarations in the file (and constructor names in the class) to <paramref name="newClass"/>. Comments, strings and references elsewhere are left alone; nothing is written when there is nothing to change.
     /// </summary>
     private static void RenameDeclarations(string path, string oldClass, string newClass)
     {

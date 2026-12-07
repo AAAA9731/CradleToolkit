@@ -7,9 +7,9 @@ using System.Windows.Media;
 namespace CradleToolkit.Map.Connections;
 
 /// <summary>
-/// 右键菜单。菜单项在 ContextMenuOpening 里按当前状态重填，事件挂在拥有菜单的元素上（节点的 Grid、连线、NodifyEditor），
-/// 不挂在 ContextMenu 自己身上：ContextMenu 不是 UIElement 的子树，事件从被点的元素冒泡时不会经过它。
-/// 右键的 MouseUp 不标 Handled，否则 WPF 不弹菜单。
+/// Context menus. Menu items are refilled in ContextMenuOpening for the current state, with handlers on the elements that own the menus (the node's Grid, connections, NodifyEditor),
+/// not on the ContextMenu itself: ContextMenu is not in the UIElement subtree, so events bubbling from the clicked element don't pass through it.
+/// The right-button MouseUp is not marked Handled, otherwise WPF doesn't show the menu.
 /// </summary>
 public partial class CmapcEditorControl
 {
@@ -53,7 +53,7 @@ public partial class CmapcEditorControl
         menu.Items.Add(Item("Reload maps", null, true, graph.ReloadMaps));
     }
 
-    /// <summary>点在节点或连线上时，那边的菜单负责，画布的不动。</summary>
+    /// <summary>When the click is on a node or connection, that menu handles it and the canvas's menu stays out.</summary>
     private static bool IsInsideNodeOrLink(DependencyObject? start)
     {
         for (DependencyObject? d = start; d != null; d = VisualTreeHelper.GetParent(d))
@@ -65,7 +65,7 @@ public partial class CmapcEditorControl
         return false;
     }
 
-    /// <summary>菜单项。<paramref name="reason"/> 在禁用时作为提示。</summary>
+    /// <summary>A menu item. <paramref name="reason"/> is the tooltip when disabled.</summary>
     private static MenuItem Item(string header, string? gesture, bool enabled, System.Action action, string? reason = null)
     {
         var item = new MenuItem { Header = header, IsEnabled = enabled };

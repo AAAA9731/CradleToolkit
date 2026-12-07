@@ -6,12 +6,12 @@ using System.Collections.Generic;
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
 /// <summary>
-/// 读 <see cref="CuiElement"/> 树，决定发出哪个 <see cref="ICuiEmitter"/> 调用、参数怎么取默认值。
-/// 元素的含义只在这里判断；新增元素类型时改这里和 <see cref="ICuiEmitter"/>。
+/// Reads the <see cref="CuiElement"/> tree and decides which <see cref="ICuiEmitter"/> calls to emit and how parameters default.
+/// What elements mean is decided only here; when adding an element type, change this and <see cref="ICuiEmitter"/>.
 /// </summary>
 internal static class CuiTreeWalker
 {
-    /// <param name="className">生成的类名；和它同名的元素不生成属性（C# 不允许成员与类同名）。</param>
+    /// <param name="className">Generated class name; elements with the same name get no property (C# does not allow members named like their class).</param>
     public static void Walk(CuiElement root, ICuiEmitter emitter, string className = null)
     {
         emitter.CreateWindow(
@@ -43,12 +43,12 @@ internal static class CuiTreeWalker
         if (!string.IsNullOrEmpty(className))
             names.Reserved.Add(className);
 
-        // 列表区、画布、流式面板可以互相嵌套（画布里的列表要放在面板里）；栈顶是最里层。
+        // List areas, canvases and flow panels can nest in each other (a list in a canvas must go in a panel); the top of the stack is the innermost.
         var regions = new Stack<Region>();
         int listDepth = 0;
         int navSeq = 0;
 
-        // 按位置布局的窗口：整个内容区是一块画布，压在栈底（IsWindow，不和任何结尾标记配对）。
+        // Window with positioned layout: the whole content area is one canvas at the bottom of the stack (IsWindow, not paired with any end marker).
         bool windowCanvas = root.Layout == CuiWindowLayout.Canvas;
         if (windowCanvas)
         {
@@ -115,7 +115,7 @@ internal static class CuiTreeWalker
                 {
                     Kind = type,
                     Begin = child,
-                    // 原版可滚动的面板给滚动条留 16 像素（Designer.fineRow），锚点按扣掉之后的宽度算；比滚动条还窄时夹到 0，和 CuiCanvasGeometry.InnerSize 一致。
+                    // The game's scrollable panels reserve 16 pixels for the scroll bar (Designer.fineRow), and anchors use the width after that; narrower than the scroll bar clamps to 0, matching CuiCanvasGeometry.InnerSize.
                     Width = Math.Max(0, p.Width - (p.Scroll ? CuiLineLayout.ScrollBarWidth : 0)),
                     Height = p.Height,
                 });
@@ -160,8 +160,8 @@ internal static class CuiTreeWalker
                 System.Windows.Size size = CuiCanvasGeometry.SizeIn(child, new System.Windows.Size(innermost!.Width, innermost.Height));
                 double w = size.Width, h = size.Height;
 
-                // 滑条（滑条 + 数值框）、搜索栏在运行时是几块，锚点只按第一块的宽度算，后面的块往右接。
-                // 编辑器按整体算位置，这里按整体换算成左上角再登记，游戏里的位置才和预览一致（画布大小固定，换算不丢信息）。
+                // Sliders (slider + value box) and search bars are several blocks at runtime; the anchor uses only the first block's width, and later blocks follow to the right.
+                // The editor positions the whole thing, so convert the whole to its top-left here before registering, so the in-game position matches the preview (the canvas size is fixed, so the conversion loses nothing).
                 if ((type == CuiElementType.Slider || type == CuiElementType.SearchBar) && child.Anchor != CuiAnchor.TopLeft)
                 {
                     System.Windows.Point topLeft = CuiNavigationPlanner.TopLeft(child.Anchor, child.X, child.Y, w, h, innermost.Width, innermost.Height);
@@ -200,24 +200,24 @@ internal static class CuiTreeWalker
             emitter.OnBuildCompleted(onBuildCompleted);
     }
 
-    /// <summary>还开着的列表区、画布或流式面板。</summary>
+    /// <summary>A list area, canvas or flow panel that is still open.</summary>
     private sealed class Region
     {
         public CuiElementType Kind;
         public CuiElement? Begin;
 
-        /// <summary>按位置布局的窗口本身（压在栈底的那块画布）。</summary>
+        /// <summary>The window itself with positioned layout (the canvas at the bottom of the stack).</summary>
         public bool IsWindow;
 
-        /// <summary>画布、面板里能放东西的宽高（锚点按它算；可滚动的扣掉滚动条）。</summary>
+        /// <summary>Usable width and height of the canvas or panel (anchors use it; scrollable ones exclude the scroll bar).</summary>
         public double Width;
         public double Height;
 
-        /// <summary>画布里参与导航的元素（只算直接放在画布里的）。</summary>
+        /// <summary>Elements in the canvas that take part in navigation (only those placed directly in the canvas).</summary>
         public readonly List<CuiNavigationPlanner.Node> Nodes = new List<CuiNavigationPlanner.Node>();
     }
 
-    /// <summary>能被方向键选中的元素：按钮类、滑条、输入框、单选、多选、按钮组、搜索栏。画布、面板的开头另外处理（直接放着按钮时才是节点）。</summary>
+    /// <summary>Elements selectable by arrow keys: button-like controls, sliders, input boxes, radio groups, multi-check groups, button groups and search bars. Canvas and panel starts are handled separately (nodes only when they directly hold buttons).</summary>
     private static bool IsNavigable(CuiElementType type) => !CuiElement.IsRegionBegin(type) && CuiNavigationPlanner.IsNodeType(type);
 
     private static CuiNavigationPlanner.Node NodeOf(CuiElement e, string navId, double width, double height, Region canvas)
@@ -230,7 +230,7 @@ internal static class CuiTreeWalker
         => !string.IsNullOrWhiteSpace(e.NaviUp) || !string.IsNullOrWhiteSpace(e.NaviDown)
             || !string.IsNullOrWhiteSpace(e.NaviLeft) || !string.IsNullOrWhiteSpace(e.NaviRight);
 
-    // 手动导航只在画布里有意义（流式布局用原版按行自动连的导航），写在别处时报错，免得以为生效了。
+    // Manual navigation only means something in a canvas (flow layout uses the game's automatic row-by-row navigation); written elsewhere it is an error, so nobody thinks it took effect.
     private static void RejectNavigation(CuiElement e)
     {
         if (HasNavigation(e))
@@ -240,7 +240,7 @@ internal static class CuiTreeWalker
         }
     }
 
-    /// <summary>元素上写的绑定；没有时为 null。格式不对时抛异常，消息里带元素名。</summary>
+    /// <summary>The binding written on the element; null when none. Throws on a bad format, with the element name in the message.</summary>
     internal static List<CuiBindingSpec> ParseBindings(CuiElement e)
     {
         if (e.Bindings.Count == 0)
@@ -258,7 +258,7 @@ internal static class CuiTreeWalker
         return specs;
     }
 
-    /// <summary>元素名：生成属性时要避开的名字（生成的成员、类名），和已经用过的名字。</summary>
+    /// <summary>Element names: names generated properties must avoid (generated members, the class name) and names already used.</summary>
     private sealed class NameTable
     {
         public readonly HashSet<string> Reserved = new HashSet<string>(StringComparer.Ordinal) { "Name", "ViewModel", "GetUIWindow", "BuildUI" };
@@ -266,8 +266,8 @@ internal static class CuiTreeWalker
     }
 
     /// <summary>
-    /// 有名字、不在列表区里的元素生成成 code-behind 能直接用的属性：名字是 C# 标识符（中文也行），不和生成的成员撞名，
-    /// 不以两个下划线开头（生成代码自己用）。不在列表区里的名字在窗口里不能重复（原版按名字找控件）。
+    /// Named elements outside list areas become properties the code-behind can use directly: the name must be a C# identifier (Chinese works too), must not clash with generated members,
+    /// and must not start with two underscores (reserved for generated code). Names outside list areas must be unique in the window (the game finds controls by name).
     /// </summary>
     private static string FieldName(CuiElement e, bool inList, NameTable names)
     {
@@ -281,7 +281,7 @@ internal static class CuiTreeWalker
         return name;
     }
 
-    /// <summary>回调方法名：空时为 null，不是合法的方法名时报错。</summary>
+    /// <summary>Callback method name: null when empty; an error when not a valid method name.</summary>
     private static string Callback(CuiElement e, string property, string method)
     {
         string? name = method?.Trim();
@@ -294,14 +294,14 @@ internal static class CuiTreeWalker
 
     private static string Describe(CuiElement e) => string.IsNullOrWhiteSpace(e.Name) ? e.ElementType.ToString() : e.Name.Trim();
 
-    /// <param name="navId">画布里参与导航的元素的编号；不参与时为 null。</param>
-    /// <param name="canvasWidth">直接放在画布里时画布的宽度（FullWidth 换算成"到画布右边"的宽度）；不在画布里时为 null。</param>
+    /// <param name="navId">Number of an element in a canvas that takes part in navigation; null when it does not.</param>
+    /// <param name="canvasWidth">Width of the canvas when placed directly in one (FullWidth converts to the width "to the canvas's right edge"); null when not in a canvas.</param>
     private static void WalkChild(CuiElement e, ICuiEmitter emitter, bool inList, NameTable names, string? navId, double? canvasWidth)
     {
         List<CuiBindingSpec> bindings = ParseBindings(e);
         string field = FieldName(e, inList, names);
 
-        // 画布里没有"这一行剩下的宽度"：FullWidth 是从 X 到画布右边。
+        // A canvas has no "rest of this row": FullWidth runs from X to the canvas's right edge.
         double width = e.Width;
         bool fullWidth = e.FullWidth;
         if (canvasWidth is double available && fullWidth)
@@ -353,8 +353,8 @@ internal static class CuiTreeWalker
 
             case CuiElementType.Separator:
             {
-                // 原版 addHr 在 swidth<=0 时先 Br() 换行，再占满这一行的可用宽度（use_w）；画多长由 DrawWidthRate 决定，不影响占的宽度。
-                // 横线传 0 让原版自己算；编辑器预览（CuiLineLayout）按同样的"独占一行"排。
+                // The game's addHr, with swidth<=0, calls Br() first, then fills the row's usable width (use_w); DrawWidthRate decides how long it draws, without affecting the width it takes.
+                // A horizontal line passes 0 to let the game compute it; the editor preview (CuiLineLayout) lays it out the same way, on a row of its own.
                 double pixelWidth = e.Vertical ? e.Height : 0;
                 emitter.AddSeparator(new CuiSeparatorParams
                 {
@@ -599,9 +599,9 @@ internal static class CuiTreeWalker
     }
 
     /// <summary>
-    /// Keys 和 Descs（都是 ';' 分隔）拆成一一对应的两组。说明按 Keys 的位置对齐：Keys 里空的项丢掉，它的说明也丢掉；
-    /// 说明空着的留 ""。不能各自去掉空项再拆，否则一个空说明会让后面的说明错到前一项上（原版按下标取说明）。
-    /// 没有内容或说明全空时对应的数组是空数组（生成器把空数组当成没写，和原来的 null 生成的一样）。
+    /// Splits Keys and Descs (both ';'-separated) into two matching arrays. Descriptions align with Keys positions: an empty entry in Keys is dropped along with its description;
+    /// empty descriptions stay "". Dropping empty entries from each separately would not work, since one empty description would shift later ones onto the previous key (the game picks descriptions by index).
+    /// With no content, or all descriptions empty, the matching array is empty (the generator treats an empty array as not written, same output as the old null).
     /// </summary>
     internal static (string[] Keys, string[] Descs) SplitKeyedList(string keys, string descs)
     {
@@ -624,7 +624,7 @@ internal static class CuiTreeWalker
         return (keyItems.ToArray(), anyDesc ? descItems.ToArray() : Array.Empty<string>());
     }
 
-    /// <summary>把 ';' 分隔的字符串拆成数组；空输入返回 null（生成成 null）。</summary>
+    /// <summary>Splits a ';'-separated string into an array; empty input returns null (generated as null).</summary>
     internal static string[] SplitList(string delimited)
     {
         if (string.IsNullOrWhiteSpace(delimited))
@@ -641,7 +641,7 @@ internal static class CuiTreeWalker
         return items.Count == 0 ? null : items.ToArray();
     }
 
-    // 只在 CuiElement 上是 double、而目标 nel 字段是 int 的少数几处使用（Checks/Radio 的
-    // margin_w/h、Radio.def 索引、NumCounter.def）；其余字段两边都是 int，直接原样传递。
+    // Used only where CuiElement has a double but the target nel field is int (Checks/Radio
+    // margin_w/h, the Radio.def index, NumCounter.def); other fields are int on both sides and pass through unchanged.
     private static int RoundToInt(double value) => (int)Math.Round(value);
 }

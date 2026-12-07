@@ -10,7 +10,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         public CuiLineAlign Align { get; set; }
         public List<CuiElement> Elements { get; } = new List<CuiElement>();
         public Dictionary<CuiElement, Point> Positions { get; } = new Dictionary<CuiElement, Point>();
-        // 和 Positions 对应：每个元素这次排出来占的宽高。横线的宽度取决于排在哪一行，GetEffectiveSize 算不出来，绘制和命中测试都用这里的。
+        // Matches Positions: the width and height each element took in this layout. A horizontal line's width depends on which row it lands in, which GetEffectiveSize cannot compute, so drawing and hit testing use these.
         public Dictionary<CuiElement, Size> Sizes { get; } = new Dictionary<CuiElement, Size>();
         public Rect Bounds { get; set; }
         public double ContentWidth { get; set; }
@@ -19,16 +19,16 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         public CuiElement LeadingMarker { get; set; }
 
         /// <summary>
-        /// 列表区的示例项：运行时列表区按集合每项建一遍，编辑器第一项画真实元素，其余按 ListBegin.DesignCount 画成淡色的示例，
-        /// 后面的元素位置因此和有这么多项时的游戏里一样。示例只画不点：不在 Elements/Positions 里。
+        /// Sample entries in a list area: at runtime a list area is built once per collection entry; the editor draws real elements for the first entry and faded samples for the rest per ListBegin.DesignCount,
+        /// so the positions of later elements match the game with that many entries. Samples are drawn but not clickable: they are not in Elements/Positions.
         /// </summary>
         public List<(CuiElement Element, Point Position, Size Size)> Ghosts { get; } = new List<(CuiElement, Point, Size)>();
 
-        /// <summary>这一行只有示例项（编辑器的行把手不显示这种行）。</summary>
+        /// <summary>This row holds only sample entries (the editor's row handles skip such rows).</summary>
         public bool IsGhostOnly => Elements.Count == 0 && Ghosts.Count != 0;
     }
 
-    /// <summary>布局时列表区的重复状态：开头的下标、还要再排几遍、现在是不是在排示例。</summary>
+    /// <summary>Repeat state of a list area during layout: start index, how many more passes, and whether samples are being laid out now.</summary>
     internal sealed class ListReplay
     {
         public int Begin;
@@ -37,8 +37,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
     }
 
     /// <summary>
-    /// 列表区示例排版的总量预算，所有嵌套的 ComputeRange 共用一个计数。DesignCount 在属性面板里没有入口，但 XML 里能写到 20，
-    /// 嵌套的列表会按每层相乘，不设上限的话预览会把 VS 界面线程卡死。
+    /// Total budget for laying out list samples, one counter shared by all nested ComputeRange calls. DesignCount has no entry in the property panel, but XML can set it up to 20,
+    /// and nested lists multiply per level; without a cap, the preview would freeze the VS UI thread.
     /// </summary>
     internal sealed class ListReplayBudget
     {
@@ -49,19 +49,19 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
     public static class CuiLineLayout
     {
-        // 原版 XX.Designer.item_margin_x_px_、item_margin_y_px_ 的默认值：同一行控件之间横向 14，换行纵向 18（构造时覆盖 DesignerRow 的 2、2）。
-        // ItemSpacingX 是 internal：CuiPreviewRenderer.RenderSlider 画滑条和数值框之间的间隔要用同一个数。
+        // Defaults of the game's XX.Designer.item_margin_x_px_ and item_margin_y_px_: 14 horizontally between controls in a row, 18 vertically between rows (overriding DesignerRow's 2, 2 at construction).
+        // ItemSpacingX is internal: CuiPreviewRenderer.RenderSlider needs the same number for the gap between the slider and the value box.
         internal const double ItemSpacingX = 14;
         private const double ItemSpacingY = 18;
 
-        // 横线的高度：line_height + margin_t + margin_b（原版 DesignerHr.get_sheight_px()）。
+        // Height of a horizontal line: line_height + margin_t + margin_b (the game's DesignerHr.get_sheight_px()).
         private static double GetSeparatorHeight(CuiElement elem)
             => Math.Max(0, elem.LineHeight + elem.MarginBefore + elem.MarginAfter);
 
-        // 复选框组、单选组、按钮组的 Width、Height 是每一项的大小。整体外框照原版 XX.Designer.reboundCarrForBtnMulti 算：
-        //   clms = Columns<=0 ? 项数 : Min(Columns, 项数)；rows = Ceil(项数 / clms)
-        //   宽 = (Width*clms + MarginW*(clms-1)) * Scale，高 = (Height*rows + MarginH*(rows-1)) * Scale
-        // ButtonMulti 没有整体缩放，Scale 按 1。
+        // Width and Height of check groups, radio groups and button groups are per item. The outer box follows the game's XX.Designer.reboundCarrForBtnMulti:
+        //   clms = Columns<=0 ? count : Min(Columns, count); rows = Ceil(count / clms)
+        //   width = (Width*clms + MarginW*(clms-1)) * Scale, height = (Height*rows + MarginH*(rows-1)) * Scale
+        // ButtonMulti has no overall scale; Scale is taken as 1.
         private static (double Width, double Height) GetGridContainerSize(CuiElement elem)
         {
             string list = elem.ElementType == CuiElementType.ButtonMulti ? elem.Titles : elem.Keys;
@@ -83,8 +83,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return Math.Max(1, semicolonSeparated.Split(';').Length);
         }
 
-        // 数字转轮每一位一个方块，横着紧挨着排，没有间隔。位数照原版 BtnContainerNumCounter.initNumCounter：
-        // Max(Digit, MaxVal 的十进制位数)，Digit 只是下限。CuiPreviewRenderer.RenderNumCounter 用同一个数切格子。
+        // A number counter has one square per digit, packed side by side with no gap. The digit count follows the game's BtnContainerNumCounter.initNumCounter:
+        // Max(Digit, number of decimal digits in MaxVal); Digit is only the minimum. CuiPreviewRenderer.RenderNumCounter uses the same number to split cells.
         public static int GetNumCounterDigitCount(CuiElement elem)
         {
             int d = 1;
@@ -99,8 +99,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return (digitWidth * GetNumCounterDigitCount(elem), digitHeight);
         }
 
-        // 原版 nel.UiBoxDesigner.addSliderCT 在滑条后面再 addItem 一个数值框（默认宽 114，SetterWidth），宽度是"滑条 + 间隔 + 数值框"。
-        // skin 为 invisible 时原版把滑条宽度改成 1。
+        // The game's nel.UiBoxDesigner.addSliderCT adds a value box after the slider with addItem (default width 114, SetterWidth); the width is "slider + gap + value box".
+        // When skin is invisible, the game sets the slider width to 1.
         private static (double Width, double Height) GetSliderEffectiveSize(CuiElement elem)
         {
             bool invisible = string.Equals(elem.Skin, "invisible", StringComparison.Ordinal);
@@ -110,23 +110,23 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 列表区标记：运行时列表区不换行，每一项接着前面排，所以标记不占位置，画成一个窄括号，宽这么多、高同所在那一行。
-        /// 前后都没有别的元素时（单独一行）用 <see cref="ListMarkerHeight"/> 当高度，免得点不到。
+        /// List area marker: at runtime a list area does not break lines, and each entry continues after the previous one, so the marker takes no space; it is drawn as a narrow bracket this wide, as high as its row.
+        /// When nothing else is before or after it (a row of its own), <see cref="ListMarkerHeight"/> is used as the height so it can still be clicked.
         /// </summary>
         public const double ListMarkerWidth = 6;
 
-        /// <summary>列表区标记单独一行时的高度。</summary>
+        /// <summary>Height of a list area marker on a row of its own.</summary>
         public const double ListMarkerHeight = 16;
 
-        /// <summary>原版文字块左右、上下的留白（DsnDataP.text_margin_x、text_margin_y 的默认值）。</summary>
+        /// <summary>The game's horizontal and vertical padding of text blocks (defaults of DsnDataP.text_margin_x and text_margin_y).</summary>
         private const double TextMarginY = 3;
 
-        /// <summary>原版文字不写字号时的大小（Designer.default_input_size）。</summary>
+        /// <summary>The game's text size when no font size is given (Designer.default_input_size).</summary>
         public const double DefaultTextSize = 14;
 
         /// <summary>
-        /// 估算一段文字在游戏里的宽度：游戏字体半角字符平均约 0.508 个字号宽、全角（汉字、假名、全角符号）约 1 个字号宽
-        /// （游戏里实测 14 号 "auto size text" 宽 99.6 像素）。多行取最宽的一行。只是估算，比例字体的个别字符会有出入。
+        /// Estimates the width of text in game: in the game font, half-width characters average about 0.508 of the font size, and full-width ones (CJK, kana, full-width symbols) about 1 font size
+        /// (measured in game: "auto size text" at size 14 is 99.6 pixels wide). For multiple lines, the widest line. Only an estimate; individual characters of a proportional font vary.
         /// </summary>
         public static double EstimateTextWidth(string text, double size)
         {
@@ -149,7 +149,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return Math.Max(widest, line);
         }
 
-        /// <summary>估算文字的高度：一行约 0.8336 个字号（实测 14 号一行 11.67 像素），按行数和行距算。</summary>
+        /// <summary>Estimates text height: about 0.8336 of the font size per line (measured: one line at size 14 is 11.67 pixels), by line count and line spacing.</summary>
         public static double EstimateTextHeight(string text, double size, double lineSpacing)
         {
             int lines = 1;
@@ -172,19 +172,19 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             || (c >= '\uFFE0' && c <= '\uFFE6');
 
         /// <summary>
-        /// 文字块的大小：Width、Height 不大于 0 时原版按文字自己算（宽 = 文字宽 + 左右留白，高 = 文字高 + 上下留白），这里按估算。
+        /// Size of a text block: when Width or Height is 0 or below, the game computes it from the text (width = text width + horizontal padding, height = text height + vertical padding); estimated here.
         /// </summary>
         private static (double Width, double Height) GetTextSize(CuiElement elem)
         {
             double size = elem.Size > 0 ? elem.Size : DefaultTextSize;
-            // 按预览里显示的文字估（&&key 换成文案），游戏里也是按显示出来的文字定大小。
+            // Estimate from the text shown in the preview (&&key replaced with its text); the game also sizes by the displayed text.
             string text = elem.Localized(elem.PreviewText);
             double w = elem.Width > 0 ? elem.Width : EstimateTextWidth(text, size) + Math.Max(0, elem.MarginX) * 2;
             double h = elem.Height > 0 ? elem.Height : EstimateTextHeight(text, size, elem.LineSpacing) + TextMarginY * 2;
             return (w, h);
         }
 
-        /// <summary>按钮的大小：Width、Height 不大于 0 时用原版皮肤自己的默认值。</summary>
+        /// <summary>Size of a button: when Width or Height is 0 or below, the game skin's own default is used.</summary>
         private static (double Width, double Height) GetButtonSize(CuiElement elem)
         {
             if (elem.Width > 0 && elem.Height > 0)
@@ -194,7 +194,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 输入框的大小：原版 LabeledInputField 实际比给的宽度多 10 像素，有标签时再加上标签文字宽和 5 像素间隔（游戏里实测）。
+        /// Size of an input box: the game's LabeledInputField is actually 10 pixels wider than given, plus the label text width and a 5-pixel gap when there is a label (measured in game).
         /// </summary>
         private static (double Width, double Height) GetInputSize(CuiElement elem)
         {
@@ -203,10 +203,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return (Math.Max(0, elem.Width) + 10 + label, elem.Height);
         }
 
-        /// <summary>搜索栏的高度，同运行时 CuiSearchBar 的输入框高度。</summary>
+        /// <summary>Height of the search bar, same as the input box height of the runtime CuiSearchBar.</summary>
         public const double SearchBarHeight = 24;
 
-        // 不看排在哪一行时的大小。横线和搜索栏按 windowWidth 估；排版时 ComputeRange 按这一行剩下的宽度算，结果在 CuiLineInfo.Sizes 里。
+        // Size regardless of which row it lands in. Horizontal lines and search bars are estimated with windowWidth; during layout ComputeRange uses the remaining width of the row, with results in CuiLineInfo.Sizes.
         public static (double Width, double Height) GetEffectiveSize(CuiElement elem, double windowWidth)
         {
             switch (elem.ElementType)
@@ -243,7 +243,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         public static List<CuiLineInfo> Compute(CuiElement parent, double startX, double startY, double maxWidth)
         {
             var budget = new ListReplayBudget();
-            // 按位置布局的窗口：整个内容区是一块画布，所有元素在同一行信息里，位置按 X、Y、Anchor 算。
+            // Window with positioned layout: the whole content area is one canvas, all elements are in one row info, and positions come from X, Y and Anchor.
             if (parent.ElementType == CuiElementType.Window && parent.Layout == CuiWindowLayout.Canvas)
             {
                 double height = CuiCanvasGeometry.WindowContent(parent).Height;
@@ -255,8 +255,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 画布里的元素（children[from..to)）按 X、Y、Anchor 放，原点是 <paramref name="origin"/>，能放东西的大小是 innerWidth × innerHeight。
-        /// 里面的子画布同样按坐标放，流式面板里按行排；结果都放在一条行信息里（位置是绝对的）。
+        /// Elements in a canvas (children[from..to)) are placed by X, Y and Anchor, with origin <paramref name="origin"/> and usable size innerWidth × innerHeight.
+        /// Nested canvases inside are also placed by coordinates, and flow panels lay out in rows; all results go in one row info (positions are absolute).
         /// </summary>
         private static CuiLineInfo ComputeCanvasRange(IList<CuiElement> children, int from, int to, Point origin, double innerWidth, double innerHeight, ListReplayBudget budget)
         {
@@ -315,7 +315,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return line;
         }
 
-        /// <summary>和 <paramref name="beginIndex"/> 处的画布、面板（或列表区）开头配对的结尾的下标；没配对上时是 <paramref name="limit"/> - 1。</summary>
+        /// <summary>Index of the end paired with the canvas, panel (or list area) start at <paramref name="beginIndex"/>; <paramref name="limit"/> - 1 when unpaired.</summary>
         public static int FindRegionEnd(IList<CuiElement> children, int beginIndex, int limit)
         {
             int depth = 0;
@@ -335,14 +335,14 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             return limit - 1;
         }
 
-        /// <summary>可滚动的画布、面板里原版给滚动条留出的宽度（Designer.fineRow：inw - 16）。</summary>
+        /// <summary>Width the game reserves for the scroll bar in scrollable canvases and panels (Designer.fineRow: inw - 16).</summary>
         public const double ScrollBarWidth = 16;
 
-        // children[from..to) 按流式排（窗口、流式面板里）；画布在流式里占一块，里面的元素按 X、Y、Anchor 放，
-        // 和画布本身放在同一行信息里（位置都是绝对的），所以整行对齐时一起移动、命中测试照常按下标从后往前找。
+        // children[from..to) are laid out in flow (in a window or flow panel); a canvas takes one block in the flow, and the elements inside are placed by X, Y and Anchor,
+        // in the same row info as the canvas itself (all positions absolute), so they move together when the row is aligned, and hit testing still searches by index from the end.
         private static List<CuiLineInfo> ComputeRange(IList<CuiElement> children, int from, int to, double startX, double startY, double maxWidth, ListReplayBudget budget)
         {
-            // 属性面板的宽高逐字更新，改到一半时 maxWidth 可能是负数；Rect 不接受负的宽高，会让预览崩掉。
+            // Width and height in the property panel update per keystroke, so maxWidth may be negative mid-edit; Rect does not accept negative sizes and would crash the preview.
             maxWidth = Math.Max(0, maxWidth);
 
             var lines = new List<CuiLineInfo>();
@@ -355,12 +355,12 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             double currentY = startY;
             double rowHeight = 0;
 
-            // 列表区标记：放在当前行里（currentMarkers，结算时高度改成行高），还没有行时先攒着（pendingMarkers），
-            // 等下一行出现时放在行首左边。
+            // List area markers: placed in the current row (currentMarkers, with height set to the row height when the row is finished); with no row yet, they are held (pendingMarkers)
+            // and placed left of the start of the next row when it appears.
             var currentMarkers = new List<CuiElement>();
             var pendingMarkers = new List<(CuiElement Element, int Index)>();
 
-            // 列表区按 DesignCount 重复：走到 ListEnd 时还有剩余次数就跳回 ListBegin 后面再排一遍，这一遍排出来的都是示例（ghost）。
+            // A list area repeats per DesignCount: on reaching ListEnd with passes left, jump back after ListBegin and lay out again; everything laid out in that pass is a sample (ghost).
             var replays = new Stack<ListReplay>();
             bool Ghost()
             {
@@ -444,7 +444,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 current.ContentWidth = Math.Max(current.ContentWidth, (currentX - startX) + width);
             }
 
-            // 画布、面板里的元素：位置是算好的绝对位置，不动换行光标，也不算进这一行的内容宽度。
+            // Elements in a canvas or panel: their positions are precomputed absolute positions; they do not move the line cursor or count toward the row's content width.
             void AddPlaced(CuiElement element, Point position, Size size)
             {
                 size = new Size(Math.Max(0, size.Width), Math.Max(0, size.Height));
@@ -494,7 +494,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
                 if (CuiElement.IsRegionBegin(child.ElementType))
                 {
-                    // 画布、面板在流式里就是一个固定大小的块；里面的元素和结尾标记都放进这一行，下标一直到结尾为止。
+                    // In flow layout a canvas or panel is a fixed-size block; the elements inside and the end marker all go into this row, with indexes up to the end.
                     int end = FindRegionEnd(children, i, to);
                     double w = Math.Max(1, child.Width);
                     double h = Math.Max(1, child.Height);
@@ -529,8 +529,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
                 if (child.ElementType == CuiElementType.LineBreak)
                 {
-                    // 原版 Designer.Br() 不放东西，当前行空着（row_w<=0）时什么都不做。这里结算当前行、换到下一行；
-                    // LineBreak 不算进行宽行高，只留一个能点选的位置。
+                    // The game's Designer.Br() places nothing and does nothing when the current row is empty (row_w<=0). Here it finishes the current row and moves to the next;
+                    // LineBreak does not count toward row width or height, and only leaves a clickable spot.
                     if (current != null)
                     {
                         if (!Ghost())
@@ -551,7 +551,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
                 if (child.ElementType == CuiElementType.SearchBar)
                 {
-                    // 运行时 CuiSearchBar.Add 前后各 Br() 一次：搜索栏独占一行。
+                    // The runtime CuiSearchBar.Add calls Br() before and after: the search bar takes a row of its own.
                     if (current != null)
                     {
                         Flush();
@@ -568,7 +568,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
                 if ((child.ElementType == CuiElementType.Text || child.ElementType == CuiElementType.Button) && child.FullWidth)
                 {
-                    // swidth = designer.use_w：占满这一行剩下的宽度。
+                    // swidth = designer.use_w: fills the rest of this row.
                     double remaining = Math.Max(0, startX + maxWidth - currentX);
                     if (current != null && currentX > startX && remaining < 1)
                     {
@@ -588,7 +588,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
                 if (CuiElement.IsListMarker(child.ElementType))
                 {
-                    // 列表区按 DesignCount 重复排：开头记下位置；结尾还有剩余次数时跳回开头后面，再排一遍（这一遍是示例）。
+                    // A list area repeats per DesignCount: remember the position at the start; at the end, with passes left, jump back after the start and lay out again (this pass is samples).
                     if (child.ElementType == CuiElementType.ListBegin)
                     {
                         bool ghostBegin = Ghost();
@@ -599,7 +599,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     else if (replays.Count != 0)
                     {
                         ListReplay top = replays.Peek();
-                        // 超过预算后不再回跳：剩下的示例不排了，列表区按已经排出来的结束（只影响示例，实际元素不受影响）。
+                        // No more jumping back once over budget: the remaining samples are not laid out, and the list area ends with what is already laid out (only samples are affected, not real elements).
                         if (top.Remaining > 0 && !budget.Exhausted)
                         {
                             top.Remaining--;
@@ -614,8 +614,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                             continue;
                     }
 
-                    // 运行时列表区不换行：每一项的元素接着前面排（要分行就在模板里放换行），标记本身不是块。
-                    // 编辑器里画成一个窄括号：行里已经有东西时放在前后两个元素的间隔中间，不动光标；行首的等下一行出现再放。
+                    // At runtime a list area does not break lines: each entry's elements continue after the previous ones (put a line break in the template to split rows), and the marker itself is not a block.
+                    // In the editor it is drawn as a narrow bracket: when the row already has content, it goes in the gap between the two elements without moving the cursor; at the start of a row it waits for the next row.
                     if (current != null)
                     {
                         current.Elements.Add(child);
@@ -626,7 +626,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                     }
                     else if (child.ElementType == CuiElementType.ListEnd && pendingMarkers.Count == 0 && lines.Count != 0)
                     {
-                        // 列表区以换行结尾：结尾标记跟着列表区的最后一行，不挂到后面那一行（拖那一行的把手会把结尾带走，拆散列表区）。
+                        // A list area ending with a line break: the end marker stays with the list area's last row and is not attached to the following row (dragging that row's handle would take the end along and break up the list area).
                         CuiLineInfo last = lines[lines.Count - 1];
                         double right = last.Bounds.X;
                         foreach (CuiElement e in last.Elements)
@@ -648,8 +648,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
                 if (child.ElementType == CuiElementType.Separator && !child.Vertical)
                 {
-                    // 原版 addHr（横线，swidth<=0）先 Br() 换行，再占满这一行的可用宽度（use_w），所以横线独占一行。
-                    // 先结算当前行，横线放在新的一行上，宽度 maxWidth；后面的元素因为 currentX 已经越过 maxWidth 自然换行。
+                    // The game's addHr (horizontal line, swidth<=0) calls Br() first, then fills the row's usable width (use_w), so a horizontal line takes a row of its own.
+                    // Finish the current row first and put the line on a new row with width maxWidth; later elements wrap naturally because currentX is already past maxWidth.
                     if (current != null)
                     {
                         Flush();
@@ -680,7 +680,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 rowHeight = Math.Max(rowHeight, effHeight);
             }
 
-            // 结尾还攒着的标记（后面没有别的元素了）单独成一行，免得看不见、点不到。
+            // Markers still held at the end (no more elements after them) get a row of their own so they are visible and clickable.
             if (pendingMarkers.Count != 0)
             {
                 EnsureLine(pendingMarkers[0].Index);

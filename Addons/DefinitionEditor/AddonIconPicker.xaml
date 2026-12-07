@@ -9,7 +9,7 @@
                 <ResourceDictionary Source="pack://application:,,,/CradleToolkit;component/Editors/CradleTheme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- 原版图标网格的一格的容器：只负责悬停和键盘选中的底色，格子本身在 ItemTemplate 里。 -->
+            <!-- Container for one cell of the vanilla icon grid: only provides the hover and keyboard-selection background; the cell itself is in ItemTemplate. -->
             <Style x:Key="GameTileItemStyle" TargetType="ListBoxItem">
                 <Setter Property="Padding" Value="0"/>
                 <Setter Property="Margin" Value="0"/>
@@ -36,8 +36,8 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <!-- 一行：Value 当前对应的原版图标预览（有缓存且找得到时才显示）、文本框（直接写 Res 图片的 id、游戏图标编号或帧名）、
-         从项目图片里选、原版图标网格、导入 PNG。 -->
+    <!-- One row: preview of the vanilla icon Value currently maps to (shown only when cached and found), a text box (Res image id, game icon index or frame name typed directly),
+         choose from project images, the vanilla icon grid, import PNG. -->
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto"/>
@@ -47,7 +47,7 @@
             <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
 
-        <!-- 预览是 20×20 的深色底，图标不放大到超过这一格；底色固定，浅色主题下白色图标也看得见。 -->
+        <!-- The preview is a 20×20 dark square and the icon is not scaled beyond it; the background is fixed so white icons stay visible in the light theme. -->
         <Border x:Name="PreviewBorder" Grid.Column="0" Width="20" Height="20" Margin="0,0,6,0" Background="#FF2D2D30"
                 CornerRadius="2" Visibility="Collapsed">
             <Image x:Name="PreviewImage" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -67,7 +67,7 @@
                 MinWidth="64" Padding="10,3" Margin="8,0,0,0" Click="ImportButton_Click"
                 ToolTip="Copy a PNG into Res\Icons and use it as the icon"/>
 
-        <!-- 选图的弹出框：搜索框加列表，样式照 CuiResourcePicker。 -->
+        <!-- Image chooser popup: search box plus list, styled after CuiResourcePicker. -->
         <Popup x:Name="DropDown" PlacementTarget="{Binding ElementName=ValueBox}" Placement="Bottom"
                StaysOpen="False" AllowsTransparency="True" Opened="DropDown_Opened">
             <Border Style="{StaticResource CradlePopupBorderStyle}"
@@ -108,7 +108,7 @@
             </Border>
         </Popup>
 
-        <!-- 原版图标的弹出框。宽 420，网格最高 300，超出就滚动。格子 36×36，加强调边框的是 Value 当前对应的那格。 -->
+        <!-- Vanilla icon popup. Width 420, grid at most 300 high, scrolls beyond that. Cells are 36×36; the cell Value currently maps to gets the accent border. -->
         <Popup x:Name="GamePopup" PlacementTarget="{Binding ElementName=ValueBox}" Placement="Bottom"
                StaysOpen="False" AllowsTransparency="True" Opened="GamePopup_Opened">
             <Border Style="{StaticResource CradlePopupBorderStyle}" Width="420">
@@ -116,7 +116,7 @@
                     <TextBox x:Name="GameSearchBox" Margin="6" Style="{StaticResource CradleTextBoxStyle}"
                              TextChanged="GameSearchBox_TextChanged" PreviewKeyDown="GameSearchBox_PreviewKeyDown"/>
 
-                    <!-- 状态行：没有游戏目录、正在提取或加载、失败（带 Retry）、没有符合搜索的格子。 -->
+                    <!-- Status line: no game folder, extracting or loading, failed (with Retry), no cells match the search. -->
                     <StackPanel x:Name="GameStatusPanel" Margin="8,0,8,8" Visibility="Collapsed">
                         <TextBlock x:Name="GameStatusText" Style="{StaticResource CradleCaptionStyle}" TextWrapping="Wrap"/>
                         <ProgressBar x:Name="GameProgress" IsIndeterminate="True" Margin="0,6,0,0" Visibility="Collapsed"/>

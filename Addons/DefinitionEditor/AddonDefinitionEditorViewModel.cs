@@ -16,12 +16,12 @@ using Microsoft.VisualStudio.Shell;
 namespace CradleToolkit.Addons.DefinitionEditor;
 
 /// <summary>
-/// .citem/.cplugin/.cskill 共用的编辑器：字段 ↔ 定义文档，每个字段下面的提示和顶部预览都在这里算。
-/// 打开文件、跳到回调这类要碰 VS 的事由控件做（<see cref="AddonDefinitionEditorControl"/>）。
+/// Editor shared by .citem/.cplugin/.cskill: fields ↔ definition document; the hints under each field and the preview at the top are computed here.
+/// Work that touches VS, such as opening files and jumping to callbacks, is done by the control (<see cref="AddonDefinitionEditorControl"/>).
 /// </summary>
 public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 {
-    // 这些属性变了不算改动。
+    // Changes to these properties do not count as edits.
     private static readonly HashSet<string> Untracked = new HashSet<string>(StringComparer.Ordinal)
     {
         nameof(IsDirty), nameof(StatusMessage), nameof(IsReadOnly), nameof(IsEditable),
@@ -29,13 +29,13 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         nameof(IsRecordingTrigger), nameof(TriggerBoxText), nameof(ShowAdvancedStaffStats),
     };
 
-    private ClangKeyCatalog? texts; // 文件路径定了才有
+    private ClangKeyCatalog? texts; // set once the file path is known
     private CradleResourceCatalog? images;
-    private bool imageCatalogWatched; // 编辑器显示着时为 true，这时才订阅 images.Changed
-    private System.Windows.Threading.Dispatcher? uiDispatcher; // AttachImageCatalog 时记下界面线程，images.Changed 回到这里刷新
+    private bool imageCatalogWatched; // true while the editor is shown; only then is images.Changed subscribed
+    private System.Windows.Threading.Dispatcher? uiDispatcher; // UI thread captured in AttachImageCatalog; images.Changed comes back here to refresh
     private string filePath = string.Empty;
     private int suspend;
-    // 录触发键的状态，不进文档：本次按下过的键（按顺序）、当前还按着的键、最近一次录制的错误。
+    // Trigger key recording state, not stored in the document: keys pressed this time (in order), keys still held, and the last recording error.
     private readonly HashSet<string> heldKeys = new HashSet<string>(StringComparer.Ordinal);
     private readonly List<string> pressedKeys = new List<string>();
     private string recordProblem = string.Empty;
@@ -57,7 +57,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     [ObservableProperty] private string itemId = string.Empty;
     [ObservableProperty] private AddonUnlockOption? selectedUnlock;
     [ObservableProperty] private AddonTabOption? selectedTab;
-    [ObservableProperty] private string triggerKey = string.Empty; // 触发键的写法，如 ba+z、Ctrl+G；空串是被动技能。
+    [ObservableProperty] private string triggerKey = string.Empty; // trigger key notation, such as ba+z or Ctrl+G; empty means a passive skill.
     [ObservableProperty] private bool isRecordingTrigger;
     [ObservableProperty] private bool hasCallback;
     [ObservableProperty] private bool isDirty;
@@ -67,23 +67,23 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     [ObservableProperty] private string statusMessage = string.Empty;
     [ObservableProperty] private IReadOnlyList<AddonProjectItem> ownerItems = Array.Empty<AddonProjectItem>();
     [ObservableProperty] private AddonProjectItem? selectedOwner;
-    // 用途的数字，空串表示没用；HP、MP 裂痕、MP、EP 可以为负。
+    // Use amounts; empty means unused. HP, MP crack, MP and EP can be negative.
     [ObservableProperty] private string useHp = string.Empty;
     [ObservableProperty] private string useMpCrack = string.Empty;
     [ObservableProperty] private string useMp = string.Empty;
     [ObservableProperty] private string useEp = string.Empty;
     [ObservableProperty] private string useStrength = "1";
     [ObservableProperty] private string useGradeMultiplier = "3";
-    [ObservableProperty] private AddonFlagOption? selectedCookingType; // 为 null 时，认不出的手写类型在 unknownCookingType 里。
+    [ObservableProperty] private AddonFlagOption? selectedCookingType; // when null, an unrecognized hand-written type is in unknownCookingType.
     [ObservableProperty] private string cookingFullness = "1";
 
-    // 物品种类；选 Staff 时显示法杖卡片，选 Grenade、Chest、Food 时显示对应的卡片。
+    // Item kind; Staff shows the staff card, and Grenade, Chest and Food show their cards.
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsStaff), nameof(IsGrenade), nameof(IsChest), nameof(IsFood), nameof(IsPlainItem), nameof(ShowCode),
         nameof(ShowStackLimit), nameof(ShowIconAndColor), nameof(ShowIcon), nameof(KindLabel), nameof(IconHint), nameof(GameIconKind), nameof(CallbackName))]
     private AddonItemKindOption? selectedItemKind;
 
-    // 法杖的数值、光球和外观图。Look 是 Res 图片的 id，空串用默认法杖的图。
+    // Staff values, orb and look image. Look is a Res image id; empty uses the default staff image.
     [ObservableProperty] private string staffColor = string.Empty;
     [ObservableProperty] private string staffHeadX = "0";
     [ObservableProperty] private string staffHeadY = "0";
@@ -91,25 +91,25 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     [ObservableProperty] private bool showAdvancedStaffStats;
     [ObservableProperty] private string staffLook = string.Empty;
 
-    // 法杖部分有没有填过值：读物品文件时清空为 false，第一次选 Staff 时填默认法杖。
+    // Whether the staff part has been filled: cleared to false when an item file is read; the first time Staff is chosen it is filled with the default staff.
     private bool staffFilled;
 
-    // 手雷的类型、颜色。类型认不出时 SelectedGrenadeType 为 null，手写的类型名在 unknownGrenadeType 里。
+    // Grenade type and color. When the type is not recognized, SelectedGrenadeType is null and the hand-written type name is in unknownGrenadeType.
     [ObservableProperty] private AddonGrenadeTypeOption? selectedGrenadeType;
     [ObservableProperty] private string grenadeColor = string.Empty;
 
-    // 手雷部分有没有填过值：读物品文件时清空为 false，第一次选 Grenade 时填默认手雷。
+    // Whether the grenade part has been filled: cleared to false when an item file is read; the first time Grenade is chosen it is filled with the default grenade.
     private bool grenadeFilled;
     private string unknownGrenadeType = string.Empty;
 
-    // 箱子的开关和颜色（空串是默认色）；奖品行在 ChestPrizes 里。
+    // Chest switches and color (empty is the default color); prize rows are in ChestPrizes.
     [ObservableProperty] private bool chestRare;
     [ObservableProperty] private string chestColor = string.Empty;
 
-    // 箱子部分有没有填过值：读物品文件时清空为 false，第一次选 Chest 时填默认值。
+    // Whether the chest part has been filled: cleared to false when an item file is read; the first time Chest is chosen it is filled with defaults.
     private bool chestFilled;
 
-    // 食物的饱腹、喝、战斗中能吃、会变质、消化速度；效果行在 FoodEffectRows 里。
+    // Food fullness, drink, edible in battle, spoils, digestion speed; effect rows are in FoodEffectRows.
     [ObservableProperty] private string foodFullness = "1";
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(KindLabel), nameof(EdibleInBattleEnabled))]
@@ -118,24 +118,24 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     [ObservableProperty] private bool foodRots;
     [ObservableProperty] private string foodDigestRate = "1";
 
-    // 食物部分有没有填过值：同法杖，第一次选 Food 时填默认值。
+    // Whether the food part has been filled: same as staffs; the first time Food is chosen it is filled with defaults.
     private bool foodFilled;
 
-    /// <summary>分类里认不出的那部分（手写的、拼错的），存的时候原样带上。</summary>
+    /// <summary>The unrecognized part of the categories (hand-written or misspelled), written back unchanged on save.</summary>
     private readonly List<string> unknownCategories = new List<string>();
 
-    // 用途和食材里认不出的手写值：存盘时原样带回去，界面上报错。
+    // Unrecognized hand-written values in uses and ingredients: written back unchanged on save and reported as errors in the UI.
     private readonly List<string> unknownCures = new List<string>();
     private readonly List<string> unknownCauses = new List<string>();
     private string unknownCookingType = string.Empty;
 
-    // 撤消、重做：每一步是整份文档的 XML 文本，连续打字合成一步。
+    // Undo/redo: each step is the XML text of the whole document; consecutive typing merges into one step.
     private const int MaxUndoSteps = 200;
     private readonly List<string> undoStack = new List<string>();
     private readonly List<string> redoStack = new List<string>();
-    private string current = string.Empty; // 当前状态的快照
-    private string saved = string.Empty; // 上次读入或存盘时的快照
-    private string? lastProperty; // 上一次记录的改动属性
+    private string current = string.Empty; // snapshot of the current state
+    private string saved = string.Empty; // snapshot from the last load or save
+    private string? lastProperty; // property of the last recorded change
     private DateTime lastChange;
 
     public AddonDefinitionEditorViewModel()
@@ -173,34 +173,34 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     public bool IsFacet => !IsItem;
 
-    /// <summary>物品的种类是法杖。</summary>
+    /// <summary>The item kind is staff.</summary>
     public bool IsStaff => IsItem && SelectedItemKind?.Kind == AddonItemKind.Staff;
 
-    /// <summary>物品的种类是手雷。</summary>
+    /// <summary>The item kind is grenade.</summary>
     public bool IsGrenade => IsItem && SelectedItemKind?.Kind == AddonItemKind.Grenade;
 
-    /// <summary>物品的种类是箱子。</summary>
+    /// <summary>The item kind is chest.</summary>
     public bool IsChest => IsItem && SelectedItemKind?.Kind == AddonItemKind.Chest;
 
-    /// <summary>物品的种类是食物。</summary>
+    /// <summary>The item kind is food.</summary>
     public bool IsFood => IsItem && SelectedItemKind?.Kind == AddonItemKind.Food;
 
-    /// <summary>普通物品：显示分类、用途和食材。法杖、手雷、箱子和食物不显示这些。</summary>
+    /// <summary>Plain item: shows categories, uses and ingredients. Staffs, grenades, chests and food do not show them.</summary>
     public bool IsPlainItem => IsItem && !IsStaff && !IsGrenade && !IsChest && !IsFood;
 
-    /// <summary>法杖和箱子没有 OnUse，不显示代码卡片；手雷的回调是 OnExplode，食物是 OnEat，照常显示。</summary>
+    /// <summary>Staffs and chests have no OnUse, so the code card is hidden; grenades use OnExplode and food uses OnEat, so it is shown for them.</summary>
     public bool ShowCode => !IsStaff && !IsChest;
 
-    /// <summary>箱子总是堆叠 1，不显示堆叠上限。</summary>
+    /// <summary>Chests always stack to 1, so the stack limit is hidden.</summary>
     public bool ShowStackLimit => !IsChest;
 
-    /// <summary>箱子不显示图标和物品颜色（箱子的颜色在箱子卡片里）。</summary>
+    /// <summary>Chests do not show the icon or item color (the chest color is in the chest card).</summary>
     public bool ShowIconAndColor => !IsChest;
 
-    /// <summary>图标那一栏要显示：物品（箱子除外）、插件和技能都有图标。</summary>
+    /// <summary>Whether the icon row is shown: items (except chests), plugins and skills have an icon.</summary>
     public bool ShowIcon => IsFacet || ShowIconAndColor;
 
-    /// <summary>喝的食物在战斗中照常能喝，所以勾了"喝"就不能改"战斗中能吃"。</summary>
+    /// <summary>Drinks can be drunk in battle anyway, so "Edible in battle" cannot be changed while "Drink" is checked.</summary>
     public bool EdibleInBattleEnabled => !FoodDrink;
 
     public bool IsEditable => !IsReadOnly;
@@ -216,7 +216,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     public string OwnerLabel => IsPlugin ? "Comes with item" : "Learned from item";
 
-    // 运行时：物品和技能书按 MTR.AItemIcon 的编号取图（技能的图标画在技能书上），插件按 enhancer_icon 的帧名取；写 Res 图片 id 时，运行时另把图放进图标图集（见 AddonIcons）。
+    // At runtime, items and skill books take their image by MTR.AItemIcon index (a skill's icon is drawn on its skill book), and plugins by enhancer_icon frame name; for a Res image id the runtime also puts the image into the icon atlas (see AddonIcons).
     public string IconHint => Kind switch
     {
         AddonDocumentKind.Item when IsStaff => "Choose a Res image or import a PNG (it is copied to Res\\Icons), or pick one of the game's icons with Game icon… (or type its number). Leave empty to use the game's staff icon.",
@@ -225,12 +225,12 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         _ => "Choose a Res image or import a PNG (it is copied to Res\\Icons), or pick one of the game's icons with Game icon… (or type its number). Shown on the skill book and as the skill's picture in the Skills menu. Leave empty for the default book icon.",
     };
 
-    /// <summary>图标选择器里"原版图标"用的种类：插件是 enhancer 帧名（Enhancer），物品和技能是物品图标编号（Item）。</summary>
+    /// <summary>Kind of "vanilla icon" in the icon picker: plugins use enhancer frame names (Enhancer); items and skills use item icon indices (Item).</summary>
     public string GameIconKind => IsPlugin ? "Enhancer" : "Item";
 
     private CradleImageResource? IconResource => images == null ? null : AddonIcons.Find(images, Icon);
 
-    /// <summary>Icon 是 Res 里的图时，字段下面那一行：图在哪。</summary>
+    /// <summary>The line under the field when Icon is a Res image: where the image is.</summary>
     public string IconResolved
     {
         get
@@ -244,10 +244,10 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     public bool HasIconThumbnail => IconThumbnail != null;
 
-    /// <summary>Res 图片清单，给图标选择器的 Catalog 绑定用。绑定要 public 属性，而 CradleResourceCatalog 是 internal，所以声明成 object，值还是清单本身。</summary>
+    /// <summary>Res image catalog, bound to the icon picker's Catalog. Bindings need a public property and CradleResourceCatalog is internal, so it is declared as object; the value is still the catalog.</summary>
     public object? ImageCatalog => images;
 
-    /// <summary>编辑器显示时调用：订阅图片清单，导入图片或改了 .cs 后，图标和法杖外观的缩略图马上刷新。</summary>
+    /// <summary>Called when the editor is shown: subscribes to the image catalog so icon and staff look thumbnails refresh right after an image is imported or a .cs file changes.</summary>
     public void AttachImageCatalog()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -257,14 +257,14 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         RefreshImagePreviews();
     }
 
-    /// <summary>编辑器关掉时调用：退订。清单是按项目缓存的静态对象，不退订的话关掉的编辑器会一直留在内存里。</summary>
+    /// <summary>Called when the editor closes: unsubscribes. The catalog is a static per-project cache; without unsubscribing, closed editors stay in memory.</summary>
     public void DetachImageCatalog()
     {
         imageCatalogWatched = false;
         SubscribeImages(false);
     }
 
-    // 先退订再订阅，重复调用也只有一份。
+    // Unsubscribe before subscribing so repeated calls leave only one subscription.
     private void SubscribeImages(bool on)
     {
         if (images == null)
@@ -279,10 +279,10 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    // 清单的 Changed 在线程池线程上触发，回到界面线程再刷新。这里出异常会带崩整个 VS，所以只排队，不做别的。
+    // The catalog's Changed fires on a thread-pool thread; refresh back on the UI thread. An exception here would take down all of VS, so only queue, nothing else.
     private void ImagesChanged(object? sender, EventArgs e)
     {
-#pragma warning disable VSTHRD001, VSTHRD110 // 只排队、不等结果；用 Dispatcher 不用 JoinableTaskFactory，离线回归（没有 VS）里也能跑
+#pragma warning disable VSTHRD001, VSTHRD110 // only queues, does not wait; uses Dispatcher instead of JoinableTaskFactory so it also runs in offline regression (no VS)
         uiDispatcher?.BeginInvoke(new Action(RefreshImagePreviews));
 #pragma warning restore VSTHRD001, VSTHRD110
     }
@@ -314,14 +314,14 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     public IReadOnlyList<AddonFlagOption> FoodEffectOptions { get; } = AddonFlagOption.CreateAll(AddonFoodEffects.All);
 
-    /// <summary>箱子奖品的品质下拉：0 到 4。</summary>
+    /// <summary>Quality dropdown for chest prizes: 0 to 4.</summary>
     public IReadOnlyList<int> ChestGrades { get; } = new[] { 0, 1, 2, 3, 4 };
 
     public ObservableCollection<AddonEffectRow> EffectRows { get; } = new ObservableCollection<AddonEffectRow>();
 
     public ObservableCollection<AddonEffectRow> FoodEffectRows { get; } = new ObservableCollection<AddonEffectRow>();
 
-    /// <summary>箱子的奖品行，每行一个奖品。</summary>
+    /// <summary>Chest prize rows, one prize per row.</summary>
     public ObservableCollection<AddonChestPrizeRow> ChestPrizes { get; } = new ObservableCollection<AddonChestPrizeRow>();
 
     public IReadOnlyList<AddonUnlockOption> UnlockOptions => AddonUnlockOption.All;
@@ -332,43 +332,43 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     public IReadOnlyList<AddonGrenadeTypeOption> GrenadeTypeOptions => AddonGrenadeTypeOption.All;
 
-    /// <summary>法杖属性表的 14 行：前 9 行是主要属性，后 5 行在"显示高级属性"里。</summary>
+    /// <summary>The 14 rows of the staff attribute table: the first 9 are main attributes, the last 5 are under "Show advanced attributes".</summary>
     public IReadOnlyList<AddonStaffStatRow> StaffStats { get; } = AddonStaffStatRow.CreateAll();
 
     public IReadOnlyList<AddonStaffStatRow> MainStaffStats { get; }
 
     public IReadOnlyList<AddonStaffStatRow> AdvancedStaffStats { get; }
 
-    /// <summary>手雷的三行数值：伤害、MP 伤害、半径（不能是 0）。</summary>
+    /// <summary>The three grenade value rows: damage, MP damage, radius (cannot be 0).</summary>
     public AddonGrenadeStatRow GrenadeDamage { get; } = new AddonGrenadeStatRow("Damage", notZero: false);
 
     public AddonGrenadeStatRow GrenadeMpDamage { get; } = new AddonGrenadeStatRow("MP damage", notZero: false);
 
     public AddonGrenadeStatRow GrenadeRadius { get; } = new AddonGrenadeStatRow("Radius (tiles)", notZero: true);
 
-    // 构造函数里赋值：字段初始值里不能引用上面三个实例属性；列表要保持同一个对象，否则每次改值界面都会重建这三行。
+    // Assigned in the constructor: field initializers cannot reference the three instance properties above; the list must stay the same object, or the UI rebuilds these three rows on every change.
     public IReadOnlyList<AddonGrenadeStatRow> GrenadeStats { get; }
 
     public bool HasTrigger => IsSkill && Trim(TriggerKey).Length > 0;
 
-    /// <summary>显示用的组合，如 ↓ + Z、Ctrl + G。</summary>
+    /// <summary>Display form of the combination, such as ↓ + Z or Ctrl + G.</summary>
     public string TriggerText => HasTrigger ? AddonSkillKeys.Display(Trim(TriggerKey)) : string.Empty;
 
-    /// <summary>触发键框里的文字：录制中显示已按下的键，否则显示当前的触发键。</summary>
+    /// <summary>Text in the trigger key box: the keys pressed so far while recording, otherwise the current trigger key.</summary>
     public string TriggerBoxText => IsRecordingTrigger
         ? (pressedKeys.Count == 0 ? "Press the keys…" : string.Join(" + ", pressedKeys.Select(AddonKeyRecorder.Label)) + " …")
         : (HasTrigger ? TriggerText : "None (click to record keys)");
 
-    /// <summary>录出的键组合不能用，或文件里的写法不对时的提示；没有问题时为空串。</summary>
+    /// <summary>Message when the recorded combination cannot be used or the notation in the file is wrong; empty when there is no problem.</summary>
     public string TriggerError => recordProblem.Length > 0 ? recordProblem
         : HasTrigger && !AddonSkillKeys.IsValidOptional(Trim(TriggerKey))
             ? "\"" + Trim(TriggerKey) + "\" isn't a valid trigger. Click the box and press the keys again."
         : string.Empty;
 
-    /// <summary>和游戏重复的按键提示（有触发键且写法没错时）。</summary>
+    /// <summary>Hint about keys that clash with the game (when there is a trigger key and its notation is valid).</summary>
     public string TriggerOverlap => HasTrigger && TriggerError.Length == 0 ? AddonGameKeys.Overlaps(Trim(TriggerKey)) : string.Empty;
 
-    /// <summary>触发键框下面的说明：录制中、有触发键、被动三种。</summary>
+    /// <summary>Description under the trigger key box: recording, has a trigger key, or passive.</summary>
     public string TriggerHint
     {
         get
@@ -403,7 +403,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     public string TriggerButtonLabel => "Go to " + SkillDefinitionDocument.TriggerCallbackName;
 
-    /// <summary>点触发键框开始录；按住的键全部松开时定下（见 <see cref="RecordKey"/>）。</summary>
+    /// <summary>Clicking the trigger key box starts recording; the key is set once all held keys are released (see <see cref="RecordKey"/>).</summary>
     public void BeginRecording()
     {
         if (!IsSkill || IsReadOnly)
@@ -418,7 +418,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         NotifyRecorder();
     }
 
-    /// <summary>录制中一个键按下或松开；同一个键重复按下没有影响。</summary>
+    /// <summary>A key pressed or released while recording; pressing the same key again has no effect.</summary>
     public void RecordKey(string name, bool down)
     {
         if (!IsRecordingTrigger)
@@ -442,7 +442,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>所有键都松开后定下写法；组合不能用时保留原来的触发键，提示错误。</summary>
+    /// <summary>Sets the notation once all keys are released; if the combination cannot be used, keeps the old trigger key and shows the error.</summary>
     private void FinishRecording()
     {
         IsRecordingTrigger = false;
@@ -461,7 +461,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         NotifyRecorder();
     }
 
-    /// <summary>取消录制（Esc、焦点离开），触发键不变。</summary>
+    /// <summary>Cancels recording (Esc, focus lost); the trigger key is unchanged.</summary>
     public void CancelRecording()
     {
         if (!IsRecordingTrigger)
@@ -475,7 +475,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         NotifyRecorder();
     }
 
-    /// <summary>清掉触发键，技能变成被动。</summary>
+    /// <summary>Clears the trigger key, making the skill passive.</summary>
     public void ClearTrigger()
     {
         CancelRecording();
@@ -539,7 +539,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     public string TextHint => "Type the text, or &&key to use a key from a .clang file.";
 
-    /// <summary>Icon 写的名字在 Res 里对上的所有图（不同命名空间可能同名）。</summary>
+    /// <summary>All Res images matching the name in Icon (different namespaces may share a name).</summary>
     private IReadOnlyList<CradleImageResource> IconMatches => images == null ? Array.Empty<CradleImageResource>() : AddonIcons.Matches(images, Icon);
 
     public string IconError
@@ -568,16 +568,16 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     public Brush? StaffColorSwatch => SwatchOf(StaffColor);
 
-    /// <summary>光球预览的颜色：颜色空着时按默认法杖的颜色画。</summary>
+    /// <summary>Orb preview color: when the color is empty, uses the default staff's color.</summary>
     public Brush? StaffGlowFill => SwatchOf(Trim(StaffColor).Length == 0 ? AddonStaffStats.DefaultColor : StaffColor);
 
-    /// <summary>头的位置：两个框都要是数（可以为负）。</summary>
+    /// <summary>Head position: both boxes must be numbers (may be negative).</summary>
     public string HeadError => TryFloat(StaffHeadX, out _) && TryFloat(StaffHeadY, out _) ? string.Empty : "Write a number.";
 
-    /// <summary>光球路径写错时的提示；空路径合法，表示游戏默认的圆光。</summary>
+    /// <summary>Message when the orb path is wrong; an empty path is valid and means the game's default round orb.</summary>
     public string GlowError => AddonStaffStats.TryParseGlowPath(Trim(StaffGlowPath), out string error) ? string.Empty : error;
 
-    /// <summary>光球形状预览：路径为空时画半径 11 的圆（原版光球的大小）；写错时画空。</summary>
+    /// <summary>Orb shape preview: an empty path draws a circle of radius 11 (the vanilla orb size); a wrong path draws nothing.</summary>
     public Geometry StaffGlowShape
     {
         get
@@ -603,7 +603,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>光球预览的放大倍数：形状最远点距中心不超过 10 时为 5，否则缩放到最远点距中心 50，放得进 120 的预览框。空形状为 5。</summary>
+    /// <summary>Orb preview zoom: 5 when the shape's farthest point is within 10 of the center, otherwise scaled so the farthest point is 50 from the center to fit the 120 preview box. 5 for an empty shape.</summary>
     public double StaffGlowScale
     {
         get
@@ -633,7 +633,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     public string UseEpError => SignedNumberError(UseEp);
 
-    /// <summary>Causes 有芯片选中时才显示强度。</summary>
+    /// <summary>Strength is shown only when a Causes chip is selected.</summary>
     public bool ShowUseStrength => CauseOptions.Any(option => option.IsSelected);
 
     public string UseStrengthError => ShowUseStrength ? WholeNumberError(UseStrength) : string.Empty;
@@ -644,7 +644,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     public string CauseError => UnknownError(unknownCauses, "status");
 
-    /// <summary>有食材类型（含认不出的手写值）才显示用量和效果。</summary>
+    /// <summary>Amount and effects are shown only when there is an ingredient type (including unrecognized hand-written values).</summary>
     public bool IsIngredient => CookingTypeName.Length > 0;
 
     public string CookingTypeError => SelectedCookingType == null && unknownCookingType.Length > 0
@@ -667,17 +667,17 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>效果行里挡住存盘的问题：同一效果重复，或威力不是整数；没有时为空串。</summary>
+    /// <summary>Problem in the effect rows that blocks saving: a duplicate effect or a non-integer power; empty when there is none.</summary>
     private string EffectsProblem => EffectRows.Select(row => row.EffectName).Distinct(StringComparer.Ordinal).Count() != EffectRows.Count
         ? "Each effect only once."
         : EffectRows.Any(row => !IsWhole(row.Power)) ? "Write a whole number, 0 or more." : string.Empty;
 
     private CradleImageResource? StaffLookResource => images == null ? null : AddonIcons.Find(images, StaffLook);
 
-    /// <summary>Look 写的名字在 Res 里对上的所有图（不同命名空间可能同名）。</summary>
+    /// <summary>All Res images matching the name in Look (different namespaces may share a name).</summary>
     private IReadOnlyList<CradleImageResource> StaffLookMatches => images == null ? Array.Empty<CradleImageResource>() : AddonIcons.Matches(images, StaffLook);
 
-    /// <summary>Look 不能用的原因：找不到图、同名多张、或图的尺寸不是法杖模板的尺寸；空 Look 不报错。</summary>
+    /// <summary>Why Look cannot be used: image not found, several images with the same name, or the image size is not the staff template size; an empty Look is not an error.</summary>
     public string StaffLookError
     {
         get
@@ -708,7 +708,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>Look 是 Res 图时，法杖字段下面那一行：图在哪。</summary>
+    /// <summary>The line under the staff fields when Look is a Res image: where the image is.</summary>
     public string StaffLookResolved
     {
         get
@@ -722,13 +722,13 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     public bool HasStaffLookThumbnail => StaffLookThumbnail != null;
 
-    /// <summary>选中的类型，认不出时是手写的原文。</summary>
+    /// <summary>The selected type, or the hand-written original text when not recognized.</summary>
     private string GrenadeTypeName => SelectedGrenadeType?.Name ?? unknownGrenadeType;
 
-    /// <summary>预览里的类型名：选中的类型的标签，认不出时是手写的原文。</summary>
+    /// <summary>Type name in the preview: the selected type's label, or the hand-written original text when not recognized.</summary>
     private string GrenadeTypeLabel => SelectedGrenadeType?.Label ?? unknownGrenadeType;
 
-    /// <summary>手雷的类型认不出（读进来的手写值）时的提示，重选一个就好。</summary>
+    /// <summary>Message when the grenade type (a hand-written value read from the file) is not recognized; picking a type again fixes it.</summary>
     public string GrenadeTypeError => SelectedGrenadeType == null && unknownGrenadeType.Length > 0
         ? "'" + unknownGrenadeType + "' isn't a known grenade type; pick again."
         : string.Empty;
@@ -737,24 +737,24 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     public Brush? GrenadeColorSwatch => SwatchOf(GrenadeColor);
 
-    /// <summary>箱子颜色写错时的提示；空串是默认色。</summary>
+    /// <summary>Message when the chest color is wrong; empty is the default color.</summary>
     public string ChestColorError => ColorProblem(ChestColor);
 
-    /// <summary>箱子色块：颜色空着时画默认的箱子颜色。</summary>
+    /// <summary>Chest color swatch: when the color is empty, draws the default chest color.</summary>
     public Brush? ChestColorSwatch => SwatchOf(Trim(ChestColor).Length == 0 ? AddonChestPrizes.DefaultColor : ChestColor);
 
-    /// <summary>箱子没有奖品时的提示；有奖品时为空串。</summary>
+    /// <summary>Message when the chest has no prizes; empty when it has prizes.</summary>
     public string ChestPrizesError => ChestPrizes.Count == 0 ? "A chest needs at least one prize." : string.Empty;
 
-    /// <summary>饱腹是 1 到 <see cref="AddonFoodEffects.MaxFullness"/> 的整数。</summary>
+    /// <summary>Fullness is an integer from 1 to <see cref="AddonFoodEffects.MaxFullness"/>.</summary>
     public string FoodFullnessError => TryInt(FoodFullness, out int value) && value >= 1 && value <= AddonFoodEffects.MaxFullness
         ? string.Empty
         : $"Write a whole number from 1 to {AddonFoodEffects.MaxFullness}.";
 
-    /// <summary>消化速度是大于 0 的数。</summary>
+    /// <summary>Digestion speed is a number greater than 0.</summary>
     public string FoodDigestRateError => TryFloat(FoodDigestRate, out float rate) && rate > 0f ? string.Empty : "Write a number above 0.";
 
-    /// <summary>效果行挡住存盘的问题：认不出的名字、同一效果重复、强度不是 -100 到 100 的整数；没有时为空串。</summary>
+    /// <summary>Problem in the effect rows that blocks saving: an unrecognized name, a duplicate effect, or a strength that is not an integer from -100 to 100; empty when there is none.</summary>
     public string FoodEffectsError
     {
         get
@@ -774,7 +774,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>有数字没写对，存盘会被挡住：返回要给用户看的原因；没有问题时为空串。</summary>
+    /// <summary>Some number is invalid and saving will be blocked: returns the reason to show the user; empty when there is no problem.</summary>
     public string SaveProblem
     {
         get
@@ -791,7 +791,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
                     return "Stack limit: " + StackLimitError;
                 }
 
-                // 法杖、手雷、箱子、食物不显示用途和食材，那两块的数字不挡存盘。
+                // Staffs, grenades, chests and food do not show uses and ingredients, so numbers in those two sections do not block saving.
                 if (IsStaff)
                 {
                     return StaffProblem;
@@ -842,7 +842,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
                     return "Best grade multiplier: " + UseGradeMultiplierError;
                 }
 
-                // 食材的数字和效果没填对也挡住存盘；认不出的手写值不挡，原样存。
+                // Invalid ingredient numbers and effects also block saving; unrecognized hand-written values do not and are saved unchanged.
                 if (IsIngredient)
                 {
                     if (CookingFullnessError.Length > 0)
@@ -865,7 +865,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>法杖里挡住存盘的问题：属性数字、头的位置、光球路径、外观图；没有时为空串。</summary>
+    /// <summary>Problem in the staff that blocks saving: attribute numbers, head position, orb path, look image; empty when there is none.</summary>
     private string StaffProblem
     {
         get
@@ -890,7 +890,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>手雷里挡住存盘的问题：类型、数值、颜色；没有时为空串。</summary>
+    /// <summary>Problem in the grenade that blocks saving: type, values, color; empty when there is none.</summary>
     private string GrenadeProblem
     {
         get
@@ -910,7 +910,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>箱子里挡住存盘的问题：没有奖品、某行奖品不对、颜色写错；没有时为空串。</summary>
+    /// <summary>Problem in the chest that blocks saving: no prizes, a bad prize row, a wrong color; empty when there is none.</summary>
     private string ChestProblem
     {
         get
@@ -932,7 +932,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>食物里挡住存盘的问题：饱腹、效果、消化速度；没有时为空串。</summary>
+    /// <summary>Problem in the food that blocks saving: fullness, effects, digestion speed; empty when there is none.</summary>
     private string FoodProblem
     {
         get
@@ -981,7 +981,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>引用的物品在项目里找不到：可能是别的模组定义的，只是提示，不算错。</summary>
+    /// <summary>The referenced item is not found in the project: it may be defined by another mod, so this is only a hint, not an error.</summary>
     public string OwnerNote => OwnerError.Length == 0 && !OwnerInProject
         ? "No .citem in this project has the id \"" + ItemId + "\". That's fine if another mod defines it."
         : string.Empty;
@@ -1130,9 +1130,9 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 读文件。<paramref name="isReload"/> 为 false（首次打开）时读不出来就转只读，原因放进 StatusMessage；
-    /// 为 true（外部改动后重新载入）时读不出来就把异常原样抛出，编辑器里的内容、撤消栈、脏标记都不动，
-    /// 由 CradleDocumentPane.ReloadFromDisk 提示并保留编辑器里的版本（不然没存的修改没了，还变成只读存不了）。
+    /// Reads the file. When <paramref name="isReload"/> is false (first open), an unreadable file makes the editor read-only and the reason goes into StatusMessage;
+    /// when true (reload after an external change), the exception is rethrown as is, leaving the editor content, undo stack and dirty flag untouched;
+    /// CradleDocumentPane.ReloadFromDisk then reports it and keeps the editor's version (otherwise unsaved edits would be lost and the editor would become read-only and unsaveable).
     /// </summary>
     public void LoadFromFile(string path, bool isReload)
     {
@@ -1141,7 +1141,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             ? k
             : throw new AddonFormatException("Unsupported Addons file extension '" + Path.GetExtension(path) + "'.");
 
-        // 先解析到局部变量，成功了再动编辑器的状态（Reset* 也在这之后）。
+        // Parse into locals first and touch the editor state only on success (Reset* also comes after this).
         AddonDefinitionDocument? document = null;
         string readError = string.Empty;
         try
@@ -1149,7 +1149,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             string xml = File.Exists(path) ? File.ReadAllText(path) : AddonDocumentFiles.ToXml(AddonDocumentFiles.Template(kind));
             document = AddonDocumentFiles.Parse(kind, xml);
         }
-        // IO 错误（被占用、没权限）和格式错误一样处理：首次打开时设为只读，原因放进 StatusMessage。
+        // IO errors (file locked, no permission) are handled like format errors: on first open the editor becomes read-only and the reason goes into StatusMessage.
         catch (Exception ex) when (!isReload && (ex is AddonFormatException || ex is IOException || ex is UnauthorizedAccessException))
         {
             readError = ex.Message;
@@ -1177,7 +1177,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             }
 
             RefreshProject();
-            // 读进来的内容是撤消的起点；只读的不记。
+            // The loaded content is the start of undo history; read-only files are not recorded.
             undoStack.Clear();
             redoStack.Clear();
             lastProperty = null;
@@ -1211,7 +1211,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     public bool CanRedo => redoStack.Count > 0 && !IsReadOnly;
 
-    /// <summary>撤消一步：当前状态进重做栈，恢复撤消栈顶的快照。</summary>
+    /// <summary>Undoes one step: the current state goes onto the redo stack and the top undo snapshot is restored.</summary>
     public void Undo()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -1226,7 +1226,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         Restore(text);
     }
 
-    /// <summary>重做一步，和 <see cref="Undo"/> 对称。</summary>
+    /// <summary>Redoes one step; the mirror of <see cref="Undo"/>.</summary>
     public void Redo()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -1243,7 +1243,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     private string Snapshot() => AddonDocumentFiles.ToXml(BuildDocument());
 
-    /// <summary>把快照文本读回字段；不记撤消，脏标记按和存盘时的快照比。</summary>
+    /// <summary>Reads a snapshot text back into the fields; not recorded for undo; the dirty flag compares with the saved snapshot.</summary>
     private void Restore(string text)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -1264,13 +1264,13 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         RefreshAll();
     }
 
-    /// <summary>路径变了（另存为、改名）之后，重新找 .clang 和 Res 图片清单。</summary>
+    /// <summary>After the path changes (Save As, rename), finds the .clang and Res image catalog again.</summary>
     public void SetPath(string path)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         filePath = path ?? string.Empty;
         texts = ClangKeyCatalog.ForCuiFile(filePath);
-        // 清单换了：旧的退订；编辑器显示着就订阅新的。
+        // The catalog changed: unsubscribe from the old one; subscribe to the new one if the editor is shown.
         SubscribeImages(false);
         images = AddonIcons.CatalogFor(filePath);
         SubscribeImages(imageCatalogWatched);
@@ -1280,7 +1280,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         RefreshImagePreviews();
     }
 
-    /// <summary>重新扫项目里的 .citem，供选所属物品。不记撤消，也不算改动。</summary>
+    /// <summary>Rescans the project's .citem files for the owning item choice. Not recorded for undo and not counted as an edit.</summary>
     public void RefreshProject()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -1295,7 +1295,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         suspend++;
         try
         {
-            // 换列表时 ComboBox 会先把选中项写成 null；挂起期间的这类变化不写回 ItemId。
+            // When the list is replaced, the ComboBox first sets the selection to null; such changes while suspended are not written back to ItemId.
             OwnerItems = items;
             SelectedOwner = items.FirstOrDefault(o => string.Equals(o.Id, current, StringComparison.Ordinal));
         }
@@ -1307,7 +1307,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         RefreshAll();
     }
 
-    /// <summary>回调开关：按钮"Add"时打开，× 关掉；回调文件里的代码不动。</summary>
+    /// <summary>Callback switch: the "Add" button turns it on, × turns it off; code in the callback file is left alone.</summary>
     public void SetCallback(bool value)
     {
         if (IsEditable)
@@ -1316,14 +1316,14 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>加一行效果：选第一个还没用过的，威力 0。</summary>
+    /// <summary>Adds an effect row: the first effect not yet used, power 0.</summary>
     public void AddEffect()
     {
         AddonFlagOption? unused = CookingEffectOptions.FirstOrDefault(option => !EffectRows.Any(row => row.Effect == option));
         AddRow(new AddonEffectRow(unused ?? CookingEffectOptions[0], string.Empty, "0"));
     }
 
-    /// <summary>删掉一行效果。</summary>
+    /// <summary>Removes an effect row.</summary>
     public void RemoveEffect(AddonEffectRow row)
     {
         if (EffectRows.Remove(row))
@@ -1332,14 +1332,14 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>加一行食物效果：选第一个还没用过的，强度 0。</summary>
+    /// <summary>Adds a food effect row: the first effect not yet used, strength 0.</summary>
     public void AddFoodEffect()
     {
         AddonFlagOption? unused = FoodEffectOptions.FirstOrDefault(option => !FoodEffectRows.Any(row => row.Effect == option));
         AddFoodRow(new AddonEffectRow(unused ?? FoodEffectOptions[0], string.Empty, "0"));
     }
 
-    /// <summary>删掉一行食物效果。</summary>
+    /// <summary>Removes a food effect row.</summary>
     public void RemoveFoodEffect(AddonEffectRow row)
     {
         if (FoodEffectRows.Remove(row))
@@ -1348,10 +1348,10 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>加一行奖品：物品空着，数量 1，品质 0，权重 1。</summary>
+    /// <summary>Adds a prize row: item empty, count 1, quality 0, weight 1.</summary>
     public void AddChestPrize() => AddPrizeRow(string.Empty, "1", 0, "1");
 
-    /// <summary>删掉一行奖品。</summary>
+    /// <summary>Removes a prize row.</summary>
     public void RemoveChestPrize(AddonChestPrizeRow row)
     {
         if (ChestPrizes.Remove(row))
@@ -1362,7 +1362,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     partial void OnSelectedItemKindChanged(AddonItemKindOption? value)
     {
-        // 第一次选 Staff、Grenade、Chest 或 Food 且那部分还没填过：先填默认值。放在 suspend 里，和选种类记成同一步撤消。
+        // First time Staff, Grenade, Chest or Food is chosen and that part has not been filled: fill the defaults first. Done inside suspend so it is one undo step with the kind change.
         if (suspend == 0 && value?.Kind == AddonItemKind.Staff && !staffFilled)
         {
             suspend++;
@@ -1418,7 +1418,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     partial void OnSelectedGrenadeTypeChanged(AddonGrenadeTypeOption? value)
     {
-        // 换类型：三项数值换成这个类型的默认值。放在 suspend 里，和换类型记成同一步撤消。
+        // Type change: the three values switch to this type's defaults. Done inside suspend so it is one undo step with the type change.
         if (suspend == 0 && value != null)
         {
             unknownGrenadeType = string.Empty;
@@ -1436,7 +1436,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     partial void OnSelectedCookingTypeChanged(AddonFlagOption? value)
     {
-        // 用户重选了类型，认不出的旧值就不要了。
+        // The user picked a type again, so the unrecognized old value is dropped.
         if (suspend == 0 && value != null)
         {
             unknownCookingType = string.Empty;
@@ -1464,20 +1464,20 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
                     Id = Trim(Id),
                     NameKey = Name ?? string.Empty,
                     DescriptionKey = Description ?? string.Empty,
-                    // 箱子不显示图标和颜色，不写进文档。
+                    // Chests do not show the icon and color, so they are not written to the document.
                     Icon = IsChest ? string.Empty : Trim(Icon),
                     Color = IsChest ? string.Empty : Trim(Color),
                     Price = TryInt(Price, out int priceValue) ? priceValue : 0,
-                    // 箱子总是堆叠 1。
+                    // Chests always stack to 1.
                     StackLimit = IsChest ? 1 : TryInt(StackLimit, out int stackValue) ? stackValue : 1,
                     Category = CategoryText(),
                     Use = BuildUse(),
                     Cooking = BuildCooking(),
-                    // 法杖不会被使用，箱子没有代码，OnUse 不写进文档。
+                    // Staffs are never used and chests have no code, so OnUse is not written to the document.
                     HasCallback = !IsStaff && !IsChest && HasCallback,
                 };
 
-                // 法杖、手雷部分只在 ItemKind 为对应种类时写入；切走后编辑器里的值留在内存里，不写进文件。
+                // The staff and grenade parts are written only when ItemKind is that kind; after switching away, the editor keeps the values in memory but does not write them to the file.
                 if (IsStaff)
                 {
                     item.ItemKind = AddonItemKind.Staff;
@@ -1526,7 +1526,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
                     Icon = Trim(Icon),
                     Unlock = SelectedUnlock?.Policy ?? AddonSkillUnlockPolicy.ConsumeOwnerItem,
                     Tab = SelectedTab?.Tab ?? AddonSkillTab.Attack,
-                    // 写法不对也原样存，生成时报错。
+                    // Saved unchanged even if the notation is wrong; generation reports the error.
                     TriggerKey = Trim(TriggerKey),
                     HasCallback = HasCallback,
                 };
@@ -1584,7 +1584,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
                 Icon = skill.Icon;
                 SelectedUnlock = UnlockOptions.FirstOrDefault(o => o.Policy == skill.Unlock) ?? UnlockOptions[1];
                 SelectedTab = TabOptions.FirstOrDefault(o => o.Tab == skill.Tab) ?? TabOptions[0];
-                // 换上文件里的写法前先停掉录制。
+                // Stop recording before taking the notation from the file.
                 CancelRecording();
                 recordProblem = string.Empty;
                 TriggerKey = skill.TriggerKey ?? string.Empty;
@@ -1592,7 +1592,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>按原版 <c>NelItem.calcCateg</c> 的写法解析：枚举名用 | 连，这里不分大小写；OTHER 或空表示没有分类。</summary>
+    /// <summary>Parses the way vanilla <c>NelItem.calcCateg</c> does: enum names joined by |, case-insensitive here; OTHER or empty means no category.</summary>
     private void ApplyCategory(string text)
     {
         unknownCategories.Clear();
@@ -1604,7 +1604,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         foreach (string part in (text ?? string.Empty).Split('|'))
         {
             string flag = part.Trim();
-            // 已删的标志不读进来，存盘时也就丢掉了。
+            // Removed flags are not read, so they are dropped on save.
             if (flag.Length == 0 || string.Equals(flag, "OTHER", StringComparison.OrdinalIgnoreCase) || AddonRemovedCategories.Reasons.ContainsKey(flag))
             {
                 continue;
@@ -1628,7 +1628,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         return flags.Count == 0 ? "OTHER" : string.Join("|", flags);
     }
 
-    /// <summary>芯片的改动和分类一样：通知撤消。用户动了这一组，就丢掉它认不出的旧值（错误提示让用户重选）。</summary>
+    /// <summary>Chip changes notify undo like categories do. Once the user touches this group, its unrecognized old values are dropped (the error message asks the user to pick again).</summary>
     private void WatchChips(IEnumerable<AddonFlagOption> options, string property, List<string> unknown)
     {
         foreach (AddonFlagOption option in options)
@@ -1647,16 +1647,16 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
 
     private static bool IsWhole(string? text) => TryInt(text, out int value) && value >= 0;
 
-    /// <summary>食物效果的强度：-100 到 100 的整数。</summary>
+    /// <summary>Food effect strength: an integer from -100 to 100.</summary>
     private static bool IsLevel(string? text) => TryInt(text, out int value) && value >= -100 && value <= 100;
 
     private static string WholeNumberError(string? text) => IsWhole(text) ? string.Empty : "Write a whole number, 0 or more.";
 
-    /// <summary>空串（没用）或整数（可负）都不算错。</summary>
+    /// <summary>Empty (unused) or an integer (may be negative) is valid.</summary>
     private static string SignedNumberError(string? text) =>
         Trim(text).Length == 0 || TryInt(text, out _) ? string.Empty : "Write a whole number (it can be negative).";
 
-    /// <summary>非负的有限小数，如 3、2.5。</summary>
+    /// <summary>A non-negative finite decimal, such as 3 or 2.5.</summary>
     private static bool TryMultiplier(string? text, out float value) =>
         float.TryParse(Trim(text), NumberStyles.Float, CultureInfo.InvariantCulture, out value)
         && value >= 0 && !float.IsInfinity(value);
@@ -1667,7 +1667,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
     private static IEnumerable<string> SelectedNames(IEnumerable<AddonFlagOption> options) => options.Where(o => o.IsSelected).Select(o => o.Name);
 
     /// <summary>
-    /// 拆 <c>|</c> 连的名字。整串都认得时用 TryParseList；否则逐个拆：认得的进 known，认不出的原文进 unknown。
+    /// Splits names joined by <c>|</c>. When the whole string is recognized, uses TryParseList; otherwise splits one by one: recognized names go into known, unrecognized original text into unknown.
     /// </summary>
     private static void SplitList(string? text, IReadOnlyList<string> allowed, out List<string> known, out List<string> unknown)
     {
@@ -1700,7 +1700,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>把 "HP|MP" 摆到一组芯片上：认得的选中，认不出的存进 unknown。</summary>
+    /// <summary>Applies "HP|MP" to a group of chips: recognized names are selected, unrecognized ones are kept in unknown.</summary>
     private static void ApplyChips(IReadOnlyList<AddonFlagOption> options, string? text, IReadOnlyList<string> allowed, List<string> unknown)
     {
         SplitList(text, allowed, out List<string> known, out List<string> rest);
@@ -1713,7 +1713,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         unknown.AddRange(rest);
     }
 
-    /// <summary>认得的名字按 allowed 的顺序拼；认不出的手写值接在后面，存盘时原样带回去。</summary>
+    /// <summary>Joins recognized names in the order of allowed; unrecognized hand-written values are appended and written back unchanged on save.</summary>
     private static string JoinList(IEnumerable<string> known, IReadOnlyList<string> allowed, IEnumerable<string> unknown) =>
         string.Join("|", new[] { AddonItemEffects.ComposeList(known, allowed) }.Concat(unknown).Where(part => part.Length > 0));
 
@@ -1731,7 +1731,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         GradeMultiplier = TryMultiplier(UseGradeMultiplier, out float multiplier) ? multiplier : AddonItemEffects.DefaultGradeMultiplier,
     };
 
-    /// <summary>空串是没用，返回 null。</summary>
+    /// <summary>Empty means unused and returns null.</summary>
     private static int? NullableInt(string? text) => TryInt(text, out int value) ? value : (int?)null;
 
     private ItemCookingDocument BuildCooking()
@@ -1750,7 +1750,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         };
     }
 
-    /// <summary>法杖部分写回文档：每项写成 "Grade 0" 或 "Grade 0 Grade 4"；Look 原样带回。</summary>
+    /// <summary>Writes the staff part back to the document: each value as "Grade 0" or "Grade 0 Grade 4"; Look is written back unchanged.</summary>
     private ItemStaffDocument BuildStaff()
     {
         ItemStaffDocument staff = ItemStaffDocument.CreateDefault();
@@ -1770,7 +1770,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         return staff;
     }
 
-    /// <summary>把法杖文档读进字段；文件里没有的属性用游戏默认值。</summary>
+    /// <summary>Reads the staff document into the fields; attributes missing from the file use the game defaults.</summary>
     private void ApplyStaff(ItemStaffDocument staff)
     {
         staffFilled = true;
@@ -1786,7 +1786,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         StaffLook = staff.Look ?? string.Empty;
     }
 
-    /// <summary>读新文件前清掉法杖字段，免得上一个文件的值留下来。</summary>
+    /// <summary>Clears the staff fields before reading a new file so values from the previous file do not remain.</summary>
     private void ResetStaff()
     {
         staffFilled = false;
@@ -1803,7 +1803,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         StaffLook = string.Empty;
     }
 
-    /// <summary>手雷部分写回文档：类型、伤害、MP 伤害、半径（每项写成 "Grade 0" 或 "Grade 0 Grade 4"）和颜色。</summary>
+    /// <summary>Writes the grenade part back to the document: type, damage, MP damage, radius (each as "Grade 0" or "Grade 0 Grade 4") and color.</summary>
     private ItemGrenadeDocument BuildGrenade()
     {
         ItemGrenadeDocument grenade = ItemGrenadeDocument.CreateDefault(AddonGrenadeTypes.DefaultType);
@@ -1815,7 +1815,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         return grenade;
     }
 
-    /// <summary>把手雷部分读进字段；类型认不出时手写的名字留在 unknownGrenadeType 里，界面上报错。</summary>
+    /// <summary>Reads the grenade part into the fields; when the type is not recognized, the hand-written name stays in unknownGrenadeType and the UI reports an error.</summary>
     private void ApplyGrenade(ItemGrenadeDocument grenade)
     {
         grenadeFilled = true;
@@ -1829,7 +1829,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         GrenadeColor = grenade.Color ?? string.Empty;
     }
 
-    /// <summary>读新文件前清掉手雷字段，免得上一个文件的值留下来。</summary>
+    /// <summary>Clears the grenade fields before reading a new file so values from the previous file do not remain.</summary>
     private void ResetGrenade()
     {
         grenadeFilled = false;
@@ -1844,7 +1844,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         GrenadeColor = string.Empty;
     }
 
-    /// <summary>读新文件前清掉箱子字段，免得上一个文件的值留下来。</summary>
+    /// <summary>Clears the chest fields before reading a new file so values from the previous file do not remain.</summary>
     private void ResetChest()
     {
         chestFilled = false;
@@ -1853,7 +1853,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         ChestPrizes.Clear();
     }
 
-    /// <summary>把箱子部分读进字段。</summary>
+    /// <summary>Reads the chest part into the fields.</summary>
     private void ApplyChest(ItemChestDocument chest)
     {
         chestFilled = true;
@@ -1862,7 +1862,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         ApplyPrizes(chest.Prizes);
     }
 
-    /// <summary>箱子部分写回文档：奖品按 <see cref="AddonChestPrizes"/> 的写法拼；数量和权重写不出来时按 1。</summary>
+    /// <summary>Writes the chest part back to the document: prizes joined in <see cref="AddonChestPrizes"/> notation; count and weight fall back to 1 when they cannot be written.</summary>
     private ItemChestDocument BuildChest() => new ItemChestDocument
     {
         Rare = ChestRare,
@@ -1874,7 +1874,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             TryInt(row.Weight, out int weight) ? weight : 1))),
     };
 
-    /// <summary>读新文件前清掉食物字段，免得上一个文件的值留下来。</summary>
+    /// <summary>Clears the food fields before reading a new file so values from the previous file do not remain.</summary>
     private void ResetFood()
     {
         foodFilled = false;
@@ -1886,7 +1886,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         FoodEffectRows.Clear();
     }
 
-    /// <summary>把食物部分读进字段。</summary>
+    /// <summary>Reads the food part into the fields.</summary>
     private void ApplyFood(ItemFoodDocument food)
     {
         foodFilled = true;
@@ -1898,7 +1898,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         ApplyFoodEffects(food.Effects);
     }
 
-    /// <summary>食物部分写回文档：效果按 <see cref="AddonFoodEffects"/> 的写法拼；饱腹写不出来时按 1。</summary>
+    /// <summary>Writes the food part back to the document: effects joined in <see cref="AddonFoodEffects"/> notation; fullness falls back to 1 when it cannot be written.</summary>
     private ItemFoodDocument BuildFood() => new ItemFoodDocument
     {
         Fullness = TryInt(FoodFullness, out int fullness) ? fullness : 1,
@@ -1910,7 +1910,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         DigestRate = TryFloat(FoodDigestRate, out float rate) ? rate : 1f,
     };
 
-    /// <summary>换类型时伤害、MP 伤害、半径换成这个类型的默认值。</summary>
+    /// <summary>On type change, damage, MP damage and radius switch to this type's defaults.</summary>
     private void SetGrenadeNumbers(AddonGrenadeType type)
     {
         SetGradeRow(GrenadeDamage, type.Damage);
@@ -1918,7 +1918,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         SetGradeRow(GrenadeRadius, type.Radius);
     }
 
-    /// <summary>"220 350" 拆成 Grade 0 和 Grade 4；写不出来时原文放进 Grade 0，行上的错误会提示。</summary>
+    /// <summary>Splits "220 350" into Grade 0 and Grade 4; when it cannot be parsed, the original text goes into Grade 0 and the row's error reports it.</summary>
     private static void SetGradeRow(AddonGrenadeStatRow row, string? text)
     {
         string value = text ?? string.Empty;
@@ -1933,7 +1933,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         row.Grade4 = values.Length > 1 ? FloatText(values[1]) : string.Empty;
     }
 
-    /// <summary>行的两个档位写回文字，如 "220 350"；Grade 4 留空时只写 Grade 0。</summary>
+    /// <summary>Writes the row's two grades back as text, such as "220 350"; only Grade 0 when Grade 4 is empty.</summary>
     private static string GradeText(AddonGrenadeStatRow row)
     {
         string grade0 = Trim(row.Grade0);
@@ -1941,7 +1941,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         return grade4.Length == 0 ? grade0 : grade0 + " " + grade4;
     }
 
-    /// <summary>"1 1.4" 拆成两个档位；写不出来时按 ×1。</summary>
+    /// <summary>Splits "1 1.4" into two grades; falls back to ×1 when it cannot be parsed.</summary>
     private static void SetStatRow(AddonStaffStatRow row, string? text)
     {
         if (!AddonStaffStats.TryParseValue(text ?? string.Empty, out float[] values) || values.Length == 0)
@@ -1953,15 +1953,15 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         row.Grade4 = values.Length > 1 ? FloatText(values[1]) : string.Empty;
     }
 
-    /// <summary>预览里的一项，如 "Short-range ×1–1.4"；Grade 4 留空时只写 Grade 0。</summary>
+    /// <summary>One entry in the preview, such as "Short-range ×1–1.4"; only Grade 0 when Grade 4 is empty.</summary>
     private static string StatPreview(AddonStaffStatRow row) => row.Label + " ×" + GradeRange(Trim(row.Grade0), Trim(row.Grade4));
 
-    /// <summary>两个档位写成 "55–130"；Grade 4 留空时只写 Grade 0。</summary>
+    /// <summary>Writes two grades as "55–130"; only Grade 0 when Grade 4 is empty.</summary>
     private static string GradeRange(string grade0, string grade4) => grade4.Length == 0 ? grade0 : grade0 + "–" + grade4;
 
     private static string ColorProblem(string text) => AddonColor.IsValidOptional(text) ? string.Empty : "Use #RRGGBB or #AARRGGBB.";
 
-    /// <summary>颜色写对时的色块；写错或空时为 null。</summary>
+    /// <summary>Color swatch when the color is valid; null when it is wrong or empty.</summary>
     private static Brush? SwatchOf(string text) => AddonColor.TryParse(text, out uint argb)
         ? Frozen(new SolidColorBrush(System.Windows.Media.Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb)))
         : null;
@@ -2009,7 +2009,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             return;
         }
 
-        // 格式不对、名字认不出或重复：逐段拆，认不出的名字和写法原样留在行里。
+        // Bad format, unrecognized or duplicate name: split segment by segment; unrecognized names and notation stay in the row unchanged.
         foreach (string part in value.Split('|'))
         {
             string token = part.Trim();
@@ -2035,7 +2035,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         OnPropertyChanged(nameof(EffectRows));
     }
 
-    /// <summary>奖品文字摆成行。格式不对时逐段拆，写不出来的数字原样留在行里，行上报错。</summary>
+    /// <summary>Lays out the prize text as rows. On a bad format, splits segment by segment; numbers that cannot be parsed stay in the row unchanged and the row reports an error.</summary>
     private void ApplyPrizes(string? text)
     {
         ChestPrizes.Clear();
@@ -2075,7 +2075,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         OnPropertyChanged(nameof(ChestPrizes));
     }
 
-    /// <summary>食物效果文字摆成行，规则同 <see cref="ApplyEffects"/>：认不出的名字和写法原样留在行里。</summary>
+    /// <summary>Lays out the food effect text as rows, same rules as <see cref="ApplyEffects"/>: unrecognized names and notation stay in the row unchanged.</summary>
     private void ApplyFoodEffects(string? text)
     {
         FoodEffectRows.Clear();
@@ -2115,11 +2115,11 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         OnPropertyChanged(nameof(FoodEffectRows));
     }
 
-    /// <summary>预览里的一个食物效果，如 "Max HP +20"；名字认不出时用写的原文。</summary>
+    /// <summary>One food effect in the preview, such as "Max HP +20"; uses the written text when the name is not recognized.</summary>
     private static string FoodEffectText(AddonEffectRow row) =>
         (row.Effect?.Label ?? row.UnknownName) + " " + (TryInt(row.Power, out int level) ? level.ToString("+0;-0;0", CultureInfo.InvariantCulture) : row.Power);
 
-    /// <summary>预览里的用途，如 "Restores 18 HP, Cures Poison"；超过 3 条只留前 3 条，后面接 "…"。</summary>
+    /// <summary>Uses in the preview, such as "Restores 18 HP, Cures Poison"; keeps only the first 3 when there are more, followed by "…".</summary>
     private string UseSummary
     {
         get
@@ -2130,7 +2130,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>数字按写的符号说；MP 裂痕的数值不进预览，只说修复。</summary>
+    /// <summary>Describes the number with the sign as written; the MP crack amount is not in the preview, which only says it repairs.</summary>
     private List<string> UseParts()
     {
         var parts = new List<string>();
@@ -2161,7 +2161,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
         return parts;
     }
 
-    /// <summary>去掉符号后的数字串；int.MinValue 也不溢出。</summary>
+    /// <summary>The number without its sign; does not overflow for int.MinValue.</summary>
     private static string Magnitude(int value) => value.ToString(CultureInfo.InvariantCulture).TrimStart('-');
 
     private void OnAnyPropertyChanged(object? sender, PropertyChangedEventArgs args)
@@ -2177,7 +2177,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             string now = Snapshot();
             if (now != current)
             {
-                // 同一属性一秒内接着改（打字），合成一步撤消，不再压栈。
+                // Changes to the same property within one second (typing) merge into one undo step instead of pushing again.
                 bool merge = property == lastProperty && DateTime.UtcNow - lastChange < TimeSpan.FromSeconds(1);
                 if (!merge)
                 {
@@ -2213,7 +2213,7 @@ public sealed partial class AddonDefinitionEditorViewModel : ObservableObject
             or nameof(IsChest) or nameof(IsFood) or nameof(ShowStackLimit) or nameof(ShowIconAndColor) or nameof(ShowIcon) or nameof(ImageCatalog) or nameof(EdibleInBattleEnabled)
             or nameof(ChestColorSwatch);
 
-    /// <summary>派生的提示和预览一起刷新；量很小，不必逐个追依赖。</summary>
+    /// <summary>Derived hints refresh together with the preview; the amount is small, so dependencies are not tracked one by one.</summary>
     private void RefreshAll()
     {
         foreach (string property in new[]

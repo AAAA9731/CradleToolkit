@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  CharacterResource 指向同目录下 Resources.cs 里的占位字段（静态 PxlsCharacterHandle，
-  在 [CLResourceFolder] 类里、可访问）。新建时就能编译；要换成自己的角色，改 Resources.cs 里 [CLResource] 的路径，
-  或者把这里的值改成项目里别的 PxlsCharacterHandle 静态字段的全名（格式：命名空间.类.字段）。
+  CharacterResource points to the placeholder field in Resources.cs in the same folder (a static PxlsCharacterHandle
+  in a [CLResourceFolder] class, accessible). It compiles as created; to use your own character, change the [CLResource] path in Resources.cs,
+  or set this value to the full name of another static PxlsCharacterHandle field in the project (format: Namespace.Class.Field).
 -->
 <CNpc Version="1"
       Id="$rootnamespace$.$safeitemname$"

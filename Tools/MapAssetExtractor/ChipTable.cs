@@ -6,8 +6,8 @@ using System.Security.Cryptography;
 namespace CradleToolkit.Tools.MapAssetExtractor;
 
 /// <summary>
-/// __m2d_chips.dat（版本 11/12）。只保留具体图块（type 2）和嵌套子图（type 6 展开后的各子图），
-/// 其余记录类型只跳过。
+/// __m2d_chips.dat (version 11/12). Only concrete chips (type 2) and nested sub-images (each sub-image of an expanded type 6) are kept;
+/// other record types are skipped.
 /// </summary>
 internal sealed class ChipTable
 {
@@ -22,7 +22,7 @@ internal sealed class ChipTable
 
     public int Version { get; }
 
-    /// <summary>文件 SHA1，小写十六进制。</summary>
+    /// <summary>File SHA1, lowercase hex.</summary>
     public string Sha1Hex { get; }
 
     public IReadOnlyList<ChipRecord> Records { get; }
@@ -361,7 +361,7 @@ internal sealed class ChipTable
         }
     }
 
-    /// <summary>M2ChipImageNestedParent.getPosition：子图编号按螺旋顺序展开。</summary>
+    /// <summary>M2ChipImageNestedParent.getPosition: sub-image indices expand in spiral order.</summary>
     private static void GetPosition(int i, int cols, int rows, int sx, int sy, out int x, out int y)
     {
         int rc = cols - sx;
@@ -392,8 +392,8 @@ internal sealed class ChipTable
     }
 
     /// <summary>
-    /// M2ChipImageNestedParent.recalcConfig：为每个子图的每个 28x28 格计算 config 值（行优先，第 0 行在上）。
-    /// 与 chip-extraction.md 第 6.3 节一致。
+    /// M2ChipImageNestedParent.recalcConfig: computes the config value for each 28x28 cell of each sub-image (row-major, row 0 at the top).
+    /// Matches section 6.3 of chip-extraction.md.
     /// </summary>
     private static void ComputeNestedConfig(NestedParent par, List<ChipRecord> children)
     {
@@ -584,18 +584,18 @@ internal sealed class ChipTable
     }
 }
 
-/// <summary>芯片表里的一条记录（具体图块，或嵌套父图展开出的一个子图）。</summary>
+/// <summary>A record in the chip table (a concrete chip, or one sub-image expanded from a nested parent).</summary>
 internal sealed class ChipRecord
 {
-    /// <summary>取图层用的名字；嵌套子图为父图名。</summary>
+    /// <summary>Name used to look up the layer; the parent's name for nested sub-images.</summary>
     public string LayerName { get; init; } = "";
 
     public bool IsNested { get; init; }
 
-    /// <summary>目录，带尾 '/'。</summary>
+    /// <summary>Folder, with a trailing '/'.</summary>
     public string Dir { get; init; } = "";
 
-    /// <summary>文件名，不含 .png；嵌套子图（非第一个）为 &lt;父名&gt;.&lt;编号&gt;。</summary>
+    /// <summary>File name without .png; for nested sub-images (other than the first) &lt;parent name&gt;.&lt;index&gt;.</summary>
     public string Name { get; init; } = "";
 
     public uint Id { get; init; }
@@ -635,7 +635,7 @@ internal sealed class ChipRecord
     public string RelativePath => Dir + Name + ".png";
 }
 
-/// <summary>嵌套父图的参数，子图的 config 由它推出。</summary>
+/// <summary>Parameters of a nested parent; sub-image configs are derived from them.</summary>
 internal sealed class NestedParent
 {
     public uint Id { get; init; }

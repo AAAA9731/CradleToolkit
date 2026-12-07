@@ -4,19 +4,19 @@ using System.Windows.Controls;
 
 namespace CradleToolkit.Editors;
 
-/// <summary>共用外观 CradleTheme.xaml 在代码里的入口。只能在 UI 线程用。</summary>
+/// <summary>Code entry point for the shared look in CradleTheme.xaml. UI thread only.</summary>
 internal static class CradleTheme
 {
     public static readonly Uri Source = new("pack://application:,,,/CradleToolkit;component/Editors/CradleTheme.xaml");
 
     private static ResourceDictionary? dictionary;
 
-    /// <summary>整个扩展共用的一份字典实例。</summary>
+    /// <summary>The single dictionary instance shared by the whole extension.</summary>
     public static ResourceDictionary Dictionary => dictionary ??= new ResourceDictionary { Source = Source };
 
     /// <summary>
-    /// 把共用字典合并进 element.Resources，已经合并过就不再加。用在不在编辑器资源范围里的元素上：
-    /// 代码建的对话框窗口，以及只设了 PlacementTarget、没挂在元素 ContextMenu 属性上的右键菜单。
+    /// Merges the shared dictionary into element.Resources, unless already merged. For elements outside an editor's resource scope:
+    /// dialog windows built in code, and context menus that only set PlacementTarget and are not attached to an element's ContextMenu property.
     /// </summary>
     public static void Apply(FrameworkElement element)
     {
@@ -31,11 +31,11 @@ internal static class CradleTheme
         }
         if (!merged)
             element.Resources.MergedDictionaries.Add(Dictionary);
-        // 隐式样式不作用在声明它的元素自己身上：菜单本身的样式直接设。
+        // Implicit styles do not apply to the element that declares them, so set the menu's own style directly.
         if (element is ContextMenu menu && menu.ReadLocalValue(FrameworkElement.StyleProperty) == DependencyProperty.UnsetValue)
             menu.Style = (Style)Dictionary[typeof(ContextMenu)];
     }
 
-    /// <summary>按 x:Key 取共用字典里的样式，比如 CradleTheme.Style("CradleDialogButtonStyle")。</summary>
+    /// <summary>Gets a style from the shared dictionary by x:Key, for example CradleTheme.Style("CradleDialogButtonStyle").</summary>
     public static Style Style(string key) => (Style)Dictionary[key];
 }

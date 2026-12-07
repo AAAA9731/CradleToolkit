@@ -10,7 +10,7 @@ using CradleToolkit.Cui;
 
 namespace CradleToolkit.Res.Cres;
 
-/// <summary>素材种类，决定生成字段的类型，和运行时 <c>ModResources.BindStaticFields</c> 认的字段类型一一对应。</summary>
+/// <summary>Resource kind; decides the generated field type, matching one-to-one the field types accepted by the runtime <c>ModResources.BindStaticFields</c>.</summary>
 public enum CresKind
 {
     Image,
@@ -21,23 +21,23 @@ public enum CresKind
     Bytes,
 }
 
-/// <summary>.cres 里的一条：生成一个字段。</summary>
+/// <summary>One entry in a .cres file; generates one field.</summary>
 internal sealed class CresEntry
 {
     public string Name = "";
 
-    /// <summary>相对 .cres 所在文件夹，用 / 分隔，带扩展名。</summary>
+    /// <summary>Relative to the folder containing the .cres file, separated by /, with extension.</summary>
     public string File = "";
 
     public CresKind Kind;
 
-    /// <summary>在文件里的行号（从 1 开始），新建的条目为 0。</summary>
+    /// <summary>Line number in the file (starting at 1); 0 for new entries.</summary>
     public int Line;
 }
 
 /// <summary>
-/// .cres 资源清单：放在模组项目 Res\ 下的某个文件夹里，列出这个文件夹里要绑定的文件，保存时生成一个
-/// <c>[CLResourceFolder]</c> 类，每条一个 <c>[CLResource]</c> 字段。元素名就是种类：
+/// .cres resource list: placed in a folder under the mod project's Res\, it lists the files in that folder to bind; saving generates one
+/// <c>[CLResourceFolder]</c> class with one <c>[CLResource]</c> field per entry. The element name is the kind:
 /// <code>
 /// &lt;CRes Version="1"&gt;
 ///   &lt;Image Name="Potion" File="potion.png" /&gt;
@@ -51,7 +51,7 @@ internal sealed class CresDocument
 
     public List<CresEntry> Entries { get; } = new();
 
-    /// <summary>读不懂的内容（非法 XML、根元素不对、版本太新、未知元素）抛 <see cref="InvalidDataException"/>，免得存盘时把它们丢掉。</summary>
+    /// <summary>Content that cannot be understood (invalid XML, wrong root element, version too new, unknown element) throws <see cref="InvalidDataException"/>, so it is not dropped on save.</summary>
     public static CresDocument Parse(string text)
     {
         var doc = new CresDocument();
@@ -119,7 +119,7 @@ internal sealed class CresDocument
     }
 }
 
-/// <summary>种类和扩展名的对应，扩展名表同运行时 <c>ResourceKindExtensions</c>。</summary>
+/// <summary>Kinds and their extensions; the extension table matches the runtime <c>ResourceKindExtensions</c>.</summary>
 internal static class CresKinds
 {
     private static readonly string[] ImageExtensions = { ".png", ".jpg", ".jpeg" };
@@ -129,7 +129,7 @@ internal static class CresKinds
 
     public static bool IsImageFile(string? file) => Has(ImageExtensions, file);
 
-    /// <summary>新加文件时的默认种类。</summary>
+    /// <summary>Default kind for a newly added file.</summary>
     public static CresKind DefaultFor(string file)
     {
         if (Has(ImageExtensions, file)) return CresKind.Image;
@@ -139,7 +139,7 @@ internal static class CresKinds
         return CresKind.Bytes;
     }
 
-    /// <summary>这个文件能按哪些种类读。任何文件都能按字节读。</summary>
+    /// <summary>Kinds this file can be read as. Any file can be read as bytes.</summary>
     public static IReadOnlyList<CresKind> AllowedFor(string file)
     {
         if (Has(ImageExtensions, file)) return new[] { CresKind.Image, CresKind.Texture, CresKind.Bytes };
@@ -159,7 +159,7 @@ internal static class CresKinds
         _ => "byte[]",
     };
 
-    /// <summary>界面上显示的字段类型短名。</summary>
+    /// <summary>Short field type name shown in the UI.</summary>
     public static string TypeLabel(CresKind kind) => kind switch
     {
         CresKind.Image => "MImage",
@@ -187,13 +187,13 @@ internal static class CresKinds
     }
 }
 
-/// <summary>.cres 里的文件路径：相对 .cres 所在文件夹、用 / 分隔。</summary>
+/// <summary>File path in a .cres file: relative to the folder containing the .cres file, separated by /.</summary>
 internal static class CresPaths
 {
     public static string Normalize(string? file)
         => (file ?? "").Trim().Replace('\\', '/').TrimStart('/');
 
-    /// <summary>路径是否留在文件夹里面（不是绝对路径、没有 ..）。</summary>
+    /// <summary>Whether the path stays inside the folder (not absolute, no ..).</summary>
     public static bool StaysInside(string? file)
     {
         if (file == null || file.Length == 0 || Path.IsPathRooted(file) || file.IndexOf(':') >= 0)
@@ -207,7 +207,7 @@ internal static class CresPaths
     public static string ToFullPath(string folderDir, string file)
         => Path.Combine(folderDir, file.Replace('/', Path.DirectorySeparatorChar));
 
-    /// <summary>full 在 dir 里面时返回相对路径（/ 分隔），否则返回 null。</summary>
+    /// <summary>Returns the relative path (/ separated) when full is inside dir; otherwise null.</summary>
     public static string? RelativeTo(string dir, string full)
     {
         string root = dir.TrimEnd('\\', '/') + "\\";
@@ -218,7 +218,7 @@ internal static class CresPaths
     }
 }
 
-/// <summary>字段名：默认取自文件名，转成 PascalCase。</summary>
+/// <summary>Field name: taken from the file name by default and converted to PascalCase.</summary>
 internal static class CresNames
 {
     public static string FromFileName(string? file)
@@ -252,7 +252,7 @@ internal static class CresNames
         return sb.ToString();
     }
 
-    /// <summary>baseName 被占用（或和类名相同）时依次加 2、3……</summary>
+    /// <summary>When baseName is taken (or equals the class name), appends 2, 3... in turn.</summary>
     public static string MakeUnique(string baseName, ISet<string> taken, string className)
     {
         string name = baseName;
@@ -266,8 +266,8 @@ internal static class CresNames
 }
 
 /// <summary>
-/// .cres 所在文件夹相对 Res\ 的路径就是 <c>[CLResourceFolder]</c>。
-/// 项目目录取最近一个带 .csproj 的上级目录。
+/// The path of the folder containing the .cres file, relative to Res\, is the <c>[CLResourceFolder]</c>.
+/// The project folder is the nearest parent folder with a .csproj.
 /// </summary>
 internal sealed class CresLocation
 {
@@ -275,13 +275,13 @@ internal sealed class CresLocation
 
     public string? ResDir { get; private set; }
 
-    /// <summary>相对 Res\，/ 分隔；就在 Res\ 下时为空串。</summary>
+    /// <summary>Relative to Res\, separated by /; an empty string when directly in Res\.</summary>
     public string Folder { get; private set; } = "";
 
-    /// <summary>不在 Res\ 里时的说明；为 null 表示位置没问题。</summary>
+    /// <summary>Explanation when not inside Res\; null means the location is fine.</summary>
     public string? Error { get; private set; }
 
-    /// <summary>显示用，形如 <c>Res\Icons</c>。</summary>
+    /// <summary>For display, such as <c>Res\Icons</c>.</summary>
     public string Display => Folder.Length == 0 ? "Res" : "Res\\" + Folder.Replace('/', '\\');
 
     public static CresLocation Resolve(string cresPath)
@@ -333,7 +333,7 @@ internal sealed class CresLocation
     }
 }
 
-/// <summary>一条的问题。Error 的条目不生成字段；Warning（文件找不到）照样生成，运行时会记日志。</summary>
+/// <summary>A problem with one entry. Error entries generate no field; Warning entries (file not found) still generate one and log at runtime.</summary>
 internal sealed class CresProblem
 {
     public CresProblem(string message, bool isError)
@@ -350,8 +350,8 @@ internal sealed class CresProblem
 internal static class CresValidation
 {
     /// <summary>
-    /// 逐条检查，返回和 entries 一一对应的问题（没问题为 null）。编辑器和生成器共用这套规则。
-    /// 重名时第一条照常生成，后面的报错。
+    /// Checks each entry and returns problems matching entries one-to-one (null when fine). The editor and generator share these rules.
+    /// With duplicate names the first entry generates normally and the later ones are errors.
     /// </summary>
     public static CresProblem?[] Check(IReadOnlyList<CresEntry> entries, CresLocation location, string className)
     {

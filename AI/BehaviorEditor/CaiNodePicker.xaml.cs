@@ -13,8 +13,8 @@ using CradleLoader.AI.Authoring;
 namespace CradleToolkit.AI.BehaviorEditor;
 
 /// <summary>
-/// 节点选择框，放在 <see cref="CaiEditorControl"/> 的 Popup 里。按分类列出节点，搜索框打字过滤（匹配类型名和显示名）。
-/// 回车或双击确认，Esc 取消。确认后 <see cref="Picked"/> 有值并发出 <see cref="Chosen"/>；取消发出 <see cref="Cancelled"/>。
+/// Node picker, placed in a Popup of <see cref="CaiEditorControl"/>. Lists nodes by category; typing in the search box filters (matching type name and display name).
+/// Enter or double-click confirms, Esc cancels. On confirm <see cref="Picked"/> is set and <see cref="Chosen"/> is raised; on cancel <see cref="Cancelled"/> is raised.
 /// </summary>
 public partial class CaiNodePicker : UserControl
 {
@@ -26,13 +26,13 @@ public partial class CaiNodePicker : UserControl
         InitializeComponent();
     }
 
-    /// <summary>用户确认的节点，只在 <see cref="Chosen"/> 发出前有效。</summary>
+    /// <summary>The node the user confirmed; valid only until <see cref="Chosen"/> is raised.</summary>
     public CaiPaletteItem? Picked { get; private set; }
 
     public event EventHandler? Chosen;
     public event EventHandler? Cancelled;
 
-    /// <summary>清空搜索，列出全部节点，选中第一项。</summary>
+    /// <summary>Clears the search, lists all nodes and selects the first.</summary>
     public void Open(IEnumerable<CaiPaletteItem> items)
     {
         view = new ListCollectionView(items.ToList());
@@ -47,7 +47,7 @@ public partial class CaiNodePicker : UserControl
         ApplyFilter();
     }
 
-    /// <summary>把键盘焦点给搜索框。Popup 刚打开时要等它布局完，所以排到之后执行。</summary>
+    /// <summary>Gives keyboard focus to the search box. A freshly opened Popup must finish layout first, so this is queued.</summary>
     public void FocusSearch()
     {
         Dispatcher.BeginInvoke(new Action(() =>
@@ -57,11 +57,11 @@ public partial class CaiNodePicker : UserControl
         }), DispatcherPriority.Input);
     }
 
-    /// <summary>当前可见的节点（按分组后的显示顺序）。</summary>
+    /// <summary>Currently visible nodes (in grouped display order).</summary>
     public IReadOnlyList<CaiPaletteItem> VisibleItems
         => List.Items.Cast<CaiPaletteItem>().ToList();
 
-    /// <summary>确认当前选中的节点。没有选中项时什么也不做。</summary>
+    /// <summary>Confirms the selected node. Does nothing when nothing is selected.</summary>
     public void Choose()
     {
         if (List.SelectedItem is not CaiPaletteItem item) return;

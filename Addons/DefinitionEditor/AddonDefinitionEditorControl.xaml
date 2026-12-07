@@ -16,7 +16,7 @@
 
             <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
-            <!-- 图标那一栏：插件、技能没有颜色栏，图标占满整行（跨三列）。 -->
+            <!-- Icon row: plugins and skills have no color column, so the icon fills the row (spans three columns). -->
             <Style x:Key="IconFieldStyle" TargetType="StackPanel" BasedOn="{StaticResource CradleFieldStyle}">
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding IsFacet}" Value="True">
@@ -25,7 +25,7 @@
                 </Style.Triggers>
             </Style>
 
-            <!-- 分类的开关小块：选中时用默认按钮的强调色。 -->
+            <!-- Category toggle chip: uses the default button's accent color when selected. -->
             <Style x:Key="Chip" TargetType="ToggleButton">
                 <Setter Property="Focusable" Value="True"/>
                 <Setter Property="Cursor" Value="Hand"/>
@@ -60,7 +60,7 @@
                     </Trigger>
                 </Style.Triggers>
             </Style>
-            <!-- 用途和食材的芯片：换行排开，每个是一个开关。 -->
+            <!-- Use and ingredient chips: wrap across lines; each one is a toggle. -->
             <ItemsPanelTemplate x:Key="WrapItems">
                 <WrapPanel/>
             </ItemsPanelTemplate>
@@ -69,7 +69,7 @@
                 <ToggleButton Style="{StaticResource Chip}" Content="{Binding Label}" IsChecked="{Binding IsSelected}"/>
             </DataTemplate>
 
-            <!-- 法杖和手雷的一行数值：名字，Grade 0 和 Grade 4 两个框。 -->
+            <!-- One value row for staffs and grenades: name, plus Grade 0 and Grade 4 boxes. -->
             <DataTemplate x:Key="StaffStatItem">
                 <StackPanel Margin="0,0,0,8">
                     <Grid>
@@ -91,7 +91,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
         <StackPanel MaxWidth="640" Margin="28,22,28,36">
 
-            <!-- 读不出来的文件：只显示原因，下面的字段只读。 -->
+            <!-- Unreadable file: show only the reason; the fields below are read-only. -->
             <Border Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVis}}" Margin="0,0,0,14" Padding="12,9"
                     CornerRadius="6" BorderThickness="1"
                     BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorBorderBrushKey}}">
@@ -102,7 +102,7 @@
                 </TextBlock>
             </Border>
 
-            <!-- 预览 -->
+            <!-- Preview -->
             <Border Style="{StaticResource CradleCardStyle}" Padding="18,16">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -129,7 +129,7 @@
                                     </Style>
                                 </Border.Style>
                             </Border>
-                            <!-- Res 里的图盖在颜色上面；都没有时写种类名。 -->
+                            <!-- A Res image is drawn over the color; with neither, the kind name is shown. -->
                             <Image Source="{Binding IconThumbnail}" Stretch="Uniform" Margin="8" RenderOptions.BitmapScalingMode="NearestNeighbor"
                                    Visibility="{Binding HasIconThumbnail, Converter={StaticResource BoolToVis}}"/>
                             <TextBlock Text="{Binding KindLabel}" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -162,7 +162,7 @@
 
             <StackPanel IsEnabled="{Binding IsEditable}">
 
-                <!-- 基本信息 -->
+                <!-- Basic info -->
                 <TextBlock Text="Basics" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
@@ -215,7 +215,7 @@
                                       SelectedItem="{Binding SelectedItemKind}"/>
                         </StackPanel>
 
-                        <!-- 图标和颜色：物品（箱子除外）、插件和技能都有图标；颜色只有物品有。 -->
+                        <!-- Icon and color: items (except chests), plugins and skills have an icon; only items have a color. -->
                         <Grid Visibility="{Binding ShowIcon, Converter={StaticResource BoolToVis}}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -235,7 +235,7 @@
                                 <TextBlock Text="{Binding IconError}" Style="{StaticResource CradleErrorTextStyle}"/>
                                 <TextBlock Text="{Binding IconHint}" Style="{StaticResource CradleNoteStyle}"/>
                             </StackPanel>
-                            <!-- 插件、技能没有颜色，所以右栏只给物品看（箱子整格已经收起）。 -->
+                            <!-- Plugins and skills have no color, so the right column is for items only (the whole chest cell is already collapsed). -->
                             <StackPanel Grid.Column="2" Style="{StaticResource CradleFieldStyle}" Visibility="{Binding IsItem, Converter={StaticResource BoolToVis}}">
                                 <TextBlock Text="Color" Style="{StaticResource CradleFieldLabelStyle}"/>
                                 <Grid>
@@ -260,7 +260,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 物品：背包里的样子 -->
+                <!-- Item: how it looks in the inventory -->
                 <StackPanel Visibility="{Binding IsItem, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="In the inventory" Style="{StaticResource CradleSectionTitleStyle}"/>
                     <Border Style="{StaticResource CradleSectionCardStyle}">
@@ -304,7 +304,7 @@
                     </Border>
                 </StackPanel>
 
-                <!-- 法杖：属性倍率、光球颜色、头的位置、光球形状 -->
+                <!-- Staff: attribute multipliers, orb color, head position, orb shape -->
                 <StackPanel Visibility="{Binding IsStaff, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="Staff" Style="{StaticResource CradleSectionTitleStyle}"/>
                     <Border Style="{StaticResource CradleSectionCardStyle}">
@@ -432,7 +432,7 @@
                     </Border>
                 </StackPanel>
 
-                <!-- 手雷：类型、伤害、MP 伤害、半径和颜色 -->
+                <!-- Grenade: type, damage, MP damage, radius and color -->
                 <StackPanel Visibility="{Binding IsGrenade, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="Grenade" Style="{StaticResource CradleSectionTitleStyle}"/>
                     <Border Style="{StaticResource CradleSectionCardStyle}">
@@ -483,7 +483,7 @@
                     </Border>
                 </StackPanel>
 
-                <!-- 箱子：打开时随机给一行奖品 -->
+                <!-- Chest: gives one random prize row when opened -->
                 <StackPanel Visibility="{Binding IsChest, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="Chest" Style="{StaticResource CradleSectionTitleStyle}"/>
                     <Border Style="{StaticResource CradleSectionCardStyle}">
@@ -568,7 +568,7 @@
                     </Border>
                 </StackPanel>
 
-                <!-- 食物：饱腹、效果，以及喝、战斗中能吃、会变质和消化速度 -->
+                <!-- Food: fullness, effects, plus drink, edible in battle, spoils and digestion speed -->
                 <StackPanel Visibility="{Binding IsFood, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="Food" Style="{StaticResource CradleSectionTitleStyle}"/>
                     <Border Style="{StaticResource CradleSectionCardStyle}">
@@ -642,7 +642,7 @@
                     </Border>
                 </StackPanel>
 
-                <!-- 物品：用途，走游戏自己的效果，不用写代码 -->
+                <!-- Item: uses, applied through the game's own effects; no code needed -->
                 <StackPanel Visibility="{Binding IsPlainItem, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="Use effect" Style="{StaticResource CradleSectionTitleStyle}"/>
                     <Border Style="{StaticResource CradleSectionCardStyle}">
@@ -724,7 +724,7 @@
                     </Border>
                 </StackPanel>
 
-                <!-- 物品：能用来做菜的食材 -->
+                <!-- Item: ingredient for cooking -->
                 <StackPanel Visibility="{Binding IsPlainItem, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="Cooking" Style="{StaticResource CradleSectionTitleStyle}"/>
                     <Border Style="{StaticResource CradleSectionCardStyle}">
@@ -780,7 +780,7 @@
                     </Border>
                 </StackPanel>
 
-                <!-- 插件、技能：属于哪个物品 -->
+                <!-- Plugin, skill: which item it belongs to -->
                 <StackPanel Visibility="{Binding IsFacet, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="Item" Style="{StaticResource CradleSectionTitleStyle}"/>
                     <Border Style="{StaticResource CradleSectionCardStyle}">
@@ -857,7 +857,7 @@
                     </Border>
                 </StackPanel>
 
-                <!-- 代码 -->
+                <!-- Code -->
                 <StackPanel Visibility="{Binding ShowCode, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="Code" Style="{StaticResource CradleSectionTitleStyle}"/>
                     <Border Style="{StaticResource CradleSectionCardStyle}" Padding="18,14">

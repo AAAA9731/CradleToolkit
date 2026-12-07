@@ -14,8 +14,8 @@ using Microsoft.VisualStudio.Shell.Interop;
 namespace CradleToolkit.Crafting;
 
 /// <summary>
-/// .cct 的单文件生成器。输出类和 .cmapc 一样用 Payload（base64）存原文，运行时由加载器按 <c>CLCraftTable</c> 特性找到、读 <c>Xml</c>。
-/// 生成前检查：文件本身有 Error 就输出失败文本（Warning 不挡）；项目里别的 .cct 用了同一个配方 Id 也一样，否则加载器只能二选一，结果难猜。
+/// Single-file generator for .cct. Like .cmapc, the output class stores the original text in Payload (base64); at runtime the loader finds it by the <c>CLCraftTable</c> attribute and reads <c>Xml</c>.
+/// Pre-generation checks: writes the failure output when the file itself has an Error (Warnings do not block); same when another .cct in the project uses the same recipe Id, since the loader could only pick one and the result would be hard to predict.
 /// </summary>
 [ComVisible(true)]
 [Guid("d0c27665-3e67-4c04-ad3d-ef9d647d2b19")]
@@ -26,7 +26,7 @@ public sealed class CradleCctGenerator : IVsSingleFileGenerator
 
     public int DefaultExtension(out string extension)
     {
-        // 输出名是"去掉源扩展名再拼 DefaultExtension"，所以带上源扩展名，和其它格式一样写 X.cct.g.cs。
+        // Output name is "source extension removed, then DefaultExtension appended", so include the source extension to write X.cct.g.cs like the other formats.
         extension = ".cct.g.cs";
         return VSConstants.S_OK;
     }
@@ -48,7 +48,7 @@ public sealed class CradleCctGenerator : IVsSingleFileGenerator
 
     internal static string Build(string inputPath, string inputContents, string defaultNamespace)
     {
-        // 同文件夹撞名（类名）检查放在最前面：.cct 的类在子命名空间里，这里其实不会撞，但统一走同一个入口，免得以后漏。
+        // The same-folder (class name) clash check comes first: .cct classes are in a sub-namespace and never clash here, but everything goes through the same entry so nothing is missed later.
         GeneratedNameClash.ThrowIfClashing(inputPath);
 
         string fileName = Path.GetFileName(inputPath);
@@ -66,8 +66,8 @@ public sealed class CradleCctGenerator : IVsSingleFileGenerator
             CheckRecipeIdsUnique(document, projectDirectory, inputPath, fileName);
         }
 
-        // 类放进子命名空间 ns.CctGenerated，和 .cmapc 一样：同名的别的文件生成的类在 ns 里，全名不同，不会撞。
-        // 名字以 CraftTable 结尾的不再加，免得 CraftTable.cct 变成 CraftTableCraftTable。
+        // The class goes in the sub-namespace ns.CctGenerated, like .cmapc: classes generated from other files with the same name are in ns, with different full names, so they do not clash.
+        // Names already ending in CraftTable get no suffix, so CraftTable.cct does not become CraftTableCraftTable.
         string baseName = CSharpLiteral.SanitizeIdentifier(Path.GetFileNameWithoutExtension(inputPath));
         string className = baseName.EndsWith(CctDocument.RootName, StringComparison.Ordinal) ? baseName : baseName + CctDocument.RootName;
         string ns = (string.IsNullOrWhiteSpace(defaultNamespace) ? "Cradle.Generated" : defaultNamespace) + ".CctGenerated";
@@ -89,7 +89,7 @@ public sealed class CradleCctGenerator : IVsSingleFileGenerator
         {
             if (CmapcProject.SamePath(other, self)) continue;
 
-            // 别的文件读不懂就跳过：它自己生成时会报它的错，不该挡住这一份。
+            // Skip other files that cannot be read: they report their own errors when generated and should not block this one.
             CctDocument otherDocument;
             try
             {

@@ -1,4 +1,4 @@
-// 纯数据模型，不做 nullable 标注。
+// Plain data model, without nullable annotations.
 #nullable disable
 
 using System;
@@ -7,8 +7,8 @@ using System.Collections.Generic;
 namespace CradleToolkit.Lang
 {
     /// <summary>
-    /// 一个 <c>.clang</c> 条目：一个 Key + 中性值（无语言命中时的兜底文案）+ 按语言代码分列的可选覆盖文案
-    /// （<see cref="Values"/>，key 为语言代码，如 <c>"zh-cn"</c>/<c>"en"</c>）。
+    /// A <c>.clang</c> entry: a Key + a neutral value (fallback text when no language matches) + optional override text per language code
+    /// (<see cref="Values"/>, keyed by language code such as <c>"zh-cn"</c>/<c>"en"</c>).
     /// </summary>
     public sealed class ClangEntry
     {

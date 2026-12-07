@@ -12,20 +12,20 @@ using CradleToolkit.Map.Editor;
 namespace CradleToolkit.Magic;
 
 /// <summary>
-/// 文件组协调器：<c>.cmagic</c> 的新建、保存和重命名都经过这里。
+/// File group coordinator: creating, saving and renaming <c>.cmagic</c> all go through here.
 ///
-/// 它负责的是"三个文件与项目项元数据始终自洽"这件事——作者手写的 <c>.cmagic.cs</c> 存在、
-/// 生成物挂在根项目项下面且不可见、根项目项挂着生成器。这些如果散落在包的事件处理里，
-/// 就会出现"模板新建能用、手动添加现有文件不能用"这类只在某条路径上成立的行为。
+/// It keeps "the three files and project item metadata consistent": the author's <c>.cmagic.cs</c> exists,
+/// the generated file is nested under the root project item and hidden, and the root project item has the generator. Scattered across the package's event handlers,
+/// this would lead to behavior that holds on only one path, such as "works when created from the template, not when adding an existing file".
 ///
-/// 这里不报诊断。文件名当不了类名之类的问题会让生成器失败并在 Error List 留下一行说明；
-/// 作者写的 C# 有问题则由编译器说。
+/// No diagnostics here. Problems such as a file name that cannot be a class name make the generator fail and leave a line in the Error List;
+/// problems in the author's C# are reported by the compiler.
 /// </summary>
 internal static class MagicFileCoordinator
 {
     /// <summary>
-    /// 跑生成器之前的准备：确保作者文件存在、挂进项目、并补上缺失的 <c>RunAsync</c>。
-    /// 作为 <c>GeneratorBindings</c> 的 <c>BeforeGenerate</c> 调用。
+    /// Preparation before running the generator: make sure the author's file exists, is in the project, and has <c>RunAsync</c>.
+    /// Called as <c>BeforeGenerate</c> of <c>GeneratorBindings</c>.
     /// </summary>
     internal static void Prepare(ProjectItem definitionItem)
     {
@@ -34,7 +34,7 @@ internal static class MagicFileCoordinator
         string? definitionPath = TryGetPath(definitionItem);
         if (!MagicFileGroup.IsDefinition(definitionPath) || !MagicFileGroup.HasUsableClassName(definitionPath))
         {
-            // 文件名当不了 C# 类名时不建 code-behind：生成器会拒绝并说清要改文件名。
+            // Don't create the code-behind when the file name cannot be a C# class name: the generator rejects it and says to rename the file.
             return;
         }
 
@@ -55,7 +55,7 @@ internal static class MagicFileCoordinator
         Nest(definitionItem, codeBehindPath, generated: false);
     }
 
-    /// <summary>生成器跑完之后：把生成物挂到根项目项下面并标成自动生成、不可见。</summary>
+    /// <summary>After the generator runs: nests the generated file under the root project item and marks it auto-generated and hidden.</summary>
     internal static void AfterGenerate(ProjectItem definitionItem)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -68,8 +68,8 @@ internal static class MagicFileCoordinator
     }
 
     /// <summary>
-    /// 刚从模板加进项目：id 还是模板里的占位（<c>local.magic</c>）时换成"项目名.文件名"，免得几个新文件撞 id。
-    /// 在 VS 打开新文件之前调，一般直接写磁盘；万一已经开着，<see cref="ProjectFileText"/> 改的是编辑器缓冲区。
+    /// Just added from the template: if the id is still the template placeholder (<c>local.magic</c>), replace it with "ProjectName.FileName" so several new files don't share an id.
+    /// Called before VS opens the new file, normally writing to disk directly; if it is already open, <see cref="ProjectFileText"/> edits the editor buffer.
     /// </summary>
     internal static void OnAdded(ProjectItem item)
     {
@@ -125,11 +125,11 @@ internal static class MagicFileCoordinator
     }
 
     /// <summary>
-    /// 根 <c>.cmagic</c> 被重命名：把两个关联文件跟着改名。
+    /// The root <c>.cmagic</c> was renamed: renames the two associated files along with it.
     ///
-    /// 任何目标文件已存在时整个关联重命名取消、保留现有文件——覆盖掉一个同名的、可能是作者别的
-    /// 魔法的 <c>.cmagic.cs</c> 是不可撤销的。这种情况下关联文件还叫旧名字，生成器随后会因为
-    /// 找不到 code-behind 而报出来。
+    /// If any target file already exists, the whole associated rename is canceled and existing files are kept: overwriting a <c>.cmagic.cs</c> with the same name,
+    /// possibly another magic of the author's, cannot be undone. The associated files then keep the old name, and the generator later
+    /// reports the missing code-behind.
     /// </summary>
     internal static void OnRenamed(ProjectItem definitionItem, string oldName)
     {
@@ -179,7 +179,7 @@ internal static class MagicFileCoordinator
             RenameChild(definitionItem, oldPaths[i], newPaths[i]);
         }
 
-        // 类名跟着文件名走：不改的话新 .cmagic.cs 里仍是旧类名，生成的那一半 partial 就对不上了。
+        // The class name follows the file name: otherwise the new .cmagic.cs still has the old class name and the generated half of the partial class won't match.
         string oldClass = MagicFileGroup.ClassNameOf(oldDefinitionPath);
         string newClass = MagicFileGroup.ClassNameOf(newPath);
         if (!string.Equals(oldClass, newClass, StringComparison.Ordinal)
@@ -192,13 +192,13 @@ internal static class MagicFileCoordinator
     }
 
     /// <summary>
-    /// 生成代码落到哪个命名空间：和单文件生成器收到的默认命名空间一致，即 <c>CustomToolNamespace</c>，
-    /// 或项目的 <c>DefaultNamespace</c> 加上定义文件所在的子文件夹（见 <see cref="CuiCodeBehindSync.NamespaceFor"/>）；
-    /// 拿不到或不合法时用兜底命名空间。
+    /// The namespace generated code goes into: the same default namespace the single-file generator receives, i.e. <c>CustomToolNamespace</c>,
+    /// or the project's <c>DefaultNamespace</c> plus the definition file's subfolder (see <see cref="CuiCodeBehindSync.NamespaceFor"/>);
+    /// the fallback namespace when unavailable or invalid.
     ///
-    /// 这个结果必须与生成器收到的 <c>wszDefaultNamespace</c> 一致——作者文件的
-    /// <c>namespace</c> 是按这里的结论写出去的，两边不一致时生成的那一半 partial 会落到
-    /// 另一个命名空间，编译期表现为"找不到 RunAsync"。
+    /// This must match the <c>wszDefaultNamespace</c> the generator receives: the author file's
+    /// <c>namespace</c> is written from this result, and when they differ the generated half of the partial class lands in
+    /// another namespace, which shows up at compile time as "RunAsync not found".
     /// </summary>
     internal static string ResolveNamespace(ProjectItem definitionItem)
     {
@@ -211,8 +211,8 @@ internal static class MagicFileCoordinator
     }
 
     /// <summary>
-    /// 把 <c>.cmagic.cs</c> 里的类名 <paramref name="oldClass"/> 整词替换成 <paramref name="newClass"/>。
-    /// VS 里开着时改编辑器缓冲区（由用户保存），没开着时改磁盘且保留原来的 BOM。
+    /// Replaces the class name <paramref name="oldClass"/> with <paramref name="newClass"/> as a whole word in <c>.cmagic.cs</c>.
+    /// Edits the editor buffer when open in VS (the user saves it), otherwise edits the disk file keeping its original BOM.
     /// </summary>
     private static void RenameClassInCodeBehind(string codeBehindPath, string oldClass, string newClass)
     {
@@ -220,7 +220,7 @@ internal static class MagicFileCoordinator
 
         try
         {
-            // 读写都经过 ProjectFileText：开着就是编辑器缓冲区（没存的改动也在里面），没开着就是磁盘上的，写盘时保留原来的 BOM。
+            // Reads and writes go through ProjectFileText: the editor buffer when open (including unsaved changes), the disk file otherwise, keeping the original BOM when writing.
             string text = ProjectFileText.Read(codeBehindPath);
             string updated = MapCodeBehind.RenameClass(text, oldClass, newClass);
             if (updated != text)
@@ -234,7 +234,7 @@ internal static class MagicFileCoordinator
         }
     }
 
-    // 挂不上（文件还没被项目系统收进项目）时，生成之后包里的 NestOutputs 会过一会儿再挂。
+    // If it can't be nested yet (the project system hasn't picked up the file), the package's NestOutputs nests it a bit later after generation.
     private static void Nest(ProjectItem definitionItem, string childPath, bool generated)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -248,7 +248,7 @@ internal static class MagicFileCoordinator
         Solution? solution = SolutionOf(definitionItem);
         try
         {
-            // 按路径找：SDK 风格项目里没挂上的文件在项目根下，不在定义文件的子项里。不在项目里的（刚建的 .cmagic.cs）加到项目里。
+            // Find by path: in SDK-style projects an unnested file is at the project root, not under the definition file. Files not in the project (a just-created .cmagic.cs) are added.
             if (ProjectItemNesting.Find(solution, childPath) == null)
             {
                 definitionItem.ContainingProject?.ProjectItems.AddFromFile(childPath);
@@ -290,7 +290,7 @@ internal static class MagicFileCoordinator
             ProjectItem? child = ProjectItemNesting.Find(SolutionOf(definitionItem), oldPath) ?? FindChild(definitionItem, Path.GetFileName(oldPath));
             if (child != null)
             {
-                // 交给 DTE 改名：它会同时改磁盘文件和项目文件里的项，比我们自己搬文件再补项目项少一步失步。
+                // Let DTE do the rename: it changes both the disk file and the item in the project file, one less thing to fall out of sync than moving files and fixing project items ourselves.
                 child.Name = Path.GetFileName(newPath);
                 SetProperty(child, "DependentUpon", Path.GetFileName(TryGetPath(definitionItem)));
                 ToolkitOutput.Info("Renamed " + Path.GetFileName(oldPath) + " to " + Path.GetFileName(newPath) + ".");
@@ -322,7 +322,7 @@ internal static class MagicFileCoordinator
         }
         catch
         {
-            // 某些项目系统在项还没实体化时枚举会抛；当作"没有这个子项"。
+            // Some project systems throw when enumerating before items are realized; treat that as "no such child".
         }
 
         return null;
@@ -342,7 +342,7 @@ internal static class MagicFileCoordinator
         }
         catch
         {
-            // 不同项目系统暴露的属性集不一样（CPS 缺 AutoGen 之类）；缺一个不影响其余。
+            // Project systems expose different property sets (CPS lacks AutoGen and so on); missing one doesn't affect the rest.
         }
     }
 
@@ -352,7 +352,7 @@ internal static class MagicFileCoordinator
 
         try
         {
-            // DTE 的 FileNames 下标从 1 开始。
+            // DTE's FileNames index starts at 1.
             return item?.FileNames[1];
         }
         catch
@@ -361,7 +361,7 @@ internal static class MagicFileCoordinator
         }
     }
 
-    /// <summary>名字转成 id 的一段：只留小写字母和数字。结果为空时用 fallback；以数字开头时在前面加 fallback。</summary>
+    /// <summary>Turns a name into one id segment: keeps only lowercase letters and digits. Uses fallback when the result is empty; prefixes fallback when it starts with a digit.</summary>
     private static string IdSegment(string name, string fallback)
     {
         var text = new StringBuilder();

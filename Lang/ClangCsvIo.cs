@@ -7,8 +7,8 @@ using System.Text;
 namespace CradleToolkit.Lang
 {
     /// <summary>
-    /// .clang 表格的 CSV 导入导出。仓库里没有任何现成 CSV 依赖，行数量级也不大，手写一个够用
-    /// 的最小 RFC4180 读写器，不为这点事引第三方包。
+    /// CSV import and export for the .clang table. The repo has no CSV dependency and row counts are small, so a hand-written
+    /// minimal RFC4180 reader/writer is enough; no third-party package for this.
     /// </summary>
     internal static class ClangCsvIo
     {
@@ -17,12 +17,12 @@ namespace CradleToolkit.Lang
         const string ColNeutral = "Neutral";
 
         /// <summary>
-        /// 旧版导出过的 <c>Type</c> 列（Short/Long）已经没有对应概念了，导入时得认出来跳过——
-        /// 不然它会被当成一个叫 "Type" 的语言代码，凭空多出一列来。
+        /// The <c>Type</c> column (Short/Long) exported by older versions no longer maps to anything and must be recognized and skipped on import;
+        /// otherwise it would be taken as a language code named "Type" and add a spurious column.
         /// </summary>
         const string ColLegacyType = "Type";
 
-        /// <summary>导出全部语言（不管启用/禁用），保证导入导出可以无损往返；启用状态是编辑器内部概念，不进 CSV。</summary>
+        /// <summary>Exports all languages (enabled or not) so import and export round-trip losslessly; the enabled state is an editor concept and does not go into the CSV.</summary>
         public static void Export(ClangEditorViewModel vm, string path)
         {
             List<string> languageCodes = vm.Languages.Select(l => l.Code).Where(c => !string.IsNullOrEmpty(c)).ToList();
@@ -44,15 +44,15 @@ namespace CradleToolkit.Lang
         }
 
         /// <summary>
-        /// 按 Key upsert：已存在的 Key 更新 Comment/Neutral/各语言值，不存在的新建。
-        /// 表头里出现了文档里没有的语言代码会自动新增一个语言（默认启用）。
+        /// Upserts by Key: existing Keys get their Comment/Neutral/language values updated, missing ones are created.
+        /// Language codes in the header that the document does not have are added as new languages (enabled by default).
         /// </summary>
         public static (int Added, int Updated, int NewLanguages) Import(ClangEditorViewModel vm, string path)
         {
             string text = File.ReadAllText(path);
 
-            // 按 UTF-8 解码时不认识的字节会变成 U+FFFD。Excel 另存的 ANSI（GBK）文件会整片变成这个字符，
-            // 导进来译文就全是乱码，还会覆盖已有的译文，所以在改动编辑器之前就报错。
+            // Bytes that are invalid in UTF-8 decode to U+FFFD. An ANSI (GBK) file saved by Excel turns entirely into this character,
+            // so the imported translations would all be garbage and overwrite existing ones; report an error before changing the editor.
             if (text.IndexOf('�') >= 0)
             {
                 throw new InvalidDataException("The CSV is not valid UTF-8 (it may be ANSI, e.g. saved by Excel). Save it again as \"CSV UTF-8\" and import again.");
@@ -163,7 +163,7 @@ namespace CradleToolkit.Lang
             return needsQuote ? "\"" + field.Replace("\"", "\"\"") + "\"" : field;
         }
 
-        /// <summary>最小 RFC4180 解析：支持带引号字段、字段内逗号/换行、"" 转义引号。</summary>
+        /// <summary>Minimal RFC4180 parsing: quoted fields, commas/line breaks inside fields, "" as an escaped quote.</summary>
         static List<List<string>> ParseCsv(string text)
         {
             var rows = new List<List<string>>();
@@ -209,7 +209,7 @@ namespace CradleToolkit.Lang
                         i++;
                         break;
                     case '\r':
-                        i++; // 统一靠 \n 断行，\r\n 里的 \r 直接跳过
+                        i++; // Lines always break on \n; the \r of \r\n is skipped
                         break;
                     case '\n':
                         current.Add(field.ToString());
@@ -225,14 +225,14 @@ namespace CradleToolkit.Lang
                 }
             }
 
-            // 文件末尾没有换行符时，最后一行不会被 '\n' 分支收尾，这里补上。
+            // When the file has no trailing line break, the last line is not finished by the '\n' branch; finish it here.
             if (field.Length > 0 || current.Count > 0)
             {
                 current.Add(field.ToString());
                 rows.Add(current);
             }
 
-            // 过滤纯空行（常见于文件末尾多一个换行）。
+            // Drop blank lines (often an extra line break at the end of the file).
             return rows.Where(r => r.Count > 1 || !string.IsNullOrEmpty(r.FirstOrDefault())).ToList();
         }
     }

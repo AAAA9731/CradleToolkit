@@ -45,7 +45,7 @@ public sealed class CaiEditorPane : CradleDocumentPane
 
     protected override void SaveDocument(string path) => control.SaveFile(path);
 
-    // 改名后、保存前也要用新路径：行为表按文件所在的项目目录找，旧路径会把改名后的自己当成另一个文件。
+    // Use the new path after a rename even before saving: the behavior table is found by the file's project folder, and the old path would treat the renamed self as another file.
     protected override void OnFilePathChanged(string path)
     {
         ThreadHelper.ThrowIfNotOnUIThread();

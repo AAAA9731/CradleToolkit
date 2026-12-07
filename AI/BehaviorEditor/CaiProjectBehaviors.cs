@@ -10,7 +10,7 @@ using CradleToolkit.Map.Connections;
 
 namespace CradleToolkit.AI.BehaviorEditor;
 
-/// <summary>SubTree 下拉里的一项：行为 id 和来源（"built-in" 或项目里的文件名）。</summary>
+/// <summary>An item in the SubTree combo box: behavior id and source ("built-in" or a file name in the project).</summary>
 public sealed class CaiBehaviorOption
 {
     public CaiBehaviorOption(string id, string source)
@@ -22,14 +22,14 @@ public sealed class CaiBehaviorOption
     public string Id { get; }
     public string Source { get; }
 
-    /// <summary>可编辑下拉里显示的文本就是 id。</summary>
+    /// <summary>The text shown in the editable combo box is the id.</summary>
     public override string ToString() => Id;
 }
 
 /// <summary>
-/// 当前 .cai 所在项目（最近的含 *.csproj 的目录，没有则为文件所在目录）里的行为表，加上内置行为。
-/// 项目文件按修改时间和大小缓存，只重解析变了的文件；内置行为从 Toolkit 的嵌入资源解析一次。
-/// 当前文件本身不进表：编辑器里的内容用当前文档，不用磁盘上的旧版本。
+/// Behavior table of the project holding the current .cai (the nearest folder containing *.csproj, or the file's folder if none), plus built-in behaviors.
+/// Project files are cached by modification time and size, and only changed files are reparsed; built-in behaviors are parsed once from the Toolkit's embedded resources.
+/// The current file itself is not in the table: the editor's content comes from the current document, not the old version on disk.
 /// </summary>
 public sealed class CaiProjectBehaviors
 {
@@ -51,13 +51,13 @@ public sealed class CaiProjectBehaviors
         public string? Error;
     }
 
-    /// <summary>当前文件的完整路径；未保存的新文件为 null。</summary>
+    /// <summary>Full path of the current file; null for a new unsaved file.</summary>
     public string? SelfPath => selfPath;
 
-    /// <summary>项目目录里解析失败的 .cai（文件名加原因），上次 <see cref="Refresh"/> 时的结果。</summary>
+    /// <summary>.cai files in the project folder that failed to parse (file name plus reason), as of the last <see cref="Refresh"/>.</summary>
     public IReadOnlyList<string> Unreadable => unreadable;
 
-    /// <summary>设定当前文件。换了项目目录时清空缓存。</summary>
+    /// <summary>Sets the current file. Clears the cache when the project folder changes.</summary>
     public void Locate(string? filePath)
     {
         string? full = string.IsNullOrEmpty(filePath) ? null : Path.GetFullPath(filePath);
@@ -69,7 +69,7 @@ public sealed class CaiProjectBehaviors
         selfPath = full;
     }
 
-    /// <summary>按文件修改时间和大小更新项目里的行为表；没有项目目录时什么也不做。</summary>
+    /// <summary>Updates the project's behavior table by file modification time and size; does nothing when there is no project folder.</summary>
     public void Refresh()
     {
         unreadable.Clear();
@@ -116,7 +116,7 @@ public sealed class CaiProjectBehaviors
                 unreadable.Add(Path.GetFileName(pair.Key) + ": " + pair.Value.Error);
     }
 
-    /// <summary>按行为 id 找行为：先项目里的其它文件，再内置。找不到返回 null。</summary>
+    /// <summary>Finds a behavior by id: other files in the project first, then built-in. Returns null when not found.</summary>
     public CaiDocument? Resolve(string id)
     {
         foreach (KeyValuePair<string, Entry> pair in SortedProjectEntries())
@@ -125,7 +125,7 @@ public sealed class CaiProjectBehaviors
         return BuiltIn().FirstOrDefault(d => string.Equals(d.Id, id, StringComparison.Ordinal));
     }
 
-    /// <summary>下拉的选项：项目里其它文件的 id，再内置的 id；去掉 <paramref name="selfId"/> 和重复的 id。</summary>
+    /// <summary>Combo box options: ids from other files in the project, then built-in ids; without <paramref name="selfId"/> and duplicate ids.</summary>
     public IReadOnlyList<CaiBehaviorOption> Options(string selfId)
     {
         var result = new List<CaiBehaviorOption>();
@@ -141,7 +141,7 @@ public sealed class CaiProjectBehaviors
         return result;
     }
 
-    /// <summary>项目里 id 为 <paramref name="id"/> 的 .cai 的完整路径；内置或找不到时为 null。</summary>
+    /// <summary>Full path of the .cai in the project with id <paramref name="id"/>; null for built-in or not found.</summary>
     public string? PathOf(string id)
     {
         foreach (KeyValuePair<string, Entry> pair in SortedProjectEntries())
@@ -150,7 +150,7 @@ public sealed class CaiProjectBehaviors
         return null;
     }
 
-    /// <summary>项目里与 <paramref name="id"/> 同 id 的其它 .cai，路径相对项目目录（不同文件夹里可能同名）。</summary>
+    /// <summary>Other .cai files in the project with the same id as <paramref name="id"/>, paths relative to the project folder (different folders may have the same name).</summary>
     public IReadOnlyList<string> FilesWithId(string id)
         => SortedProjectEntries()
             .Where(p => p.Value.Document != null && string.Equals(p.Value.Document.Id, id, StringComparison.Ordinal))
@@ -167,7 +167,7 @@ public sealed class CaiProjectBehaviors
     IEnumerable<KeyValuePair<string, Entry>> SortedProjectEntries()
         => entries.OrderBy(p => Path.GetFileName(p.Key), StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>从嵌入资源解析内置行为，只做一次。解析失败的资源跳过。</summary>
+    /// <summary>Parses built-in behaviors from embedded resources, once. Resources that fail to parse are skipped.</summary>
     static List<CaiDocument> BuiltIn()
     {
         if (builtIn != null) return builtIn;
@@ -183,7 +183,7 @@ public sealed class CaiProjectBehaviors
             }
             catch (Exception)
             {
-                // 内置资源是随 Toolkit 发布的，解析失败说明打包有问题，跳过这一个。
+                // Built-in resources ship with the Toolkit; a parse failure means a packaging problem, so skip this one.
             }
         }
         return builtIn;

@@ -6,9 +6,9 @@ using System.Threading;
 namespace CradleToolkit.Tools.MapAssetExtractor;
 
 /// <summary>
-/// MapAssetExtractor.exe &lt;游戏目录&gt; &lt;输出根目录&gt;：地图图块（catalog.json）。
-/// MapAssetExtractor.exe icons &lt;游戏目录&gt; &lt;输出目录&gt;：原版物品图标和插件图标（icons.json）。
-/// 先写 &lt;输出&gt;.partial，成功后替换旧的输出目录。退出码：0 全部成功，2 图块有缺失，1 失败。
+/// MapAssetExtractor.exe &lt;game folder&gt; &lt;output root&gt;: map chips (catalog.json).
+/// MapAssetExtractor.exe icons &lt;game folder&gt; &lt;output folder&gt;: vanilla item icons and enhancer icons (icons.json).
+/// Writes &lt;output&gt;.partial first and replaces the old output folder on success. Exit codes: 0 all succeeded, 2 some chips missing, 1 failed.
 /// </summary>
 internal static class Program
 {
@@ -45,8 +45,8 @@ internal static class Program
     }
 
     /// <summary>
-    /// 两种模式共用：检查游戏目录、拿锁、在 &lt;输出&gt;.partial 里提取，成功后替换输出目录，失败时删掉 .partial。
-    /// completeFile 已经存在（等锁期间别的进程已经提取完）时直接按成功退出，DONE 行由 existingDone 给出。
+    /// Shared by both modes: checks the game folder, takes the lock, extracts into &lt;output&gt;.partial, replaces the output folder on success, deletes .partial on failure.
+    /// When completeFile already exists (another process finished extracting while waiting for the lock), exits as success with the DONE line from existingDone.
     /// </summary>
     private static int RunLocked(
         string gameDirArg,
@@ -72,12 +72,12 @@ internal static class Program
                 Directory.CreateDirectory(parent);
             }
 
-            // 两个 VS 可能同时点 Extract：拿到锁之后才能碰 .partial，锁一直持有到进程结束（失败时删 .partial 也在锁里）。
+            // Two VS instances may click Extract at the same time: .partial may only be touched after taking the lock, which is held until the process exits (deleting .partial on failure also happens under the lock).
             outputLock = AcquireLock(outputRoot + ".lock");
             string complete = Path.Combine(outputRoot, completeFile);
             if (File.Exists(complete))
             {
-                // 等锁期间别的进程已经提取完了，直接当成功，不再重复提取。
+                // Another process finished extracting while waiting for the lock: treat as success and do not extract again.
                 Console.Out.Write(existingDone(complete) + "\n");
                 Console.Out.Flush();
                 return 0;
@@ -119,14 +119,14 @@ internal static class Program
         }
         finally
         {
-            // 删 .partial 的动作都在锁里做完才释放；进程结束时 DeleteOnClose 会顺便删掉锁文件。
+            // Deleting .partial always finishes under the lock before it is released; DeleteOnClose also deletes the lock file when the process exits.
             outputLock?.Dispose();
         }
     }
 
     /// <summary>
-    /// 独占打开锁文件（和 MapAssetCache 的 TryLock 用同一个名字）。别的提取器持有时 Open 会失败，
-    /// 每 500 ms 重试，一直等到拿到为止；VS 取消时会结束这个进程，所以这里不设上限。
+    /// Opens the lock file exclusively (same name as MapAssetCache's TryLock). Open fails while another extractor holds it;
+    /// retries every 500 ms until acquired. No limit here: VS ends this process on cancel.
     /// </summary>
     private static FileStream AcquireLock(string path)
     {
@@ -147,7 +147,7 @@ internal static class Program
         }
     }
 
-    /// <summary>杀毒软件或索引服务可能短暂占用刚写出的 PNG，删除失败时重试。</summary>
+    /// <summary>Antivirus or indexing services may briefly hold a freshly written PNG; deletion is retried on failure.</summary>
     private static void DeleteDirectory(string path)
     {
         for (int attempt = 1; ; attempt++)

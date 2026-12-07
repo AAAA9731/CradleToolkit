@@ -5,7 +5,7 @@ using Microsoft.VisualStudio.Shell;
 
 namespace CradleToolkit.Magic.DefinitionEditor;
 
-/// <summary><c>.cmagic</c> 编辑器的文档窗格。</summary>
+/// <summary>Document pane of the <c>.cmagic</c> editor.</summary>
 [ComVisible(true)]
 [Guid("6f2c9a41-4d8b-4a1e-9c4f-2f5a7b0d1e63")]
 public sealed class CmagicEditorPane : CradleDocumentPane
@@ -68,7 +68,7 @@ public sealed class CmagicEditorPane : CradleDocumentPane
         control.UpdateFilePath(path);
     }
 
-    // 读不出来（只读）时不保存，免得覆盖原文；数字或自定义属性没填对时也不保存（SaveProblem），免得悄悄存成 0。
+    // Don't save when unreadable (read-only), to avoid overwriting the original; also not when numbers or custom properties are invalid (SaveProblem), to avoid silently saving 0.
     protected override string? SaveBlockedReason()
     {
         if (control.ViewModel.IsReadOnly)

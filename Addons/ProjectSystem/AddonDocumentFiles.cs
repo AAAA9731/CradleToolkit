@@ -4,7 +4,7 @@ using CradleLoader.Addons.Authoring;
 
 namespace CradleToolkit.Addons.ProjectSystem;
 
-/// <summary>按扩展名区分三种定义文件，读写同一份共用格式（<c>CradleLoader.Addons.Authoring</c>）。</summary>
+/// <summary>Tells the three definition file kinds apart by extension; all read and write the same shared format (<c>CradleLoader.Addons.Authoring</c>).</summary>
 internal static class AddonDocumentFiles
 {
     public static bool TryKindOf(string path, out AddonDocumentKind kind)

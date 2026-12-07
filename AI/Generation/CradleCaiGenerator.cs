@@ -15,14 +15,14 @@ using Newtonsoft.Json.Linq;
 namespace CradleToolkit.AI.Generation;
 
 /// <summary>
-/// .cai → C# 单文件生成器。做两件事：
+/// Single-file generator .cai → C#. Does two things:
 /// <list type="number">
-/// <item>校验。用 CradleLoader 的 <see cref="CaiJson"/> 和 <see cref="CaiValidator"/>，和编辑器存盘前用的是同一套规则；
-/// 错误和警告带行号进错误列表。SubTree 引用的行为、同 id 的别的 .cai 也在项目里查（行为表和编辑器下拉用的是同一份，见 <see cref="CaiProjectBehaviors"/>）。</item>
-/// <item>生成 <c>internal static class XAI { public const string Id = "…"; }</c>，作者代码里写 <c>XAI.Id</c>，不手打行为 id。</item>
+/// <item>Validation, with CradleLoader's <see cref="CaiJson"/> and <see cref="CaiValidator"/>, the same rules the editor uses before saving;
+/// errors and warnings go to the Error List with line numbers. Behaviors referenced by SubTree and other .cai files with the same id are also checked in the project (the behavior table is the same one the editor's combo box uses, see <see cref="CaiProjectBehaviors"/>).</item>
+/// <item>Generates <c>internal static class XAI { public const string Id = "…"; }</c>, so author code writes <c>XAI.Id</c> instead of typing the behavior id.</item>
 /// </list>
-/// .cai 本身照旧作为 EmbeddedResource 进程序集，由 CradleLoader 启动时载入；生成器不改它。
-/// 这里只在保存这个 .cai 时运行：别的 .cai 改名后，引用它的文件要保存一次才会重新查。
+/// The .cai itself still goes into the assembly as an EmbeddedResource and is loaded by CradleLoader at startup; the generator does not change it.
+/// This runs only when this .cai is saved: after another .cai is renamed, files referencing it are rechecked only when saved again.
 /// </summary>
 [ComVisible(true)]
 [Guid("C6056C60-D44A-43F8-9B9B-07B26574322C")]
@@ -33,7 +33,7 @@ public sealed class CradleCaiGenerator : IVsSingleFileGenerator
 
     public int DefaultExtension(out string extension)
     {
-        // 带上源扩展名（VS 去掉 .cai 再拼这个值）：Foo.cai 输出 Foo.cai.g.cs。
+        // Includes the source extension (VS strips .cai and appends this value): Foo.cai outputs Foo.cai.g.cs.
         extension = ".cai.g.cs";
         return VSConstants.S_OK;
     }
@@ -57,16 +57,16 @@ public sealed class CradleCaiGenerator : IVsSingleFileGenerator
     }
 
     /// <summary>
-    /// 校验并生成代码。诊断经 <paramref name="report"/> 报出（消息、是否错误、行号从 1 开始，0 表示没有行号）。
-    /// 有错误时返回的代码用不上：<see cref="GeneratorOutput.Finish"/> 会换成失败文本。
+    /// Validates and generates code. Diagnostics are reported through <paramref name="report"/> (message, is error, 1-based line, 0 for none).
+    /// With errors the returned code is unused: <see cref="GeneratorOutput.Finish"/> replaces it with the failure output.
     /// </summary>
     internal static string Build(string inputPath, string inputContents, string defaultNamespace,
         Action<string, bool, int> report)
     {
-        // 类名撞车只看文件名、和内容无关：放在解析之前报错。
+        // Class name clashes depend only on file names, not content: report them before parsing.
         GeneratedNameClash.ThrowIfClashing(inputPath);
 
-        // 去掉 BOM 再解析（CaiJson 读的是去掉 BOM 的文本）；去掉 BOM 不改行号。
+        // Strip the BOM before parsing (CaiJson reads BOM-less text); stripping the BOM does not change line numbers.
         string json = inputContents.Length > 0 && inputContents[0] == '﻿' ? inputContents.Substring(1) : inputContents;
 
         CaiDocument document;
@@ -80,7 +80,7 @@ public sealed class CradleCaiGenerator : IVsSingleFileGenerator
             return string.Empty;
         }
 
-        // 诊断只带树和节点的 id，不带位置：另外读一遍文本，记下每个 id 在哪一行。
+        // Diagnostics carry only tree and node ids, not positions: read the text again and record which line each id is on.
         var treeLines = new Dictionary<string, int>(StringComparer.Ordinal);
         var nodeLines = new Dictionary<string, int>(StringComparer.Ordinal);
         if (LoadWithLines(json)["trees"] is JArray trees)
@@ -98,7 +98,7 @@ public sealed class CradleCaiGenerator : IVsSingleFileGenerator
         foreach (CaiDiagnostic diagnostic in CaiValidator.Validate(document, CaiNodeCatalog.CreateBuiltIn(), project.Resolve))
             report(diagnostic.ToString(), diagnostic.Severity == CaiDiagnosticSeverity.Error, LineOf(diagnostic, treeLines, nodeLines));
 
-        // 同 id 的别的 .cai：SubTree 引用会分不清是哪一个。编辑器里是同一条警告。
+        // Other .cai files with the same id: SubTree references could not tell which one is meant. The editor shows the same warning.
         foreach (string file in project.FilesWithId(document.Id))
             report($"CED001: Behavior id '{document.Id}' is also used by {file} in this project. SubTree references to it are ambiguous.", false, 0);
 
@@ -112,22 +112,22 @@ public sealed class CradleCaiGenerator : IVsSingleFileGenerator
     }
 
     /// <summary>
-    /// 生成类的名字：文件名净化成标识符，加 AI 后缀（Guard.cai 生成 GuardAI）。加了后缀就不会是关键字，所以用 SanitizeIdentifierPart。
-    /// <see cref="GeneratedNameClash"/> 用它查撞名。
+    /// Name of the generated class: the file name cleaned into an identifier with an AI suffix (Guard.cai generates GuardAI). With the suffix it cannot be a keyword, so SanitizeIdentifierPart is used.
+    /// <see cref="GeneratedNameClash"/> uses it to check for clashes.
     /// </summary>
     internal static string ComputeClassName(string inputFilePath)
         => CSharpLiteral.SanitizeIdentifierPart(Path.GetFileNameWithoutExtension(inputFilePath)) + "AI";
 
     /// <summary>
-    /// 行为 <paramref name="behaviorId"/> 在项目里和内置行为里都找不到时返回说明文字，找得到返回 null。
-    /// 给 .cnpc 的 DefaultBehavior 用（<paramref name="sourcePath"/> 是 .cnpc 的路径）：只是提醒，行为可能由别的模组提供。
+    /// Returns a message when behavior <paramref name="behaviorId"/> is found neither in the project nor among built-in behaviors; null when found.
+    /// For DefaultBehavior in .cnpc (<paramref name="sourcePath"/> is the .cnpc path): only a reminder, since the behavior may come from another mod.
     /// </summary>
     internal static string? MissingBehaviorMessage(string sourcePath, string behaviorId)
         => ProjectBehaviorsOf(sourcePath).Resolve(behaviorId) == null
             ? $"Behavior '{behaviorId}' is not in this project or the built-in behaviors; another mod has to provide it."
             : null;
 
-    // 和编辑器用的是同一个行为表（项目里的 .cai 加内置行为），每次生成重新扫一遍项目。
+    // Same behavior table the editor uses (the project's .cai files plus built-in behaviors); the project is rescanned on every generation.
     private static CaiProjectBehaviors ProjectBehaviorsOf(string sourcePath)
     {
         var project = new CaiProjectBehaviors();
@@ -136,14 +136,14 @@ public sealed class CradleCaiGenerator : IVsSingleFileGenerator
         return project;
     }
 
-    // 带行号读 JSON（LineInfoHandling.Load），JToken 上才有每个值所在的行。
+    // Read JSON with line info (LineInfoHandling.Load) so each JToken knows its line.
     private static JObject LoadWithLines(string json)
     {
         using (var reader = new JsonTextReader(new StringReader(json)))
             return JObject.Load(reader, new JsonLoadSettings { LineInfoHandling = LineInfoHandling.Load });
     }
 
-    // owner 的 "id" 所在的行，记进 lines；同一个 id 出现多次时记最后一次（重复的那个）。
+    // Line of the owner's "id", recorded in lines; when an id appears more than once, the last one (the duplicate) is recorded.
     private static void AddIdLine(JToken owner, Dictionary<string, int> lines)
     {
         if (owner["id"] is JValue { Type: JTokenType.String } id && id.Value<string>() is string key)

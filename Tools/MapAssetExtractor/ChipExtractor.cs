@@ -5,7 +5,7 @@ using System.Text;
 
 namespace CradleToolkit.Tools.MapAssetExtractor;
 
-/// <summary>一次提取的计数，用于 DONE 行和摘要。</summary>
+/// <summary>Counts for one extraction, used for the DONE line and the summary.</summary>
 internal sealed class ExtractSummary
 {
     public int Chips { get; set; }
@@ -22,8 +22,8 @@ internal sealed class ExtractSummary
 }
 
 /// <summary>
-/// 按包提取图块：先解析所有 PXLS 建立 (目录, 图层名) 索引和附加层索引，再逐包解码贴图、裁剪并写 PNG。
-/// 目录与包的对应关系 = 姿势名（pose title）所在的包，与游戏 M2ImageAtlas.prepareAtlasProgress 一致。
+/// Extracts chips per package: first parses every PXLS to build the (folder, layer name) index and the extra-layer index, then decodes each package's textures, crops and writes PNGs.
+/// Folder-to-package mapping = the package containing the pose title, matching the game's M2ImageAtlas.prepareAtlasProgress.
 /// </summary>
 internal static class ChipExtractor
 {
@@ -31,7 +31,7 @@ internal static class ChipExtractor
     private const string PxlFileSuffix = ".pxls.dat";
     private const string TextureFileSuffix = ".pxls.bytes.texture_0.dat";
 
-    /// <summary>附加网格层前缀（M2ChipImagePrefixed.checkPrefix）。_Rbackground_ / _Rground_ 不匹配，因此不导出。</summary>
+    /// <summary>Extra grid layer prefixes (M2ChipImagePrefixed.checkPrefix). _Rbackground_ / _Rground_ do not match, so they are not exported.</summary>
     private static readonly (string Prefix, string Kind)[] ExtraPrefixes =
     {
         ("_background_", "background"),
@@ -163,7 +163,7 @@ internal static class ChipExtractor
         return summary;
     }
 
-    /// <summary>catalog 里每个 png（主图与附加层）都必须在磁盘上存在，否则抛出异常（CLI 退出码 1）。</summary>
+    /// <summary>Every png in the catalog (main images and extra layers) must exist on disk; otherwise throws (CLI exit code 1).</summary>
     private static void VerifyCatalogFiles(string root, List<ChipOutput> chips)
     {
         var missing = new List<string>();
@@ -227,8 +227,8 @@ internal static class ChipExtractor
     }
 
     /// <summary>
-    /// 图层裁剪（M2ImageAtlas.makeMesh 的像素版）：按图集矩形取贴图，尺寸与 input 不同时最近邻缩放，
-    /// 再做 zmx/zmy 翻转与缩放、rotR 旋转。
+    /// Layer crop (pixel version of M2ImageAtlas.makeMesh): takes the texture by atlas rectangle, nearest-neighbor scales it when its size differs from input,
+    /// then applies zmx/zmy flip and scale and rotR rotation.
     /// </summary>
     private static BgraImage RenderLayer(BgraImage texture, PxlAtlas atlas, PxlLayer layer)
     {
@@ -280,10 +280,10 @@ internal static class ChipExtractor
             Pxl = pxl;
         }
 
-        /// <summary>文件名中的包名，如 "_general"。</summary>
+        /// <summary>Package name from the file name, e.g. "_general".</summary>
         public string Name { get; }
 
-        /// <summary>游戏内的 PXLS 标题，如 "MapChip__general"；写入 catalog 的 package 字段。</summary>
+        /// <summary>In-game PXLS title, e.g. "MapChip__general"; written to the package field of the catalog.</summary>
         public string Title => "MapChip_" + Name;
 
         public string TexturePath { get; }
@@ -326,7 +326,7 @@ internal static class ChipExtractor
         public string Target { get; }
     }
 
-    /// <summary>同一包内连续的嵌套子图共用父图层，只缓存最近一次渲染结果。</summary>
+    /// <summary>Consecutive nested sub-images in one package share the parent layer; only the latest render is cached.</summary>
     private sealed class LayerCache
     {
         private LayerRef? _ref;
@@ -344,7 +344,7 @@ internal static class ChipExtractor
     }
 
     /// <summary>
-    /// 所有包解析完后的索引。图层与附加层都取第一次出现（先包名排序，再姿势顺序，同一姿势内按文件顺序）。
+    /// Index after all packages are parsed. Layers and extra layers take the first occurrence (package names sorted first, then pose order, then file order within a pose).
     /// </summary>
     private sealed class ExtractionIndex
     {
@@ -430,7 +430,7 @@ internal static class ChipExtractor
     }
 }
 
-/// <summary>catalog 里的一个附加层。Dx/Dy 为附加层中心相对主图层中心的偏移（y 向下）。</summary>
+/// <summary>An extra layer in the catalog. Dx/Dy is the offset of the extra layer's center from the main layer's center (y down).</summary>
 internal sealed class ChipExtra
 {
     public ChipExtra(string kind, string png, int width, int height, double dx, double dy)
@@ -456,7 +456,7 @@ internal sealed class ChipExtra
     public double Dy { get; }
 }
 
-/// <summary>一个已写出的芯片及其附加层。</summary>
+/// <summary>A written chip and its extra layers.</summary>
 internal sealed class ChipOutput
 {
     public ChipOutput(string package, ChipRecord record)

@@ -9,12 +9,12 @@ using Microsoft.VisualStudio.Shell;
 
 namespace CradleToolkit.Addons.ProjectSystem;
 
-/// <summary>.citem/.cplugin/.cskill 在项目里的善后：新建时换掉模板里的占位 id，改名时带着回调文件走，保存前补回调文件。</summary>
+/// <summary>Project housekeeping for .citem/.cplugin/.cskill: replaces the template's placeholder id on creation, moves the callback file along on rename, and adds the callback file before save.</summary>
 internal static class AddonFileCoordinator
 {
     /// <summary>
-    /// 刚从模板加进项目：id 还是模板里的占位（local.item 之类）时换成"项目名.文件名"，免得几个新文件撞 id。
-    /// 在 VS 打开新文件之前调，一般直接写磁盘；万一已经开着，<see cref="ProjectFileText"/> 改的是编辑器缓冲区。
+    /// Just added from a template: if the id is still the template placeholder (local.item and the like), replace it with "ProjectName.FileName" so several new files do not share an id.
+    /// Called before VS opens the new file, so it normally writes the disk directly; if already open, <see cref="ProjectFileText"/> edits the editor buffer.
     /// </summary>
     public static void OnAdded(ProjectItem item)
     {
@@ -59,8 +59,8 @@ internal static class AddonFileCoordinator
     }
 
     /// <summary>
-    /// 定义文件改了名：回调文件 <c>旧名.citem.cs</c> 跟着改名（VS 已经连同子项一起改了的就不再改），
-    /// 里面的旧类名（包括构造函数名）换成新类名，类名就是文件名。新名字的回调文件已经存在时不动，生成器会报出来。
+    /// The definition file was renamed: the callback file <c>OldName.citem.cs</c> is renamed too (unless VS already renamed it with its children),
+    /// and the old class name inside (including constructor names) becomes the new class name; the class name is the file name. If a callback file with the new name already exists, nothing changes and the generator reports it.
     /// </summary>
     public static void OnRenamed(ProjectItem item, string oldName)
     {
@@ -106,7 +106,7 @@ internal static class AddonFileCoordinator
                 ProjectItem? child = item.DTE?.Solution?.FindProjectItem(oldCodeBehind);
                 if (child != null)
                 {
-                    // 交给 DTE 改名：磁盘文件和项目里的项一起改。
+                    // Let DTE do the rename: the disk file and the project item change together.
                     child.Name = Path.GetFileName(newCodeBehind);
                     ToolkitOutput.Info("Renamed " + Path.GetFileName(oldCodeBehind) + " to " + Path.GetFileName(newCodeBehind) + ".");
                 }
@@ -122,7 +122,7 @@ internal static class AddonFileCoordinator
                 RenameClass(newCodeBehind, oldClass, newClass);
             }
 
-            // 旧名字生成的 X.citem.g.cs 留着的话，同一个 id 会注册两次；生成器随后按新名字重新生成。
+            // A leftover X.citem.g.cs generated under the old name would register the same id twice; the generator then regenerates under the new name.
             string oldGenerated = oldDefinition + ".g.cs";
             if (File.Exists(oldGenerated) && !string.Equals(oldGenerated, path + ".g.cs", StringComparison.OrdinalIgnoreCase))
             {
@@ -143,7 +143,7 @@ internal static class AddonFileCoordinator
         }
     }
 
-    /// <summary>保存前（<c>GeneratorBinding.BeforeGenerate</c>）：开了回调就保证回调文件和方法都在、挂在定义文件下面。</summary>
+    /// <summary>Before save (<c>GeneratorBinding.BeforeGenerate</c>): with callbacks on, ensures the callback file and method exist and are nested under the definition file.</summary>
     public static void Prepare(ProjectItem item)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -160,7 +160,7 @@ internal static class AddonFileCoordinator
             return;
         }
 
-        // 失败（比如回调文件里找不到这个类）时不在这里报：生成器会检查回调方法在不在，报进错误列表。
+        // Failures (such as the class missing from the callback file) are not reported here: the generator checks for the callback method and reports it in the Error List.
         try
         {
             string namespaceName = CuiCodeBehindSync.NamespaceFor(item);
@@ -180,7 +180,7 @@ internal static class AddonFileCoordinator
         }
     }
 
-    /// <summary>把文件里（注释和字符串之外）整词的旧类名换成新类名。文件在 VS 里开着时改编辑器里的内容。</summary>
+    /// <summary>Replaces whole-word occurrences of the old class name (outside comments and strings) with the new one. When the file is open in VS, edits the editor's content.</summary>
     private static void RenameClass(string codeBehindPath, string oldClass, string newClass)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -202,7 +202,7 @@ internal static class AddonFileCoordinator
         ProjectFileText.Write(codeBehindPath, updated.ToString(), new UTF8Encoding(true));
     }
 
-    /// <summary>读不出来时返回 false，交给生成器报错。</summary>
+    /// <summary>Returns false when unreadable, leaving the error to the generator.</summary>
     private static bool TryRead(ProjectItem item, out string path, out AddonDocumentKind kind, out AddonDefinitionDocument? document)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -235,7 +235,7 @@ internal static class AddonFileCoordinator
         }
     }
 
-    /// <summary>名字转成 id 的一段：只留小写字母和数字。结果为空时用 fallback；以数字开头时在前面加 fallback。</summary>
+    /// <summary>Turns a name into one segment of an id: keeps only lowercase letters and digits. Uses fallback when the result is empty; prefixes fallback when it starts with a digit.</summary>
     private static string IdSegment(string name, string fallback)
     {
         var text = new StringBuilder();

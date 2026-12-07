@@ -17,7 +17,7 @@
 
             <BooleanToVisibilityConverter x:Key="boolToVis"/>
 
-            <!-- 一样材料的一行：第一行是目标，第二行是数值和开关。两行都是卡片里的一个小块，行和行之间用细线隔开。 -->
+            <!-- One ingredient row: the first line is the target, the second the values and switches. Both lines are a small block in the card, with thin lines between rows. -->
             <DataTemplate x:Key="IngredientTemplate" DataType="{x:Type local:CctIngredientEditor}">
                 <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}"
                         Padding="0,6">
@@ -92,7 +92,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 工具条：配方的增删、排序，撤销重做，保存。 -->
+        <!-- Toolbar: add, remove and reorder recipes, undo/redo, save. -->
         <Border Grid.Row="0" Style="{StaticResource CradleToolbarStyle}">
             <DockPanel LastChildFill="False">
                 <Button DockPanel.Dock="Left" Style="{StaticResource CradleToolbarButtonStyle}" Click="AddRecipe_Click"
@@ -157,7 +157,7 @@
             </DockPanel>
         </Border>
 
-        <!-- 只读横幅：文件读不懂，存盘会覆盖原文。 -->
+        <!-- Read-only banner: the file could not be read, and saving would overwrite the original. -->
         <Border Grid.Row="1" Style="{StaticResource CradleInfoBarStyle}"
                 Visibility="{Binding IsReadOnly, Converter={StaticResource boolToVis}}">
             <DockPanel>
@@ -173,7 +173,7 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <!-- 左边：配方列表。 -->
+            <!-- Left: recipe list. -->
             <DockPanel Grid.Column="0">
                 <Border DockPanel.Dock="Top" Style="{StaticResource CradlePanelHeaderStyle}">
                     <TextBlock Text="Recipes" Style="{StaticResource CradlePanelTitleStyle}"/>
@@ -193,7 +193,7 @@
 
             <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch"/>
 
-            <!-- 右边：所选配方的详情。没有配方时显示空状态。 -->
+            <!-- Right: details of the selected recipe. Shows an empty state when there are no recipes. -->
             <Grid Grid.Column="2">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420"
                             Visibility="{Binding IsEmpty, Converter={StaticResource boolToVis}}">
@@ -263,7 +263,7 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- 炼金才有产出。 -->
+                        <!-- Only alchemy has an output. -->
                         <StackPanel Visibility="{Binding IsAlchemy, Converter={StaticResource boolToVis}}">
                             <TextBlock Text="Result" Style="{StaticResource CradleSectionTitleStyle}"/>
                             <Border Style="{StaticResource CradleSectionCardStyle}">
@@ -288,7 +288,7 @@
                             </Border>
                         </StackPanel>
 
-                        <!-- 材料：每样都要的，然后是任选组（每组里选一样）。 -->
+                        <!-- Ingredients: the required ones, then the choice groups (one item from each group). -->
                         <TextBlock Text="Ingredients" Style="{StaticResource CradleSectionTitleStyle}"/>
                         <Border Style="{StaticResource CradleSectionCardStyle}">
                             <StackPanel>
@@ -333,7 +333,7 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- 其它数值：空着就是原版的默认值。 -->
+                        <!-- Other values: empty means the vanilla default. -->
                         <Expander Header="Advanced" Margin="0,12,0,0" IsExpanded="False">
                             <Border Style="{StaticResource CradleSectionCardStyle}" Margin="0,6,0,0">
                                 <StackPanel>
@@ -373,7 +373,7 @@
             </Grid>
         </Grid>
 
-        <!-- 问题列表：Validate 的错误和警告。双击一条选中出问题的配方。 -->
+        <!-- Problem list: errors and warnings from Validate. Double-click one to select the recipe with the problem. -->
         <StackPanel Grid.Row="3">
             <Border Style="{StaticResource CradlePanelHeaderStyle}" BorderThickness="0,1,0,0" Padding="8,4">
                 <TextBlock Text="Problems" Style="{StaticResource CradlePanelTitleStyle}"/>
@@ -399,7 +399,7 @@
             </ListBox>
         </StackPanel>
 
-        <!-- 状态栏：计数、未保存标记、最近一次的结果。 -->
+        <!-- Status bar: counts, unsaved marker, last result. -->
         <Border Grid.Row="4" Style="{StaticResource CradleStatusBarStyle}">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Left" Text="{Binding Summary}" Style="{StaticResource CradleStatusTextStyle}"/>

@@ -8,7 +8,7 @@ using Newtonsoft.Json.Linq;
 
 namespace CradleToolkit.AI.BehaviorEditor;
 
-/// <summary>一次拉线。<see cref="Start"/> 是源节点输出点，<see cref="End"/> 是鼠标位置，都是画布坐标。</summary>
+/// <summary>One wire drag. <see cref="Start"/> is the source node's output point, <see cref="End"/> the mouse position, both in canvas coordinates.</summary>
 public sealed class CaiWireSession
 {
     internal CaiWireSession(string sourceId, Point start)
@@ -23,10 +23,10 @@ public sealed class CaiWireSession
     public Point End { get; internal set; }
 }
 
-/// <summary>拖线建节点、双击/右键/面板拖放建节点、拖线挂已有节点。结构改动都走 <see cref="Apply"/>，一次一个撤销步。</summary>
+/// <summary>Creating nodes by wire drag, by double-click/right-click/palette drop, and attaching existing nodes by wire drag. Structural changes all go through <see cref="Apply"/>, one undo step each.</summary>
 public partial class CaiEditorViewModel
 {
-    /// <summary>开始从节点的输出点拉线。不改文档；节点不存在时返回 null。</summary>
+    /// <summary>Starts a wire from a node's output point. Does not change the document; returns null when the node does not exist.</summary>
     public CaiWireSession? BeginWire(string sourceId)
     {
         CaiNodeViewModel? node = FindNode(sourceId);
@@ -35,12 +35,12 @@ public partial class CaiEditorViewModel
 
     public void UpdateWire(CaiWireSession session, Point canvasPoint) => session.End = canvasPoint;
 
-    /// <summary>所有可建的节点，供选择框用。</summary>
+    /// <summary>All creatable nodes, for the picker.</summary>
     public IReadOnlyList<CaiPaletteItem> PaletteEntries => paletteItems;
 
     /// <summary>
-    /// 把已有节点（连同子树）挂成 <paramref name="sourceId"/> 的最后一个子节点。位置不变，子节点按 x 重排。
-    /// 不合法（成环、挂根、源节点是叶子或装饰节点已满）时返回 false。
+    /// Attaches an existing node (with its subtree) as the last child of <paramref name="sourceId"/>. Position unchanged; children reordered by x.
+    /// Returns false when invalid (cycle, attaching the root, source is a leaf, or a decorator already has its child).
     /// </summary>
     public bool AttachAt(string sourceId, string nodeId, out string message)
     {
@@ -59,8 +59,8 @@ public partial class CaiEditorViewModel
     }
 
     /// <summary>
-    /// 在画布坐标 <paramref name="at"/> 建新节点（节点左上角在 at）。
-    /// <paramref name="parentId"/> 非空时挂成它的最后一个子节点，子节点按 x 重排；为 null 时建游离节点。
+    /// Creates a new node at canvas coordinates <paramref name="at"/> (node top-left at at).
+    /// When <paramref name="parentId"/> is set, attaches it as that node's last child and reorders children by x; when null, creates a detached node.
     /// </summary>
     public bool CreateNodeAt(string? parentId, CaiNodeDescriptor descriptor, Point at, out string message)
     {
@@ -101,8 +101,8 @@ public partial class CaiEditorViewModel
     }
 
     /// <summary>
-    /// 结构改动并放置位置。自动排版的文档在这里物化：先把全部节点的当前位置写进文档（之后为手动排版），
-    /// 再执行改动和 <paramref name="place"/>。
+    /// Applies a structural change and placement. Auto-layout documents are materialized here: current positions of all nodes are written to the document first (manual layout from then on),
+    /// then the change and <paramref name="place"/> run.
     /// </summary>
     void ApplyPlaced(CaiTree tree, Action change, Action<Dictionary<string, Point>> place)
     {

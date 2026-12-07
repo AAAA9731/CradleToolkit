@@ -4,7 +4,7 @@ using CradleLoader.Crafting.Authoring;
 
 namespace CradleToolkit.Crafting;
 
-/// <summary>编辑页上给人看的英文名字。游戏里的类别名（VEGI 之类）只在存盘和报错时出现。</summary>
+/// <summary>English names shown to people on the editor page. The game's category names (VEGI and the like) appear only when saving and in errors.</summary>
 internal static class CctLabels
 {
     public static readonly IReadOnlyList<CctOption> KindOptions = new[]
@@ -29,7 +29,7 @@ internal static class CctLabels
         new CctOption(CctTargetKind.Recipe, "Recipe"),
     };
 
-    /// <summary>食材类别的英文名，和 <see cref="CctCategories.RecipeCategories"/> 一一对应。</summary>
+    /// <summary>English names of ingredient categories, one to one with <see cref="CctCategories.RecipeCategories"/>.</summary>
     private static readonly Dictionary<string, string> RecipeCategoryNames = new Dictionary<string, string>
     {
         ["WHEAT"] = "Wheat", ["VEGI"] = "Vegetable", ["MEAT"] = "Meat", ["FISH"] = "Fish", ["FRUIT"] = "Fruit",
@@ -38,7 +38,7 @@ internal static class CctLabels
         ["JEWEL"] = "Jewel", ["ENEMY"] = "Enemy", ["CUSHION"] = "Cushion", ["BEAN"] = "Bean", ["MILK"] = "Milk",
     };
 
-    /// <summary>物品分类的英文名，和 <see cref="CctCategories.ItemCategories"/> 一一对应。</summary>
+    /// <summary>English names of item categories, one to one with <see cref="CctCategories.ItemCategories"/>.</summary>
     private static readonly Dictionary<string, string> ItemCategoryNames = new Dictionary<string, string>
     {
         ["INDIVIDUAL_GRADE"] = "Individual grade", ["CURE_HP"] = "Cures HP", ["CURE_MP"] = "Cures MP", ["CURE_EP"] = "Cures EP",
@@ -69,8 +69,8 @@ internal static class CctLabels
     public static string RecipeCategoryName(string key) => RecipeCategoryNames.TryGetValue(key, out string? name) ? name : key;
 
     /// <summary>
-    /// 食材类别在游戏里用的物品图标编号，照原版 RCP.getRPICategIcon（0.29j、0.30i 一样）；原版没给图标的类别（FROMNOEL、OTHER、CUSHION）是 0。
-    /// 物品分类（NelItem.CATEG）原版没有对应图标，所以只有这一张表。
+    /// Item icon indices the game uses for ingredient categories, per vanilla RCP.getRPICategIcon (same in 0.29j and 0.30i); categories vanilla gives no icon (FROMNOEL, OTHER, CUSHION) are 0.
+    /// Item categories (NelItem.CATEG) have no vanilla icons, so this is the only table.
     /// </summary>
     private static readonly Dictionary<string, int> RecipeCategoryIcons = new Dictionary<string, int>
     {
@@ -82,7 +82,7 @@ internal static class CctLabels
 
     public static string ItemCategoryName(string key) => ItemCategoryNames.TryGetValue(key, out string? name) ? name : key;
 
-    /// <summary>目标在一行里的写法：类别用 "or" 连（满足其一），物品分类用 "and" 连（全部满足）。写不出的原样显示。</summary>
+    /// <summary>How a target is written in a row: categories joined with "or" (any one), item categories with "and" (all). Shown as is when it cannot be written.</summary>
     public static string TargetText(CctTargetKind kind, string target)
     {
         string[] parts = CctCategories.Split(target);

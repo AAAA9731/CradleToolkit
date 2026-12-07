@@ -16,7 +16,7 @@
 
             <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
-            <!-- 带占位提示的输入框：提示文字放在 Tag 里，框里没字时显示。 -->
+            <!-- Input box with a placeholder hint: the hint text is in Tag and shows while the box is empty. -->
             <Style x:Key="HintTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource CradleFormTextBoxStyle}">
                 <Setter Property="Template">
                     <Setter.Value>
@@ -53,7 +53,7 @@
                 </Setter>
             </Style>
 
-            <!-- 文字链接样式的小按钮（"Use 0.30i"）。 -->
+            <!-- Small button styled as a text link ("Use 0.30i"). -->
             <Style x:Key="LinkButtonStyle" TargetType="Button">
                 <Setter Property="Cursor" Value="Hand"/>
                 <Setter Property="Focusable" Value="False"/>
@@ -78,7 +78,7 @@
                 <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:CommonControlsColors.CheckBoxTextBrushKey}}"/>
             </Style>
 
-            <!-- 依赖列表的一行：Id 和最低版本，右边是删除。 -->
+            <!-- A dependency row: Id and minimum version, with delete on the right. -->
             <DataTemplate x:Key="DependencyItemTemplate">
                 <Grid Margin="0,4,0,0">
                     <Grid.ColumnDefinitions>
@@ -104,7 +104,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
         <StackPanel MaxWidth="640" Margin="28,22,28,36">
 
-            <!-- 横幅：不是项目根目录下的 Main.cminfo，或者读不出来；整页只读。 -->
+            <!-- Banner: not the Main.cminfo at the project root, or unreadable; the whole page is read-only. -->
             <Border Visibility="{Binding HasBanner, Converter={StaticResource BoolToVis}}" Margin="0,0,0,14" Padding="12,9"
                     CornerRadius="6" BorderThickness="1"
                     BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorBorderBrushKey}}">
@@ -117,7 +117,7 @@
 
             <StackPanel IsEnabled="{Binding IsEditable}">
 
-                <!-- 模组信息：写进 Main.cminfo，打包时成为包里的 About\About.xml。 -->
+                <!-- Mod info: written to Main.cminfo, which becomes About\About.xml in the package when packing. -->
                 <TextBlock Text="Mod info" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
@@ -190,7 +190,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 依赖：其它模组或 BepInEx 插件（按 GUID）。 -->
+                <!-- Dependencies: other mods or BepInEx plugins (by GUID). -->
                 <TextBlock Text="Dependencies" Style="{StaticResource CradleSectionTitleStyle}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}">
                     <StackPanel>
@@ -212,7 +212,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 只对这台电脑有效：游戏目录、编译后部署，存在 .csproj.user。标题放在卡片外面，和上面两段一样。 -->
+                <!-- Only for this computer: game folder and deploy after build, stored in .csproj.user. The heading is outside the card, like the two sections above. -->
                 <TextBlock Text="This computer" Style="{StaticResource CradleSectionTitleStyle}" Visibility="{Binding HasProject, Converter={StaticResource BoolToVis}}"/>
                 <Border Style="{StaticResource CradleSectionCardStyle}" Visibility="{Binding HasProject, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
@@ -257,7 +257,7 @@
                 </Border>
             </StackPanel>
 
-            <!-- 底部：字段的错误（有错就不能存），导出。 -->
+            <!-- Bottom: field errors (cannot save while there are errors), export. -->
             <TextBlock Text="{Binding Error}" Margin="1,10,0,0" FontSize="11" TextWrapping="Wrap" HorizontalAlignment="Left"
                        Foreground="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}">
                 <TextBlock.Style>

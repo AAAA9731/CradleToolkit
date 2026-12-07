@@ -9,12 +9,12 @@ using CradleLoader.AI.Authoring;
 namespace CradleToolkit.AI.BehaviorEditor;
 
 /// <summary>
-/// 拖线建节点和挂节点、双击/右键/面板拖放到空白处建游离节点。坐标：屏幕量是 Editor 内的点，画布量是 Nodify 的画布坐标。
-/// 画布 = ViewportLocation + 屏幕 / ViewportZoom。
+/// Dragging a wire to create or attach nodes; double-click/right-click/palette drop on empty space to create detached nodes. Coordinates: screen values are points inside the Editor, canvas values are Nodify canvas coordinates.
+/// canvas = ViewportLocation + screen / ViewportZoom.
 /// </summary>
 public partial class CaiEditorControl
 {
-    // 输出点（底部小圆点）的 Tag，用来判断按下的是不是输出点。
+    // Tag of the output point (small dot at the bottom), used to tell whether the output point was pressed.
     const string OutputTag = "cai-output";
 
     CaiWireSession? wireSession;
@@ -23,19 +23,19 @@ public partial class CaiEditorControl
 
     static bool IsOutputPoint(object? source) => source is FrameworkElement fe && Equals(fe.Tag, OutputTag);
 
-    /// <summary>编辑器内的屏幕点 → 画布坐标。</summary>
+    /// <summary>Screen point inside the editor → canvas coordinates.</summary>
     internal Point ToCanvas(Point screen)
         => new Point(Editor.ViewportLocation.X + screen.X / Editor.ViewportZoom,
                      Editor.ViewportLocation.Y + screen.Y / Editor.ViewportZoom);
 
-    /// <summary>画布坐标 → 编辑器内的屏幕点。</summary>
+    /// <summary>Canvas coordinates → screen point inside the editor.</summary>
     internal Point ToScreen(Point canvas)
         => new Point((canvas.X - Editor.ViewportLocation.X) * Editor.ViewportZoom,
                      (canvas.Y - Editor.ViewportLocation.Y) * Editor.ViewportZoom);
 
-    // ---------- 拖线 ----------
+    // ---------- Wire dragging ----------
 
-    /// <summary>从输出点按下：记下节点，等移动超过阈值再开始拉线；松开时没拉线就折叠或展开。</summary>
+    /// <summary>Press on an output point: remembers the node and starts the wire once movement passes the threshold; on release without a wire, collapses or expands.</summary>
     void BeginOutputPress(object? source)
     {
         wireCandidate = (source as FrameworkElement)?.DataContext as CaiNodeViewModel;
@@ -60,8 +60,8 @@ public partial class CaiEditorControl
     }
 
     /// <summary>
-    /// 松手。松在节点上：把节点挂成源节点的子节点（位置不变）。松在空白处：先检查源节点能否再加子节点，
-    /// 能的话在松手处弹出选择框，选中后建节点挂上。
+    /// Release. On a node: attaches it as a child of the source node (position unchanged). On empty space: first checks whether the source node can take another child,
+    /// and if so opens the picker at the release point; the chosen node is created and attached.
     /// </summary>
     void FinishWire(Point screen)
     {
@@ -97,7 +97,7 @@ public partial class CaiEditorControl
         Report("Wire cancelled.", false);
     }
 
-    /// <summary>结束拉线的显示和鼠标捕获。会先把 wireSession 置空，再 Mouse.Capture(null)，避免 LostMouseCapture 再次进来。</summary>
+    /// <summary>Ends the wire display and mouse capture. Sets wireSession to null before Mouse.Capture(null), so LostMouseCapture does not come back in.</summary>
     void EndWireVisuals()
     {
         wireSession = null;
@@ -107,9 +107,9 @@ public partial class CaiEditorControl
         if (Mouse.Captured == Editor) Mouse.Capture(null);
     }
 
-    // ---------- 双击、右键、面板拖放：在指定画布位置建游离节点 ----------
+    // ---------- Double-click, right-click, palette drop: create a detached node at a canvas position ----------
 
-    /// <summary>双击空白处：弹出选择框，选中后在双击处建游离节点。双击节点不处理。</summary>
+    /// <summary>Double-click on empty space: opens the picker and creates a detached node at the double-click point. Double-clicks on nodes are ignored.</summary>
     void Editor_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (e.ChangedButton != MouseButton.Left) return;
@@ -118,7 +118,7 @@ public partial class CaiEditorControl
         OpenFreeNodePicker(screen);
     }
 
-    /// <summary>空白画布右键菜单的 "Add node here…"：在右键位置建游离节点。</summary>
+    /// <summary>"Add node here…" in the empty-canvas context menu: creates a detached node at the right-click point.</summary>
     MenuItem AddNodeHereItem()
     {
         Point screen = Mouse.GetPosition(Editor);
@@ -135,7 +135,7 @@ public partial class CaiEditorControl
         });
     }
 
-    /// <summary>面板拖到空白处：不弹框，直接在落点建游离节点。</summary>
+    /// <summary>Palette dropped on empty space: no picker, creates a detached node at the drop point.</summary>
     void DropPaletteOnBlank(DragEventArgs e, CaiPaletteItem palette)
     {
         Point at = ToCanvas(e.GetPosition(Editor));
@@ -143,9 +143,9 @@ public partial class CaiEditorControl
         Report(ok ? message : "Rejected: " + message, !ok);
     }
 
-    // ---------- 选择框 ----------
+    // ---------- Picker ----------
 
-    /// <summary>在编辑器内的屏幕点弹出选择框。选中调用 <paramref name="onChosen"/>；取消不调用。</summary>
+    /// <summary>Opens the picker at a screen point inside the editor. Calls <paramref name="onChosen"/> on selection; not called on cancel.</summary>
     void OpenPicker(Point screen, Action<CaiNodeDescriptor> onChosen)
     {
         pickerChosen = onChosen;
@@ -167,7 +167,7 @@ public partial class CaiEditorControl
 
     void Picker_Cancelled(object? sender, EventArgs e) => PickerPopup.IsOpen = false;
 
-    /// <summary>点到外面或取消时关闭。没有确认过就是取消。</summary>
+    /// <summary>Closes on clicking outside or cancel. Not confirmed means canceled.</summary>
     void PickerPopup_Closed(object? sender, EventArgs e)
     {
         if (pickerChosen == null) return;

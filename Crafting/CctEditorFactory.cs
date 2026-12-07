@@ -7,7 +7,7 @@ using Microsoft.VisualStudio.Shell.Interop;
 
 namespace CradleToolkit.Crafting;
 
-/// <summary>双击 .cct 时由 VS 调用，建一个 <see cref="CctEditorPane"/>。</summary>
+/// <summary>Called by VS when a .cct is double-clicked; creates a <see cref="CctEditorPane"/>.</summary>
 [Guid(GuidString)]
 public sealed class CctEditorFactory : IVsEditorFactory
 {

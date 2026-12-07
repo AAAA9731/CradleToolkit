@@ -7,8 +7,8 @@ using CradleLoader.AI.Authoring;
 namespace CradleToolkit.AI.BehaviorEditor;
 
 /// <summary>
-/// 自上而下的树形布局。节点尺寸固定；子树宽度自底向上求出，父节点居中于子节点块上方。
-/// 主树从 (0, 0) 排起；游离的子树排在主树下方，彼此并排。
+/// Top-down tree layout. Node size is fixed; subtree widths are computed bottom-up, and parents are centered above their block of children.
+/// The main tree starts at (0, 0); detached subtrees go below the main tree, side by side.
 /// </summary>
 public static class CaiTreeLayout
 {
@@ -18,18 +18,18 @@ public static class CaiTreeLayout
     public const double RowPitch = NodeHeight + 56;
     public const double ForestGap = 48;
 
-    /// <summary>布局结果。<see cref="Positions"/> 只含画出来的节点，折叠隐藏的不在内。</summary>
+    /// <summary>Layout result. <see cref="Positions"/> contains only drawn nodes, not those hidden by collapsing.</summary>
     public sealed class Result
     {
         public Dictionary<string, Point> Positions { get; } = new Dictionary<string, Point>(StringComparer.Ordinal);
 
-        /// <summary>从根出发能到达的节点（不看折叠）。不在其中的节点是游离的。</summary>
+        /// <summary>Nodes reachable from the root (ignoring collapse). Nodes not in it are detached.</summary>
         public HashSet<string> Reachable { get; } = new HashSet<string>(StringComparer.Ordinal);
     }
 
-    /// <param name="nodes">树里的全部节点。游离子树按这里的顺序排列。</param>
-    /// <param name="root">根 id；为 null 或不存在时整棵树都是游离的。</param>
-    /// <param name="collapsed">折叠的节点：自身画出，子孙隐藏。</param>
+    /// <param name="nodes">All nodes in the tree. Detached subtrees are laid out in this order.</param>
+    /// <param name="root">Root id; when null or missing, the whole tree is detached.</param>
+    /// <param name="collapsed">Collapsed nodes: drawn themselves, descendants hidden.</param>
     public static Result Compute(IReadOnlyList<CaiNode> nodes, string? root, Func<string, bool> collapsed)
     {
         var result = new Result();
@@ -51,7 +51,7 @@ public static class CaiTreeLayout
         if (root != null) starts.Add(root);
         result.Reachable.UnionWith(Reach(starts, byId));
 
-        // 折叠节点的子孙不画。
+        // Descendants of collapsed nodes are not drawn.
         var hidden = new HashSet<string>(StringComparer.Ordinal);
         foreach (string id in order)
             if (collapsed(id)) hidden.UnionWith(Reach(byId[id].Children, byId));
@@ -59,7 +59,7 @@ public static class CaiTreeLayout
         var width = new Dictionary<string, double>(StringComparer.Ordinal);
         var span = new Dictionary<string, double>(StringComparer.Ordinal);
         var kids = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        // 已被某个父节点认领的节点。防止环和重复父节点导致重复布局。
+        // Nodes already claimed by a parent. Prevents repeated layout from cycles and duplicate parents.
         var claimed = new HashSet<string>(StringComparer.Ordinal);
         int deepest = 0;
 
@@ -100,7 +100,7 @@ public static class CaiTreeLayout
             Place(root!, 0, 0, 0);
         }
 
-        // 主树下空一行再排游离子树。
+        // Leave an empty row below the main tree before the detached subtrees.
         double top = hasMain ? (deepest + 2) * RowPitch : 0;
         double cursorX = 0;
 
@@ -121,7 +121,7 @@ public static class CaiTreeLayout
             Forest(id);
         }
 
-        // 只剩环里的游离节点时，从其中任一个起排。
+        // When only detached nodes in cycles remain, start from any one of them.
         foreach (string id in order)
             if (Candidate(id)) Forest(id);
 

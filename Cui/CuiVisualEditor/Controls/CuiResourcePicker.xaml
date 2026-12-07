@@ -4,8 +4,8 @@
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
              xmlns:editors="clr-namespace:CradleToolkit.Editors"
              Focusable="False">
-    <!-- 外观都用 CradleTheme 的样式，按 key 用 DynamicResource 取：
-         这个控件放在合并了 CradleTheme 的编辑器里，自己不再合并一份。 -->
+    <!-- All styles come from CradleTheme, looked up by key with DynamicResource:
+         this control sits in an editor that merges CradleTheme, so it does not merge its own copy. -->
 
     <Grid>
         <Grid.ColumnDefinitions>
@@ -13,7 +13,7 @@
             <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
 
-        <!-- 收起状态：当前选中的资源（缩略图 + 字段引用）；点开展开搜索列表。 -->
+        <!-- Collapsed: the selected resource (thumbnail + field reference); click to open the search list. -->
         <Button x:Name="OpenButton" Grid.Column="0" Click="OpenButton_Click"
                 Style="{DynamicResource CradlePickerButtonStyle}"
                 ToolTip="Pick an MImage resource field ([CLResource] inside a [CLResourceFolder] class)">
@@ -47,7 +47,7 @@
             <Border Style="{DynamicResource CradlePopupBorderStyle}"
                     MinWidth="{Binding ActualWidth, ElementName=OpenButton}" MaxWidth="380">
                 <DockPanel>
-                    <!-- 搜索框：字段引用和挂载路径都参与匹配，空格分隔的多个词是"全都要命中"。 -->
+                    <!-- Search box: field reference and mount path are both matched; several space-separated words must "all match". -->
                     <TextBox x:Name="SearchBox" DockPanel.Dock="Top" Margin="6" Style="{DynamicResource CradleTextBoxStyle}"
                              TextChanged="SearchBox_TextChanged" PreviewKeyDown="SearchBox_PreviewKeyDown"/>
 

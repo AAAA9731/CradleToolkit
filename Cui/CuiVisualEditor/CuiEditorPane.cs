@@ -40,10 +40,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
 
         protected override void SaveDocumentCopy(string path) => _control.ViewModel.SaveCopyToFile(path);
 
-        // 打开时没读出来的文件不存（见 CuiVisualEditorViewModel.SaveBlockedReason）。
+        // Files that could not be read on open are not saved (see CuiVisualEditorViewModel.SaveBlockedReason).
         protected override string? SaveBlockedReason() => _control.ViewModel.SaveBlockedReason(FilePath);
 
-        // 之后找代码文件和视图模型都按新路径。
+        // From now on the code file and view model are found by the new path.
         protected override void OnFilePathChanged(string path) => _control.ViewModel.FilePath = path;
 
         protected override bool CanUndo => _control.ViewModel.CanUndo;

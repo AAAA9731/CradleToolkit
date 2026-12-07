@@ -5,7 +5,7 @@ using Microsoft.VisualStudio.Shell;
 
 namespace CradleToolkit.AI.Npc.Editor;
 
-/// <summary>.cnpc 的表单：顶部预览，下面 Basics、Character、Body、Behavior 四张卡片。</summary>
+/// <summary>Form for .cnpc: preview at the top, then four cards: Basics, Character, Body, Behavior.</summary>
 public partial class CnpcEditorControl : UserControl
 {
     public CnpcEditorControl()
@@ -13,11 +13,11 @@ public partial class CnpcEditorControl : UserControl
         InitializeComponent();
         DataContext = ViewModel;
 
-        // 显示着才订阅资源清单，关掉就退订（见 CnpcEditorViewModel.Attach）。
+        // Subscribe to the resource list only while shown, and unsubscribe when closed (see CnpcEditorViewModel.Attach).
         Loaded += (_, _) => ViewModel.Attach();
         Unloaded += (_, _) => ViewModel.Detach();
 
-        // 编辑器重新拿到焦点时重扫项目里的 .cai（行为表没有变化通知）。
+        // When the editor gets focus back, rescan the project's .cai files (the behavior table has no change notifications).
         IsKeyboardFocusWithinChanged += (_, args) =>
         {
             ThreadHelper.ThrowIfNotOnUIThread();

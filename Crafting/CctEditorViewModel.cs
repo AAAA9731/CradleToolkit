@@ -11,7 +11,7 @@ using CradleToolkit.Map.Connections;
 
 namespace CradleToolkit.Crafting;
 
-/// <summary>下拉框里的一项：Value 是枚举或字符串，Label 是界面上的英文。</summary>
+/// <summary>An item in a combo box: Value is an enum or string, Label is the English shown in the UI.</summary>
 public sealed class CctOption
 {
     public CctOption(object value, string label)
@@ -26,8 +26,8 @@ public sealed class CctOption
 }
 
 /// <summary>
-/// 编辑器里的状态。所有数值都以文字保存（空框就是没写），存盘和校验时才转成 <see cref="CctDocument"/>，
-/// 这样输到一半的数字不会丢，错误也能直接列出来。
+/// Editor state. All numbers are kept as text (an empty box means not written) and converted to <see cref="CctDocument"/> only when saving and validating,
+/// so half-typed numbers are not lost and errors can be listed directly.
 /// </summary>
 public abstract class CctEditable : ObservableObject
 {
@@ -38,7 +38,7 @@ public abstract class CctEditable : ObservableObject
 
     protected CctEditorViewModel Owner { get; }
 
-    /// <summary>值真的变了才改：先让编辑器记下撤销点，再改，最后重新校验。返回 false 表示值没变。</summary>
+    /// <summary>Changes only when the value really changes: records an undo point in the editor first, changes, then revalidates. Returns false when the value is unchanged.</summary>
     protected bool Edit<T>(ref T field, T value, [CallerMemberName] string name = "")
     {
         if (EqualityComparer<T>.Default.Equals(field, value)) return false;
@@ -50,7 +50,7 @@ public abstract class CctEditable : ObservableObject
     }
 }
 
-/// <summary>一条材料（普通材料，或任选组里的一个选项）。</summary>
+/// <summary>An ingredient (required, or an option in a choice group).</summary>
 public sealed class CctIngredientEditor : CctEditable
 {
     private CctTargetKind targetKind = CctTargetKind.Item;
@@ -72,7 +72,7 @@ public sealed class CctIngredientEditor : CctEditable
         set => Edit(ref targetKind, value);
     }
 
-    /// <summary>物品 key、类别、物品分类（<c>|</c> 连）或配方 Id，看 <see cref="TargetKind"/>。</summary>
+    /// <summary>Item key, category, item categories (joined with <c>|</c>) or recipe Id, depending on <see cref="TargetKind"/>.</summary>
     public string Target
     {
         get => target;
@@ -115,10 +115,10 @@ public sealed class CctIngredientEditor : CctEditable
         set => Edit(ref nameRule, value ?? "");
     }
 
-    /// <summary>目标是否要用类别多选（Category、ItemCategory）。</summary>
+    /// <summary>Whether the target uses multi-select categories (Category, ItemCategory).</summary>
     public bool IsCategory => TargetKind == CctTargetKind.Category || TargetKind == CctTargetKind.ItemCategory;
 
-    /// <summary>一行里显示的目标名字，类别写成可读英文。</summary>
+    /// <summary>Target name shown in the row, with categories written as readable English.</summary>
     public string TargetDisplay => CctLabels.TargetText(TargetKind, Target);
 
     internal void NotifyTarget()
@@ -172,11 +172,11 @@ public sealed class CctIngredientEditor : CctEditable
 
     internal static string RecipeLabel(string recipeId) => string.IsNullOrEmpty(recipeId) ? "" : recipeId + ": ";
 
-    /// <summary>材料的写法（"ingredient Item 'x'"）后面接冒号；配方级的数字（Cost 之类）没有前缀。</summary>
+    /// <summary>The ingredient's description ("ingredient Item 'x'") followed by a colon; recipe-level numbers (Cost and the like) have no prefix.</summary>
     internal static string WhatLabel(string what) => string.IsNullOrEmpty(what) || what == "recipe" ? "" : what + ": ";
 }
 
-/// <summary>任选一组：每组里有一样就行。</summary>
+/// <summary>A choice group: any one item in the group is enough.</summary>
 public sealed class CctChoiceEditor : ObservableObject
 {
     public CctChoiceEditor()
@@ -187,7 +187,7 @@ public sealed class CctChoiceEditor : ObservableObject
 
     private int number;
 
-    /// <summary>界面上的组号（1 起），删组、加组后由视图模型重排。</summary>
+    /// <summary>Group number shown in the UI (from 1); renumbered by the view model after groups are removed or added.</summary>
     public int Number
     {
         get => number;
@@ -195,7 +195,7 @@ public sealed class CctChoiceEditor : ObservableObject
     }
 }
 
-/// <summary>一条配方的编辑状态。</summary>
+/// <summary>Edit state of one recipe.</summary>
 public sealed class CctRecipeEditor : CctEditable
 {
     private string id = "";
@@ -309,7 +309,7 @@ public sealed class CctRecipeEditor : CctEditable
         set => Edit(ref description, value ?? "");
     }
 
-    /// <summary>炼金产出的物品 key；其它种类不用。</summary>
+    /// <summary>Item key of the alchemy output; unused for other kinds.</summary>
     public string ResultItem
     {
         get => resultItem;
@@ -328,7 +328,7 @@ public sealed class CctRecipeEditor : CctEditable
 
     public bool IsAlchemy => Kind == CctRecipeKind.Alchemy;
 
-    /// <summary>炼金类的名字由产出物品决定，文本框禁用。</summary>
+    /// <summary>Alchemy recipe names come from the output item, so the text box is disabled.</summary>
     public bool IsTitleEnabled => !IsAlchemy;
 
     public string KindLabel => CctLabels.KindLabel(Kind);
@@ -337,12 +337,12 @@ public sealed class CctRecipeEditor : CctEditable
         ? "Known from the start of a game: the recipe book is put in the player's inventory when the save is first loaded."
         : "The player must get the recipe book first (an event command, a chest prize or the C# API).";
 
-    /// <summary>游戏里的配方 key，由视图模型按模组 Id 算。没有模组 Id 时为 null。</summary>
+    /// <summary>The recipe key in the game, computed by the view model from the mod Id. null when there is no mod Id.</summary>
     public string GameKey { get; internal set; } = "";
 
     internal void Reset(CctRecipe recipe)
     {
-        // 直接用字段赋值，不走 Edit：载入时不应该记撤销点。
+        // Assign fields directly instead of going through Edit: loading should not record undo points.
         id = recipe.Id ?? "";
         kind = recipe.Kind;
         unlock = recipe.Unlock;
@@ -387,7 +387,7 @@ public sealed class CctRecipeEditor : CctEditable
         for (int i = 0; i < Choices.Count; i++) Choices[i].Number = i + 1;
     }
 
-    /// <summary>转成模型。数字读不懂的写进 readErrors，并用原版默认值占位。</summary>
+    /// <summary>Converts to the model. Unreadable numbers go to readErrors, with vanilla defaults as placeholders.</summary>
     internal CctRecipe ToModel(List<string> readErrors)
     {
         var recipe = new CctRecipe
@@ -425,7 +425,7 @@ public sealed class CctRecipeEditor : CctEditable
     private static string Num(int? value) => value?.ToString(CultureInfo.InvariantCulture) ?? "";
 }
 
-/// <summary>问题列表的一行。点它就选中出问题的配方。</summary>
+/// <summary>A row in the problem list. Clicking it selects the recipe with the problem.</summary>
 public sealed class CctProblem
 {
     public CctProblem(bool isError, string text, string recipeId)
@@ -439,21 +439,21 @@ public sealed class CctProblem
 
     public string Text { get; }
 
-    /// <summary>出问题的配方 Id；配方没 Id 或与文件无关时为空串。</summary>
+    /// <summary>Id of the recipe with the problem; empty string when the recipe has no Id or the problem is not about a recipe.</summary>
     public string RecipeId { get; }
 
     public string Marker => IsError ? "Error" : "Warning";
 }
 
 /// <summary>
-/// .cct 编辑页的视图模型：配方列表、选中配方、撤销重做、问题列表、存盘和读盘。
-/// 撤销用整份文件的快照（存成 .cct 文本）：文件小，回退时直接重新解析，不用逐个字段记。
+/// View model of the .cct editor page: recipe list, selected recipe, undo/redo, problem list, saving and loading.
+/// Undo uses snapshots of the whole file (stored as .cct text): the file is small, so undoing just reparses instead of tracking each field.
 /// </summary>
 public sealed class CctEditorViewModel : ObservableObject
 {
     private const int UndoLimit = 200;
 
-    // 用 List 当栈：撤销要限制长度，Stack 不能从底下删。
+    // A List used as a stack: undo depth is limited, and a Stack cannot remove from the bottom.
     private readonly List<string> undo = new List<string>();
     private readonly List<string> redo = new List<string>();
     private int suspended;
@@ -478,7 +478,7 @@ public sealed class CctEditorViewModel : ObservableObject
 
     public ObservableCollection<CctRecipeEditor> Recipes { get; } = new ObservableCollection<CctRecipeEditor>();
 
-    // 下拉框的选项，界面用绑定读取。
+    // Combo box options, read by bindings in the UI.
     public IReadOnlyList<CctOption> KindOptions => CctLabels.KindOptions;
 
     public IReadOnlyList<CctOption> UnlockOptions => CctLabels.UnlockOptions;
@@ -487,7 +487,7 @@ public sealed class CctEditorViewModel : ObservableObject
 
     public ObservableCollection<CctProblem> Problems { get; } = new ObservableCollection<CctProblem>();
 
-    /// <summary>数字框读不懂的错误；存盘前必须为空。每次 ToModel 都会重新填。</summary>
+    /// <summary>Errors from unreadable number boxes; must be empty before saving. Refilled on every ToModel.</summary>
     internal List<string> ReadErrors { get; } = new List<string>();
 
     public CctRecipeEditor? SelectedRecipe
@@ -516,7 +516,7 @@ public sealed class CctEditorViewModel : ObservableObject
         private set => SetProperty(ref isDirty, value);
     }
 
-    /// <summary>打开时读不懂的文件转为只读，免得存盘覆盖原文。</summary>
+    /// <summary>A file that could not be read when opened becomes read-only, so saving does not overwrite the original.</summary>
     public bool IsReadOnly
     {
         get => isReadOnly;
@@ -539,10 +539,10 @@ public sealed class CctEditorViewModel : ObservableObject
 
     public bool CanMoveDown => selectedRecipe != null && Recipes.IndexOf(selectedRecipe) < Recipes.Count - 1;
 
-    /// <summary>模组 Id 读不到（没有 Main.cminfo）时为 null。</summary>
+    /// <summary>null when the mod Id cannot be read (no Main.cminfo).</summary>
     public string? ModId => modId;
 
-    /// <summary>选中配方的游戏内 key 的显示文字；没有模组 Id 时提示。</summary>
+    /// <summary>Display text of the selected recipe's in-game key; a hint when there is no mod Id.</summary>
     public string GameKeyText
     {
         get
@@ -567,12 +567,12 @@ public sealed class CctEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>项目文件夹（含 *.csproj 的目录），找不到时为 null；物品和配方列表用它。</summary>
+    /// <summary>The project folder (containing *.csproj); null when not found. Used for the item and recipe lists.</summary>
     public string? ProjectDirectory => projectDirectory;
 
-    // ---------- 读写 ----------
+    // ---------- Reading and writing ----------
 
-    /// <summary>读文件。首次打开读不懂转只读（和 .cres 一样）；重新载入读不懂就抛出，编辑器保持原样。</summary>
+    /// <summary>Reads the file. An unreadable file on first open becomes read-only (like .cres); an unreadable file on reload throws, leaving the editor unchanged.</summary>
     public void LoadFromFile(string path, bool isReload)
     {
         CctDocument document;
@@ -602,7 +602,7 @@ public sealed class CctEditorViewModel : ObservableObject
         RefreshGameKeys();
     }
 
-    /// <summary>另存为或改名后：路径和项目都可能变。</summary>
+    /// <summary>After Save As or rename: both the path and the project may change.</summary>
     public void UpdateFilePath(string path)
     {
         filePath = path;
@@ -613,10 +613,10 @@ public sealed class CctEditorViewModel : ObservableObject
         OnPropertyChanged(nameof(ModHint));
     }
 
-    /// <summary>存盘的文本。数字读不懂时不该调用（先看 <see cref="HasReadErrors"/>）。</summary>
+    /// <summary>Text to save. Should not be called when numbers are unreadable (check <see cref="HasReadErrors"/> first).</summary>
     public string ToXml() => Build().ToXml();
 
-    /// <summary>存盘成功后调。</summary>
+    /// <summary>Called after a successful save.</summary>
     public void MarkSaved(string path)
     {
         filePath = path;
@@ -633,7 +633,7 @@ public sealed class CctEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>把编辑器里的状态转成模型，同时收集数字错误。</summary>
+    /// <summary>Converts the editor state to the model, collecting number errors.</summary>
     internal CctDocument Build()
     {
         ReadErrors.Clear();
@@ -663,9 +663,9 @@ public sealed class CctEditorViewModel : ObservableObject
         Refresh();
     }
 
-    // ---------- 撤销 ----------
+    // ---------- Undo ----------
 
-    /// <summary>改动之前调：把现在的状态记成一个撤销点。编辑器内部的改动都先走这里。</summary>
+    /// <summary>Called before a change: records the current state as an undo point. All changes inside the editor go through here first.</summary>
     internal void BeginEdit()
     {
         if (suspended > 0) return;
@@ -698,14 +698,14 @@ public sealed class CctEditorViewModel : ObservableObject
 
     private string ToXmlQuietly()
     {
-        // 快照不能因为某个数字读不懂就失败：读不懂的当作没写，撤销回来的是能存的版本。
+        // A snapshot must not fail because a number is unreadable: unreadable values count as not written, so undo returns a savable version.
         CctDocument document = Build();
         return document.ToXml();
     }
 
-    // ---------- 配方列表 ----------
+    // ---------- Recipe list ----------
 
-    /// <summary>建新的编辑对象时用：初始化属性不该各记一个撤销点。</summary>
+    /// <summary>Used when building new edit objects: initializing properties should not record an undo point each.</summary>
     private T Quiet<T>(Func<T> create)
     {
         suspended++;
@@ -767,7 +767,7 @@ public sealed class CctEditorViewModel : ObservableObject
         Refresh();
     }
 
-    /// <summary>新 Id：不和本文件里的已有 Id 重复，冲突时加 _2、_3……（复制用的是 _copy、_copy2……，见调用处）。</summary>
+    /// <summary>A new Id not used in this file; on conflict appends _2, _3… (copies use _copy, _copy2…, see the callers).</summary>
     private string UniqueId(string preferred)
     {
         var taken = new HashSet<string>(Recipes.Select(r => r.Id), StringComparer.Ordinal);
@@ -779,7 +779,7 @@ public sealed class CctEditorViewModel : ObservableObject
         }
     }
 
-    // ---------- 材料和任选组 ----------
+    // ---------- Ingredients and choice groups ----------
 
     public void AddIngredient(ObservableCollection<CctIngredientEditor> list, CctTargetKind kind = CctTargetKind.Item)
     {
@@ -805,7 +805,7 @@ public sealed class CctEditorViewModel : ObservableObject
         Refresh();
     }
 
-    /// <summary>把材料移到另一个列表：普通材料 ↔ 任选组，或组和组之间。放到末尾。</summary>
+    /// <summary>Moves an ingredient to another list: required ingredients ↔ choice group, or between groups. Appended at the end.</summary>
     public void MoveIngredientTo(ObservableCollection<CctIngredientEditor> from, CctIngredientEditor item, ObservableCollection<CctIngredientEditor> to)
     {
         if (ReferenceEquals(from, to) || !from.Contains(item)) return;
@@ -849,13 +849,13 @@ public sealed class CctEditorViewModel : ObservableObject
         Refresh();
     }
 
-    /// <summary>把材料移进任选组（组里的选项）。</summary>
+    /// <summary>Moves an ingredient into a choice group (as an option in the group).</summary>
     public void MoveIngredientToChoice(ObservableCollection<CctIngredientEditor> from, CctIngredientEditor item, CctChoiceEditor group)
         => MoveIngredientTo(from, item, group.Options);
 
-    // ---------- 校验 ----------
+    // ---------- Validation ----------
 
-    /// <summary>重新算问题列表和计数。每次编辑后都调。</summary>
+    /// <summary>Recomputes the problem list and counts. Called after every edit.</summary>
     internal void Refresh()
     {
         if (suspended > 0) return;
@@ -903,21 +903,21 @@ public sealed class CctEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>问题里带的配方 Id：只能从消息开头猜（"Id: 消息"），猜不到返回空串。</summary>
+    /// <summary>The recipe Id in a problem: can only be guessed from the start of the message ("Id: message"); returns an empty string when it cannot.</summary>
     private static string RecipeIdOf(string message)
     {
         int colon = message.IndexOf(": ", StringComparison.Ordinal);
         return colon > 0 ? message.Substring(0, colon) : "";
     }
 
-    /// <summary>问题列表点选时调：找到出问题的配方并选中。</summary>
+    /// <summary>Called when a problem is clicked: finds and selects the recipe with the problem.</summary>
     public void SelectProblem(CctProblem problem)
     {
         CctRecipeEditor? target = Recipes.FirstOrDefault(r => r.Id == problem.RecipeId);
         if (target != null) SelectedRecipe = target;
     }
 
-    // ---------- 模组 Id ----------
+    // ---------- Mod Id ----------
 
     private static string? ReadModId(string? directory)
     {

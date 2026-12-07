@@ -51,7 +51,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         }
     }
 
-    /// <param name="warn">不挡生成的提示（还没选所属物品），进错误列表的警告。</param>
+    /// <param name="warn">Hints that do not block generation (no owning item chosen yet), reported as warnings in the Error List.</param>
     internal string Build(string path, string source, string defaultNamespace, Action<string>? warn = null)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -62,13 +62,13 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
                 "'" + className + "' cannot be used as a generated C# type name (not an identifier, or a C# keyword); rename the file.");
         }
 
-        // 生成的类里有 Id 常量和转调方法，类名和它们同名编译不过（CS0542）。
+        // The generated class has an Id constant and forwarding methods; a class with the same name as them does not compile (CS0542).
         if (className is "Id" or "OnUse" or "OnExplode" or "OnEat" or "OnEquip" or "OnEnable" or "OnTrigger")
         {
             throw new AddonFormatException("'" + className + "' is a member name of the generated class; rename the file.");
         }
 
-        // 同目录撞名（输出文件或类名相同，比如 Potion.citem 和 Potion.cplugin）在这里报错，覆盖了原来只查三种定义的检查。
+        // Name clashes in the same folder (same output file or class name, such as Potion.citem and Potion.cplugin) are reported here; this replaces the old check that only covered three definition kinds.
         GeneratedNameClash.ThrowIfClashing(path);
 
         string namespaceName = string.IsNullOrWhiteSpace(defaultNamespace)
@@ -83,8 +83,8 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         Validate(document);
         CheckCallbacks(path, className, namespaceName, document);
 
-        // 插件、技能还没选所属物品时不登记（运行时对没有所属物品的定义会报错跳过），只生成 Id 类，编译照常过。
-        // 编辑器的所属物品字段下面有同样的提示。
+        // Plugins and skills with no owning item are not registered (the runtime reports and skips definitions without one); only the Id class is generated, and it still compiles.
+        // The editor shows the same hint under the owning item field.
         string? missingOwner = MissingOwner(document);
         if (missingOwner != null)
         {
@@ -102,8 +102,8 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
     }
 
     /// <summary>
-    /// Icon 写的是 Res 里一张图的 id 时返回字段全名，生成代码交给运行时把图放进图标图集。
-    /// 物品和技能写的既不是编号也找不到这张图时报错；插件找不到时当原版插件图标的帧名。
+    /// When Icon is the id of a Res image, returns the field's full name so the generated code lets the runtime put the image into the icon atlas.
+    /// For items and skills, reports an error when it is neither an index nor a known image; for plugins, an unknown value is treated as a vanilla plugin icon frame name.
     /// </summary>
     private static string? ResolveIconImage(string path, AddonDefinitionDocument document)
     {
@@ -128,7 +128,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         throw new AddonFormatException("Icon '" + icon + "' isn't a game icon number, and no Res image has this id (like Icons.Potion: an Image entry in a .cres file).");
     }
 
-    /// <summary>id 对上一张 Res 图时返回这张图（含磁盘路径）；对不上返回 null；对上好几张（不同命名空间）时报错。</summary>
+    /// <summary>Returns the image (with disk path) when the id matches one Res image; null when none matches; reports an error when several match (different namespaces).</summary>
     private static CradleToolkit.Cui.CuiVisualEditor.CradleImageResource? FindImage(string path, string id)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -141,14 +141,14 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         return images.Count == 1 ? images[0] : null;
     }
 
-    /// <summary>id 对上一张 Res 图时返回它的字段全名；对不上返回 null；对上好几张（不同命名空间）时报错。</summary>
+    /// <summary>Returns the field's full name when the id matches one Res image; null when none matches; reports an error when several match (different namespaces).</summary>
     private static string? FindResImage(string path, string id)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         return FindImage(path, id)?.Reference;
     }
 
-    /// <summary>法杖的 Look 只认 Res 里一张图的 id（不认游戏图标编号）；没写时返回 null。</summary>
+    /// <summary>Staff Look accepts only the id of a Res image (not a game icon index); returns null when empty.</summary>
     private static string? ResolveStaffLook(string path, ItemDefinitionDocument item)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -182,14 +182,14 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
     }
 
     /// <summary>
-    /// 开了回调（或技能有触发键）时，生成代码要转调回调文件里的方法。文件、方法、命名空间对不上时在这里报，
-    /// 比编译时报"找不到 OnUse"好懂。回调文件在 VS 里开着时读编辑器里的内容。
+    /// When callbacks are on (or a skill has a trigger key), the generated code forwards to methods in the callback file. Mismatched files, methods or namespaces are reported here,
+    /// which is clearer than a compile error saying "OnUse not found". When the callback file is open in VS, the editor's content is read.
     /// </summary>
     private static void CheckCallbacks(string path, string className, string namespaceName, AddonDefinitionDocument document)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        // 法杖和箱子没有回调，不检查。
+        // Staffs and chests have no callbacks, so they are not checked.
         if (document is ItemDefinitionDocument item && (item.ItemKind == AddonItemKind.Staff || item.ItemKind == AddonItemKind.Chest))
         {
             return;
@@ -227,7 +227,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
             }
         }
 
-        // 命名空间：取文件里第一个 namespace 声明（含 file-scoped）；没有时类在全局命名空间。
+        // Namespace: the first namespace declaration in the file (including file-scoped); without one the class is in the global namespace.
         Match declared = Regex.Match(CradleToolkit.Addons.ProjectSystem.AddonCodeBehind.BlankCommentsAndStrings(text), @"\bnamespace\s+([\w.]+)");
         string actual = declared.Success ? declared.Groups[1].Value : "(global)";
         if (!string.Equals(actual, namespaceName, StringComparison.Ordinal))
@@ -238,7 +238,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         }
     }
 
-    /// <summary>法杖的属性、光球颜色、头的位置和光球形状，按运行时的解析规则检查。</summary>
+    /// <summary>Checks staff attributes, orb color, head position and orb shape by the runtime's parsing rules.</summary>
     private static void ValidateStaff(ItemStaffDocument staff)
     {
         foreach (KeyValuePair<string, string> stat in staff.Stats)
@@ -266,7 +266,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         }
     }
 
-    /// <summary>手雷的类型、伤害、MP 伤害、半径和颜色，按运行时的解析规则检查。</summary>
+    /// <summary>Checks grenade type, damage, MP damage, radius and color by the runtime's parsing rules.</summary>
     private static void ValidateGrenade(ItemGrenadeDocument grenade)
     {
         if (AddonGrenadeTypes.Find(grenade.Type.Trim()) == null)
@@ -285,7 +285,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         }
     }
 
-    /// <summary>一个数，或 Grade 0 和 Grade 4 两个数；都不能是负数。半径还不能是 0。</summary>
+    /// <summary>One number, or two numbers for Grade 0 and Grade 4; neither can be negative. Radius also cannot be 0.</summary>
     private static void CheckGrenadeNumbers(string field, string text, bool radius)
     {
         if (!AddonGradeValues.TryParse((text ?? string.Empty).Trim(), out float[] values) || values.Length == 0)
@@ -300,7 +300,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         }
     }
 
-    /// <summary>箱子的奖品和颜色，按运行时的解析规则检查。</summary>
+    /// <summary>Checks chest prizes and color by the runtime's parsing rules.</summary>
     private static void ValidateChest(ItemChestDocument chest)
     {
         if (!AddonChestPrizes.TryParse(chest.Prizes ?? string.Empty, out var prizes, out string prizeError))
@@ -319,7 +319,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         }
     }
 
-    /// <summary>食物的饱腹、效果和消化速度，按运行时的解析规则检查。</summary>
+    /// <summary>Checks food fullness, effects and digestion speed by the runtime's parsing rules.</summary>
     private static void ValidateFood(ItemFoodDocument food)
     {
         if (food.Fullness < 1 || food.Fullness > AddonFoodEffects.MaxFullness)
@@ -338,7 +338,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         }
     }
 
-    /// <summary>Use 和 Cooking 的取值按运行时的解析规则检查（AddonItemEffects），错误信息直接给作者看。</summary>
+    /// <summary>Checks Use and Cooking values by the runtime's parsing rules (AddonItemEffects); error messages go straight to the author.</summary>
     private static void ValidateItemEffects(ItemDefinitionDocument item)
     {
         var use = item.Use;
@@ -390,7 +390,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
         }
     }
 
-    /// <summary>普通物品的分类里还写着已删的标志（编辑器不再提供）时，每个标志给一条提示；生成时忽略它。</summary>
+    /// <summary>One hint per removed flag (no longer offered by the editor) still written in a plain item's categories; generation ignores it.</summary>
     private static IEnumerable<string> RemovedCategoryWarnings(AddonDefinitionDocument document)
     {
         if (document is not ItemDefinitionDocument { ItemKind: AddonItemKind.Item } item)
@@ -420,7 +420,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
     private AddonDefinitionDocument Parse(string source) =>
         CradleToolkit.Addons.ProjectSystem.AddonDocumentFiles.Parse(Kind, source);
 
-    /// <summary>编辑器在字段下面给同样的提示；这里的消息进错误列表。</summary>
+    /// <summary>The editor shows the same hint under the field; these messages go to the Error List.</summary>
     private static void Validate(AddonDefinitionDocument document)
     {
         if (!AddonIdentifier.IsValidId(document.Id))
@@ -442,7 +442,7 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
                     throw new AddonFormatException("Color '" + item.Color + "' must look like #RRGGBB or #AARRGGBB.");
                 }
 
-                // 法杖、手雷、箱子、食物不写用途和食材，那两块数据不生成，也不查。
+                // Staffs, grenades, chests and food do not write uses and ingredients, so those two sections are neither generated nor checked.
                 if (item.ItemKind == AddonItemKind.Staff)
                 {
                     ValidateStaff(item.Staff);

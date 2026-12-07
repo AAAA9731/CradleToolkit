@@ -8,12 +8,12 @@ using CradleToolkit.Mod;
 namespace CradleToolkit.Map.Assets;
 
 /// <summary>
-/// 为 .cmap 文档找游戏目录，顺序同 Main.cminfo 编辑页（见 ModProject.ResolveGameDir）：
-/// 文档所在项目的 .csproj.user（AicGameDir）→ 从项目目录往上找 aic_path.txt → 本机默认。
+/// Finds the game folder for a .cmap document, in the same order as the Main.cminfo page (see ModProject.ResolveGameDir):
+/// the document's project .csproj.user (AicGameDir) → aic_path.txt searched upward from the project folder → local default.
 /// </summary>
 internal static class MapGameLocator
 {
-    /// <summary>找不到任何配置时返回 null。返回的目录不一定是游戏目录，由调用方用 GameFolder.Inspect 核实。</summary>
+    /// <summary>Returns null when nothing is configured. The returned folder may not be a game folder; the caller verifies it with GameFolder.Inspect.</summary>
     public static string? FindGameDirectory(string documentPath)
     {
         string documentDirectory = Path.GetDirectoryName(Path.GetFullPath(documentPath))!;
@@ -34,7 +34,7 @@ internal static class MapGameLocator
         return GameFolder.FromPathFileAbove(searchFrom, out _) ?? GameFolder.ReadMachineDefault();
     }
 
-    /// <summary>从 directory 往上找第一个 *proj 项目文件（.csproj 等）。</summary>
+    /// <summary>Searches upward from directory for the first *proj project file (.csproj and so on).</summary>
     static string? FindProjectFile(string directory)
     {
         try
@@ -55,8 +55,8 @@ internal static class MapGameLocator
     }
 
     /// <summary>
-    /// 读 .csproj.user 里的 AicGameDir：取最后一个同名元素，去首尾空白，空或没有返回 null。
-    /// 与 ModProject.GetUserProperty 规则相同；那个方法是实例方法、依赖项目对象，这里不能直接调用。
+    /// Reads AicGameDir from .csproj.user: takes the last element with that name, trims whitespace, and returns null when empty or missing.
+    /// Same rules as ModProject.GetUserProperty, which is an instance method depending on the project object and cannot be called here.
     /// </summary>
     static string? ReadUserGameDirectory(string userFile)
     {

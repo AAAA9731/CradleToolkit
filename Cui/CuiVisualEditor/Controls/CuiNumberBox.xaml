@@ -4,7 +4,7 @@
              xmlns:platformui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
              Focusable="False" MinWidth="40" PreviewMouseWheel="UserControl_PreviewMouseWheel">
     <UserControl.Resources>
-        <!-- 里面的输入框只画文字：外框、底色和焦点色都由外面的 RootBorder 画，和 CradleTextBoxStyle 的输入框一样。 -->
+        <!-- The inner text box only draws text: the outer RootBorder draws the frame, background and focus color, like CradleTextBoxStyle text boxes. -->
         <Style x:Key="BareTextBoxStyle" TargetType="TextBox">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
@@ -38,7 +38,7 @@
             </Style.Triggers>
         </Style>
 
-        <!-- 上/下步进按钮：透明底，悬停、按下时用 VS 按钮的颜色；不用 Button 的圆角模板，它只有一半输入框高。 -->
+        <!-- Up/down step buttons: transparent background, VS button colors on hover and press; not using Button's rounded template, since they are only half the text box's height. -->
         <Style x:Key="StepperButtonStyle" TargetType="RepeatButton">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Focusable" Value="False"/>

@@ -20,8 +20,8 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- 色块：点击展开 RGBA 调整面板；本身也是当前颜色的即时预览。 -->
-        <!-- 外观样式用 DynamicResource 取：这个控件放在合并了 CradleTheme 的编辑器里，自己不再合并一份。 -->
+        <!-- Swatch: click to open the RGBA adjustment panel; it also previews the current color live. -->
+        <!-- Styles come from DynamicResource: this control sits in an editor that merges CradleTheme, so it does not merge its own copy. -->
         <Button x:Name="SwatchButton" Grid.Column="0" Width="26" Height="26" Margin="0,0,6,0"
                 Padding="2" Click="SwatchButton_Click" Style="{DynamicResource CradleIconButtonStyle}"
                 ToolTip="Adjust R, G, B and A">

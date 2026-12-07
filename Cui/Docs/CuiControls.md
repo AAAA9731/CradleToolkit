@@ -1,55 +1,55 @@
-# 原版风格控件
+# Game-style controls
 
-工具箱的 Game-style controls 一组放的是原版页面里常见的控件，外观和原版一样（运行时用的就是原版的皮肤和窗口）。
+The Game-style controls group in the toolbox holds controls common on the game's own pages, and they look just like the game's (at runtime they use the game's own skins and windows).
 
-## 按钮皮肤
+## Button skins
 
-Button 的 `Skin` 决定长什么样，属性面板里 Skin 旁边的放大镜可以挑。常用的：
+A Button's `Skin` decides how it looks; pick one with the magnifier next to Skin in the property panel. Common ones:
 
-| Skin | 样子 |
+| Skin | Look |
 | --- | --- |
-| `normal`（默认）、`normal_dark` | 胶囊形按钮 |
-| `row`、`row_center`、`row_dark`、`row_dark_center` | 列表里的一行，文字靠左或居中 |
-| `row_tab` | 页签 |
-| `row_toggle` | 一行，右边带开关 |
-| `checkbox`、`checkbox_small`、`checkbox_dark` | 勾选框 |
-| `radio` | 单选圆点 |
-| `mini`、`mini_dark`、`mini_sort` | 小按钮 |
-| `url`、`mini_link` | 链接 |
-| `popper` | 弹出选择框 |
-| `transparent` | 只有文字 |
-| `kadomaru_icon`、`keycon_label` | 圆角图标、按键标签 |
+| `normal` (default), `normal_dark` | Pill-shaped button |
+| `row`, `row_center`, `row_dark`, `row_dark_center` | A row in a list, text left-aligned or centered |
+| `row_tab` | Tab |
+| `row_toggle` | A row with a toggle on the right |
+| `checkbox`, `checkbox_small`, `checkbox_dark` | Check box |
+| `radio` | Radio dot |
+| `mini`, `mini_dark`, `mini_sort` | Small button |
+| `url`, `mini_link` | Link |
+| `popper` | Pop-up picker |
+| `transparent` | Text only |
+| `kadomaru_icon`, `keycon_label` | Rounded icon, key label |
 
-勾选框、开关、页签的选中状态用 `Checked` 绑定（双向）；页签一般一个按钮一个，各绑一个"是不是当前页"的属性，点击用 `Command` 切换。
-勾选框和开关行没绑 `Checked` 时点一下自己切换；锁住（`Enabled` 为 false）时点了不切换，命令也不执行。
-Button 的 `FullWidth` 占满这一行剩下的宽度，`Width` 不起作用，列表行常用（后面接 `LineBreak`）。
+Bind the checked state of check boxes, toggles and tabs with `Checked` (two-way); tabs are usually one button each, each bound to an "is this the current page" property, with `Command` switching on click.
+A check box or toggle row without `Checked` bound toggles itself when clicked; when locked (`Enabled` is false), clicking neither toggles it nor runs the command.
+A Button with `FullWidth` fills the rest of the row and `Width` has no effect; common for list rows (followed by a `LineBreak`).
 
-## 文字样式
+## Text styles
 
-Text 多了三项：`Radius`（背景圆角）、`MarginX`（文字离左右边的距离，原版默认 5）、`FullWidth`（占满这一行剩下的宽度，Width 不起作用）。
-工具箱里的 Section header 和 Note 就是用这几项配好的分区标题和说明文字，和模组管理页的一样。
+Text has three extra properties: `Radius` (rounded background corners), `MarginX` (distance from the text to the left and right edges; the game's default is 5) and `FullWidth` (fills the rest of the row; Width has no effect).
+Section header and Note in the toolbox are section titles and note text preconfigured with these properties, matching the ones on the mod manager page.
 
-## 搜索栏
+## Search bar
 
-SearchBar 是一整行：左边"搜索"，中间输入框，右边一段说明。`Text` 绑查询串（双向，玩家停手 8 帧后写回），`Status` 绑右边的文字（比如"找到 3 个"），没绑时右边显示 `Hint`。
-筛选在视图模型里做：查询串变了就改列表项的显隐或重新填集合。两种写法的区别：改每行绑的 `Visible`，列表边打字边更新；重新填集合会让整个界面重建，搜索框还在输入时重建推迟到它失焦（回车、取消、点别处）之后，免得把正在打字的输入框拆掉。要边打边筛，用 `Visible`（模组管理页就是这样做的）。整行可以绑 `Visible` 藏起来。
+A SearchBar is a whole row: "Search" on the left, an input box in the middle, and a note on the right. `Text` binds the query string (two-way, written back 8 frames after the player stops typing), and `Status` binds the text on the right (such as "3 found"); if it is not bound, the right side shows `Hint`.
+Filtering happens in the view model: when the query string changes, change the visibility of list items or refill the collection. The difference between the two: changing each row's bound `Visible` updates the list as the player types; refilling the collection rebuilds the whole interface, and while the search box still has input focus, the rebuild waits until it loses focus (Enter, cancel, or clicking elsewhere), so the box being typed in is not torn down. To filter as the player types, use `Visible` (the mod manager page does it this way). The whole row can be hidden by binding `Visible`.
 
-## 说明浮窗
+## Description popup
 
-按钮绑了 `Description`，鼠标移到它上面（或用方向键选中）时，窗口右边、和这一行对齐的地方显示这段说明，和原版设置页一样移开后仍显示最后一项。
-说明为空时收起；显示中的说明变了会就地更新；界面重建时收起。
-`DescriptionColor` 绑说明文字的颜色：`RRGGBBAA` 字符串（如 `A82A20FF`，可以带 `#`，只写 6 位时不透明），或 `Color32`；为 null 或空串时用默认色。显示中的颜色变了同样就地更新。
+When a button has `Description` bound, hovering over it (or selecting it with the arrow keys) shows the description on the right of the window, aligned with that row; as on the game's settings page, the last one stays visible after the pointer moves away.
+An empty description collapses the popup; a description that changes while shown updates in place; the popup collapses when the interface is rebuilt.
+`DescriptionColor` binds the color of the description text: an `RRGGBBAA` string (such as `A82A20FF`; a leading `#` is fine, and 6 digits means opaque) or a `Color32`; null or an empty string uses the default color. A color that changes while shown also updates in place.
 
-## 确认框
+## Confirmation dialog
 
-代码里调用：
+Call it from code:
 
 ```csharp
-CuiDialog.Confirm("确定要删除吗？", () => Delete(), () => { /* 取消 */ });
+CuiDialog.Confirm("Delete this?", () => Delete(), () => { /* cancelled */ });
 ```
 
-屏幕中央弹出一段说明和"确定""取消"两个按钮（文字可以传第四、五个参数换掉），点哪个都先关掉确认框再回调；返回值的 `Close()` 可以提前关掉。
-确认框拿走输入焦点并选中"确定"，关掉时播收起动画，焦点和选中的按钮还给打开前的窗口。
-确认框画在所有 CUI 窗口前面，但不拦下面窗口的点击，需要时先把下面的窗口收起来或锁住。和 `Show` 一样要在游戏资源加载完之后调用。
+A message pops up in the middle of the screen with OK and Cancel buttons (pass a fourth and fifth argument to change their text); either button closes the dialog first and then calls back. `Close()` on the return value closes it early.
+The dialog takes input focus and selects OK; when it closes, it plays the closing animation and hands focus and the selected button back to the window that had them before.
+The dialog is drawn in front of all CUI windows, but does not block clicks on the windows below it; collapse or lock those windows first if needed. As with `Show`, call it after game assets are loaded.
 
-画布和流式面板（按坐标摆放、锚点、方向键导航）见 [CuiCanvas.md](CuiCanvas.md)。
+For canvases and flow panels (positioning by coordinates, anchors, arrow-key navigation), see [CuiCanvas.md](CuiCanvas.md).

@@ -10,7 +10,7 @@
                 <ResourceDictionary Source="pack://application:,,,/CradleToolkit;component/Editors/CradleTheme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- 校验错误：红字，默认收起，由代码在校验失败时显示。 -->
+            <!-- Validation error: red text, collapsed by default, shown by code when validation fails. -->
             <Style x:Key="FieldErrorStyle" TargetType="TextBlock" BasedOn="{StaticResource CradleTextStyle}">
                 <Setter Property="Foreground" Value="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowValidationErrorTextBrushKey}}"/>
                 <Setter Property="FontSize" Value="11"/>
@@ -34,7 +34,7 @@
                 <Setter Property="Margin" Value="0,0,0,4"/>
             </Style>
 
-            <!-- 多行原文（META、脚本）：等宽字体，回车换行；只在失焦时提交。 -->
+            <!-- Multi-line source (META, script): monospace font, Enter inserts a line break; commits only on focus loss. -->
             <Style x:Key="RawTextStyle" TargetType="TextBox" BasedOn="{StaticResource CradleTextBoxStyle}">
                 <Setter Property="AcceptsReturn" Value="True"/>
                 <Setter Property="TextWrapping" Value="Wrap"/>
@@ -55,7 +55,7 @@
         <StackPanel Margin="6,4,8,8">
             <TextBlock x:Name="HeaderText" Style="{StaticResource SectionTitleStyle}" Text="Nothing selected"/>
 
-            <!-- ============ 单个芯片 / 图片 ============ -->
+            <!-- ============ Single chip / picture ============ -->
             <StackPanel x:Name="ElementSection" Visibility="Collapsed">
                 <Grid Margin="0,0,0,4">
                     <Grid.ColumnDefinitions>
@@ -92,7 +92,7 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- chip：0/90/180/270；picture：任意整数度 -->
+                <!-- chip: 0/90/180/270; picture: any whole number of degrees -->
                 <StackPanel>
                     <TextBlock x:Name="RotationLabel" Text="Rotation" Style="{StaticResource CradleFieldLabelStyle}"/>
                     <ComboBox x:Name="ChipRotationBox" Style="{StaticResource CradleComboBoxStyle}" SelectionChanged="OnChipRotationChanged">
@@ -125,7 +125,7 @@
                 <TextBlock x:Name="ElementPatternText" Style="{StaticResource ValueStyle}"/>
             </StackPanel>
 
-            <!-- ============ 标记点（LabelPoint） ============ -->
+            <!-- ============ Marker (LabelPoint) ============ -->
             <StackPanel x:Name="LabelSection" Visibility="Collapsed">
                 <TextBlock Text="Type" Style="{StaticResource CradleFieldLabelStyle}"/>
                 <ComboBox x:Name="LabelTypeBox" Style="{StaticResource CradleComboBoxStyle}" SelectionChanged="OnLabelTypeChanged">
@@ -203,7 +203,7 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- 门：写在 comment 的 goto / aim / is_out 行里 -->
+                <!-- Door: written in the goto / aim / is_out lines of comment -->
                 <StackPanel x:Name="DoorPanel" Visibility="Collapsed" Margin="0,6,0,0">
                     <TextBlock Text="Target map key (goto)" Style="{StaticResource CradleFieldLabelStyle}"/>
                     <TextBox x:Name="DoorTargetBox" Style="{StaticResource CradleKeyTextBoxStyle}"/>
@@ -229,11 +229,11 @@
                     </Grid>
                 </StackPanel>
 
-                <!-- 标记点种类（catalog 里能匹配到 key）：种类名、说明，以及每个 META 键一行的表单。行由代码生成。 -->
+                <!-- Marker kind (key matches the catalog): kind name, description, and a form with one row per META key. Rows are generated in code. -->
                 <StackPanel x:Name="KindPanel" Visibility="Collapsed" Margin="0,8,0,0">
                     <TextBlock x:Name="KindName" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,2"/>
                     <TextBlock x:Name="KindDescription" Style="{StaticResource ValueStyle}" Margin="0,0,0,8" TextWrapping="Wrap"/>
-                    <!-- 模组原件的预览（大图，最近邻放大）；原版种类和取不到预览时隐藏。 -->
+                    <!-- Mod element preview (large, nearest-neighbor upscaled); hidden for vanilla kinds and when no preview is available. -->
                     <Image x:Name="KindPreview" Width="128" Height="128" Stretch="Uniform" HorizontalAlignment="Left"
                            SnapsToDevicePixels="True" RenderOptions.BitmapScalingMode="NearestNeighbor"
                            Margin="0,0,0,8" Visibility="Collapsed"/>
@@ -261,21 +261,21 @@
                 </StackPanel>
             </StackPanel>
 
-            <!-- ============ gradation / subMap / joint：只读 ============ -->
+            <!-- ============ gradation / subMap / joint: read-only ============ -->
             <StackPanel x:Name="SummarySection" Visibility="Collapsed">
                 <TextBlock x:Name="SummaryTitle" Style="{StaticResource SectionTitleStyle}"/>
                 <TextBlock x:Name="SummaryText" Style="{StaticResource ValueStyle}" FontFamily="Consolas" FontSize="11"/>
                 <TextBlock Text="Kept as-is. This editor does not change this kind of element." Style="{StaticResource CradleCaptionStyle}" TextWrapping="Wrap"/>
             </StackPanel>
 
-            <!-- ============ 多选 ============ -->
+            <!-- ============ Multiple selection ============ -->
             <StackPanel x:Name="MultiSection" Visibility="Collapsed">
                 <TextBlock x:Name="MultiText" Style="{StaticResource SectionTitleStyle}"/>
                 <Button x:Name="DeleteSelectionButton" Content="Delete selected" Style="{StaticResource CradleDialogButtonStyle}"
                         HorizontalAlignment="Left" Click="OnDeleteSelection" MinWidth="0" Padding="12,4"/>
             </StackPanel>
 
-            <!-- ============ 图层（未选中元素时） ============ -->
+            <!-- ============ Layer (no element selected) ============ -->
             <StackPanel x:Name="LayerSection" Visibility="Collapsed">
                 <TextBlock x:Name="LayerTitle" Style="{StaticResource SectionTitleStyle}"/>
 
@@ -310,7 +310,7 @@
                 </Grid>
             </StackPanel>
 
-            <!-- ============ 地图（未选中元素时） ============ -->
+            <!-- ============ Map (no element selected) ============ -->
             <StackPanel x:Name="MapSection" Visibility="Collapsed" Margin="0,8,0,0">
                 <TextBlock Text="Map" Style="{StaticResource SectionTitleStyle}"/>
 

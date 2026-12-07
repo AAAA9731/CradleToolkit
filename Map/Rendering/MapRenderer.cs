@@ -8,9 +8,9 @@ using CradleToolkit.Map.Assets;
 namespace CradleToolkit.Map.Rendering;
 
 /// <summary>
-/// 用 WPF 画绘制项和标签点。dc 的坐标是地图像素（调用方在外层设置缩放变换）。
-/// scale 是屏幕像素数每地图像素，只用于补偿线宽和文字大小。
-/// 图像缩放用最近邻，设置在内部的 DrawingGroup 上。
+/// Draws draw items and label points with WPF. dc coordinates are map pixels (the caller sets the scale transform outside).
+/// scale is screen pixels per map pixel, used only to compensate line widths and text size.
+/// Images scale with nearest neighbor, set on the inner DrawingGroup.
 /// </summary>
 public static class MapRenderer
 {
@@ -18,7 +18,7 @@ public static class MapRenderer
     private static readonly Color MissingColor = Color.FromRgb(0xE0, 0x30, 0x30);
     private static readonly Color UnloadedColor = Color.FromRgb(0x99, 0x99, 0x99);
 
-    /// <summary>画出与 viewport（地图像素）相交的绘制项。</summary>
+    /// <summary>Draws the draw items intersecting viewport (map pixels).</summary>
     public static void Render(DrawingContext dc, IReadOnlyList<MapDrawItem> items, MapChipImages images, Rect viewport, double scale)
     {
         if (dc == null) throw new ArgumentNullException(nameof(dc));
@@ -39,7 +39,7 @@ public static class MapRenderer
         dc.DrawDrawing(group);
     }
 
-    /// <summary>画标签点：半透明矩形加 key 文字，颜色按 key 前缀区分。宽高为 0 的点画成 6 屏幕像素的方块。</summary>
+    /// <summary>Draws label points: a translucent rectangle plus the key text, colored by key prefix. Points with zero width and height are drawn as 6-screen-pixel squares.</summary>
     public static void RenderLabelPoints(DrawingContext dc, IReadOnlyList<MapLabelPoint> points, Rect viewport, double scale)
     {
         if (dc == null) throw new ArgumentNullException(nameof(dc));
@@ -62,7 +62,7 @@ public static class MapRenderer
         }
     }
 
-    /// <summary>标签点颜色：start 绿，ExitD_ 橙，ExitL/R/T/B_ 黄，Ev_ 蓝，WalkDecline_ 红，其余灰。</summary>
+    /// <summary>Label point colors: start green, ExitD_ orange, ExitL/R/T/B_ yellow, Ev_ blue, WalkDecline_ red, others gray.</summary>
     internal static Color LabelColor(string key)
     {
         if (Head(key, "start")) return Color.FromRgb(0x2E, 0xCC, 0x40);
@@ -127,8 +127,8 @@ public static class MapRenderer
     }
 
     /// <summary>
-    /// 先水平翻转，再绕中心旋转，然后按未变换的宽高画图。
-    /// TransformGroup 按子变换的先后顺序应用。
+    /// Flips horizontally first, then rotates around the center, then draws at the untransformed width and height.
+    /// TransformGroup applies child transforms in order.
     /// </summary>
     private static void DrawImage(DrawingContext g, MapDrawItem item, ImageSource image)
     {
@@ -162,8 +162,8 @@ public static class MapRenderer
     }
 
     /// <summary>
-    /// 渐变方向：0–3 为 L T R B（箭头所指边为 end），4–7 为 LT TR BL RB（箭头所指角为 end），
-    /// 8 为径向（中心 start、边缘 end），9–13 为平面的 start 到 end 混合（不还原 SLT 等角色的分布）。
+    /// Gradient direction: 0–3 are L T R B (the edge the arrow points to is end), 4–7 are LT TR BL RB (the corner the arrow points to is end),
+    /// 8 is radial (center start, edge end), 9–13 are a flat start-to-end blend (the distribution of SLT and other roles is not reproduced).
     /// </summary>
     internal static Brush GradationBrush(int direction, Color start, Color end)
     {

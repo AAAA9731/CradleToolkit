@@ -12,16 +12,16 @@ using System.Windows.Threading;
 namespace CradleToolkit.Editors;
 
 /// <summary>
-/// 自定义编辑器打开的文件在 VS 外面被改、被删之后的提示，照 VS 对 .cs 的做法：
-/// VS 在前台时才问（在别的程序里改完、切回 VS 时问）；几个文件一起改时逐个问，可以选"全部是 / 全部否"；
-/// 选项"工具 &gt; 选项 &gt; 环境 &gt; 文档"里关掉"检测在环境外部何时更改了文件"时不问，
-/// 勾了"如果没有未保存的更改，则重新加载已修改的文件"且编辑器里没有没存的改动时直接重新载入。
+/// Prompt shown after a file open in a custom editor is changed or deleted outside VS, following what VS does for .cs:
+/// asks only while VS is in the foreground (when switching back to VS after editing in another program); when several files change, asks about each one, with "Yes to All / No to All";
+/// does not ask when "Detect when file is changed outside the environment" is off in Tools &gt; Options &gt; Environment &gt; Documents,
+/// and reloads directly when "Reload modified files unless there are unsaved changes" is checked and the editor has no unsaved changes.
 /// </summary>
 internal static class ExternalChangePrompt
 {
     private const string Title = "File Modification Detected";
 
-    // 读文件出 IO 错误时每次等 300 毫秒再试，最多 10 次（约 3 秒），之后按"改了"处理。
+    // On an IO error while reading the file, wait 300 ms and retry, up to 10 times (about 3 seconds), then treat it as "changed".
     private const int MaxBusyRetries = 10;
 
     private static readonly List<CradleDocumentPane> pending = new();
@@ -39,7 +39,7 @@ internal static class ExternalChangePrompt
 
     internal static void Forget(CradleDocumentPane pane) => pending.Remove(pane);
 
-    // 别的程序存一个文件常连着发好几条通知，等 300 毫秒没有新通知再处理。
+    // Another program saving a file often sends several notifications in a row; handle them once 300 ms pass with no new one.
     private static void Restart()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -79,7 +79,7 @@ internal static class ExternalChangePrompt
             running = false;
         }
 
-        // 问的时候又来的通知。
+        // Notifications that arrive while asking.
         if (pending.Count > 0)
             Restart();
     }
@@ -114,8 +114,8 @@ internal static class ExternalChangePrompt
         foreach (CradleDocumentPane pane in deleted)
         {
             string message = pane.FilePath + "\n\nThis file has been deleted or moved outside of the editor.\nDo you want to keep it open in the editor?";
-            // 文件已经不在盘上，编辑器里的内容是唯一的一份。Esc 和 × 也要当成"留着"，
-            // 否则误按一下 Esc 就会丢掉全部没存的修改。
+            // The file is no longer on disk, so the editor content is the only copy. Esc and × must also count as "keep",
+            // otherwise one accidental Esc would discard all unsaved changes.
             if (Ask(message, offerAll: false, escapeAnswer: Answer.Yes) == Answer.Yes)
                 pane.KeepEditorVersion();
             else
@@ -172,7 +172,7 @@ internal static class ExternalChangePrompt
         }
         catch (Exception ex) when (!ErrorHandler.IsCriticalException(ex))
         {
-            // 读不到选项时按 VS 的默认值：检测、问。
+            // If the options cannot be read, use the VS defaults: detect, and ask.
         }
     }
 
@@ -248,7 +248,7 @@ internal static class ExternalChangePrompt
             };
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-            // Esc 要触发的是 escapeAnswer 对应的按钮，不能固定让"No"当取消键，否则 Esc 又会变成 No。
+            // Esc must trigger the button for escapeAnswer; "No" cannot be fixed as the cancel button, or Esc would become No again.
             buttons.Children.Add(CreateButton("_Yes", Answer.Yes, isDefault: true, isCancel: escapeAnswer == Answer.Yes));
             if (offerAll)
                 buttons.Children.Add(CreateButton("Yes to _All", Answer.YesToAll));
@@ -262,13 +262,13 @@ internal static class ExternalChangePrompt
             Content = root;
         }
 
-        /// <summary>按钮的结果；关掉对话框（Esc、标题栏的 ×）时是构造时指定的 escapeAnswer。</summary>
+        /// <summary>The button result; when the dialog is closed (Esc, the × on the title bar), it is the escapeAnswer given to the constructor.</summary>
         public Answer Result { get; private set; }
 
         private Button CreateButton(string label, Answer answer, bool isDefault = false, bool isCancel = false)
         {
-            // 和其它对话框一样用 CradleDialogButtonStyle。它的 ContentPresenter 不认下划线，
-            // 所以文字放进 AccessText，"_Yes" 照样是 Alt+Y。
+            // Uses CradleDialogButtonStyle like other dialogs. Its ContentPresenter ignores underscores,
+            // so the text goes into an AccessText and "_Yes" is still Alt+Y.
             var button = new Button
             {
                 Content = new AccessText { Text = label },

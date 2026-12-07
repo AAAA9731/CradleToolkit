@@ -21,7 +21,7 @@ public sealed class CradleCnpcGenerator : IVsSingleFileGenerator
 {
     public const string GeneratorName = "CradleCnpcGenerator";
 
-    // 带上源扩展名（VS 去掉 .cnpc 再拼这个值），和同名的 X.cres 之类输出的文件不是同一个。
+    // Includes the source extension (VS strips .cnpc and appends this value), so it differs from the output of a same-named X.cres and the like.
     public int DefaultExtension(out string extension) { extension = ".cnpc.g.cs"; return VSConstants.S_OK; }
 
     public int Generate(string inputPath, string inputContents, string defaultNamespace,
@@ -42,7 +42,7 @@ public sealed class CradleCnpcGenerator : IVsSingleFileGenerator
     internal static string Build(string inputPath, string inputContents, string defaultNamespace, IVsGeneratorProgress? progress = null)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
-        // 类名撞车只看文件名、和内容无关：放在解析之前报错，免得内容有错时作者先看到的是别的错误。
+        // Class name clashes depend only on file names, not content: report them before parsing, so the author does not see some other error first when the content is broken.
         GeneratedNameClash.ThrowIfClashing(inputPath);
 
         CnpcDocument document = CnpcXml.Parse(inputContents);
@@ -57,7 +57,7 @@ public sealed class CradleCnpcGenerator : IVsSingleFileGenerator
             throw new FormatException("CNPC1003: CharacterResource must be an accessible static field.");
         if (!resource.IsTypeNamed("PxlsCharacterHandle"))
             throw new FormatException($"CNPC1004: CharacterResource must be PxlsCharacterHandle, not '{resource.SimpleTypeName}'.");
-        // 默认行为在项目的 .cai 和内置行为里都找不到时只警告：行为也可能来自别的模组或配置目录。
+        // A default behavior found neither in the project's .cai files nor among built-in behaviors is only a warning: it may come from another mod or the config folder.
         if (document.DefaultBehavior is { Length: > 0 } defaultBehavior && CradleCaiGenerator.MissingBehaviorMessage(inputPath, defaultBehavior) is { } missing)
             GeneratorOutput.Warning(progress, "CNPC1005: " + missing, 0, 0);
 

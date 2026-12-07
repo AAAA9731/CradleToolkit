@@ -8,53 +8,53 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CradleToolkit.Lang
 {
-    /// <summary>一份 .clang 支持的语言：代码 + 显示名 + 启用开关（决定是否在表格里出现一列/参与生成）。</summary>
+    /// <summary>A language a .clang supports: code + display name + enabled switch (whether it has a column in the table and takes part in generation).</summary>
     public partial class ClangLanguageViewModel : ObservableObject
     {
         [ObservableProperty][NotifyPropertyChangedFor(nameof(Label))] private string code = "";
         [ObservableProperty][NotifyPropertyChangedFor(nameof(Label))] private string displayName = "";
         [ObservableProperty] private bool enabled = true;
 
-        /// <summary>这门语言下还没填文案的 Key 数量，由 <see cref="ClangEditorViewModel.RefreshLanguageStats"/> 统一刷新，语言条上显示成一个小徽标。</summary>
+        /// <summary>Number of Keys with no text in this language, refreshed by <see cref="ClangEditorViewModel.RefreshLanguageStats"/>, shown as a small badge on the language bar.</summary>
         [ObservableProperty][NotifyPropertyChangedFor(nameof(HasMissing))] private int missingCount;
 
-        /// <summary>语言条上显示的名字：没填显示名就退回代码，不留空白 chip。</summary>
+        /// <summary>Name shown on the language bar: falls back to the code when no display name is set, so no chip is blank.</summary>
         public string Label => string.IsNullOrWhiteSpace(DisplayName) ? Code : DisplayName;
 
         public bool HasMissing => MissingCount > 0;
     }
 
-    /// <summary>.clang 表格编辑器的数据模型：一份 .clang 文件对应一张表，行 = Key，语言列按 <see cref="Languages"/> 动态出现。</summary>
+    /// <summary>Data model of the .clang table editor: one .clang file is one table, rows = Keys, language columns appear dynamically per <see cref="Languages"/>.</summary>
     public partial class ClangEditorViewModel : ObservableObject
     {
         [ObservableProperty] private bool isDirty;
 
-        /// <summary>状态栏右侧那行提示（"已保存并生成代码"之类），纯展示用，不参与存盘。</summary>
+        /// <summary>The hint on the right of the status bar ("Saved and generated code" and the like); display only, not saved.</summary>
         [ObservableProperty] private string statusMessage = "";
 
-        /// <summary>首次打开读不出来时为 true：表格和工具栏都收起，不存盘，<see cref="StatusMessage"/> 里是原因。</summary>
+        /// <summary>True when the file could not be read on first open: the table and toolbar collapse, nothing is saved, and <see cref="StatusMessage"/> holds the reason.</summary>
         [ObservableProperty][NotifyPropertyChangedFor(nameof(CanEdit))] private bool isReadOnly;
 
-        /// <summary>能不能编辑（不是只读）。</summary>
+        /// <summary>Whether editing is allowed (not read-only).</summary>
         public bool CanEdit => !IsReadOnly;
 
-        /// <summary>加载/批量导入期间挂起统计与脏标记，省得一行一行地重算、也别把"刚打开"算成已修改。</summary>
+        /// <summary>Suspends stats and the dirty marker during loading/bulk import, to avoid recomputing row by row and counting "just opened" as modified.</summary>
         bool suspendTracking;
 
-        // ---------- 撤销 ----------
-        // 和 .cct 一样用整份文档的快照（存成 .clang 文本）：每次改动之前压一个，撤销、重做时整份解析回来。
-        // 同一格一秒内接着改（打字）合并成一步，见 BeginEdit。
+        // ---------- Undo ----------
+        // Like .cct, uses snapshots of the whole document (stored as .clang text): one is pushed before each change, and undo/redo parse the whole thing back.
+        // Consecutive changes to the same cell within one second (typing) merge into one step; see BeginEdit.
         const int UndoLimit = 200;
         static readonly TimeSpan MergeWindow = TimeSpan.FromSeconds(1);
 
         readonly List<string> undo = new();
         readonly List<string> redo = new();
 
-        // 最近一次压栈（或合并）的编辑对象：行加列名。新的一步、撤销、重做之后清空，下一次改动不会和它合并。
+        // The edit target last pushed (or merged): row plus column name. Cleared after a new step, undo or redo, so the next change does not merge with it.
         object? lastEditTarget;
         DateTime lastEditTime;
 
-        // BeginGroup 到释放之间的改动并进开头压的那一个撤销点。
+        // Changes between BeginGroup and its release merge into the undo point pushed at the start.
         bool grouping;
 
         public ClangEditorViewModel()
@@ -67,22 +67,22 @@ namespace CradleToolkit.Lang
 
         public ObservableCollection<ClangLanguageViewModel> Languages { get; } = new();
 
-        /// <summary>状态栏/空状态提示用。</summary>
+        /// <summary>For the status bar and empty-state hints.</summary>
         public int RowCount => Rows.Count;
 
         public bool IsEmpty => Rows.Count == 0;
 
         public int EnabledLanguageCount => Languages.Count(l => l.Enabled && !string.IsNullOrEmpty(l.Code));
 
-        /// <summary>能不能撤销、重做（只读时不能）。</summary>
+        /// <summary>Whether undo/redo is possible (not when read-only).</summary>
         public bool CanUndo => undo.Count > 0 && !IsReadOnly;
 
         public bool CanRedo => redo.Count > 0 && !IsReadOnly;
 
         /// <summary>
-        /// 读文件进表格。<paramref name="isReload"/> 为 false（首次打开）时读不出来就转只读、说明原因，
-        /// 不给空表（空表一保存就会把原文件覆盖掉）；为 true（外部改动后重新载入）时把异常原样抛出去，
-        /// 表格里的内容一点不动，由窗格提示并保留编辑器里的版本。
+        /// Reads the file into the table. When <paramref name="isReload"/> is false (first open) and the file cannot be read, switches to read-only with the reason
+        /// and shows no empty table (saving an empty table would overwrite the original); when true (reload after an external change), rethrows the exception as is,
+        /// leaving the table untouched; the pane shows a prompt and keeps the editor's version.
         /// </summary>
         public void LoadFromFile(string path, bool isReload)
         {
@@ -110,7 +110,7 @@ namespace CradleToolkit.Lang
             OnPropertyChanged(nameof(CanRedo));
         }
 
-        /// <summary>把文档整个换进表格（读文件、撤销、重做共用）。不压撤销点，也不标成已修改。</summary>
+        /// <summary>Swaps a whole document into the table (shared by reading the file, undo and redo). Pushes no undo point and does not mark modified.</summary>
         void Populate(ClangDocument doc)
         {
             suspendTracking = true;
@@ -148,8 +148,8 @@ namespace CradleToolkit.Lang
         }
 
         /// <summary>
-        /// 表格转成文档模型。<paramref name="strict"/> 为 true（存盘）时，没有 Key 的行整次保存失败，文件保持原样。
-        /// 为 false（撤销点）时照原样记下，存盘时再拦。
+        /// Converts the table to the document model. When <paramref name="strict"/> is true (saving), a row without a Key fails the whole save and the file stays as is.
+        /// When false (undo points), records it as is and blocks it at save time.
         /// </summary>
         ClangDocument BuildDocument(bool strict)
         {
@@ -165,7 +165,7 @@ namespace CradleToolkit.Lang
             {
                 ClangRowViewModel row = Rows[i];
 
-                // 没有 Key 的行不能悄悄丢掉（那样它的全部文案都没了）：整次保存失败，文件保持原样，让用户补上 Key 或者删掉这一行。
+                // A row without a Key must not be dropped silently (all its text would be lost): fail the whole save, keep the file as is, and let the user add the Key or delete the row.
                 if (strict && string.IsNullOrWhiteSpace(row.Key))
                     throw new InvalidOperationException($"Row {i + 1} has no key. Fill in its key or delete the row, then save again.");
 
@@ -180,7 +180,7 @@ namespace CradleToolkit.Lang
             return doc;
         }
 
-        /// <summary>新增一个 Key（可以顺带带上说明和中性值，都是「新增 Key」对话框里一次填好的）。</summary>
+        /// <summary>Adds a Key (optionally with a description and neutral value, all filled in at once in the "Add Key" dialog).</summary>
         public ClangRowViewModel AddKey(string key, string comment = null, string neutralValue = null)
         {
             if (string.IsNullOrWhiteSpace(key) || ContainsKey(key)) return null;
@@ -207,7 +207,7 @@ namespace CradleToolkit.Lang
             IsDirty = true;
         }
 
-        /// <summary>检查 <paramref name="newKey"/> 能不能当这一行的 Key：不能空，也不能和别的行重名。能用返回 null，否则返回原因（英文，直接给用户看）。</summary>
+        /// <summary>Checks whether <paramref name="newKey"/> can be this row's Key: not empty and not a duplicate of another row. Returns null when usable, otherwise the reason (English, shown to the user directly).</summary>
         public string? KeyProblem(ClangRowViewModel row, string newKey)
         {
             if (string.IsNullOrWhiteSpace(newKey)) return "Key cannot be empty.";
@@ -223,7 +223,7 @@ namespace CradleToolkit.Lang
             return true;
         }
 
-        /// <summary>新增一种语言（重复代码不区分大小写去重）；新语言默认启用。</summary>
+        /// <summary>Adds a language (duplicate codes removed, case-insensitive); new languages are enabled by default.</summary>
         public bool AddLanguage(string code, string displayName)
         {
             code = code?.Trim();
@@ -245,9 +245,9 @@ namespace CradleToolkit.Lang
             !string.IsNullOrEmpty(code) && Languages.Any(l => string.Equals(l.Code, code, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>
-        /// 移除一种语言：只从语言列表里摘掉（表格里的那一列消失、不再参与生成），已经写过的
-        /// 各行文案原样留在 <see cref="ClangRowViewModel.LanguageValues"/> 里不删——万一是手滑删的，
-        /// 重新用同样的代码 <see cref="AddLanguage"/> 能找回来。
+        /// Removes a language: only takes it off the language list (its column disappears from the table and it no longer takes part in generation); text already written
+        /// for each row stays in <see cref="ClangRowViewModel.LanguageValues"/>, so a language removed by accident
+        /// comes back by adding the same code again with <see cref="AddLanguage"/>.
         /// </summary>
         public void RemoveLanguage(ClangLanguageViewModel language)
         {
@@ -257,7 +257,7 @@ namespace CradleToolkit.Lang
             IsDirty = true;
         }
 
-        /// <summary>CSV 导入这种批量改动用：期间不逐行重算统计，结束后统一刷一次。</summary>
+        /// <summary>For bulk changes such as CSV import: stats are not recomputed per row in between, but refreshed once at the end.</summary>
         public void BeginBatch() => suspendTracking = true;
 
         public void EndBatch()
@@ -266,7 +266,7 @@ namespace CradleToolkit.Lang
             RefreshCounts();
         }
 
-        /// <summary>按各行文案重算"每门语言还差几条没填"，语言条上的徽标读这个。</summary>
+        /// <summary>Recomputes "how many entries each language is still missing" from the row text; the language bar badges read this.</summary>
         public void RefreshLanguageStats()
         {
             foreach (ClangLanguageViewModel lang in Languages)
@@ -289,11 +289,11 @@ namespace CradleToolkit.Lang
             OnPropertyChanged(nameof(EnabledLanguageCount));
         }
 
-        // ---------- 撤销 ----------
+        // ---------- Undo ----------
 
         /// <summary>
-        /// 改动之前调：把改之前的整份文档记成一个撤销点，并清掉重做栈。<paramref name="target"/> 是改的对象（行加列名）：
-        /// 同一个对象一秒内接着改（打字）就合并进上一个撤销点，不另压。
+        /// Called before a change: records the whole document before the change as an undo point and clears the redo stack. <paramref name="target"/> is what is being changed (row plus column name):
+        /// consecutive changes to the same target within one second (typing) merge into the previous undo point instead of pushing a new one.
         /// </summary>
         internal void BeginEdit(object? target = null)
         {
@@ -312,7 +312,7 @@ namespace CradleToolkit.Lang
             OnPropertyChanged(nameof(CanRedo));
         }
 
-        /// <summary>一次操作要改好几处（整行编辑、多选删除、多选加语言）：开头压一个撤销点，释放前的改动都并进这一个。</summary>
+        /// <summary>For an operation that changes several places (whole-row edit, multi-select delete, multi-select add language): pushes one undo point at the start, and changes before release merge into it.</summary>
         internal IDisposable BeginGroup()
         {
             BeginEdit();
@@ -325,7 +325,7 @@ namespace CradleToolkit.Lang
             grouping = false;
             lastEditTarget = null;
 
-            // 组里什么都没改（比如导入的 CSV 是空的）就把这个空的撤销点去掉，免得白按一下 Ctrl+Z。
+            // If nothing changed in the group (e.g. the imported CSV was empty), drop the empty undo point so Ctrl+Z is not wasted.
             if (undo.Count > 0 && undo[undo.Count - 1] == BuildDocument(strict: false).ToXmlString())
                 undo.RemoveAt(undo.Count - 1);
             OnPropertyChanged(nameof(CanUndo));
@@ -336,7 +336,7 @@ namespace CradleToolkit.Lang
 
         public void Redo() => Restore(redo, undo);
 
-        // 当前状态记到另一个栈上，取出来的那一份整个换回表格。
+        // Record the current state on the other stack and swap the popped one back into the table.
         void Restore(List<string> from, List<string> to)
         {
             if (from.Count == 0 || IsReadOnly) return;
@@ -364,7 +364,7 @@ namespace CradleToolkit.Lang
 
         void Row_PropertyChanging(object sender, PropertyChangingEventArgs e)
         {
-            // 改之前先记撤销点；单元格的名字是 [语言代码]，同一格一秒内接着改才合并。
+            // Record an undo point before the change; the cell's name is [language code], and only consecutive changes to the same cell within one second merge.
             BeginEdit((sender, e.PropertyName));
         }
 
@@ -392,7 +392,7 @@ namespace CradleToolkit.Lang
             RefreshCounts();
         }
 
-        // 表格里直接改单元格也算改动：没有这一条，编辑完文案 Ctrl+S 会被 VS 当成"没脏、不用存"。
+        // Editing a cell directly in the table counts as a change: without this, Ctrl+S after editing text would be treated by VS as "not dirty, nothing to save".
         void Row_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
             if (suspendTracking) return;
@@ -426,7 +426,7 @@ namespace CradleToolkit.Lang
 
         void Language_PropertyChanging(object sender, PropertyChangingEventArgs e)
         {
-            // 同 Language_PropertyChanged：统计徽标是派生量，不算撤销点。
+            // Same as Language_PropertyChanged: the stats badge is derived and does not count as an undo point.
             if (e.PropertyName == nameof(ClangLanguageViewModel.MissingCount)) return;
 
             BeginEdit((sender, e.PropertyName));
@@ -434,7 +434,7 @@ namespace CradleToolkit.Lang
 
         void Language_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            // MissingCount 是我们自己算出来的派生量，别让它反过来把文档标成已修改。
+            // MissingCount is derived by us; do not let it mark the document modified.
             if (suspendTracking
                 || e.PropertyName == nameof(ClangLanguageViewModel.MissingCount)
                 || e.PropertyName == nameof(ClangLanguageViewModel.HasMissing)

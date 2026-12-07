@@ -17,8 +17,8 @@ using Nodify.Interactivity;
 namespace CradleToolkit.AI.BehaviorEditor;
 
 /// <summary>
-/// .cai 编辑器：左边目录，中间 Nodify 画布（自上而下自动排版），右边检查器，下面诊断。
-/// 结构操作和撤销都在 <see cref="CaiEditorViewModel"/>；这里只处理鼠标、键盘和菜单。
+/// .cai editor: catalog on the left, Nodify canvas in the middle (automatic top-down layout), inspector on the right, diagnostics below.
+/// Structural operations and undo live in <see cref="CaiEditorViewModel"/>; this class only handles mouse, keyboard and menus.
 /// </summary>
 public partial class CaiEditorControl : UserControl
 {
@@ -26,7 +26,7 @@ public partial class CaiEditorControl : UserControl
     const string PaletteFormat = "CradleToolkit.Cai.Palette";
     const string NodeTag = "cai-node";
 
-    // 节点宽 200，两侧各 26 为插入区，中间为子节点区。
+    // Nodes are 200 wide; 26 on each side is the insertion zone, the middle is the child zone.
     const double EdgeZone = 26;
 
     readonly CaiEditorViewModel viewModel = new CaiEditorViewModel();
@@ -46,13 +46,13 @@ public partial class CaiEditorControl : UserControl
         viewModel.DirtyChanged += (_, _) => DirtyChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>编辑器的 IsDirty 变化时发出，由 <see cref="CaiEditorPane"/> 转给 VS。</summary>
+    /// <summary>Raised when the editor's IsDirty changes; <see cref="CaiEditorPane"/> forwards it to VS.</summary>
     public event EventHandler? DirtyChanged;
 
-    /// <summary>"保存"按钮发出，由 <see cref="CaiEditorPane"/> 交给 VS 保存，和 Ctrl+S 一样。</summary>
+    /// <summary>Raised by the Save button; <see cref="CaiEditorPane"/> hands it to VS to save, same as Ctrl+S.</summary>
     public event EventHandler? SaveRequested;
 
-    /// <summary>SubTree 右键 "Open behavior"，参数是被引用行为的 .cai 完整路径。</summary>
+    /// <summary>"Open behavior" in a SubTree's context menu; the argument is the full .cai path of the referenced behavior.</summary>
     public event Action<string>? OpenBehaviorRequested;
 
     public CaiEditorViewModel ViewModel => viewModel;
@@ -62,7 +62,7 @@ public partial class CaiEditorControl : UserControl
     public void Undo() => viewModel.Undo();
     public void Redo() => viewModel.Redo();
 
-    /// <summary>结构有错误时不能存盘，返回原因；能存时为 null。</summary>
+    /// <summary>Returns why saving is blocked when the structure has errors; null when saving is possible.</summary>
     public string? SaveBlockedReason => viewModel.SaveBlockedReason;
 
     public void LoadFile(string filePath)
@@ -83,14 +83,14 @@ public partial class CaiEditorControl : UserControl
         viewModel.Revalidate();
     }
 
-    /// <summary>改名之后调：先把新路径告诉视图模型，再重新校验，否则它会把磁盘上改名后的自己当成"别的行为表"。</summary>
+    /// <summary>Called after a rename: tells the view model the new path first, then revalidates; otherwise it would take its renamed self on disk as "another behavior table".</summary>
     public void UpdateFilePath(string filePath)
     {
         viewModel.SetSourcePath(filePath);
         viewModel.Revalidate();
     }
 
-    // 缩放和平移自己算：Nodify 的 ViewportSize 可能比实际控件大，FitToScreen 会把树画到控件外面。
+    // Zoom and pan are computed here: Nodify's ViewportSize may be larger than the actual control, and FitToScreen would draw the tree outside the control.
     public void FitToView()
     {
         Rect extent = Editor.ItemsExtent;
@@ -124,7 +124,7 @@ public partial class CaiEditorControl : UserControl
         FitToView();
     }
 
-    /// <summary>平移用中键，右键留给菜单；Ctrl+滚轮缩放，滚轮上下平移。</summary>
+    /// <summary>Middle button pans, right button is for menus; Ctrl+wheel zooms, wheel pans vertically.</summary>
     static EditorGestures CreateGestures()
     {
         var gestures = new EditorGestures();
@@ -134,7 +134,7 @@ public partial class CaiEditorControl : UserControl
         return gestures;
     }
 
-    // ---------- 工具栏 ----------
+    // ---------- Toolbar ----------
 
     void Undo_Click(object sender, RoutedEventArgs e) => viewModel.Undo();
     void Redo_Click(object sender, RoutedEventArgs e) => viewModel.Redo();
@@ -155,7 +155,7 @@ public partial class CaiEditorControl : UserControl
     void PaletteSearch_TextChanged(object sender, TextChangedEventArgs e)
         => viewModel.FilterPalette(((TextBox)sender).Text);
 
-    // ---------- 键盘 ----------
+    // ---------- Keyboard ----------
 
     void Root_PreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -202,7 +202,7 @@ public partial class CaiEditorControl : UserControl
 
     static bool IsTextInput(object? focused) => focused is TextBoxBase || focused is ComboBox;
 
-    // ---------- 画布鼠标：选择、拖动位置、点输出点折叠 ----------
+    // ---------- Canvas mouse: select, drag positions, click output points to collapse ----------
 
     void Editor_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -210,7 +210,7 @@ public partial class CaiEditorControl : UserControl
         if (IsOutputPoint(e.OriginalSource))
         {
             BeginOutputPress(e.OriginalSource);
-            // 标成已处理：不然 Nodify 同时开始框选，松手时命中测试落在框选的覆盖层上，找不到下面的节点。
+            // Mark as handled: otherwise Nodify also starts a box selection, and on release the hit test lands on the selection overlay and misses the node below.
             e.Handled = true;
             return;
         }
@@ -248,7 +248,7 @@ public partial class CaiEditorControl : UserControl
         nodeDragCandidate = null;
         if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0)
         {
-            // Shift 拖：改挂和插入，走放置判定。
+            // Shift-drag: reattach and insert, through the placement checks.
             if (dragged.IsRoot) return;
             viewModel.SelectOnly(dragged.Id);
             DragDrop.DoDragDrop(Editor, new DataObject(NodeFormat, dragged.Id), DragDropEffects.Move);
@@ -258,7 +258,7 @@ public partial class CaiEditorControl : UserControl
         StartMove(dragged, point);
     }
 
-    /// <summary>开始拖动位置。被拖的节点在多选里时拖全部选中的节点，否则只拖它自己。</summary>
+    /// <summary>Starts dragging positions. When the dragged node is in a multi-selection, drags all selected nodes; otherwise only itself.</summary>
     void StartMove(CaiNodeViewModel dragged, Point point)
     {
         List<string> ids;
@@ -280,7 +280,7 @@ public partial class CaiEditorControl : UserControl
         MoveTo(point);
     }
 
-    /// <summary>位置拖动中：按鼠标相对按下点的位移更新节点。画布坐标 = 屏幕位移 / 缩放。</summary>
+    /// <summary>During a position drag: updates nodes by the mouse offset from the press point. Canvas offset = screen offset / zoom.</summary>
     void MoveTo(Point point)
     {
         if (moveSession == null) return;
@@ -315,13 +315,13 @@ public partial class CaiEditorControl : UserControl
 
     void Editor_LostMouseCapture(object sender, MouseEventArgs e)
     {
-        // 这个事件会冒泡：开始拖动时把捕获从节点容器拿到 Editor，容器失去捕获也会传到这里，那不算拖动丢了鼠标。
+        // This event bubbles: starting a drag moves capture from the node container to the Editor, and the container losing capture also arrives here; that does not mean the drag lost the mouse.
         if (!ReferenceEquals(e.OriginalSource, Editor)) return;
         if (moveSession != null) CancelMove();
         if (wireSession != null) CancelWire();
     }
 
-    /// <summary>取消位置拖动（Esc 或丢失鼠标捕获）。节点回到拖动前的位置。</summary>
+    /// <summary>Cancels a position drag (Esc or lost mouse capture). Nodes return to their positions before the drag.</summary>
     void CancelMove()
     {
         if (moveSession == null) return;
@@ -331,7 +331,7 @@ public partial class CaiEditorControl : UserControl
         Report("Move cancelled.", false);
     }
 
-    // ---------- 拖放 ----------
+    // ---------- Drag and drop ----------
 
     void Palette_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         => paletteDragStart = e.GetPosition(null);
@@ -424,7 +424,7 @@ public partial class CaiEditorControl : UserControl
             node.DropMarker = CaiDropMarker.None;
     }
 
-    /// <summary>element 是否在某个节点元素（带 <see cref="NodeTag"/>）里面。</summary>
+    /// <summary>Whether element is inside a node element (one with <see cref="NodeTag"/>).</summary>
     static bool IsInsideNode(DependencyObject? element)
     {
         for (DependencyObject? current = element; current != null; current = VisualTreeHelper.GetParent(current) ?? LogicalTreeHelper.GetParent(current))
@@ -435,8 +435,8 @@ public partial class CaiEditorControl : UserControl
         return false;
     }
 
-    /// <summary>离鼠标最近的节点元素（沿可视树往上找带 <see cref="NodeTag"/> 的元素）。</summary>
-    /// <summary>该点下的节点。逐个命中往下找，取第一个属于节点的：上面可能盖着 Nodify 的覆盖层（框选框等）。</summary>
+    /// <summary>The nearest node element to the mouse (walks up the visual tree for an element with <see cref="NodeTag"/>).</summary>
+    /// <summary>The node under the point. Hit-tests downward and takes the first one that belongs to a node: Nodify overlays (selection box etc.) may lie on top.</summary>
     FrameworkElement? NodeElementAt(Point editorPoint)
     {
         FrameworkElement? found = null;
@@ -473,7 +473,7 @@ public partial class CaiEditorControl : UserControl
         => Math.Abs(to.X - from.X) > SystemParameters.MinimumHorizontalDragDistance ||
            Math.Abs(to.Y - from.Y) > SystemParameters.MinimumVerticalDragDistance;
 
-    // ---------- 检查器 ----------
+    // ---------- Inspector ----------
 
     void NodeText_LostFocus(object sender, RoutedEventArgs e) => CommitNodeText(sender);
 
@@ -558,11 +558,11 @@ public partial class CaiEditorControl : UserControl
         Editor.BringIntoView(new Rect(node.Location, new Size(CaiNodeViewModel.Width, CaiNodeViewModel.Height)));
     }
 
-    // ---------- 删除、复制、粘贴 ----------
+    // ---------- Delete, copy, paste ----------
 
     List<string> SelectedIds() => viewModel.SelectedNodes.OfType<CaiNodeViewModel>().Select(n => n.Id).ToList();
 
-    /// <summary>删除节点和子树。子树超过一个节点时先确认。</summary>
+    /// <summary>Deletes nodes and their subtrees. Asks first when a subtree has more than one node.</summary>
     void DeleteNodes(IReadOnlyList<string> ids)
     {
         if (ids.Count == 0) return;
@@ -612,7 +612,7 @@ public partial class CaiEditorControl : UserControl
         if (CopyNode(id)) DeleteNodes(new List<string> { id });
     }
 
-    /// <summary>粘贴为 <paramref name="parentId"/> 的最后一个子节点；为 null 时粘成游离子树。</summary>
+    /// <summary>Pastes as the last child of <paramref name="parentId"/>; as a detached subtree when null.</summary>
     void PasteFromClipboard(string? parentId)
     {
         bool ok = viewModel.TryPaste(parentId, GetClipboardText(), out string message);
@@ -646,9 +646,9 @@ public partial class CaiEditorControl : UserControl
         return clipboardFallback;
     }
 
-    // ---------- 状态 ----------
+    // ---------- Status ----------
 
-    /// <summary>在状态栏显示结果；错误用 CradleStatusErrorStyle（VS 的验证错误色）。</summary>
+    /// <summary>Shows a result in the status bar; errors use CradleStatusErrorStyle (VS's validation error color).</summary>
     void Report(string text, bool isError)
     {
         viewModel.SetStatus(text);

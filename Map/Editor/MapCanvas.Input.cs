@@ -6,7 +6,7 @@ using CradleToolkit.Editors;
 
 namespace CradleToolkit.Map.Editor;
 
-/// <summary>WPF 输入：把屏幕坐标换成地图像素后交给工具方法。中键或按住空格拖动平移，右键松开时弹菜单。</summary>
+/// <summary>WPF input: converts screen coordinates to map pixels and passes them to the tool methods. Middle button or Space+drag pans; the menu opens on right-button release.</summary>
 public sealed partial class MapCanvas
 {
     private bool _spaceHeld;
@@ -51,7 +51,7 @@ public sealed partial class MapCanvas
     protected override void OnMouseUp(MouseButtonEventArgs e)
     {
         base.OnMouseUp(e);
-        // 右键松开不标已处理：WPF 只在右键 MouseUp 没被处理时才发 ContextMenuOpening、弹菜单。
+        // Right-button release is not marked handled: WPF raises ContextMenuOpening and shows the menu only when the right-button MouseUp is unhandled.
         if (e.ChangedButton == MouseButton.Right) return;
         if (_panning)
         {
@@ -66,8 +66,8 @@ public sealed partial class MapCanvas
     }
 
     /// <summary>
-    /// 丢失鼠标捕获（Alt+Tab 切走、模态框抢焦点等）时收尾：结束平移；拖动中已做的编辑保留，只结束这一笔。
-    /// 框选直接放弃，不按丢捕获时的位置去选。正常松开时 OnMouseUp 已先结束拖动，_drag 此时为 None，不会重复收尾。
+    /// Cleans up when mouse capture is lost (Alt+Tab, a modal dialog taking focus and so on): ends panning; edits already made during the drag are kept, only this stroke ends.
+    /// Box selection is dropped instead of selecting at the position where capture was lost. On a normal release OnMouseUp has already ended the drag, so _drag is None and cleanup doesn't run twice.
     /// </summary>
     protected override void OnLostMouseCapture(MouseEventArgs e)
     {
@@ -77,7 +77,7 @@ public sealed partial class MapCanvas
         InvalidateVisual();
     }
 
-    /// <summary>WPF 在右键松开时触发。菜单按光标位置重建；没有内容时取消弹出。</summary>
+    /// <summary>Raised by WPF on right-button release. Rebuilds the menu for the cursor position; cancels opening when there is nothing.</summary>
     protected override void OnContextMenuOpening(ContextMenuEventArgs e)
     {
         base.OnContextMenuOpening(e);
@@ -128,8 +128,8 @@ public sealed partial class MapCanvas
     }
 
     /// <summary>
-    /// 滚轮（delta 为 WPF 的 MouseWheelEventArgs.Delta，每档 120）：纵向滚动，Shift 横向，
-    /// Ctrl 以光标为中心缩放。每档滚动 60 屏幕像素。
+    /// Wheel (delta is WPF's MouseWheelEventArgs.Delta, 120 per notch): scrolls vertically, horizontally with Shift,
+    /// and zooms around the cursor with Ctrl. Each notch scrolls 60 screen pixels.
     /// </summary>
     internal void WheelAt(Point screen, int delta, ModifierKeys modifiers)
     {
@@ -147,7 +147,7 @@ public sealed partial class MapCanvas
         ViewChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>按屏幕像素平移视图（中键或空格拖动时每次鼠标移动调用）。</summary>
+    /// <summary>Pans the view by screen pixels (called on each mouse move while dragging with the middle button or Space).</summary>
     internal void PanBy(Vector screenDelta)
     {
         _origin = new Point(_origin.X + screenDelta.X, _origin.Y + screenDelta.Y);

@@ -13,7 +13,7 @@ using Microsoft.VisualStudio.Shell;
 
 namespace CradleToolkit.Mod;
 
-/// <summary>依赖列表里的一行。类型保持 public，XAML 绑定按公开属性反射取值。</summary>
+/// <summary>A row in the dependency list. The type stays public because XAML bindings read public properties by reflection.</summary>
 public sealed class ModDependencyRow : ObservableObject
 {
     string id = "";
@@ -24,7 +24,7 @@ public sealed class ModDependencyRow : ObservableObject
     public string MinVersion { get => minVersion; set => SetProperty(ref minVersion, value); }
 }
 
-/// <summary>自动找到的一份游戏安装，页面上显示成可点的链接。</summary>
+/// <summary>An automatically found game install, shown as a clickable link on the page.</summary>
 public sealed class GameInstallOption
 {
     internal GameInstallOption(GameFolderInfo info)
@@ -39,8 +39,8 @@ public sealed class GameInstallOption
 }
 
 /// <summary>
-/// 编辑页的一份快照。撤消、重做、"改过没有" 都靠整份字段比较。Dependencies 是每行一个 "Id\tMinVersion"，空行也算，
-/// 这样正在填的空行撤消得回来。
+/// A snapshot of the editor page. Undo, redo and "changed or not" all compare whole sets of fields. Dependencies has one "Id\tMinVersion" per line, empty lines included,
+/// so an empty row being filled in can be undone.
 /// </summary>
 internal sealed record ModInfoSnapshot(
     string Id,
@@ -55,13 +55,13 @@ internal sealed record ModInfoSnapshot(
     bool Deploy);
 
 /// <summary>
-/// Main.cminfo 编辑页的数据：清单各项（<see cref="ModAbout"/>）和只对本机有效的设置（游戏目录、编译后部署，存在 .csproj.user）。
-/// 文本框里不合法的值留着、报错、不让存（<see cref="Error"/>），免得悄悄存成旧值。撤消、重做按字段快照记。
-/// 只读（不是项目根目录下的 Main.cminfo，或读不出来）时所有输入都不可用，也不记撤消。
+/// Data for the Main.cminfo editor page: the manifest fields (<see cref="ModAbout"/>) and settings for this machine only (game folder, deploy after build, stored in .csproj.user).
+/// Invalid values in text boxes are kept, reported and block saving (<see cref="Error"/>), so old values are never saved silently. Undo/redo use field snapshots.
+/// When read-only (not the Main.cminfo at the project root, or unreadable) all inputs are disabled and no undo is recorded.
 /// </summary>
 public sealed class ModSettingsViewModel : ObservableObject
 {
-    // 同一个字段一秒内接着改（打字）合成一步撤消。
+    // Consecutive changes to the same field within one second (typing) merge into one undo step.
     const int MaxUndoSteps = 200;
     const string OnlyInfoFileMessage = "Only Main.cminfo in the root of a CradleLoader mod project is used.";
 
@@ -76,7 +76,7 @@ public sealed class ModSettingsViewModel : ObservableObject
     bool deploy;
 
     ModProject? project;
-    ModAbout? about; // 读进来的清单：保存时在它上面改，认不出的元素、注释原样留着
+    ModAbout? about; // Manifest as read: saving edits it in place, keeping unrecognized elements and comments as is
     string filePath = "";
     string readError = "";
     string? fallbackGameDir;
@@ -93,7 +93,7 @@ public sealed class ModSettingsViewModel : ObservableObject
     bool isReadOnly;
     bool isDirty;
 
-    // 撤消、重做：快照。suspend 为正时（读文件、撤消、重做、铺字段）字段的变化不算编辑。
+    // Undo/redo: snapshots. While suspend is positive (reading the file, undo, redo, filling fields) field changes do not count as edits.
     readonly List<ModInfoSnapshot> undoStack = new();
     readonly List<ModInfoSnapshot> redoStack = new();
     ModInfoSnapshot current = null!;
@@ -108,7 +108,7 @@ public sealed class ModSettingsViewModel : ObservableObject
         current = saved = Snapshot();
     }
 
-    // ---- 清单 ----
+    // ---- Manifest ----
 
     public string Id { get => id; set { if (SetProperty(ref id, value)) Edited(nameof(Id)); } }
 
@@ -139,9 +139,9 @@ public sealed class ModSettingsViewModel : ObservableObject
 
     public bool HasNoDependencies => Dependencies.Count == 0;
 
-    // ---- 只对这台电脑有效（.csproj.user）----
+    // ---- Only for this computer (.csproj.user) ----
 
-    /// <summary>项目自己的游戏目录；空表示用 <see cref="GameDirHint"/> 里那个后备目录。</summary>
+    /// <summary>The project's own game folder; empty means the fallback folder in <see cref="GameDirHint"/>.</summary>
     public string GameDir
     {
         get => gameDir;
@@ -161,12 +161,12 @@ public sealed class ModSettingsViewModel : ObservableObject
 
     public bool Deploy { get => deploy; set { if (SetProperty(ref deploy, value)) Edited(nameof(Deploy)); } }
 
-    /// <summary>自动搜到的游戏安装里没被选中的那些，供作者换一个。</summary>
+    /// <summary>Automatically found game installs that are not selected, for the author to switch to.</summary>
     public ObservableCollection<GameInstallOption> OtherInstalls { get; } = new();
 
     public bool HasOtherInstalls => OtherInstalls.Count != 0;
 
-    /// <summary>正在本机搜游戏（打开时哪儿都没设置游戏目录才搜）。</summary>
+    /// <summary>Searching this machine for the game (only when no game folder is set anywhere on open).</summary>
     public bool SearchingGame
     {
         get => searchingGame;
@@ -183,36 +183,36 @@ public sealed class ModSettingsViewModel : ObservableObject
 
     public bool GameStatusIsProblem { get => gameStatusIsProblem; private set => SetProperty(ref gameStatusIsProblem, value); }
 
-    /// <summary>选中的游戏的版本号，没有游戏或读不出版本时为 null。</summary>
+    /// <summary>Version of the selected game; null when there is no game or the version cannot be read.</summary>
     public string? DetectedGameVersion => game is { IsGame: true, Version: { } v } && ModRules.IsGameVersion(v) ? v : null;
 
     public bool CanUseDetectedGameVersion => DetectedGameVersion != null && !string.Equals(GameVersion.Trim(), DetectedGameVersion, StringComparison.Ordinal);
 
     public string UseDetectedGameVersionText => $"Use {DetectedGameVersion}";
 
-    /// <summary>本机设置那一块的说明：存到哪个文件、空着时用什么。</summary>
+    /// <summary>Description of the local settings section: which file they are stored in and what is used when empty.</summary>
     public string LocalNote => project == null
         ? string.Empty
         : fallbackGameDir == null
             ? $"Saved in {Path.GetFileName(project.UserFile)}, only for this computer."
             : $"Saved in {Path.GetFileName(project.UserFile)}, only for this computer. Leave the folder empty to use the one shown in grey.";
 
-    // ---- 页面状态 ----
+    // ---- Page state ----
 
-    /// <summary>第一条校验错误；没有错误时为空串。</summary>
+    /// <summary>First validation error; empty string when there are none.</summary>
     public string Error { get => error; private set { if (SetProperty(ref error, value)) { OnPropertyChanged(nameof(IsValid)); OnPropertyChanged(nameof(CanExport)); } } }
 
     public bool IsValid => Error.Length == 0;
 
-    /// <summary>有字段填错时的存盘原因（就是 <see cref="Error"/>），没有则为空串。</summary>
+    /// <summary>Reason saving is blocked when fields are invalid (same as <see cref="Error"/>); empty string otherwise.</summary>
     public string SaveProblem => Error;
 
-    /// <summary>编辑页的横幅：不是项目根目录下的 Main.cminfo，或者读不出来。没有时为空串。</summary>
+    /// <summary>Banner of the editor page: not the Main.cminfo at the project root, or unreadable. Empty string when none.</summary>
     public string BannerText { get => bannerText; private set { if (SetProperty(ref bannerText, value)) OnPropertyChanged(nameof(HasBanner)); } }
 
     public bool HasBanner => BannerText.Length != 0;
 
-    /// <summary>只读：所有输入不可用，不能存。</summary>
+    /// <summary>Read-only: all inputs disabled, cannot save.</summary>
     public bool IsReadOnly
     {
         get => isReadOnly;
@@ -229,34 +229,34 @@ public sealed class ModSettingsViewModel : ObservableObject
 
     public bool IsEditable => !IsReadOnly;
 
-    /// <summary>有 .csproj 时才有本机设置（只读的 Main.cminfo 没有）。</summary>
+    /// <summary>Local settings exist only when there is a .csproj (a read-only Main.cminfo has none).</summary>
     public bool HasProject => project != null;
 
-    /// <summary>改过、还没存（编辑器标签页上的 *）。</summary>
+    /// <summary>Changed and not yet saved (the * on the editor tab).</summary>
     public bool IsDirty { get => isDirty; private set => SetProperty(ref isDirty, value); }
 
     public bool CanUndo => undoStack.Count > 0 && !IsReadOnly;
 
     public bool CanRedo => redoStack.Count > 0 && !IsReadOnly;
 
-    /// <summary>能导出 .cmod：字段都对、不是只读。导出前会先存。</summary>
+    /// <summary>Can export .cmod: all fields valid and not read-only. Exporting saves first.</summary>
     public bool CanExport => !IsReadOnly && IsValid;
 
-    /// <summary>页面标题：项目名。</summary>
+    /// <summary>Page title: the project name.</summary>
     public string Heading => project?.Name ?? "Mod info";
 
-    /// <summary>页面上显示的文件路径。</summary>
+    /// <summary>File path shown on the page.</summary>
     public string PathText => filePath;
 
-    /// <summary>这个编辑页对应的模组项目；只读或者没有项目时为 null。</summary>
+    /// <summary>The mod project for this editor page; null when read-only or there is no project.</summary>
     internal ModProject? OwningProject => project;
 
-    // ---- 读、存 ----
+    // ---- Reading and saving ----
 
     /// <summary>
-    /// 打开 Main.cminfo（<paramref name="isReload"/> 为 false），或者文件在外面被改后重新载入（为 true）。
-    /// 打开时读不出来（格式错、被占用）就转只读、写原因；重新载入读不出来则抛出，编辑页里的内容一点不动。
-    /// 不是项目根目录下的 Main.cminfo 也转只读，但字段照常显示，方便看。
+    /// Opens Main.cminfo (<paramref name="isReload"/> false), or reloads after the file was changed outside (true).
+    /// If it cannot be read on open (bad format, locked), switches to read-only and shows the reason; if it cannot be read on reload, throws and leaves the page contents untouched.
+    /// A Main.cminfo that is not at the project root is also read-only, but its fields are still shown for viewing.
     /// </summary>
     public void LoadFromFile(string infoPath, bool isReload)
     {
@@ -265,7 +265,7 @@ public sealed class ModSettingsViewModel : ObservableObject
         string problem = string.Empty;
         try
         {
-            // 文件不存在时当作新的（和保存时创建的一样，默认 Id 取项目名）。
+            // A missing file counts as new (same as what saving creates, default Id from the project name).
             doc = ModAbout.Load(infoPath) ?? new ModAbout();
         }
         catch (Exception ex) when (!isReload && (ex is FormatException or XmlException or IOException or UnauthorizedAccessException))
@@ -293,7 +293,7 @@ public sealed class ModSettingsViewModel : ObservableObject
 
         if (isReload)
         {
-            // 重新载入记成一步撤消（和 Cui 编辑器一样），撤消能回到重新载入之前的样子。
+            // A reload is recorded as one undo step (like the Cui editor), so undo returns to the state before the reload.
             if (loaded != current)
             {
                 undoStack.Add(current);
@@ -337,14 +337,14 @@ public sealed class ModSettingsViewModel : ObservableObject
         RefreshGame();
         if (!IsReadOnly)
         {
-            // 哪儿都没设置游戏目录（多半是第一次用）：在本机找一找；找到就填上，之后作者可以换。
+            // No game folder set anywhere (most likely first use): search this machine; fill it in when found, the author can change it later.
             if (EffectiveGameDir == null)
             {
                 StartSearch();
             }
             else if (GameVersion.Trim().Length == 0 && DetectedGameVersion != null)
             {
-                // 清单里还没写游戏版本时，先填上选中那份游戏的版本：一个包只对应一个游戏版本。
+                // When the manifest has no game version yet, fill in the version of the selected game: a package targets one game version.
                 GameVersion = DetectedGameVersion;
             }
         }
@@ -353,8 +353,8 @@ public sealed class ModSettingsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 存进 Main.cminfo（清单各项），再把本机设置写进 .csproj.user。调用方先确认 <see cref="IsValid"/> 和 <see cref="IsReadOnly"/>。
-    /// 写 Main.cminfo 失败时抛异常、什么都不记为已存；写 .csproj.user 失败时 Main.cminfo 已经存好了。
+    /// Saves the manifest fields to Main.cminfo, then writes local settings to .csproj.user. The caller checks <see cref="IsValid"/> and <see cref="IsReadOnly"/> first.
+    /// When writing Main.cminfo fails, throws and nothing is marked saved; when writing .csproj.user fails, Main.cminfo is already saved.
     /// </summary>
     public void SaveToFile(string infoPath)
     {
@@ -387,7 +387,7 @@ public sealed class ModSettingsViewModel : ObservableObject
         project.SaveProjectFiles();
         project.EnsureResFolder();
 
-        // 选过的有效游戏目录记成本机默认，之后新建的模组项目直接能编译。
+        // Remember a valid chosen game folder as the local default so new mod projects build right away.
         if (gameDir.Length != 0 && GameFolder.Inspect(gameDir).IsGame)
         {
             try
@@ -403,7 +403,7 @@ public sealed class ModSettingsViewModel : ObservableObject
         IsDirty = false;
     }
 
-    /// <summary>路径变了（另存为、改名）：重新判断是不是项目根目录下的 Main.cminfo，不是就转只读。</summary>
+    /// <summary>The path changed (Save As, rename): rechecks whether it is the Main.cminfo at the project root and switches to read-only if not.</summary>
     public void UpdatePath(string infoPath)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -417,14 +417,14 @@ public sealed class ModSettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(HasProject));
     }
 
-    /// <summary>编辑页关掉时调用：停掉还在找游戏的后台搜索。</summary>
+    /// <summary>Called when the editor page closes: stops the background search for the game.</summary>
     public void Close()
     {
         searchCancel?.Cancel();
         searchCancel = null;
     }
 
-    // ---- 撤消、重做 ----
+    // ---- Undo, redo ----
 
     public void Undo()
     {
@@ -454,9 +454,9 @@ public sealed class ModSettingsViewModel : ObservableObject
         Restore(target);
     }
 
-    // ---- 游戏目录 ----
+    // ---- Game folder ----
 
-    /// <summary>自动搜到游戏安装了：作者还没自己填目录时，选最合适的那份（装了 CradleLoader、版本新的优先）填上，其余的列出来备选。</summary>
+    /// <summary>Game installs were found automatically: when the author has not entered a folder, fills in the best one (CradleLoader installed and newer versions first) and lists the rest as alternatives.</summary>
     internal void ApplyFoundInstalls(IReadOnlyList<GameFolderInfo> installs)
     {
         searchFoundNothing = installs.Count == 0;
@@ -481,7 +481,7 @@ public sealed class ModSettingsViewModel : ObservableObject
         ComposeGameStatus();
     }
 
-    /// <summary>实际生效的游戏目录；都没设置时返回 null。</summary>
+    /// <summary>The game folder in effect; null when none is set.</summary>
     internal string? EffectiveGameDir => GameFolder.Normalize(GameDir) is { Length: > 0 } dir ? dir : fallbackGameDir;
 
     void StartSearch()
@@ -491,7 +491,7 @@ public sealed class ModSettingsViewModel : ObservableObject
         searchFoundNothing = false;
         SearchingGame = true;
 
-        // 找游戏要几秒，放到后台；结果回到界面线程（编辑页的字段只能在那里改）。
+        // Finding the game takes a few seconds, so it runs in the background; results return to the UI thread (the page's fields can only change there).
         _ = SearchGameAsync(searchCancel.Token);
     }
 
@@ -572,9 +572,9 @@ public sealed class ModSettingsViewModel : ObservableObject
         GameStatusIsProblem = problem;
     }
 
-    // ---- 内部 ----
+    // ---- Internal ----
 
-    /// <summary>字段被用户改了（<paramref name="key"/> 是改的属性）：记撤消、标脏，并重新校验。</summary>
+    /// <summary>The user changed a field (<paramref name="key"/> is the property changed): records undo, marks dirty and revalidates.</summary>
     void Edited(string key)
     {
         if (suspend == 0)
@@ -598,7 +598,7 @@ public sealed class ModSettingsViewModel : ObservableObject
             return;
         }
 
-        // 同一个字段一秒内接着改，合成一步撤消，不再压栈。
+        // Consecutive changes to the same field within one second merge into one undo step instead of pushing a new one.
         bool merge = key == lastKey && DateTime.UtcNow - lastChange < TimeSpan.FromSeconds(1);
         if (!merge)
         {
@@ -636,7 +636,7 @@ public sealed class ModSettingsViewModel : ObservableObject
         Validate();
     }
 
-    // 把快照铺到字段上（调用方挂起记录）。
+    // Apply the snapshot to the fields (the caller suspends recording).
     void Apply(ModInfoSnapshot s)
     {
         Id = s.Id;

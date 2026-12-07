@@ -40,7 +40,7 @@ namespace CradleToolkit.Lang
 
         protected override void SaveDocument(string path) => _control.SaveToFile(path);
 
-        // 改名后要让控件知道新路径，否则导出 CSV 的默认文件名和代码生成还用旧名字。
+        // After a rename the control must learn the new path, otherwise the default CSV export file name and code generation keep the old name.
         protected override void OnFilePathChanged(string path) => _control.UpdateFilePath(path);
 
         protected override bool CanUndo => _control.ViewModel.CanUndo;
@@ -51,7 +51,7 @@ namespace CradleToolkit.Lang
 
         protected override void Redo() => _control.Redo();
 
-        // 读不出来（只读）时不保存，免得覆盖原文。
+        // Do not save when unreadable (read-only), so the original is not overwritten.
         protected override string? SaveBlockedReason() => _control.ViewModel.IsReadOnly
             ? $"{Path.GetFileName(FilePath)} couldn't be read ({_control.ViewModel.StatusMessage}), so it isn't saved over."
             : null;

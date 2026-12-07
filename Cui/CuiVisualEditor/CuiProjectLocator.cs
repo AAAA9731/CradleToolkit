@@ -6,14 +6,14 @@ using System.IO;
 namespace CradleToolkit.Cui.CuiVisualEditor
 {
     /// <summary>
-    /// 找 <c>.cui</c> 所在的项目。<see cref="ClangKeyCatalog"/>、<see cref="CradleResourceCatalog"/>、<see cref="CradleCustomControlCatalog"/>
-    /// 都按这里给的根目录扫描和缓存。
+    /// Finds the project a <c>.cui</c> belongs to. <see cref="ClangKeyCatalog"/>, <see cref="CradleResourceCatalog"/> and <see cref="CradleCustomControlCatalog"/>
+    /// all scan and cache by the root folder given here.
     /// </summary>
     internal static class CuiProjectLocator
     {
         /// <summary>
-        /// 项目文件所在目录（DTE 的 <c>Solution.FindProjectItem</c> → <c>ContainingProject</c>）。拿不到（不在解决方案里、不在界面线程、
-        /// 没有 DTE）时用 <c>.cui</c> 所在的目录；都没有时返回 null。
+        /// Folder of the project file (DTE's <c>Solution.FindProjectItem</c> → <c>ContainingProject</c>). When unavailable (not in a solution, not on the UI thread,
+        /// no DTE), the folder of the <c>.cui</c> is used; returns null when neither is available.
         /// </summary>
         public static string ResolveProjectDir(string cuiFilePath)
         {
@@ -42,7 +42,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             }
             catch
             {
-                // 找不到项目时用 .cui 所在的目录。
+                // When no project is found, use the folder of the .cui.
             }
 
             try
@@ -57,8 +57,8 @@ namespace CradleToolkit.Cui.CuiVisualEditor
         }
 
         /// <summary>
-        /// 路径是不是项目的构建输出：相对于 <paramref name="projectDir"/> 的第一段是 <c>bin</c> 或 <c>obj</c>（不区分大小写）。
-        /// 项目目录为空、路径不在项目目录下、路径无法解析时返回 false。
+        /// Whether a path is project build output: its first segment relative to <paramref name="projectDir"/> is <c>bin</c> or <c>obj</c> (case-insensitive).
+        /// Returns false when the project folder is empty, the path is outside the project folder, or the path cannot be resolved.
         /// </summary>
         public static bool IsBuildOutput(string projectDir, string path)
         {

@@ -8,8 +8,8 @@ using Microsoft.VisualStudio.Shell;
 namespace CradleToolkit.Mod.Info;
 
 /// <summary>
-/// Main.cminfo 的编辑页：模组信息各项，下面是只对这台电脑有效的设置（游戏目录、编译后部署），底部是导出 .cmod。
-/// 存盘、撤消由 <see cref="CminfoEditorPane"/> 经 VS 处理；这里只管界面和字段。
+/// Editor page for Main.cminfo: the mod info fields, below them settings for this computer only (game folder, deploy after build), and Export .cmod at the bottom.
+/// Saving and undo are handled by <see cref="CminfoEditorPane"/> through VS; this class only handles the UI and fields.
 /// </summary>
 public partial class CminfoEditorControl : UserControl
 {
@@ -21,7 +21,7 @@ public partial class CminfoEditorControl : UserControl
 
     public ModSettingsViewModel ViewModel { get; } = new ModSettingsViewModel();
 
-    /// <summary>点了底部的 Export .cmod。导出要先存，由窗格做（要走 VS 的保存）。</summary>
+    /// <summary>Export .cmod at the bottom was clicked. Exporting saves first, which the pane does (it must go through VS's save).</summary>
     public event EventHandler? ExportRequested;
 
     public void LoadFromFile(string path, bool isReload)
@@ -92,7 +92,7 @@ public partial class CminfoEditorControl : UserControl
     {
         if (sender is FrameworkElement { DataContext: GameInstallOption option })
         {
-            // 换过以后，刚选的那份从备选里去掉，原来的那份（装了游戏的）放回备选。
+            // After switching, the newly chosen install leaves the alternatives and the previous one (with the game installed) goes back into them.
             string previous = GameFolder.Normalize(ViewModel.GameDir);
             ViewModel.GameDir = option.Directory;
             ViewModel.ApplyFoundInstalls(ViewModel.OtherInstalls

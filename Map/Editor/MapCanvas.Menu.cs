@@ -7,7 +7,7 @@ using CradleLoader.Map.Authoring;
 
 namespace CradleToolkit.Map.Editor;
 
-/// <summary>右键菜单的一项。Action 为 null 且没有子项时只显示文字；Reason 是禁用的原因。</summary>
+/// <summary>One context menu item. With a null Action and no children, it shows text only; Reason is why it is disabled.</summary>
 internal sealed class MapCanvasMenuItem
 {
     private MapCanvasMenuItem(bool separator, string header, Action? action, bool enabled, string? reason)
@@ -36,23 +36,23 @@ internal sealed class MapCanvasMenuItem
 
     public string? Reason { get; }
 
-    /// <summary>非 null 时为可勾选项。</summary>
+    /// <summary>When not null, the item is checkable.</summary>
     public bool? IsChecked { get; set; }
 
     public List<MapCanvasMenuItem> Children { get; } = new List<MapCanvasMenuItem>();
 }
 
-/// <summary>右键菜单：按光标下的内容生成菜单项，替换画布自己的 ContextMenu。</summary>
+/// <summary>Context menu: builds items from what is under the cursor and replaces the canvas's own ContextMenu.</summary>
 public sealed partial class MapCanvas
 {
     private const string EmptyClipboardReason = "Nothing copied. Ctrl+C copies the selection.";
     private const string LockedLayerReason = "The layer is locked.";
 
-    /// <summary>"Edit in inspector" 的请求，参数是要编辑的元素。宿主订阅后把检查器切到它。</summary>
+    /// <summary>Request for "Edit in inspector"; the argument is the element to edit. The host subscribes and switches the inspector to it.</summary>
     internal event Action<MapElementRef>? InspectRequested;
 
     /// <summary>
-    /// 光标下的右键菜单内容（地图像素）。光标下是未选中的元素时先把它选中；已在多选里的元素保留选择。
+    /// Context menu contents under the cursor (map pixels). An unselected element under the cursor is selected first; an element already in a multi-selection keeps the selection.
     /// </summary>
     internal List<MapCanvasMenuItem> ContextMenuFor(Point mapPixel)
     {
@@ -137,7 +137,7 @@ public sealed partial class MapCanvas
         };
     }
 
-    /// <summary>子菜单列出各层。目标层已锁定，或选中的元素都已在该层里时禁用。</summary>
+    /// <summary>The submenu lists each layer. Disabled when the target layer is locked, or when all selected elements are already on that layer.</summary>
     private MapCanvasMenuItem MoveToLayerMenu(MapEditSession session)
     {
         var menu = new MapCanvasMenuItem("Move to layer");
@@ -153,7 +153,7 @@ public sealed partial class MapCanvas
         return menu;
     }
 
-    /// <summary>在光标处加一个零尺寸标记点（吸附到 1/4 格）。</summary>
+    /// <summary>Adds a zero-size marker at the cursor (snapped to 1/4 cell).</summary>
     private void AddLabelAt(Point mapPixel)
     {
         MapEditSession session = _session!;
@@ -164,7 +164,7 @@ public sealed partial class MapCanvas
         session.AddLabelPoint(layer, NewLabelKey, new Rect(cell.X, cell.Y, 0, 0));
     }
 
-    /// <summary>Bring to front（toFront）/ Send to back：作用于选中的元素，各自在所在层内移动。</summary>
+    /// <summary>Bring to front (toFront) / Send to back: applies to the selected elements, each moving within its own layer.</summary>
     private void ReorderSelection(bool toFront)
     {
         MapEditSession session = _session!;
@@ -172,7 +172,7 @@ public sealed partial class MapCanvas
         session.ReorderElements(session.Selection.ToList(), toFront);
     }
 
-    /// <summary>Move to layer：把选中的元素移到目标层末尾（一步撤销）。</summary>
+    /// <summary>Move to layer: moves the selected elements to the end of the target layer (one undo step).</summary>
     private void MoveSelectionToLayer(int targetLayer)
     {
         MapEditSession session = _session!;
@@ -191,7 +191,7 @@ public sealed partial class MapCanvas
     }
 
     /// <summary>
-    /// 翻转。翻转且透明度为 0 的图块存不了盘（TMAP 不能编码），所以翻转时把透明度提到 1，和检查器的翻转按钮一致。
+    /// Flip. A flipped tile with opacity 0 can't be saved (TMAP can't encode it), so flipping raises opacity to 1, same as the inspector's flip button.
     /// </summary>
     private static void FlipChip(CmapElement e)
     {
@@ -200,9 +200,9 @@ public sealed partial class MapCanvas
     }
 
     /// <summary>
-    /// 按光标下的内容重填画布的 ContextMenu（地图像素）。没有可用项时返回 false，调用方取消弹出。
-    /// 菜单对象始终挂着同一个：WPF 在右键时按 ContextMenu 是否为空来找弹菜单的元素，置空会让下一次右键找不到画布。
-    /// 由 OnContextMenuOpening 调用。
+    /// Refills the canvas's ContextMenu for what is under the cursor (map pixels). Returns false when there are no items, and the caller cancels opening.
+    /// The menu object is always the same one: on right-click WPF looks for the element to open a menu by whether ContextMenu is null, and nulling it would make the next right-click miss the canvas.
+    /// Called by OnContextMenuOpening.
     /// </summary>
     internal bool UpdateContextMenuAt(Point mapPixel)
     {

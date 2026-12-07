@@ -9,18 +9,18 @@ using Microsoft.VisualStudio.Shell;
 namespace CradleToolkit.Particles.ProjectSystem;
 
 /// <summary>
-/// .ceffect 在项目里的善后：新建时把模板里的分节名换成"模组 Id 前缀_文件名"。粒子和时间线的 KEY 在所有模组之间共用一个空间，
-/// 不加前缀两个模组新建的 Sparks 会撞（重名的整份跳过）。
+/// Post-processing of .ceffect files in the project: on creation, the section names from the template become "modIdPrefix_fileName". Particle and timeline KEYs share one space across all mods,
+/// so without the prefix two mods that both create Sparks would collide (duplicates are skipped as a whole file).
 /// </summary>
 internal static class CEffectFileCoordinator
 {
     static readonly Regex NamePattern = new(@"^[A-Za-z0-9_]+$");
 
     /// <summary>
-    /// 刚从模板加进项目：粒子分节 <c>/* ___ 文件名_spark ___ */</c> 还在时，把它、时间线分节 <c>SETTER.文件名_preview</c>
-    /// 和时间线正文里引用粒子的那一行一起换成"模组 Id 前缀_文件名_..."。前缀取项目根目录 Main.cminfo 的 Id；读不到就什么都不做。
-    /// 分节名已经被作者改过的不动。
-    /// 在 VS 打开新文件之前调，一般直接写磁盘；万一已经开着，<see cref="ProjectFileText"/> 改的是编辑器缓冲区。
+    /// Just added from the template: while the particle section <c>/* ___ fileName_spark ___ */</c> is still there, renames it, the timeline section <c>SETTER.fileName_preview</c>
+    /// and the timeline line that references the particle to "modIdPrefix_fileName_...". The prefix is the Id in Main.cminfo at the project root; if it cannot be read, nothing happens.
+    /// Section names the author has already changed are left alone.
+    /// Call before VS opens the new file; it normally writes to disk, and if the file is already open, <see cref="ProjectFileText"/> edits the editor buffer.
     /// </summary>
     internal static void OnItemAdded(ProjectItem item)
     {
@@ -61,7 +61,7 @@ internal static class CEffectFileCoordinator
             string newTimelineHeader = "/* ___ SETTER." + keyPrefix + name + "_preview ___ */";
             string newParticleHeader = "/* ___ " + newParticle + " ___ */";
 
-            // 换行符（行尾的 \r）原样保留，只替换整行内容。
+            // Line endings (the trailing \r) are kept; only the line content is replaced.
             for (int i = 0; i < lines.Length; i++)
             {
                 string bare = lines[i].TrimEnd('\r');
@@ -76,7 +76,7 @@ internal static class CEffectFileCoordinator
                 }
                 else if (bare == particle)
                 {
-                    // 时间线正文引用粒子的那一行。
+                    // The timeline line that references the particle.
                     lines[i] = newParticle + tail;
                 }
             }
@@ -85,7 +85,7 @@ internal static class CEffectFileCoordinator
         }
         catch (Exception ex)
         {
-            // 新建的文件已经加进项目了，这里只是善后，出错不能影响它。
+            // The new file is already in the project; this is only cleanup, and errors must not affect it.
             ToolkitOutput.Warning("Could not add the mod Id prefix to the section names of " + path + ": " + ex.Message);
         }
     }
@@ -94,7 +94,7 @@ internal static class CEffectFileCoordinator
     {
         try
         {
-            // DTE 的 FileNames 下标从 1 开始。
+            // DTE FileNames indexes start at 1.
             return item.FileNames[1];
         }
         catch

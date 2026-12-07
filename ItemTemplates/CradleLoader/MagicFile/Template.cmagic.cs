@@ -7,8 +7,8 @@ namespace $rootnamespace$
     public sealed partial class $safeitemname$
     {
         /// <summary>
-        /// 一次施法只调用一次。这个 Task 存活期间魔法就在运行；它不管以什么方式退出
-        /// （正常完成、取消、抛异常）都代表魔法立即结束，收尾由 CradleLoader 负责。
+        /// Called once per cast. The magic runs while this Task is alive; however it exits
+        /// (completion, cancellation, exception), the magic ends immediately and CradleLoader does the cleanup.
         /// </summary>
         private Task RunAsync(
             MagicRuntimeContext context,

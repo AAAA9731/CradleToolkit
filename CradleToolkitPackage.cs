@@ -105,7 +105,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
     private DocumentEvents? _documentEvents;
     private SolutionEvents? _solutionEvents;
 
-    // 静态的生成流程排延迟任务时用本包的 JoinableTaskFactory：VS 关闭时会等这些任务结束或取消。
+    // Static generation code uses this package's JoinableTaskFactory to queue delayed tasks: on shutdown VS waits for them to finish or cancel.
     private static CradleToolkitPackage? s_instance;
 
     protected override async Task InitializeAsync(
@@ -140,7 +140,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
                 _projectItemsEvents = _events2.ProjectItemsEvents;
                 _projectItemsEvents.ItemAdded += OnProjectItemAdded;
 
-                // .cmagic 组、.citem/.cplugin/.cskill 的回调文件和 .cmap 的 C# 事件文件改名时要跟着走，见 MagicFileCoordinator、AddonFileCoordinator、MapCodeBehind 的 OnRenamed。
+                // Renaming a .cmagic group, the callback files of .citem/.cplugin/.cskill and the C# event file of .cmap must follow along; see OnRenamed in MagicFileCoordinator, AddonFileCoordinator and MapCodeBehind.
                 _projectItemsEvents.ItemRenamed += OnProjectItemRenamed;
                 _projectItemsEvents.ItemRemoved += OnProjectItemRemoved;
             }
@@ -148,7 +148,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
             _documentEvents = _dte.Events.DocumentEvents;
             _documentEvents.DocumentSaved += OnDocumentSaved;
 
-            // 打开解决方案、加进项目时整理模组项目（见 ScheduleHeal）。本包在解决方案打开之后才载入，已经打开的这个也整理一次。
+            // Tidy mod projects when a solution opens or a project is added (see ScheduleHeal). This package loads only after the solution opens, so the solution already open is tidied once too.
             _solutionEvents = _dte.Events.SolutionEvents;
             _solutionEvents.Opened += OnSolutionOpened;
             _solutionEvents.ProjectAdded += OnProjectAdded;
@@ -211,7 +211,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
         EnableAndGenerate(projectItem);
     }
 
-    // 源文件删掉了：生成物留着会照样编进模组（比如还在登记一张已经不存在的地图），稍后删掉。只从项目里排除、文件还在时不动。
+    // Source file deleted: a leftover generated file would still be compiled into the mod (for example still registering a map that no longer exists), so delete it shortly. Do nothing if it was only excluded from the project and the file still exists.
     private void OnProjectItemRemoved(ProjectItem projectItem)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -233,7 +233,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
         ScheduleHeal(project);
     }
 
-    /// <summary>源文件改了名：旧名字的生成物没跟着改名的话，留着会和新生成的重复定义，稍后删掉。</summary>
+    /// <summary>Source file renamed: a generated file left under the old name would duplicate the definitions of the newly generated one, so delete it shortly.</summary>
     private static void ForgetOldOutput(ProjectItem projectItem, string oldName)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -253,7 +253,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
             ScheduleOrphanCleanup(SolutionOf(projectItem), oldPath, oldOutput);
     }
 
-    /// <summary>过一秒（等项目系统删完、改完名）再看：源文件确实不在了、生成物还在而且是生成器写的，就删掉生成物。</summary>
+    /// <summary>Checks again after one second (once the project system finishes deleting or renaming): if the source file is really gone and the generated file still exists and was written by the generator, deletes the generated file.</summary>
     private static void ScheduleOrphanCleanup(Solution? solution, string sourcePath, string outputPath)
     {
         RunLater(1000, () =>
@@ -266,7 +266,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
         });
     }
 
-    /// <summary>等 <paramref name="delayMilliseconds"/> 毫秒后在主线程做 <paramref name="action"/>；出错只写调试输出。</summary>
+    /// <summary>Waits <paramref name="delayMilliseconds"/> milliseconds, then runs <paramref name="action"/> on the main thread; errors only go to debug output.</summary>
     private static void RunLater(int delayMilliseconds, Action action)
     {
         JoinableTaskFactory factory = s_instance?.JoinableTaskFactory ?? ThreadHelper.JoinableTaskFactory;
@@ -290,9 +290,9 @@ public sealed class CradleToolkitPackage : AsyncPackage
     }
 
     /// <summary>
-    /// 整理模组项目（打开解决方案、加进项目后等 3 秒，项目系统把项目项载好再做）：
-    /// .ceffect、.cai 改成 EmbeddedResource；源文件挂上生成器；缺生成物的生成一次；生成物挂到源文件下面并藏起来，配套文件挂好；
-    /// 删掉源文件已经不在的生成物。补齐旧版本、VS 外面增删改名、项目系统没存下来的元数据。
+    /// Tidies a mod project (3 seconds after a solution opens or a project is added, once the project system has loaded the project items):
+    /// .ceffect and .cai become EmbeddedResource; source files get their generator; missing generated files are generated once; generated files are nested under their source and hidden, and companion files are nested;
+    /// generated files whose source no longer exists are deleted. This fills in metadata missed by older versions, by adds/deletes/renames outside VS, or not saved by the project system.
     /// </summary>
     private void ScheduleHeal(Project? project)
     {
@@ -311,7 +311,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
             foreach (ModProject mod in mods)
                 HealProject(_dte.Solution, mod);
 
-            // 缺 Main.cminfo 的模组项目问一句要不要生成（每个项目一次会话只问一次）。
+            // Ask whether to create Main.cminfo for mod projects missing it (only once per project per session).
             ModInfoGuard.CheckProjects(this, mods);
         });
     }
@@ -331,7 +331,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
                 continue;
             }
 
-            // 不在项目里的（排除掉的）不管。
+            // Ignore items not in the project (excluded).
             if (ProjectItemNesting.Find(solution, path) is not ProjectItem item)
                 continue;
 
@@ -343,7 +343,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
 
             if (!File.Exists(GeneratedPathOf(path, binding)))
             {
-                // 缺生成物（比如从版本库拉下来、生成物没提交）：完整走一遍，生成并挂好。
+                // Missing generated file (for example pulled from source control without generated files committed): run the full process to generate and nest it.
                 EnableAndGenerate(item);
                 continue;
             }
@@ -356,7 +356,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
         }
     }
 
-    /// <summary>项目文件夹里的文件，不进 bin、obj 和点开头的文件夹。</summary>
+    /// <summary>Files in the project folder, skipping bin, obj and folders starting with a dot.</summary>
     private static IEnumerable<string> ProjectFiles(string directory)
     {
         var pending = new Stack<string>();
@@ -391,8 +391,8 @@ public sealed class CradleToolkitPackage : AsyncPackage
     }
 
     /// <summary>
-    /// 生成物的源文件已经不在了就删掉它（留着会照样编进模组）。只认这样的：项目里它的 DependentUpon 是同一文件夹里我们格式的源文件、
-    /// 按单文件生成器的命名规则正好是那个源文件的输出、文件开头带 auto-generated 标记。
+    /// Deletes a generated file whose source no longer exists (left in place, it would still be compiled into the mod). Only files like this count: its DependentUpon in the project is a source file in our format in the same folder,
+    /// it is exactly that source file's output under the single-file generator naming rule, and the file starts with the auto-generated marker.
     /// </summary>
     private static void DeleteIfOrphan(Solution solution, string generatedPath)
     {
@@ -426,23 +426,23 @@ public sealed class CradleToolkitPackage : AsyncPackage
     }
 
     /// <summary>
-    /// 一种源文件格式的自动生成配置：挂哪个单文件生成器、生成文件的扩展名，以及生成前后的额外步骤。
-    /// 各格式共用 <see cref="EnableAndGenerate"/> 这一段流程；生成在添加、重命名、保存时触发，改完要重新编译才生效。
+    /// Auto-generation settings for one source file format: which single-file generator to attach, the generated file's extension, and extra steps before and after generation.
+    /// All formats share the <see cref="EnableAndGenerate"/> process; generation runs on add, rename and save, and changes take effect after a rebuild.
     /// </summary>
     private sealed class GeneratorBinding
     {
         public string SourceExtension { get; }
         public string GeneratorName { get; }
 
-        /// <summary>生成结果的扩展名。单文件生成器的输出命名规则是"去掉源文件自身的扩展名，
-        /// 再拼上 DefaultExtension"，所以各格式的 DefaultExtension 都带上源扩展名（Foo.cui 输出 Foo.cui.g.cs），
-        /// 不同格式的同名源文件才不会写到同一个文件。</summary>
+        /// <summary>Extension of the generated output. The single-file generator names its output by "removing the source file's own extension,
+        /// then appending DefaultExtension", so each format's DefaultExtension includes the source extension (Foo.cui outputs Foo.cui.g.cs);
+        /// that way same-named source files of different formats do not write to the same file.</summary>
         public string GeneratedExtension { get; }
 
-        /// <summary>非空时在跑生成器之前执行（.cui 补回调桩，.cmagic 建 code-behind）。</summary>
+        /// <summary>When not null, runs before the generator (.cui fills in callback stubs, .cmagic creates the code-behind).</summary>
         public Action<ProjectItem>? BeforeGenerate { get; }
 
-        /// <summary>非空时在生成器跑完之后执行（目前只有 .cmagic 用得上：把生成物挂成 AutoGen 子项）。</summary>
+        /// <summary>When not null, runs after the generator (currently only .cmagic uses it: nests the generated file as an AutoGen child).</summary>
         public Action<ProjectItem>? AfterGenerate { get; }
 
         public GeneratorBinding(string sourceExtension, string generatorName, string generatedExtension,
@@ -457,11 +457,11 @@ public sealed class CradleToolkitPackage : AsyncPackage
         }
     }
 
-    // 这张表的扩展名和输出规则要和 GeneratedNameClash.OutputNameOf、TypeNameOf 一起改，那边在生成前查同目录撞名。
+    // The extensions and output rules in this table must change together with GeneratedNameClash.OutputNameOf and TypeNameOf, which check for name clashes in the same folder before generating.
     private static readonly GeneratorBinding[] GeneratorBindings =
     {
         new GeneratorBinding(".cui", CradleCuiGenerator.GeneratorName, ".cui.g.cs", EnsureCodeBehindExists),
-        // .clang 生成的类是纯自动内容，没有手写的 code-behind，不用 BeforeGenerate。
+        // The class generated from .clang is entirely automatic with no hand-written code-behind, so no BeforeGenerate.
         new GeneratorBinding(".clang", CradleLangGenerator.GeneratorName, ".clang.g.cs"),
         new GeneratorBinding(".ceffect", CradleCEffectGenerator.GeneratorName, ".ceffect.g.cs"),
         new GeneratorBinding(".cmap", CradleCmapGenerator.GeneratorName, ".cmap.g.cs"),
@@ -470,24 +470,24 @@ public sealed class CradleToolkitPackage : AsyncPackage
         new GeneratorBinding(".cai", CradleCaiGenerator.GeneratorName, ".cai.g.cs"),
         new GeneratorBinding(".cres", CradleCresGenerator.GeneratorName, ".cres.g.cs"),
         new GeneratorBinding(".cct", CradleCctGenerator.GeneratorName, ".cct.g.cs"),
-        // .cmagic 是三文件一组里的根文件：作者手写的 .cmagic.cs 由 MagicFileCoordinator 负责创建、
-        // 挂进项目并补齐 RunAsync；GeneratedExtension 写 ".cmagic.g.cs" 而不是 ".g.cs"，
-        // 因为单文件生成器的输出规则是"去掉源扩展名再拼 DefaultExtension"。
+        // .cmagic is the root file of a three-file group: the author's hand-written .cmagic.cs is created by MagicFileCoordinator,
+        // added to the project, and given RunAsync; GeneratedExtension is ".cmagic.g.cs" rather than ".g.cs"
+        // because the single-file generator's output rule is "remove the source extension, then append DefaultExtension".
         new GeneratorBinding(".cmagic", CradleMagicGenerator.GeneratorName, ".cmagic.g.cs",
             MagicFileCoordinator.Prepare, MagicFileCoordinator.AfterGenerate),
-        // 开了回调的定义保存前补上作者的 X.citem.cs 和回调方法。
+        // For definitions with callbacks on, add the author's X.citem.cs and callback methods before saving.
         new GeneratorBinding(".citem", CradleItemGenerator.GeneratorName, ".citem.g.cs", AddonFileCoordinator.Prepare),
         new GeneratorBinding(".cplugin", CradlePluginGenerator.GeneratorName, ".cplugin.g.cs", AddonFileCoordinator.Prepare),
         new GeneratorBinding(".cskill", CradleSkillGenerator.GeneratorName, ".cskill.g.cs", AddonFileCoordinator.Prepare),
     };
 
-    // 改 ItemType 时 CPS 会把项拿掉再加回来、又触发一次 ItemAdded：同一个文件正在处理时不重入。
+    // Changing ItemType makes CPS remove and re-add the item, firing ItemAdded again: do not re-enter while the same file is being processed.
     private static readonly HashSet<string> Generating = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// 项目项是 <see cref="GeneratorBindings"/> 里的格式时，把 CustomTool 设成对应的生成器（原值不同就改掉）并触发一次生成，
-    /// 然后把生成文件挂到源文件下面、在解决方案资源管理器里藏起来，作者只看到自己写的 Foo.cui.cs 这类文件（见 <see cref="NestOutputs"/>）。
-    /// 其它项目项直接忽略。
+    /// When a project item is in a format from <see cref="GeneratorBindings"/>, sets CustomTool to the matching generator (replacing a different value) and triggers one generation,
+    /// then nests the generated file under the source and hides it in Solution Explorer, so the author only sees their own files such as Foo.cui.cs (see <see cref="NestOutputs"/>).
+    /// Other project items are ignored.
     /// </summary>
     internal static void EnableAndGenerate(ProjectItem projectItem)
     {
@@ -501,11 +501,11 @@ public sealed class CradleToolkitPackage : AsyncPackage
         {
             Solution? solution = SolutionOf(projectItem);
 
-            // 改成 EmbeddedResource 后旧的项可能已经作废，按路径重新取。
+            // After changing to EmbeddedResource the old item may be invalid; get it again by path.
             if (EnsureRuntimeDataEmbeddedResource(projectItem))
                 projectItem = ProjectItemNesting.Find(solution, path) ?? projectItem;
 
-            // Foo.cui 的视图模型 FooViewModel.cs（项模板和 .cui 一起建）挂到 Foo.cui 下面。
+            // Foo.cui's view model FooViewModel.cs (created with the .cui by the item template) is nested under Foo.cui.
             CuiViewModelSync.NestIfViewModel(projectItem);
 
             GeneratorBinding? binding = FindBinding(path);
@@ -556,8 +556,8 @@ public sealed class CradleToolkitPackage : AsyncPackage
     }
 
     /// <summary>
-    /// .ceffect 与 .cai 都是游戏侧直接扫描的运行时数据，因此项目项必须是 EmbeddedResource。
-    /// 改了类型时返回 true：CPS 这时可能换了一个项目项，传进来的这个不能再用。
+    /// .ceffect and .cai are both runtime data scanned directly by the game, so the project item must be EmbeddedResource.
+    /// Returns true when the type was changed: CPS may have swapped in a different project item, and the one passed in can no longer be used.
     /// </summary>
     private static bool EnsureRuntimeDataEmbeddedResource(ProjectItem projectItem)
     {
@@ -571,7 +571,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
 
         try
         {
-            // SDK 风格项目暴露 ItemType；旧项目只有 BuildAction。
+            // SDK-style projects expose ItemType; older projects only have BuildAction.
             string? itemType = ProjectItemNesting.GetString(projectItem, "ItemType");
             if (itemType is not null)
             {
@@ -596,7 +596,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
         }
     }
 
-    /// <summary>按文件扩展名找出适用的生成器绑定；路径为 null（文件夹、虚拟节点）时为 null。</summary>
+    /// <summary>Finds the generator binding for a file extension; null when the path is null (folders, virtual nodes).</summary>
     private static GeneratorBinding? FindBinding(string? filePath)
     {
         if (filePath is null)
@@ -610,11 +610,11 @@ public sealed class CradleToolkitPackage : AsyncPackage
         return null;
     }
 
-    /// <summary>单文件生成器的输出：和源文件同一个文件夹，去掉源文件的扩展名再拼 GeneratedExtension。</summary>
+    /// <summary>Output of the single-file generator: in the same folder as the source, with the source extension removed and GeneratedExtension appended.</summary>
     private static string GeneratedPathOf(string sourcePath, GeneratorBinding binding)
         => Path.Combine(Path.GetDirectoryName(sourcePath) ?? "", Path.GetFileNameWithoutExtension(sourcePath) + binding.GeneratedExtension);
 
-    /// <summary>作者自己写、挂在源文件下面的配套文件：Foo.cui.cs 和 FooViewModel.cs，Foo.cmagic.cs，Foo.citem.cs（.cplugin、.cskill 同理），Foo.cmap.cs。</summary>
+    /// <summary>Companion files the author writes, nested under the source file: Foo.cui.cs and FooViewModel.cs, Foo.cmagic.cs, Foo.citem.cs (likewise .cplugin, .cskill), Foo.cmap.cs.</summary>
     private static IEnumerable<string> CompanionPathsOf(string sourcePath)
     {
         string extension = Path.GetExtension(sourcePath).ToLowerInvariant();
@@ -625,8 +625,8 @@ public sealed class CradleToolkitPackage : AsyncPackage
     }
 
     /// <summary>
-    /// 生成物挂到源文件下面并藏起来，配套文件挂到源文件下面（按路径找项目项，没挂上的在项目根下也找得到）。
-    /// 都挂好了、或没有要挂的返回 true；有文件还不在项目里时返回 false。
+    /// Nests generated files under the source and hides them, and nests companion files under the source (project items are found by path, so unnested ones under the project root are found too).
+    /// Returns true when everything is nested or there is nothing to nest; false when some file is not in the project yet.
     /// </summary>
     private static bool NestOutputs(Solution? solution, string sourcePath)
     {
@@ -641,7 +641,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
         return ok;
     }
 
-    // 生成物刚写出来时项目系统可能还没把它收进项目（按路径找不到）：隔一会儿再挂，最多再试三次。
+    // A freshly written generated file may not be in the project yet (not found by path): nest it again later, up to three more tries.
     private static readonly int[] NestRetryDelays = { 500, 2000, 6000 };
 
     private static void ScheduleNest(Solution? solution, string sourcePath, int attempt)
@@ -657,7 +657,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
         });
     }
 
-    /// <summary>编辑器刚建了配套文件（比如 X.cmap.cs）时调：挂到源文件下面，项目系统还没收进来的稍后再挂。</summary>
+    /// <summary>Called right after an editor creates a companion file (such as X.cmap.cs): nests it under the source, or later if the project system has not picked it up yet.</summary>
     internal static void NestCompanionsSoon(Solution? solution, string sourcePath)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -666,10 +666,10 @@ public sealed class CradleToolkitPackage : AsyncPackage
     }
 
     /// <summary>
-    /// 确保 Foo.cui 对应的 Foo.cui.cs code-behind 文件存在（只在文件不存在时创建一次骨架，
-    /// 绝不覆盖已有内容），并把新增控件/属性所需的回调方法桩补齐。
-    /// 实际的文件创建/追加逻辑在 <see cref="CuiCodeBehindSync"/> 里，
-    /// 和可视化编辑器"一键创建回调"按钮共用同一份实现。
+    /// Ensures the Foo.cui.cs code-behind file for Foo.cui exists (creates the skeleton once, only when the file does not exist,
+    /// never overwriting existing content), and fills in the callback method stubs needed by new controls or properties.
+    /// The actual file creation and append logic is in <see cref="CuiCodeBehindSync"/>,
+    /// shared with the visual editor's one-click "create callback" button.
     /// </summary>
     private static void EnsureCodeBehindExists(ProjectItem projectItem)
     {
@@ -681,7 +681,7 @@ public sealed class CradleToolkitPackage : AsyncPackage
             string codeBehindPath = CuiCodeBehindSync.EnsureCodeBehindFile(cuiPath, CuiCodeBehindSync.NamespaceFor(projectItem), projectItem);
             CuiCodeBehindSync.EnsureAllHandlerStubs(cuiPath, codeBehindPath);
 
-            // 项模板先加 .cui 再加视图模型文件；视图模型先到时这里补挂一次。
+            // The item template adds the .cui before the view model file; if the view model arrives first, nest it here once more.
             string viewModelPath = Path.Combine(Path.GetDirectoryName(cuiPath) ?? "", Path.GetFileNameWithoutExtension(cuiPath) + CuiViewModelSync.Suffix + ".cs");
             if (File.Exists(viewModelPath) && projectItem.DTE.Solution.FindProjectItem(viewModelPath) is ProjectItem viewModelItem)
                 CuiViewModelSync.NestIfViewModel(viewModelItem);

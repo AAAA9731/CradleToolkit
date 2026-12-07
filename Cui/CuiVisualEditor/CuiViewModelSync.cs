@@ -10,9 +10,9 @@ using System.Text.RegularExpressions;
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
 /// <summary>
-/// .cui 的视图模型类：找源文件、新建、列出属性、补属性、挂到 .cui 下面。
-/// 约定 Foo.cui 的视图模型是同目录的 FooViewModel.cs（类名 FooViewModel），新建 .cui 时由项模板一起建好。
-/// 源码用正则扫，只认"public 类型 名字 {"或"public 类型 名字 =>"这种写法的属性，和 CSharpResourceScanner 一样不接 Roslyn。
+/// View model class of a .cui: finds the source file, creates it, lists properties, adds properties, nests it under the .cui.
+/// By convention the view model of Foo.cui is FooViewModel.cs in the same folder (class FooViewModel), created together by the item template when a .cui is created.
+/// Source is scanned with regex and only recognizes properties written as "public Type Name {" or "public Type Name =>"; like CSharpResourceScanner, it does not use Roslyn.
 /// </summary>
 internal static class CuiViewModelSync
 {
@@ -24,18 +24,18 @@ internal static class CuiViewModelSync
 
     static readonly Regex NamespacePattern = new Regex(@"^\s*namespace\s+(?<ns>[\w.]+)\s*[;{]", RegexOptions.Multiline | RegexOptions.CultureInvariant);
 
-    // 不锚定行首：`namespace A { namespace B {` 写在同一行时，后面的声明也要算进去。
+    // Not anchored to the line start: when `namespace A { namespace B {` is on one line, the later declaration must count too.
     static readonly Regex NamespaceDeclaration = new Regex(@"\bnamespace\s+[\w.]+\s*[;{]", RegexOptions.CultureInvariant);
 
-    // 数 namespace 前先去掉注释和字符串，注释里写的 "namespace X;" 不算。
+    // Remove comments and strings before counting namespaces, so "namespace X;" written in a comment does not count.
     static readonly Regex CommentOrString = new Regex(
         @"//[^\n]*|/\*.*?\*/|@""(?:[^""]|"""")*""|""(?:\\.|[^\\""\n])*""|'(?:\\.|[^\\'\n])'",
         RegexOptions.Singleline | RegexOptions.CultureInvariant);
 
-    /// <summary>Foo.cui → FooViewModel。</summary>
+    /// <summary>Foo.cui → FooViewModel.</summary>
     public static string DefaultClassName(string cuiPath) => CSharpLiteral.SanitizeIdentifierPart(Path.GetFileNameWithoutExtension(cuiPath)) + Suffix;
 
-    /// <summary>类型全名里最后一段（类名）。</summary>
+    /// <summary>Last segment of a full type name (the class name).</summary>
     public static string ShortName(string typeName)
     {
         string name = (typeName ?? "").Trim();
@@ -45,7 +45,7 @@ internal static class CuiViewModelSync
         return dot < 0 ? name : name.Substring(dot + 1);
     }
 
-    /// <summary>源文件里 namespace 声明的个数（嵌套的、并列的都算）；文件不存在时为 0。</summary>
+    /// <summary>Number of namespace declarations in the source file (nested and sibling ones both count); 0 when the file does not exist.</summary>
     public static int NamespaceCount(string path)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -61,7 +61,7 @@ internal static class CuiViewModelSync
         }
     }
 
-    /// <summary>源文件里第一个 namespace 声明；没有时为 null。</summary>
+    /// <summary>The first namespace declaration in the source file; null when there is none.</summary>
     public static string NamespaceOf(string path)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -79,7 +79,7 @@ internal static class CuiViewModelSync
     }
 
     /// <summary>
-    /// 视图模型类所在的文件：先看 .cui 同目录下的"类名.cs"，再在项目里搜"class 类名"。找不到为 null。
+    /// File containing the view model class: first "ClassName.cs" in the folder of the .cui, then a search of the project for "class ClassName". Null when not found.
     /// </summary>
     public static string FindSource(string cuiPath, string typeName)
     {
@@ -88,7 +88,7 @@ internal static class CuiViewModelSync
         if (shortName.Length == 0)
             return null;
 
-        // 类型名带了命名空间时，只认声明在这个命名空间里的文件：同名的类在别的命名空间里，不能拿来改。
+        // When the type name includes a namespace, only accept files declared in that namespace: a same-named class in another namespace must not be changed.
         string? ns = TypeNamespace(typeName);
 
         string direct = Path.Combine(Path.GetDirectoryName(cuiPath) ?? "", shortName + ".cs");
@@ -116,10 +116,10 @@ internal static class CuiViewModelSync
         return null;
     }
 
-    /// <summary>ns 为 null（类型名没带命名空间）时不限；否则文件里第一个 namespace 必须是它。</summary>
+    /// <summary>No restriction when ns is null (type name without namespace); otherwise the file's first namespace must be it.</summary>
     static bool InNamespace(string file, string? ns) => ns == null || NamespaceOf(file) == ns;
 
-    /// <summary>类型全名里的命名空间部分；只写了类名时为 null。</summary>
+    /// <summary>Namespace part of a full type name; null when only the class name is written.</summary>
     static string? TypeNamespace(string typeName)
     {
         string name = (typeName ?? "").Trim();
@@ -142,8 +142,8 @@ internal static class CuiViewModelSync
     }
 
     /// <summary>
-    /// 保证视图模型类存在：已经能找到就返回它所在的文件；找不到就在 .cui 同目录建"类名.cs"
-    /// （命名空间取类型全名里的，没写就取 <paramref name="fallbackNamespace"/>），<paramref name="created"/> 为 true。
+    /// Ensures the view model class exists: if found, returns its file; otherwise creates "ClassName.cs" in the folder of the .cui
+    /// (namespace from the full type name, or <paramref name="fallbackNamespace"/> if none) and sets <paramref name="created"/> to true.
     /// </summary>
     public static string EnsureSource(string cuiPath, string typeName, string fallbackNamespace, out bool created)
     {
@@ -156,7 +156,7 @@ internal static class CuiViewModelSync
         string shortName = ShortName(typeName);
         string ns = TypeNamespace(typeName) ?? fallbackNamespace;
 
-        // 文件已经在、只是里面没有这个类（类改过名、文件没改）：覆盖会丢掉里面的代码，所以不写，交给作者处理。
+        // The file exists but does not contain this class (class renamed, file not): overwriting would lose its code, so do not write and leave it to the author.
         string path = Path.Combine(Path.GetDirectoryName(cuiPath) ?? "", shortName + ".cs");
         if (ProjectFileText.Exists(path))
             throw new InvalidOperationException($"{shortName}.cs already exists but doesn't declare class {shortName}, so it was not overwritten. Rename the class in it, or set ViewModel to the class it declares.");
@@ -166,7 +166,7 @@ internal static class CuiViewModelSync
         return path;
     }
 
-    /// <summary>新建视图模型文件的内容，和项模板里的 ViewModel.cs 一致。</summary>
+    /// <summary>Content of a new view model file, matching ViewModel.cs in the item template.</summary>
     public static string Skeleton(string ns, string className, string cuiFileName)
     {
         var sb = new StringBuilder();
@@ -177,8 +177,8 @@ internal static class CuiViewModelSync
         if (hasNamespace)
             sb.Append("namespace ").Append(ns).Append("\r\n{\r\n");
         sb.Append(indent).Append("/// <summary>\r\n");
-        sb.Append(indent).Append("/// ").Append(cuiFileName).Append(" 的视图模型：界面上的绑定（属性面板 Bindings 页）指向这里的属性。\r\n");
-        sb.Append(indent).Append("/// 属性用 Set(ref 字段, value) 赋值，绑定的控件跟着变。\r\n");
+        sb.Append(indent).Append("/// View model for ").Append(cuiFileName).Append(": bindings in the UI (Bindings tab of the property panel) point to properties here.\r\n");
+        sb.Append(indent).Append("/// Assign properties with Set(ref field, value); bound controls follow the change.\r\n");
         sb.Append(indent).Append("/// </summary>\r\n");
         sb.Append(indent).Append("public sealed class ").Append(className).Append(" : CuiViewModel\r\n");
         sb.Append(indent).Append("{\r\n");
@@ -188,7 +188,7 @@ internal static class CuiViewModelSync
         return sb.ToString();
     }
 
-    /// <summary>类里声明的公开属性（名字、类型），按出现顺序。</summary>
+    /// <summary>Public properties declared in the class (name, type), in order of appearance.</summary>
     public static List<(string Name, string Type)> ListProperties(string path, string shortName)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -210,7 +210,7 @@ internal static class CuiViewModelSync
     }
 
     /// <summary>
-    /// 类里没有 <paramref name="propertyName"/> 就按 <paramref name="kind"/> 加一个（追加在类的末尾），返回是否新加了。
+    /// When the class has no <paramref name="propertyName"/>, adds one per <paramref name="kind"/> (appended at the end of the class); returns whether one was added.
     /// </summary>
     public static bool EnsureProperty(string path, string shortName, string propertyName, CuiBindingKind kind)
     {
@@ -222,7 +222,7 @@ internal static class CuiViewModelSync
         if (ClassBody(path, shortName, out int closeBrace) == null)
             throw new InvalidOperationException($"class {shortName} was not found in {Path.GetFileName(path)}.");
 
-        // 类成员的缩进：类声明那一行的缩进再加一级（文件用 Tab 缩进时加一个 Tab，否则四格）。
+        // Indentation of class members: the class declaration line's indentation plus one level (one Tab if the file indents with tabs, otherwise four spaces).
         int classLine = text.LastIndexOf('\n', ClassStart(text, shortName)) + 1;
         string classIndent = new string(text.Skip(classLine).TakeWhile(c => c == ' ' || c == '\t').ToArray());
         string indent = classIndent + (classIndent.Contains('\t') ? "\t" : "    ");
@@ -248,7 +248,7 @@ internal static class CuiViewModelSync
                 break;
 
             case CuiBindingKind.Items:
-                sb.Append(indent).Append("/// <summary>列表的数据。把 object 换成具体的数据项类型，行里的绑定才能写数据项的属性。</summary>").Append(newline);
+                sb.Append(indent).Append("/// <summary>List data. Replace object with the concrete item type so bindings in the rows can write item properties.</summary>").Append(newline);
                 sb.Append(indent).Append("public ObservableCollection<object> ").Append(propertyName)
                   .Append(" { get; } = new ObservableCollection<object>();").Append(newline);
                 break;
@@ -269,7 +269,7 @@ internal static class CuiViewModelSync
                 break;
         }
 
-        // 右花括号和别的代码在同一行（比如 "class Foo : CuiViewModel { }"）时，新成员放在花括号前面另起的几行里。
+        // When the closing brace shares a line with other code (such as "class Foo : CuiViewModel { }"), new members go on new lines before the brace.
         string updated = braceOnOwnLine
             ? text.Substring(0, lineStart) + sb + text.Substring(lineStart)
             : text.Substring(0, closeBrace).TrimEnd(' ', '\t') + newline + sb + classIndent + text.Substring(closeBrace);
@@ -282,7 +282,7 @@ internal static class CuiViewModelSync
             ? propertyName.Substring(0, propertyName.Length - "Command".Length)
             : "On" + propertyName;
 
-    // 小驼峰；和已有标识符或关键字撞上时前面加下划线。
+    // camelCase; prefix an underscore when it clashes with an existing identifier or keyword.
     static string FieldName(string propertyName, string text)
     {
         string camel = char.ToLowerInvariant(propertyName[0]) + propertyName.Substring(1);
@@ -291,7 +291,7 @@ internal static class CuiViewModelSync
         return camel;
     }
 
-    // value 在 setter 里是参数名，字段也不能叫它。
+    // value is the parameter name in a setter, so the field cannot be named that either.
     static bool IsKeyword(string name) => CSharpLiteral.IsKeyword(name) || name == "value";
 
     static int ClassStart(string text, string shortName)
@@ -307,8 +307,8 @@ internal static class CuiViewModelSync
     }
 
     /// <summary>
-    /// <paramref name="text"/> 里 class <paramref name="shortName"/> 花括号里面的内容，<paramref name="closeBrace"/> 是类的右花括号位置；
-    /// 找不到时为 null。按花括号配对找，跳过字符串、字符和注释。
+    /// Content inside the braces of class <paramref name="shortName"/> in <paramref name="text"/>; <paramref name="closeBrace"/> is the position of the class's closing brace;
+    /// null when not found. Found by brace matching, skipping strings, chars and comments.
     /// </summary>
     internal static string ClassBodyOf(string text, string shortName, out int closeBrace)
     {
@@ -378,7 +378,7 @@ internal static class CuiViewModelSync
         return text.Length;
     }
 
-    /// <summary>FooViewModel.cs 和 Foo.cui 在同一个文件夹时，把前者挂到后者下面（DependentUpon）。不是这种文件就什么都不做。</summary>
+    /// <summary>When FooViewModel.cs and Foo.cui are in the same folder, nests the former under the latter (DependentUpon). Does nothing for other files.</summary>
     public static void NestIfViewModel(ProjectItem item)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -413,7 +413,7 @@ internal static class CuiViewModelSync
         }
     }
 
-    /// <summary>把视图模型文件加进 .cui 所在的项目（已经在就不动），挂到 .cui 下面。</summary>
+    /// <summary>Adds the view model file to the project of the .cui (left alone if already there) and nests it under the .cui.</summary>
     public static void AddToProject(ProjectItem cuiItem, string viewModelPath)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -433,7 +433,7 @@ internal static class CuiViewModelSync
     }
 }
 
-/// <summary>新加视图模型属性时用的类型，按绑定的目标定。</summary>
+/// <summary>Type for a newly added view model property, decided by the binding target.</summary>
 internal enum CuiBindingKind
 {
     Text,

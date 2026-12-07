@@ -7,13 +7,13 @@ using System.Windows;
 namespace CradleToolkit.Cui.CuiVisualEditor;
 
 /// <summary>
-/// 编辑器导航视图看到的导航：每块画布里能导航的元素，四个方向按键以后到哪。和生成器用同一套算法、同样的先后
-/// （CuiNavigationPlanner.Plan：先自动，再手动双向连线和"不导航"），看到的就是游戏里的结果。
-/// 位置是预览里的坐标（窗口左上角为原点）。只读；改导航走 <see cref="CuiVisualEditorViewModel.SetNavigation"/>。
+/// Navigation as seen by the editor's navigation view: the navigable elements in each canvas and where each of the four arrow keys leads. Uses the same algorithm and order as the generator
+/// (CuiNavigationPlanner.Plan: automatic first, then manual two-way links and "Stop here"), so what you see is what happens in game.
+/// Positions are preview coordinates (origin at the window's top-left). Read-only; navigation changes go through <see cref="CuiVisualEditorViewModel.SetNavigation"/>.
 /// </summary>
 internal sealed class CuiNavigationGraph
 {
-    /// <summary>画布里一个能导航的元素。</summary>
+    /// <summary>A navigable element in a canvas.</summary>
     internal sealed class Node
     {
         public Node(CuiElement element, CuiElement canvas, Rect rect)
@@ -25,35 +25,35 @@ internal sealed class CuiNavigationGraph
 
         public CuiElement Element { get; }
 
-        /// <summary>直接放着它的画布：画布开头，或按位置布局的窗口。</summary>
+        /// <summary>The canvas that directly holds it: a canvas start, or a window with positioned layout.</summary>
         public CuiElement Canvas { get; }
 
-        /// <summary>在预览里占的区域。</summary>
+        /// <summary>Area it takes in the preview.</summary>
         public Rect Rect { get; }
 
         public string Name => Element.Name?.Trim() ?? "";
 
-        /// <summary>界面上显示的名字：没名字时用类型。</summary>
+        /// <summary>Name shown in the UI: the type when unnamed.</summary>
         public string Label => Name.Length > 0 ? Name : Element.ElementType.ToString();
     }
 
-    /// <summary>按某个方向键的结果从哪来。</summary>
+    /// <summary>Where the result of an arrow key comes from.</summary>
     internal enum TargetKind
     {
-        /// <summary>这块画布里这个方向上没有别的元素：交给原版去连画布外面的控件。</summary>
+        /// <summary>No other element in this direction in this canvas: left to the game to connect to controls outside the canvas.</summary>
         Empty,
 
-        /// <summary>按位置自动找的。</summary>
+        /// <summary>Found automatically by position.</summary>
         Auto,
 
-        /// <summary>手动连线（双向）。</summary>
+        /// <summary>Manual link (two-way).</summary>
         Manual,
 
-        /// <summary>手动设了"不导航"。</summary>
+        /// <summary>Manually set to "Stop here".</summary>
         Blocked,
     }
 
-    /// <summary>某个元素按某个方向键的结果。</summary>
+    /// <summary>Result of an arrow key on an element.</summary>
     internal readonly struct Target
     {
         public Target(TargetKind kind, Node? to)
@@ -64,13 +64,13 @@ internal sealed class CuiNavigationGraph
 
         public TargetKind Kind { get; }
 
-        /// <summary>到哪个元素；Empty、Blocked 时为 null。</summary>
+        /// <summary>Target element; null for Empty and Blocked.</summary>
         public Node? To { get; }
     }
 
     /// <summary>
-    /// 一条线：<see cref="From"/> 按 <see cref="Direction"/> 到 <see cref="To"/>，从 From 那一边画到 To 相反的那一边。
-    /// 反过来也成立（To 按反方向回到 From，而且来源一样）时只记一条，<see cref="TwoWay"/> 为 true。
+    /// A line: <see cref="From"/> leads to <see cref="To"/> by <see cref="Direction"/>, drawn from From's side to the opposite side of To.
+    /// When the reverse also holds (To leads back to From by the opposite direction, with the same source), only one line is kept and <see cref="TwoWay"/> is true.
     /// </summary>
     internal sealed class Link
     {
@@ -95,10 +95,10 @@ internal sealed class CuiNavigationGraph
     public List<Node> Nodes { get; } = new List<Node>();
     public List<Link> Links { get; } = new List<Link>();
 
-    /// <summary>写错的手动导航（指向不存在的元素、别的画布里的、自己），生成代码时会报错；导航视图里列出来。</summary>
+    /// <summary>Invalid manual navigation (pointing to a missing element, one in another canvas, or itself); a generation error, listed in the navigation view.</summary>
     public List<string> Problems { get; } = new List<string>();
 
-    /// <summary>窗口里有没有能编辑导航的地方（按位置布局，或者放了画布）。</summary>
+    /// <summary>Whether the window has anything with editable navigation (positioned layout, or a canvas).</summary>
     public bool HasCanvas { get; private set; }
 
     public Target TargetOf(Node node, string direction)
@@ -110,7 +110,7 @@ internal sealed class CuiNavigationGraph
         if (root == null || root.ElementType != CuiElementType.Window)
             return graph;
 
-        // 预览里每个元素在哪（画布在流式里时位置跟着流式走）。
+        // Where each element is in the preview (a canvas in flow layout follows the flow).
         var places = new Dictionary<CuiElement, Rect>();
         foreach (CuiLineInfo line in CuiPreviewRenderer.ComputeWindowLines(root))
         {
@@ -126,7 +126,7 @@ internal sealed class CuiNavigationGraph
 
         foreach (CuiElement canvas in canvases)
         {
-            // 节点按文档顺序，和生成器一样：手动连线冲突时谁后写谁生效，顺序要对得上。
+            // Nodes in document order, same as the generator: when manual links conflict, the later one wins, so the order must match.
             var nodes = new List<Node>();
             var planNodes = new List<CuiNavigationPlanner.Node>();
             foreach (CuiElement child in CuiCanvasGeometry.DirectChildren(root, canvas))
