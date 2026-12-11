@@ -1,5 +1,7 @@
+#if !CRADLE_VSCODE
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
+#endif
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -13,6 +15,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor;
 /// <summary>Creates .cui.cs and adds method stubs. Used both when saving a .cui (CradleToolkitPackage) and by the "Create" button on the editor's callback page.</summary>
 internal static class CuiCodeBehindSync
 {
+#if !CRADLE_VSCODE
     /// <summary>
     /// Namespace for a new C# file next to the .cui, matching what VS gives the single-file generator: the item's Custom Tool Namespace if set,
     /// otherwise the project's default namespace plus the subfolder (characters in folder names that cannot be identifiers become underscores). An empty string when project info is unavailable.
@@ -76,6 +79,7 @@ internal static class CuiCodeBehindSync
         return codeBehindPath;
     }
 
+#endif
     /// <summary>
     /// Ensures .cui.cs has the method <paramref name="handler"/>: if missing, adds a stub by signature at the end of class <paramref name="className"/>; otherwise leaves it.
     /// Returns the line number of the method declaration (counting from 1).
@@ -83,7 +87,9 @@ internal static class CuiCodeBehindSync
     /// <exception cref="InvalidOperationException">The file has no class <paramref name="className"/>.</exception>
     public static int EnsureHandlerStub(string codeBehindPath, string className, CradleCuiGenerator.HandlerRequirement handler)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         string text = ProjectFileText.Read(codeBehindPath);
         int line = FindClassMethodLine(text, className, handler.MethodName);
         if (line > 0)
@@ -116,7 +122,9 @@ internal static class CuiCodeBehindSync
     /// </summary>
     public static void EnsureAllHandlerStubs(string cuiPath, string codeBehindPath)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         if (!ProjectFileText.Exists(cuiPath) || !ProjectFileText.Exists(codeBehindPath))
             return;
 
@@ -166,6 +174,7 @@ internal static class CuiCodeBehindSync
         return text.Substring(0, bodyStart).Count(c => c == '\n') + line;
     }
 
+#if !CRADLE_VSCODE
     internal static bool HasChildNamed(ProjectItem parent, string fileName)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -193,4 +202,5 @@ internal static class CuiCodeBehindSync
             ToolkitOutput.Warning(string.Format(Strings.Cui_CouldnTNestUnderSetIts, codeBehindItem.Name, Path.GetFileName(cuiPath), ex.Message));
         }
     }
+#endif
 }

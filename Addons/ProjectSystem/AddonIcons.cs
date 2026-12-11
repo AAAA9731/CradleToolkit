@@ -5,7 +5,9 @@ using System.Linq;
 using CradleLoader.Addons.Authoring;
 using CradleToolkit.Cui.CuiVisualEditor;
 using CradleToolkit.Res.Cres;
+#if !CRADLE_VSCODE
 using Microsoft.VisualStudio.Shell;
+#endif
 
 namespace CradleToolkit.Addons.ProjectSystem;
 
@@ -19,7 +21,9 @@ internal static class AddonIcons
     /// <summary>Image catalog of the project containing the definition file. The project root is the first parent folder containing a .csproj; the VS project model is not used.</summary>
     public static CradleResourceCatalog CatalogFor(string definitionPath)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         string probe = definitionPath ?? string.Empty;
         try
         {
@@ -72,6 +76,7 @@ internal static class AddonIcons
     public static bool IsGameIconNumber(string? text) =>
         int.TryParse((text ?? string.Empty).Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _);
 
+#if !CRADLE_VSCODE
     /// <summary>The Res image for a definition file: ProjectRoot\Res\Icons\&lt;ClassName&gt;.png.</summary>
     public static string PictureFor(string definitionPath)
     {
@@ -83,7 +88,9 @@ internal static class AddonIcons
     /// </summary>
     public static string Import(string definitionPath, string pngPath)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         string picture = PictureFor(definitionPath);
         string folder = Path.GetDirectoryName(picture)!;
         Directory.CreateDirectory(folder);
@@ -115,6 +122,7 @@ internal static class AddonIcons
         return "Icons." + entry.Name;
     }
 
+#endif
     public static string? IconOf(AddonDefinitionDocument document) => document switch
     {
         ItemDefinitionDocument item => item.Icon,

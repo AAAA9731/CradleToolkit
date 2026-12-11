@@ -35,6 +35,14 @@
     <ProjectCapability Include="CradleMod" />
   </ItemGroup>
 
+  <Target Name="CradleModEmbedRuntimeData" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <EmbeddedResource Include="**/*.cai;**/*.ceffect"
+                        Exclude="@(EmbeddedResource);$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)"
+                        WithCulture="false" />
+    </ItemGroup>
+  </Target>
+
   <!--
     The game folder may come from .csproj.user, which is imported after this file, so $(AicGameDir) is only used in items here:
     items are evaluated after all properties, so they see the final value. To reference more game assemblies, add a similar line in the .csproj, for example

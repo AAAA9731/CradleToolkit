@@ -8,8 +8,10 @@ using CradleLoader.Map.Authoring;
 using CradleToolkit.Addons.ProjectSystem;
 using CradleToolkit.Cui;
 using CradleToolkit.Cui.CuiVisualEditor;
+#if !CRADLE_VSCODE
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
+#endif
 using CradleToolkit.Localization;
 
 namespace CradleToolkit.Map.Editor;
@@ -286,6 +288,7 @@ internal static class MapCodeBehind
 
     // ---- VS ----
 
+#if !CRADLE_VSCODE
     /// <summary>
     /// Namespace for a new file, which must match the generator's: the namespace of the existing generated X.cmap.g.cs when there is one; otherwise by project (<see cref="Cui.CuiVisualEditor.CuiCodeBehindSync.NamespaceFor"/>);
     /// <see cref="FallbackNamespace"/> when neither is available.
@@ -458,6 +461,7 @@ internal static class MapCodeBehind
         }
     }
 
+#endif
     // ---- Private helpers ----
 
     /// <summary>Member names in the generated class (<see cref="Generation.CradleCmapGenerator"/>); the class name can't equal them.</summary>
@@ -479,6 +483,7 @@ internal static class MapCodeBehind
     private static readonly Regex DeclarationPattern = new Regex(
         @"(?m)^[ \t]*(?:[\w<>\[\],.?]+[ \t]+)+[\w]+[ \t]*\(", RegexOptions.CultureInvariant);
 
+#if !CRADLE_VSCODE
     private static void RenameClassInFile(string path, string oldClass, string newClass)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -493,6 +498,7 @@ internal static class MapCodeBehind
         ProjectFileText.Write(path, updated, new UTF8Encoding(true));
     }
 
+#endif
     /// <summary>Text of an event method (each line with indent and newline): comment, attribute, empty method body.</summary>
     private static string EventText(MapEventKind kind, string? labelKey, string method, string indent, string newline)
     {

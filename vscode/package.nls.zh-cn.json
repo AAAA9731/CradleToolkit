@@ -1,0 +1,15 @@
+{
+  "commands.category": "CradleToolkit",
+  "extension.description": "在 Visual Studio Code 中制作和构建 CradleLoader 模组。",
+  "editor.title": "CradleToolkit 编辑器",
+  "configuration.dotnetPath": "用于代码生成和模组构建的 dotnet 可执行文件路径。",
+  "command.newMod": "新建模组项目",
+  "command.newFile": "新建 CradleLoader 文件",
+  "command.modInfo": "打开模组信息",
+  "command.gameSettings": "配置游戏目录和部署",
+  "command.generate": "生成 C# 并验证",
+  "command.build": "构建模组",
+  "command.export": "导出 .cmod",
+  "command.companion": "打开或创建 C# 伴随文件",
+  "command.source": "打开源文件"
+}

@@ -6,9 +6,11 @@ using System.Security;
 using System.Text;
 using CradleToolkit.Cui;
 using CradleToolkit.Lang;
+#if !CRADLE_VSCODE
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+#endif
 
 namespace CradleToolkit.Res.Cres;
 
@@ -20,10 +22,14 @@ namespace CradleToolkit.Res.Cres;
 [ComVisible(true)]
 [Guid("9d3e6a41-2c7b-4f08-b5e1-7a4c2d9f6b83")]
 [ClassInterface(ClassInterfaceType.None)]
-public sealed class CradleCresGenerator : IVsSingleFileGenerator
+public sealed class CradleCresGenerator
+#if !CRADLE_VSCODE
+    : IVsSingleFileGenerator
+#endif
 {
     public const string GeneratorName = "CradleCresGenerator";
 
+#if !CRADLE_VSCODE
     public int DefaultExtension(out string pbstrDefaultExtension)
     {
         // Include the source extension (VS strips .cres and appends this value) so it does not collide with the output of Icons.cui or Icons.clang with the same name.
@@ -55,6 +61,7 @@ public sealed class CradleCresGenerator : IVsSingleFileGenerator
             return GeneratorOutput.Fail(pGenerateProgress, wszInputFilePath, bstrInputFileContents, ex, rgbOutputFileContents, out pcbOutput);
         }
     }
+#endif
 
     internal static string ComputeClassName(string inputFilePath) => CradleLangGenerator.ComputeClassName(inputFilePath);
 

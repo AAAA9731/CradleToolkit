@@ -7,9 +7,11 @@ using System.Text;
 using CradleLoader.Crafting.Authoring;
 using CradleToolkit.Cui;
 using CradleToolkit.Map.Connections;
+#if !CRADLE_VSCODE
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+#endif
 using CradleToolkit.Localization;
 
 namespace CradleToolkit.Crafting;
@@ -21,10 +23,14 @@ namespace CradleToolkit.Crafting;
 [ComVisible(true)]
 [Guid("d0c27665-3e67-4c04-ad3d-ef9d647d2b19")]
 [ClassInterface(ClassInterfaceType.None)]
-public sealed class CradleCctGenerator : IVsSingleFileGenerator
+public sealed class CradleCctGenerator
+#if !CRADLE_VSCODE
+    : IVsSingleFileGenerator
+#endif
 {
     public const string GeneratorName = "CradleCctGenerator";
 
+#if !CRADLE_VSCODE
     public int DefaultExtension(out string extension)
     {
         // Output name is "source extension removed, then DefaultExtension appended", so include the source extension to write X.cct.g.cs like the other formats.
@@ -46,6 +52,7 @@ public sealed class CradleCctGenerator : IVsSingleFileGenerator
             return GeneratorOutput.Fail(progress, inputPath, inputContents, ex, outputContents, out outputSize);
         }
     }
+#endif
 
     internal static string Build(string inputPath, string inputContents, string defaultNamespace)
     {

@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+#if !CRADLE_VSCODE
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+#endif
 using CradleLoader.Particles;
 using CradleToolkit.Cui;
 using CradleToolkit.Localization;
@@ -15,10 +17,14 @@ namespace CradleToolkit.Particles.Generation;
 [ComVisible(true)]
 [Guid("7d590d4c-1867-4d65-a9d7-7c3e888b6d86")]
 [ClassInterface(ClassInterfaceType.None)]
-public sealed class CradleCEffectGenerator : IVsSingleFileGenerator
+public sealed class CradleCEffectGenerator
+#if !CRADLE_VSCODE
+    : IVsSingleFileGenerator
+#endif
 {
     public const string GeneratorName = "CradleCEffectGenerator";
 
+#if !CRADLE_VSCODE
     public int DefaultExtension(out string pbstrDefaultExtension)
     {
         // Keep the source extension (VS strips .ceffect and appends this value) so the output differs from that of a same-named Fire.cmap or Fire.cui.
@@ -50,6 +56,7 @@ public sealed class CradleCEffectGenerator : IVsSingleFileGenerator
             return GeneratorOutput.Fail(pGenerateProgress, wszInputFilePath, bstrInputFileContents, ex, rgbOutputFileContents, out pcbOutput);
         }
     }
+#endif
 
     // The three groups nested in the generated class; the outer class cannot share their names (CS0542).
     private static readonly string[] NestedGroupNames = { "Particles", "Timelines", "AttackGhosts" };

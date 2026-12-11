@@ -1,0 +1,116 @@
+[
+  {
+    "extension": "cui",
+    "en": "CUI interface",
+    "zh": "界面",
+    "folder": "CuiFile",
+    "source": "Template.cui",
+    "companions": [
+      [
+        "ViewModel.cs",
+        "$safeitemname$ViewModel.cs"
+      ]
+    ]
+  },
+  {
+    "extension": "clang",
+    "en": "Localization",
+    "zh": "多语言文本",
+    "folder": "ClangFile",
+    "source": "Template.clang"
+  },
+  {
+    "extension": "cres",
+    "en": "Resource list",
+    "zh": "资源列表",
+    "folder": "CresFile",
+    "source": "Template.cres"
+  },
+  {
+    "extension": "ceffect",
+    "en": "Particle effects",
+    "zh": "粒子特效",
+    "folder": "CEffectFile",
+    "source": "Template.ceffect"
+  },
+  {
+    "extension": "cmap",
+    "en": "Map",
+    "zh": "地图",
+    "folder": "CmapFile",
+    "source": "Template.cmap"
+  },
+  {
+    "extension": "cmapc",
+    "en": "Map connections",
+    "zh": "地图连接",
+    "folder": "CmapcFile",
+    "source": "Template.cmapc"
+  },
+  {
+    "extension": "cnpc",
+    "en": "NPC",
+    "zh": "NPC",
+    "folder": "CnpcFile",
+    "source": "Template.cnpc",
+    "companions": [
+      [
+        "Resources.cs",
+        "$safeitemname$Resources.cs"
+      ]
+    ]
+  },
+  {
+    "extension": "cai",
+    "en": "AI behavior",
+    "zh": "AI 行为树",
+    "folder": "CaiFile",
+    "source": "Behavior.cai"
+  },
+  {
+    "extension": "cmagic",
+    "en": "Magic",
+    "zh": "魔法",
+    "folder": "MagicFile",
+    "source": "Template.cmagic",
+    "companions": [
+      [
+        "Template.cmagic.cs",
+        "$safeitemname$.cmagic.cs"
+      ]
+    ]
+  },
+  {
+    "extension": "citem",
+    "en": "Item",
+    "zh": "物品",
+    "folder": "ItemDefinitionFile",
+    "source": "Template.citem"
+  },
+  {
+    "extension": "cplugin",
+    "en": "Plugin",
+    "zh": "插件装备",
+    "folder": "PluginDefinitionFile",
+    "source": "Template.cplugin"
+  },
+  {
+    "extension": "cskill",
+    "en": "Skill",
+    "zh": "技能",
+    "folder": "SkillDefinitionFile",
+    "source": "Template.cskill"
+  },
+  {
+    "extension": "cct",
+    "en": "Craft table",
+    "zh": "合成表",
+    "folder": "CctFile",
+    "source": "Template.cct"
+  },
+  {
+    "extension": "cminfo",
+    "en": "Mod info",
+    "zh": "模组信息"
+  }
+]

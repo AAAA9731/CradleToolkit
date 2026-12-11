@@ -5,9 +5,11 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
+#if !CRADLE_VSCODE
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+#endif
 using CradleToolkit.Localization;
 
 namespace CradleToolkit.Cui.CuiVisualEditor;
@@ -15,10 +17,14 @@ namespace CradleToolkit.Cui.CuiVisualEditor;
 [ComVisible(true)]
 [Guid("b82bbc94-2390-42c3-be1c-4e842cd91671")]
 [ClassInterface(ClassInterfaceType.None)]
-public sealed class CradleCuiGenerator : IVsSingleFileGenerator
+public sealed class CradleCuiGenerator
+#if !CRADLE_VSCODE
+    : IVsSingleFileGenerator
+#endif
 {
     public const string GeneratorName = "CradleCuiGenerator";
 
+#if !CRADLE_VSCODE
     public int DefaultExtension(out string pbstrDefaultExtension)
     {
         // Include the source extension: VS strips .cui and appends this value, so Test.clang in the same folder outputs Test.clang.g.cs and does not write to the same file.
@@ -51,6 +57,7 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
             return GeneratorOutput.Fail(pGenerateProgress, wszInputFilePath, bstrInputFileContents, ex, rgbOutputFileContents, out pcbOutput);
         }
     }
+#endif
 
     internal static string ComputeClassName(string inputFilePath)
         => CradleToolkit.Cui.CSharpLiteral.SanitizeIdentifierPart(Path.GetFileNameWithoutExtension(inputFilePath)).ToUpperInvariant();
@@ -259,7 +266,7 @@ public sealed class CradleCuiGenerator : IVsSingleFileGenerator
         }
     }
 
-    private static string GenerateCSharp(
+    internal static string GenerateCSharp(
         string inputFilePath,
         string inputFileContents,
         string defaultNamespace)

@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Security;
+#if !CRADLE_VSCODE
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+#endif
 using CradleLoader.AI.Authoring;
 using CradleToolkit.AI.BehaviorEditor;
 using CradleToolkit.Cui;
@@ -28,10 +30,14 @@ namespace CradleToolkit.AI.Generation;
 [ComVisible(true)]
 [Guid("C6056C60-D44A-43F8-9B9B-07B26574322C")]
 [ClassInterface(ClassInterfaceType.None)]
-public sealed class CradleCaiGenerator : IVsSingleFileGenerator
+public sealed class CradleCaiGenerator
+#if !CRADLE_VSCODE
+    : IVsSingleFileGenerator
+#endif
 {
     public const string GeneratorName = "CradleCaiGenerator";
 
+#if !CRADLE_VSCODE
     public int DefaultExtension(out string extension)
     {
         // Includes the source extension (VS strips .cai and appends this value): Foo.cai outputs Foo.cai.g.cs.
@@ -56,6 +62,7 @@ public sealed class CradleCaiGenerator : IVsSingleFileGenerator
             return GeneratorOutput.Fail(progress, inputPath, inputContents, ex, outputContents, out outputSize);
         }
     }
+#endif
 
     /// <summary>
     /// Validates and generates code. Diagnostics are reported through <paramref name="report"/> (message, is error, 1-based line, 0 for none).

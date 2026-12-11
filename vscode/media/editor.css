@@ -1,0 +1,83 @@
+:root {
+    color-scheme: light dark;
+    --sheet: var(--vscode-editor-background);
+    --panel: var(--vscode-sideBar-background, var(--sheet));
+    --rule: var(--vscode-panel-border, #68778a55);
+    --accent: var(--vscode-focusBorder, #4e8bc1);
+    --ink: var(--vscode-foreground);
+    --muted: var(--vscode-descriptionForeground);
+    --mono: var(--vscode-editor-font-family, Consolas, monospace);
+    font: 13px/1.5 var(--vscode-font-family, system-ui);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; color: var(--ink); background: var(--sheet); }
+button, input, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+header, .tools, .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+header { padding: 20px 30px 15px; border-bottom: 1px solid var(--rule); }
+.kind { color: var(--muted); font-size: 12px; }
+h1 { margin: 0; font-size: clamp(18px, 4vw, 28px); overflow-wrap: anywhere; font-weight: 620; }
+h2 { margin: 0 0 12px; font-size: 14px; font-weight: 620; overflow-wrap: anywhere; }
+.actions, .edit-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions { justify-content: end; flex: none; }
+.tools { padding: 6px 30px; justify-content: start; flex-wrap: wrap; min-height: 34px; border-bottom: 1px solid var(--rule); }
+#status { color: var(--muted); margin-left: auto; }
+button { border: 1px solid transparent; border-radius: 3px; padding: 4px 10px; color: var(--ink); background: none; }
+button.primary { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
+button.primary:hover:not(:disabled) { background: var(--vscode-button-hoverBackground); }
+button.secondary { border-color: var(--rule); background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground, var(--ink)); }
+button.secondary:hover, button.quiet:hover { background: var(--vscode-toolbar-hoverBackground); }
+button.quiet { padding: 2px 6px; text-align: left; }
+
+.split { display: grid; grid-template-columns: minmax(142px, 22%) minmax(0, 1fr); min-height: calc(100vh - 112px); }
+aside { padding: 18px 10px; background: var(--panel); border-right: 1px solid var(--rule); overflow: hidden; }
+aside h2, aside .message { margin-inline: 9px; }
+.tree-entry, .outline-entry { width: 100%; display: block; color: var(--ink); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-entry { padding-left: calc(8px + var(--depth, 0) * 13px); }
+.tree-entry:hover, .outline-entry:hover { background: var(--vscode-list-hoverBackground); }
+.tree-entry[aria-current] { color: var(--vscode-list-activeSelectionForeground); background: var(--vscode-list-activeSelectionBackground); }
+.inspector { padding: 20px clamp(14px, 3vw, 34px) 30px; min-width: 0; }
+.section-heading { border-bottom: 1px solid var(--rule); margin-bottom: 14px; padding-bottom: 7px; }
+.section-heading h2 { margin: 0; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px 18px; }
+.field { display: grid; gap: 4px; grid-template-rows: min-content 1fr; align-items: center; min-width: 0; }
+.field:has(textarea) { grid-column: 1 / -1; }
+.field span { color: var(--muted); }
+input, textarea { color: var(--vscode-input-foreground, var(--ink)); background: var(--vscode-input-background, var(--sheet)); border: 1px solid var(--vscode-input-border, var(--rule)); border-radius: 2px; padding: 5px 8px; min-width: 0; }
+input[type=checkbox] { justify-self: start; accent-color: var(--accent); width: 16px; height: 16px; }
+.field textarea { min-height: 90px; resize: vertical; }
+.edit-controls { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.edit-controls input { width: 132px; }
+.source-split { grid-template-columns: minmax(0, 1fr) minmax(130px, 24%); }
+.source-split:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+.source-split aside { border-right: 0; border-left: 1px solid var(--rule); }
+.source-panel { padding: 18px; display: grid; }
+.source { width: 100%; min-height: 440px; font: 13px/1.55 var(--mono); resize: vertical; tab-size: 2; }
+.outline-entry small { display: block; color: var(--muted); }
+.message, .empty { color: var(--muted); }
+.preview { margin-bottom: 22px; }
+.preview-scroll { overflow: auto; max-height: 340px; border: 1px solid var(--rule); background: var(--panel); }
+.graph { position: relative; background-image: radial-gradient(var(--rule) 1px, transparent 1px); background-size: 15px 15px; }
+.graph-lines { position: absolute; inset: 0; pointer-events: none; }
+.graph-node { background: var(--sheet); border: 1px solid var(--rule); position: absolute; width: 132px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.graph-node:hover { border-color: var(--accent); }
+.empty { padding: 9px 16px; margin: 0; }
+.map-cells { margin: 14px; position: relative; overflow: hidden; background-color: #bfcaba; background-image: linear-gradient(to right, #31473330 1px, transparent 1px), linear-gradient(to bottom, #31473330 1px, transparent 1px); }
+.map-mark { position: absolute; padding: 0; border-color: #fff8; }
+.map-mark:hover { border-color: #fff; }
+.cui-window { padding: 14px; margin: 14px; border: 1px solid var(--rule); background: var(--sheet); display: flex; flex-wrap: wrap; align-content: start; gap: 7px; }
+.cui-part { border: 1px solid var(--rule); }
+.cui-part:hover { border-color: var(--accent); }
+.cui-text { border-color: transparent; }
+.cui-break { flex-basis: 100%; height: 0; }
+.cui-group { padding: 6px; border: 1px dashed var(--rule); display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 550px) {
+    header, .tools { padding-inline: 12px; }
+    .split, .source-split { grid-template-columns: minmax(0, 1fr); }
+    aside { max-height: 200px; overflow: auto; border-right: 0; border-bottom: 1px solid var(--rule); }
+    .source-split aside { border-left: 0; }
+}

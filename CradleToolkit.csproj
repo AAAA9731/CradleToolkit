@@ -6,6 +6,7 @@
 		<LangVersion>latest</LangVersion>
 		<UseWPF>true</UseWPF>
 		<ImplicitUsings>disable</ImplicitUsings>
+		<DefaultItemExcludes>$(DefaultItemExcludes);vscode/**</DefaultItemExcludes>
 
 		<!-- VSIX -->
 		<VSSDKBuildToolsAutoSetup>true</VSSDKBuildToolsAutoSetup>

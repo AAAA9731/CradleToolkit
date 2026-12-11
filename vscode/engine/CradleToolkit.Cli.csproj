@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RollForward>LatestMajor</RollForward>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>CradleToolkit</RootNamespace>
+    <DefineConstants>$(DefineConstants);CRADLE_VSCODE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" />
+    <Compile Include="../../Addons/Generation/*.cs;../../Addons/ProjectSystem/AddonCodeBehind.cs;../../Addons/ProjectSystem/AddonDocumentFiles.cs;../../Addons/ProjectSystem/AddonIcons.cs;../../Addons/ProjectSystem/AddonStaffLooks.cs;../../Addons/DefinitionEditor/AddonEditorOptions.cs" />
+    <Compile Include="../../AI/Generation/*.cs;../../AI/BehaviorEditor/CaiProjectBehaviors.cs;../../AI/Npc/CradleCnpcGenerator.cs;../../Crafting/CradleCctGenerator.cs" />
+    <Compile Include="../../Cui/CSharpLiteral.cs;../../Cui/Shared/*.cs;../../Cui/CuiVisualEditor/CSharpTextEmitter.cs;../../Cui/CuiVisualEditor/CradleCuiGenerator.cs;../../Cui/CuiVisualEditor/CradleResourceCatalog.cs;../../Cui/CuiVisualEditor/CuiCanvasGeometry.cs;../../Cui/CuiVisualEditor/CuiElement.cs;../../Cui/CuiVisualEditor/CuiLineLayout.cs;../../Cui/CuiVisualEditor/CuiNavigationPlanner.cs;../../Cui/CuiVisualEditor/CuiProjectLocator.cs;../../Cui/CuiVisualEditor/CuiSkinCatalog.cs;../../Cui/CuiVisualEditor/CuiTreeWalker.cs;../../Cui/CuiVisualEditor/CuiViewModelSync.cs;../../Cui/CuiVisualEditor/ICuiEmitter.cs" />
+    <Compile Include="../../Lang/Shared/*.cs;../../Lang/CradleLangGenerator.cs;../../Localization/Strings.cs;../../Cui/CuiVisualEditor/ClangKeyCatalog.cs" />
+    <Compile Include="../../Cui/CuiVisualEditor/CuiCodeBehindSync.cs" />
+    <Compile Include="../../Magic/Generation/*.cs;../../Magic/MagicCustomPropertyRules.cs;../../Magic/ProjectSystem/MagicFileGroup.cs;../../Magic/CodeBehind/MagicCodeBehindSync.cs" />
+    <Compile Include="../../Map/Generation/*.cs;../../Map/Connections/CmapcProject.cs;../../Map/Editor/MapCodeBehind.cs;../../Particles/Generation/*.cs" />
+    <Compile Include="../../Res/CradleResourceIndex.cs;../../Res/CSharpResourceScanner.cs;../../Res/Cres/CresDocument.cs;../../Res/Cres/CradleCresGenerator.cs" />
+    <Compile Include="../../Shared/GeneratedNameClash.cs;../../Shared/GeneratorOutput.cs;../../Shared/ProjectFileText.cs;../../Shared/SafeFile.cs;../../Mod/ModAbout.cs" />
+    <Compile Include="$(CradleLoaderDir)/Localization/Authoring/LocalizedString.cs;$(CradleLoaderDir)/Map/Authoring/*.cs;$(CradleLoaderDir)/Particles/Authoring/CEffectSyntax.cs;$(CradleLoaderDir)/Magic/Authoring/*.cs;$(CradleLoaderDir)/Addons/Authoring/*.cs;$(CradleLoaderDir)/AI/Authoring/**/*.cs;$(CradleLoaderDir)/Crafting/Authoring/CctDocument.cs" />
+    <EmbeddedResource Include="../../Localization/Strings.resx;../../Localization/Strings.zh-Hans.resx" Link="Localization/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(CradleLoaderDir)/AI/Defaults/*.cai" LogicalName="CradleToolkit.BuiltInBehaviors.%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

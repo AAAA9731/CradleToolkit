@@ -2,9 +2,11 @@ using System;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+#if !CRADLE_VSCODE
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+#endif
 using CradleLoader.Map.Authoring;
 using CradleToolkit.Cui;
 using CradleToolkit.Map.Editor;
@@ -14,10 +16,14 @@ namespace CradleToolkit.Map.Generation;
 [ComVisible(true)]
 [Guid("53D9F0DC-E87A-4A29-917E-A61DAB1832E1")]
 [ClassInterface(ClassInterfaceType.None)]
-public sealed class CradleCmapGenerator : IVsSingleFileGenerator
+public sealed class CradleCmapGenerator
+#if !CRADLE_VSCODE
+    : IVsSingleFileGenerator
+#endif
 {
     public const string GeneratorName = "CradleCmapGenerator";
 
+#if !CRADLE_VSCODE
     public int DefaultExtension(out string extension)
     {
         // Includes the source extension (VS strips .cmap and appends this value), so the output differs from that of X.clang and X.cmapc with the same name.
@@ -39,6 +45,7 @@ public sealed class CradleCmapGenerator : IVsSingleFileGenerator
             return GeneratorOutput.Fail(progress, inputPath, inputContents, ex, outputContents, out outputSize);
         }
     }
+#endif
 
     internal static string Build(string inputPath, string inputContents, string defaultNamespace)
     {

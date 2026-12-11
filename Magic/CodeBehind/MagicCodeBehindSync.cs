@@ -6,7 +6,9 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+#if !CRADLE_VSCODE
 using Microsoft.VisualStudio.Shell;
+#endif
 using CradleLoader.Magic.Authoring;
 using CradleToolkit.Localization;
 
@@ -33,7 +35,9 @@ internal static class MagicCodeBehindSync
     /// </summary>
     internal static void EnsureFile(string codeBehindPath, string namespaceName, string className)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         if (!ProjectFileText.Exists(codeBehindPath))
         {
             ProjectFileText.Write(
@@ -52,7 +56,9 @@ internal static class MagicCodeBehindSync
     /// </summary>
     internal static void EnsureRunMethod(string codeBehindPath, string namespaceName, string className)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         string source;
         try
         {

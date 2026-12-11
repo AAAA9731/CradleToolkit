@@ -1,0 +1,180 @@
+{
+  "name": "cradle-toolkit-vsc",
+  "displayName": "CradleToolkit for VS Code",
+  "description": "%extension.description%",
+  "version": "0.1.0",
+  "publisher": "alon9731",
+  "license": "LGPL-2.1-only",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "keywords": [
+    "CradleLoader",
+    "AliceInCradle",
+    "modding"
+  ],
+  "main": "./src/extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "workspaceContains:**/CradleMod.targets",
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Document editing is available. Local project and generator commands require a trusted workspace."
+    },
+    "virtualWorkspaces": false
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "package": "node scripts/build.js --vsix",
+    "check": "node --check src/extension.js && node --check src/project.js && node --check src/editor.js && node --check media/editor.js && node --check media/preview.js && node --check scripts/build.js"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "cradleToolkit.newMod",
+        "title": "%command.newMod%",
+        "category": "%commands.category%"
+      },
+      {
+        "command": "cradleToolkit.newFile",
+        "title": "%command.newFile%",
+        "category": "%commands.category%"
+      },
+      {
+        "command": "cradleToolkit.modInfo",
+        "title": "%command.modInfo%",
+        "category": "%commands.category%"
+      },
+      {
+        "command": "cradleToolkit.gameSettings",
+        "title": "%command.gameSettings%",
+        "category": "%commands.category%"
+      },
+      {
+        "command": "cradleToolkit.generate",
+        "title": "%command.generate%",
+        "category": "%commands.category%"
+      },
+      {
+        "command": "cradleToolkit.build",
+        "title": "%command.build%",
+        "category": "%commands.category%"
+      },
+      {
+        "command": "cradleToolkit.export",
+        "title": "%command.export%",
+        "category": "%commands.category%"
+      },
+      {
+        "command": "cradleToolkit.companion",
+        "title": "%command.companion%",
+        "category": "%commands.category%"
+      },
+      {
+        "command": "cradleToolkit.source",
+        "title": "%command.source%",
+        "category": "%commands.category%"
+      }
+    ],
+    "languages": [
+      {
+        "id": "xml",
+        "extensions": [".cminfo", ".cui", ".clang", ".cres", ".cmap", ".cmapc", ".cnpc", ".cmagic", ".citem", ".cplugin", ".cskill", ".cct"]
+      },
+      {
+        "id": "json",
+        "extensions": [".cai"]
+      }
+    ],
+    "customEditors": [
+      {
+        "viewType": "cradleToolkit.editor",
+        "displayName": "%editor.title%",
+        "selector": [
+          {
+            "filenamePattern": "*.cui"
+          },
+          {
+            "filenamePattern": "*.clang"
+          },
+          {
+            "filenamePattern": "*.cres"
+          },
+          {
+            "filenamePattern": "*.ceffect"
+          },
+          {
+            "filenamePattern": "*.cmap"
+          },
+          {
+            "filenamePattern": "*.cmapc"
+          },
+          {
+            "filenamePattern": "*.cnpc"
+          },
+          {
+            "filenamePattern": "*.cai"
+          },
+          {
+            "filenamePattern": "*.cmagic"
+          },
+          {
+            "filenamePattern": "*.citem"
+          },
+          {
+            "filenamePattern": "*.cplugin"
+          },
+          {
+            "filenamePattern": "*.cskill"
+          },
+          {
+            "filenamePattern": "*.cct"
+          },
+          {
+            "filenamePattern": "*.cminfo"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "configuration": {
+      "title": "CradleToolkit",
+      "properties": {
+        "cradleToolkit.dotnetPath": {
+          "type": "string",
+          "default": "dotnet",
+          "scope": "machine",
+          "description": "%configuration.dotnetPath%"
+        }
+      }
+    },
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "cradleToolkit.newFile",
+          "when": "resourceScheme == file",
+          "group": "cradleToolkit@1"
+        },
+        {
+          "command": "cradleToolkit.modInfo",
+          "when": "resourceFilename == Main.cminfo || resourceExtname == .csproj",
+          "group": "cradleToolkit@2"
+        },
+        {
+          "command": "cradleToolkit.source",
+          "when": "resourceExtname == .cui || resourceExtname == .clang || resourceExtname == .cres || resourceExtname == .ceffect || resourceExtname == .cmap || resourceExtname == .cmapc || resourceExtname == .cnpc || resourceExtname == .cai || resourceExtname == .cmagic || resourceExtname == .citem || resourceExtname == .cplugin || resourceExtname == .cskill || resourceExtname == .cct || resourceExtname == .cminfo",
+          "group": "cradleToolkit@3"
+        }
+      ]
+    }
+  }
+}

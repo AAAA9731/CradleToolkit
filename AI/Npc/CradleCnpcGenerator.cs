@@ -4,9 +4,11 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+#if !CRADLE_VSCODE
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+#endif
 using CradleLoader.AI.Authoring;
 using CradleToolkit.AI.Generation;
 using CradleToolkit.Cui;
@@ -18,10 +20,14 @@ namespace CradleToolkit.AI.Npc;
 [ComVisible(true)]
 [Guid("8F938C61-46B2-4E4E-A5C8-BDB973FF2411")]
 [ClassInterface(ClassInterfaceType.None)]
-public sealed class CradleCnpcGenerator : IVsSingleFileGenerator
+public sealed class CradleCnpcGenerator
+#if !CRADLE_VSCODE
+    : IVsSingleFileGenerator
+#endif
 {
     public const string GeneratorName = "CradleCnpcGenerator";
 
+#if !CRADLE_VSCODE
     // Includes the source extension (VS strips .cnpc and appends this value), so it differs from the output of a same-named X.cres and the like.
     public int DefaultExtension(out string extension) { extension = ".cnpc.g.cs"; return VSConstants.S_OK; }
 
@@ -32,17 +38,20 @@ public sealed class CradleCnpcGenerator : IVsSingleFileGenerator
         outputSize = 0;
         try
         {
-            return GeneratorOutput.Write(GeneratorOutput.WithHashLine(inputContents, Build(inputPath, inputContents, defaultNamespace, progress)), outputContents, out outputSize);
+            return GeneratorOutput.Write(GeneratorOutput.WithHashLine(inputContents, Build(inputPath, inputContents, defaultNamespace, message => GeneratorOutput.Warning(progress, message, 0, 0))), outputContents, out outputSize);
         }
         catch (Exception ex)
         {
             return GeneratorOutput.Fail(progress, inputPath, inputContents, ex, outputContents, out outputSize);
         }
     }
+#endif
 
-    internal static string Build(string inputPath, string inputContents, string defaultNamespace, IVsGeneratorProgress? progress = null)
+    internal static string Build(string inputPath, string inputContents, string defaultNamespace, Action<string>? warn = null)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         // Class name clashes depend only on file names, not content: report them before parsing, so the author does not see some other error first when the content is broken.
         GeneratedNameClash.ThrowIfClashing(inputPath);
 
@@ -60,7 +69,7 @@ public sealed class CradleCnpcGenerator : IVsSingleFileGenerator
             throw new FormatException(string.Format(Strings.AI_CNPC1004CharacterResourceMustBePxlsCharacterHandleNot, resource.SimpleTypeName));
         // A default behavior found neither in the project's .cai files nor among built-in behaviors is only a warning: it may come from another mod or the config folder.
         if (document.DefaultBehavior is { Length: > 0 } defaultBehavior && CradleCaiGenerator.MissingBehaviorMessage(inputPath, defaultBehavior) is { } missing)
-            GeneratorOutput.Warning(progress, "CNPC1005: " + missing, 0, 0);
+            warn?.Invoke("CNPC1005: " + missing);
 
         string className = CSharpLiteral.SanitizeIdentifier(Path.GetFileNameWithoutExtension(inputPath));
         string ns = string.IsNullOrWhiteSpace(defaultNamespace) ? "Cradle.Generated" : defaultNamespace;

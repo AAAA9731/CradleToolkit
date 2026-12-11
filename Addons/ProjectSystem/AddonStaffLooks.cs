@@ -4,8 +4,10 @@ using System.Linq;
 using System.Windows.Media.Imaging;
 using CradleLoader.Addons.Authoring;
 using CradleToolkit.Res.Cres;
+#if !CRADLE_VSCODE
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
+#endif
 using CradleToolkit.Localization;
 
 namespace CradleToolkit.Addons.ProjectSystem;
@@ -52,6 +54,7 @@ internal static class AddonStaffLooks
         return string.Format(Strings.Addons_ThePictureIsXItMust, width, height, AddonStaffTemplate.Width, AddonStaffTemplate.Height);
     }
 
+#if !CRADLE_VSCODE
     /// <summary>The Res image for a definition file: ProjectRoot\Res\Staffs\&lt;ClassName&gt;.png.</summary>
     public static string PictureFor(string definitionPath)
     {
@@ -121,6 +124,7 @@ internal static class AddonStaffLooks
         }
     }
 
+#endif
     /// <summary>Writes an embedded resource to path by name.</summary>
     private static void WriteResource(string resourceName, string path)
     {

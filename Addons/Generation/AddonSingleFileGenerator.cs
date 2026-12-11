@@ -5,20 +5,26 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
+#if !CRADLE_VSCODE
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+#endif
 using CradleLoader.Addons.Authoring;
 using CradleToolkit.Localization;
 
 namespace CradleToolkit.Addons.Generation;
 
-public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
+public abstract class AddonSingleFileGenerator
+#if !CRADLE_VSCODE
+    : IVsSingleFileGenerator
+#endif
 {
     protected abstract AddonDocumentKind Kind { get; }
 
     protected abstract string SourceExtension { get; }
 
+#if !CRADLE_VSCODE
     public int DefaultExtension(out string extension)
     {
         extension = SourceExtension + ".g.cs";
@@ -51,11 +57,14 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
             return GeneratorOutput.Fail(progress, inputFilePath, inputFileContents, ex, outputFileContents, out outputSize);
         }
     }
+#endif
 
     /// <param name="warn">Hints that do not block generation (no owning item chosen yet), reported as warnings in the Error List.</param>
     internal string Build(string path, string source, string defaultNamespace, Action<string>? warn = null)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         string className = Path.GetFileNameWithoutExtension(path);
         if (!AddonIdentifier.IsValidName(className))
         {
@@ -108,7 +117,9 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
     /// </summary>
     private static string? ResolveIconImage(string path, AddonDefinitionDocument document)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         string icon = (CradleToolkit.Addons.ProjectSystem.AddonIcons.IconOf(document) ?? string.Empty).Trim();
         if (icon.Length == 0 || (document.Kind != AddonDocumentKind.Plugin && CradleToolkit.Addons.ProjectSystem.AddonIcons.IsGameIconNumber(icon)))
         {
@@ -132,7 +143,9 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
     /// <summary>Returns the image (with disk path) when the id matches one Res image; null when none matches; reports an error when several match (different namespaces).</summary>
     private static CradleToolkit.Cui.CuiVisualEditor.CradleImageResource? FindImage(string path, string id)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         var images = CradleToolkit.Addons.ProjectSystem.AddonIcons.Matches(CradleToolkit.Addons.ProjectSystem.AddonIcons.CatalogFor(path), id);
         if (images.Count > 1)
         {
@@ -145,14 +158,18 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
     /// <summary>Returns the field's full name when the id matches one Res image; null when none matches; reports an error when several match (different namespaces).</summary>
     private static string? FindResImage(string path, string id)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         return FindImage(path, id)?.Reference;
     }
 
     /// <summary>Staff Look accepts only the id of a Res image (not a game icon index); returns null when empty.</summary>
     private static string? ResolveStaffLook(string path, ItemDefinitionDocument item)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         if (item.ItemKind != AddonItemKind.Staff)
         {
             return null;
@@ -188,7 +205,9 @@ public abstract class AddonSingleFileGenerator : IVsSingleFileGenerator
     /// </summary>
     private static void CheckCallbacks(string path, string className, string namespaceName, AddonDefinitionDocument document)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
 
         // Staffs and chests have no callbacks, so they are not checked.
         if (document is ItemDefinitionDocument item && (item.ItemKind == AddonItemKind.Staff || item.ItemKind == AddonItemKind.Chest))

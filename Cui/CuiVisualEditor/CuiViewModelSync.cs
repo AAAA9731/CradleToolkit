@@ -1,5 +1,7 @@
+#if !CRADLE_VSCODE
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
+#endif
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -49,7 +51,9 @@ internal static class CuiViewModelSync
     /// <summary>Number of namespace declarations in the source file (nested and sibling ones both count); 0 when the file does not exist.</summary>
     public static int NamespaceCount(string path)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         try
         {
             if (!ProjectFileText.Exists(path))
@@ -65,7 +69,9 @@ internal static class CuiViewModelSync
     /// <summary>The first namespace declaration in the source file; null when there is none.</summary>
     public static string NamespaceOf(string path)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         try
         {
             if (!ProjectFileText.Exists(path))
@@ -84,7 +90,9 @@ internal static class CuiViewModelSync
     /// </summary>
     public static string FindSource(string cuiPath, string typeName)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         string shortName = ShortName(typeName);
         if (shortName.Length == 0)
             return null;
@@ -148,7 +156,9 @@ internal static class CuiViewModelSync
     /// </summary>
     public static string EnsureSource(string cuiPath, string typeName, string fallbackNamespace, out bool created)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         created = false;
         string existing = FindSource(cuiPath, typeName);
         if (existing != null)
@@ -192,7 +202,9 @@ internal static class CuiViewModelSync
     /// <summary>Public properties declared in the class (name, type), in order of appearance.</summary>
     public static List<(string Name, string Type)> ListProperties(string path, string shortName)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         var result = new List<(string, string)>();
         string body = ClassBody(path, shortName, out _);
         if (body == null)
@@ -215,7 +227,9 @@ internal static class CuiViewModelSync
     /// </summary>
     public static bool EnsureProperty(string path, string shortName, string propertyName, CuiBindingKind kind)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         if (ListProperties(path, shortName).Any(p => p.Name == propertyName))
             return false;
 
@@ -379,10 +393,13 @@ internal static class CuiViewModelSync
         return text.Length;
     }
 
+#if !CRADLE_VSCODE
     /// <summary>When FooViewModel.cs and Foo.cui are in the same folder, nests the former under the latter (DependentUpon). Does nothing for other files.</summary>
     public static void NestIfViewModel(ProjectItem item)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         string path;
         try
         {
@@ -417,7 +434,9 @@ internal static class CuiViewModelSync
     /// <summary>Adds the view model file to the project of the .cui (left alone if already there) and nests it under the .cui.</summary>
     public static void AddToProject(ProjectItem cuiItem, string viewModelPath)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         if (cuiItem == null)
             return;
 
@@ -432,6 +451,7 @@ internal static class CuiViewModelSync
             ToolkitOutput.Warning(string.Format(Strings.Cui_CouldnTAddToTheProject, Path.GetFileName(viewModelPath), ex.Message));
         }
     }
+#endif
 }
 
 /// <summary>Type for a newly added view model property, decided by the binding target.</summary>

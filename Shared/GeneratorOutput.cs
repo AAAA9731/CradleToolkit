@@ -7,8 +7,10 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
+#if !CRADLE_VSCODE
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell.Interop;
+#endif
 
 namespace CradleToolkit;
 
@@ -61,6 +63,7 @@ internal static class GeneratorOutput
         return (0, 0);
     }
 
+#if !CRADLE_VSCODE
     /// <summary>
     /// Reports an error (goes to the Error List; build failures also point to it). <paramref name="line"/> and <paramref name="column"/> are 1-based, 0 when unknown;
     /// does nothing when <paramref name="progress"/> is null (direct calls such as from genharness).
@@ -78,6 +81,7 @@ internal static class GeneratorOutput
         progress?.GeneratorError(fWarning, 0, message, line > 0 ? (uint)(line - 1) : 0, column > 0 ? (uint)(column - 1) : 0);
     }
 
+#endif
     /// <summary>
     /// Hash of the source content: leading BOM removed, line endings normalized to \n, SHA256 of UTF-8, returned as 64 lowercase hex digits.
     /// Line endings must be normalized: the same file can have different line endings on different machines (git autocrlf etc.), which would cause false errors.
@@ -117,6 +121,7 @@ internal static class GeneratorOutput
         return sb.ToString();
     }
 
+#if !CRADLE_VSCODE
     /// <summary>
     /// Encodes the output text as UTF-8 (no BOM), hands it to VS and returns S_OK. VS replaces the old .g.cs only on S_OK.
     /// </summary>
@@ -167,4 +172,5 @@ internal static class GeneratorOutput
             : Failed(Path.GetFileName(sourcePath), sourceText, firstError);
         return Write(text, outputContents, out outputSize);
     }
+#endif
 }

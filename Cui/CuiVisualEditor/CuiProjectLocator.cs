@@ -1,5 +1,7 @@
+#if !CRADLE_VSCODE
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
+#endif
 using System;
 using System.IO;
 
@@ -22,6 +24,10 @@ namespace CradleToolkit.Cui.CuiVisualEditor
                 return null;
             }
 
+#if CRADLE_VSCODE
+            return CradleToolkit.Map.Connections.CmapcProject.FindDirectory(cuiFilePath)
+                ?? Path.GetDirectoryName(cuiFilePath);
+#else
             try
             {
                 ThreadHelper.ThrowIfNotOnUIThread();
@@ -54,6 +60,7 @@ namespace CradleToolkit.Cui.CuiVisualEditor
             {
                 return null;
             }
+#endif
         }
 
         /// <summary>

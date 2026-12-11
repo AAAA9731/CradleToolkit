@@ -4,9 +4,11 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+#if !CRADLE_VSCODE
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+#endif
 using CradleLoader.Map.Authoring;
 using CradleToolkit.Cui;
 using CradleToolkit.Map.Connections;
@@ -21,10 +23,14 @@ namespace CradleToolkit.Map.Generation;
 [ComVisible(true)]
 [Guid("44c8e70b-054c-4512-87cc-7640c423acb7")]
 [ClassInterface(ClassInterfaceType.None)]
-public sealed class CradleCmapcGenerator : IVsSingleFileGenerator
+public sealed class CradleCmapcGenerator
+#if !CRADLE_VSCODE
+    : IVsSingleFileGenerator
+#endif
 {
     public const string GeneratorName = "CradleCmapcGenerator";
 
+#if !CRADLE_VSCODE
     public int DefaultExtension(out string extension)
     {
         // The output name is "source without its extension + DefaultExtension", so include the source extension and write X.cmapc.g.cs like the other formats.
@@ -46,6 +52,7 @@ public sealed class CradleCmapcGenerator : IVsSingleFileGenerator
             return GeneratorOutput.Fail(progress, inputPath, inputContents, ex, outputContents, out outputSize);
         }
     }
+#endif
 
     internal static string Build(string inputPath, string inputContents, string defaultNamespace)
     {

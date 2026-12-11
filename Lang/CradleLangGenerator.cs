@@ -4,9 +4,11 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+#if !CRADLE_VSCODE
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+#endif
 using CradleToolkit.Cui;
 using CradleToolkit.Localization;
 
@@ -27,10 +29,14 @@ namespace CradleToolkit.Lang;
 [ComVisible(true)]
 [Guid("e2e58522-8937-4437-aa19-f820657bdc9b")]
 [ClassInterface(ClassInterfaceType.None)]
-public sealed class CradleLangGenerator : IVsSingleFileGenerator
+public sealed class CradleLangGenerator
+#if !CRADLE_VSCODE
+    : IVsSingleFileGenerator
+#endif
 {
     public const string GeneratorName = "CradleLangGenerator";
 
+#if !CRADLE_VSCODE
     public int DefaultExtension(out string pbstrDefaultExtension)
     {
         // Includes the source extension (VS strips .clang and appends this value): Foo.clang outputs Foo.clang.g.cs, so it does not write to the same file as same-named files of other formats in the folder.
@@ -63,6 +69,7 @@ public sealed class CradleLangGenerator : IVsSingleFileGenerator
             return GeneratorOutput.Fail(pGenerateProgress, wszInputFilePath, bstrInputFileContents, ex, rgbOutputFileContents, out pcbOutput);
         }
     }
+#endif
 
     internal static string ComputeClassName(string inputFilePath)
         => CSharpLiteral.SanitizeIdentifier(Path.GetFileNameWithoutExtension(inputFilePath));
@@ -87,7 +94,7 @@ public sealed class CradleLangGenerator : IVsSingleFileGenerator
         new string(comment.Replace("\r\n", " ").Select(c => c is '\r' or '\n' or '\u0085' or '\u2028' or '\u2029' ? ' ' : c).ToArray());
 
     /// <summary>report(message, is error, 1-based line, 0 for none). Throws on parse failure (writing the failure output) instead of generating an empty class.</summary>
-    private static string GenerateCSharp(string inputFilePath, string inputFileContents, string defaultNamespace, Action<string, bool, int> report)
+    internal static string GenerateCSharp(string inputFilePath, string inputFileContents, string defaultNamespace, Action<string, bool, int> report)
     {
         // Class name clashes depend only on file names, not content: report them before parsing, so the author does not see some other error first when the content is broken.
         GeneratedNameClash.ThrowIfClashing(inputFilePath);

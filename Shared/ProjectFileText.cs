@@ -1,8 +1,10 @@
 using System;
 using System.IO;
 using System.Text;
+#if !CRADLE_VSCODE
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
+#endif
 using CradleToolkit.Localization;
 
 namespace CradleToolkit;
@@ -18,16 +20,24 @@ internal static class ProjectFileText
     /// <summary>The file exists on disk or is open in VS.</summary>
     public static bool Exists(string path)
     {
+#if CRADLE_VSCODE
+        return File.Exists(path);
+#else
         ThreadHelper.ThrowIfNotOnUIThread();
         return OpenBuffer(path) != null || File.Exists(path);
+#endif
     }
 
     /// <summary>Current text of the file: the editor's (with unsaved changes) when open, otherwise the disk's. Throws <see cref="FileNotFoundException"/> when neither exists.</summary>
     public static string Read(string path)
     {
+#if CRADLE_VSCODE
+        return File.ReadAllText(path);
+#else
         ThreadHelper.ThrowIfNotOnUIThread();
         TextDocument? buffer = OpenBuffer(path);
         return buffer != null ? ReadBuffer(buffer) : File.ReadAllText(path);
+#endif
     }
 
     /// <summary>
@@ -36,6 +46,7 @@ internal static class ProjectFileText
     /// </summary>
     public static void Write(string path, string text, Encoding? encoding = null)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
         TextDocument? buffer = OpenBuffer(path);
         if (buffer != null)
@@ -59,9 +70,11 @@ internal static class ProjectFileText
             return;
         }
 
+#endif
         SafeFile.WriteAllText(path, text, encoding ?? (HasUtf8Bom(path) ? new UTF8Encoding(true) : new UTF8Encoding(false)));
     }
 
+#if !CRADLE_VSCODE
     /// <summary>The text buffer of this file open in VS; null when not open.</summary>
     private static TextDocument? OpenBuffer(string path)
     {
@@ -95,6 +108,7 @@ internal static class ProjectFileText
         return buffer.StartPoint.CreateEditPoint().GetText(buffer.EndPoint);
     }
 
+#endif
     private static bool HasUtf8Bom(string path)
     {
         if (!File.Exists(path))

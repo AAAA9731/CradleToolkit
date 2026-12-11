@@ -3,9 +3,11 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+#if !CRADLE_VSCODE
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+#endif
 using CradleLoader.Magic.Authoring;
 using CradleToolkit.Localization;
 
@@ -27,10 +29,14 @@ namespace CradleToolkit.Magic.Generation;
 [ComVisible(true)]
 [Guid("f68048c2-8be0-4a86-90e3-ff6cd81ed8be")]
 [ClassInterface(ClassInterfaceType.None)]
-public sealed class CradleMagicGenerator : IVsSingleFileGenerator
+public sealed class CradleMagicGenerator
+#if !CRADLE_VSCODE
+    : IVsSingleFileGenerator
+#endif
 {
     public const string GeneratorName = "CradleMagicGenerator";
 
+#if !CRADLE_VSCODE
     /// <summary>
     /// Visual Studio names the output "source file without its own extension + DefaultExtension",
     /// so this must return <c>.cmagic.g.cs</c> for <c>ExampleMagic.cmagic</c> to produce
@@ -63,11 +69,14 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
             return GeneratorOutput.Fail(pGenerateProgress, wszInputFilePath, bstrInputFileContents, ex, rgbOutputFileContents, out pcbOutput);
         }
     }
+#endif
 
     /// <summary>The generation pipeline. Throws when the file is unreadable or the name is unusable; the caller turns it into one Error List line.</summary>
     internal static string Build(string inputFilePath, string inputFileContents, string defaultNamespace)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         // Name clashes in the same folder are reported before parsing: Fire.cmagic and Fire.ceffect generate types with the same name and fail to compile.
         GeneratedNameClash.ThrowIfClashing(inputFilePath);
 
@@ -146,7 +155,9 @@ public sealed class CradleMagicGenerator : IVsSingleFileGenerator
     /// </summary>
     private static string? ResolveIconImage(string inputFilePath, MagicDefinitionDocument document)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         string icon = (document.Icon ?? "").Trim();
         if (icon.Length == 0)
         {

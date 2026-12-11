@@ -4,8 +4,10 @@ using System.Text;
 using System.Text.RegularExpressions;
 using CradleLoader.Addons.Authoring;
 using CradleToolkit.Cui.CuiVisualEditor;
+#if !CRADLE_VSCODE
 using EnvDTE;
 using Microsoft.VisualStudio.Shell;
+#endif
 using CradleToolkit.Localization;
 
 namespace CradleToolkit.Addons.ProjectSystem;
@@ -65,9 +67,15 @@ internal static class AddonCodeBehind
     /// </summary>
     /// <param name="callback">Method to ensure; defaults to this definition kind's main callback (OnUse/OnEquip/OnEnable); pass OnExplode for grenades, OnEat for food, and OnTrigger for a skill's key callback.</param>
     /// <exception cref="InvalidOperationException">No partial class in the file.</exception>
-    public static (string Path, int Line) Ensure(string definitionPath, string namespaceName, AddonDocumentKind kind, ProjectItem? definitionItem, string? callback = null)
+    public static (string Path, int Line) Ensure(string definitionPath, string namespaceName, AddonDocumentKind kind,
+#if !CRADLE_VSCODE
+        ProjectItem? definitionItem,
+#endif
+        string? callback = null)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
 
         string codeBehindPath = PathOf(definitionPath);
         string className = ClassNameOf(definitionPath);
@@ -118,10 +126,12 @@ internal static class AddonCodeBehind
             line = FindMethodLine(updated, className, callback);
         }
 
+#if !CRADLE_VSCODE
         if (definitionItem != null)
         {
             AttachToDefinition(definitionItem, definitionPath, codeBehindPath);
         }
+#endif
 
         return (codeBehindPath, line);
     }
@@ -260,14 +270,19 @@ internal static class AddonCodeBehind
     /// <summary>Content of the callback file: the editor's (including unsaved changes) when open in VS, otherwise the disk's; null when the file does not exist.</summary>
     public static string? ReadText(string codeBehindPath)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         return ProjectFileText.Exists(codeBehindPath) ? ProjectFileText.Read(codeBehindPath) : null;
     }
 
     /// <summary>Nests under the definition file: already nested items are left alone; items in the project but not nested get DependentUpon; items not in the project are added first. Failing to nest does not affect the callback itself.</summary>
+#if !CRADLE_VSCODE
     private static void AttachToDefinition(ProjectItem definitionItem, string definitionPath, string codeBehindPath)
     {
+#if !CRADLE_VSCODE
         ThreadHelper.ThrowIfNotOnUIThread();
+#endif
         try
         {
             if (CuiCodeBehindSync.HasChildNamed(definitionItem, Path.GetFileName(codeBehindPath)))
@@ -285,6 +300,7 @@ internal static class AddonCodeBehind
         }
     }
 
+#endif
     private static readonly Signature TriggerSignature = new Signature(
         "void",
         "ISkillContext context",

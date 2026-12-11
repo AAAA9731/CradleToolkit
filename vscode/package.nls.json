@@ -1,0 +1,15 @@
+{
+  "commands.category": "CradleToolkit",
+  "extension.description": "Author and build CradleLoader mods in Visual Studio Code.",
+  "editor.title": "CradleToolkit Editor",
+  "configuration.dotnetPath": "Path to the dotnet executable used for the CradleToolkit generator and mod builds.",
+  "command.newMod": "New Mod Project",
+  "command.newFile": "New CradleLoader File",
+  "command.modInfo": "Open Mod Info",
+  "command.gameSettings": "Configure Game Folder and Deployment",
+  "command.generate": "Generate C# and Validate",
+  "command.build": "Build Mod",
+  "command.export": "Export .cmod",
+  "command.companion": "Open or Create C# Companion",
+  "command.source": "Open Source Text"
+}
